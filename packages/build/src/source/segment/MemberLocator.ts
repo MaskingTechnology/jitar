@@ -38,10 +38,35 @@ export default class MemberLocator
         trace.push({ filename, importKey });
 
         const module = this.#getModule(filename);
+        const exportInfo = this.#getExportInfo(module, importKey);
 
-        return this.#isReexported(module, importKey)
-            ? this.#relocate(module, importKey, trace)
-            : this.#extract(module, importKey);
+        if (exportInfo === undefined)
+        {
+            throw new MissingModuleExport(module.filename, importKey);
+        }
+
+        if (exportInfo.from !== undefined)
+        {
+            return this.#relocate(module, exportInfo.from, exportInfo.name, trace);
+        }
+
+        const member = module.model.getDeclaration(exportInfo.name);
+
+        if (member !== undefined)
+        {
+            return member;
+        }
+
+        // The exported member isn't declared locally, but can be imported from another module.
+
+        const importInfo = this.#getImportInfo(module, exportInfo.name);
+
+        if (importInfo === undefined)
+        {
+            throw new MissingModuleExport(module.filename, exportInfo.name);
+        }
+
+        return this.#relocate(module, importInfo.from, importInfo.name, trace);
     }
 
     #getModule(filename: string): Module
@@ -56,47 +81,12 @@ export default class MemberLocator
         return module;
     }
 
-    #isReexported(module: Module, importKey: string): boolean
+    #relocate(module: Module, relativeFrom: string, importKey: string, trace: Trace): ESDeclaration
     {
-        const importItem = module.model.getImport(importKey);
-        const exportItem = module.model.getExport(importKey);
-
-        return importItem !== undefined
-            || exportItem?.from !== undefined;
-    }
-
-    #relocate(module: Module, importKey: string, trace: Trace): ESDeclaration
-    {
-        const relocateInfo = this.#getImportInfo(module, importKey)
-                          ?? this.#getExportInfo(module, importKey);
-
-        const relocatePath = relocateInfo?.from as string;
-        const relocateKey = relocateInfo?.name as string;
-
         const callingModulePath = this.#fileHelper.extractPath(module.filename);
-        const relativeFrom = relocatePath;
         const absoluteFrom = this.#fileHelper.makePathAbsolute(relativeFrom, callingModulePath, '');
 
-        return this.#locate(absoluteFrom, relocateKey, trace);
-    }
-
-    #extract(module: Module, importKey: string): ESDeclaration
-    {
-        const exportInfo = this.#getExportInfo(module, importKey);
-
-        if (exportInfo === undefined)
-        {
-            throw new MissingModuleExport(module.filename, importKey);
-        }
-
-        const member = module.model.getDeclaration(exportInfo.name);
-
-        if (member === undefined)
-        {
-            throw new MissingModuleExport(module.filename, exportInfo.name);
-        }
-
-        return member;
+        return this.#locate(absoluteFrom, importKey, trace);
     }
 
     #getExportInfo(module: Module, importKey: string): ExportInfo | undefined

@@ -1,0 +1,12 @@
+
+export const FILENAMES =
+{
+    GREET: 'domain/greet.js',
+    MATH: 'domain/math.js',
+    INDEX: 'domain/index.js',
+    BROKEN: 'domain/broken.js',
+    FACADE: 'app/facade.js',
+    ALIASES: 'app/aliases.js',
+    ROOT: 'root.js',
+    MISSING: 'domain/missing.js'
+};
