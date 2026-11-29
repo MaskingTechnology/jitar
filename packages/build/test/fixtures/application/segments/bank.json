@@ -1,0 +1,6 @@
+{
+    "./domain/account": {
+        "getBalance": { "access": "public" },
+        "deposit": {}
+    }
+}
