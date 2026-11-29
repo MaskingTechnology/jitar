@@ -1,0 +1,119 @@
+
+const defaultsFile = 'defaults.json';
+const configuredFile = 'configured.json';
+const classesFile = 'classes.json';
+const versionsFile = 'versions.json';
+const directoryFile = 'directory.json';
+const indexDefaultFile = 'indexDefault.json';
+const rootFile = 'root.json';
+const notationFile = 'notation.json';
+const nestedFile = 'nested/remote.json';
+const syncFile = 'sync.json';
+const valuesFile = 'values.json';
+const missingModuleFile = 'missingModule.json';
+const invalidJsonFile = 'invalidJson.json';
+const missingFile = 'missing.json';
+
+// The file manager drops the trailing slash when loading the file, but the segment name
+// is extracted from the given filename, which has no file name after the slash.
+const trailingSlashFile = 'trailingSlash/';
+const trailingSlashLocation = 'trailingSlash';
+
+// Imports a function without any configuration
+const defaultsContent = {
+    './domain/math': { 'add': {} }
+};
+
+// Imports functions with access, version and alias configuration
+const configuredContent = {
+    './domain/math': {
+        'add': { 'access': 'public', 'version': '1.2.3' },
+        'minus': { 'as': 'deduct', 'access': 'protected' }
+    }
+};
+
+// Imports a class, and a function that is exported under an alias
+const classesContent = {
+    './domain/math': { 'Calculator': {}, 'minus': {} }
+};
+
+// Imports two functions under the same name, with a different version
+const versionsContent = {
+    './domain/math': {
+        'add': { 'version': '1.0.0' },
+        'minus': { 'as': 'add', 'version': '2.0.0' }
+    }
+};
+
+// Refers to a folder, so it resolves to its index module that re-exports the function
+const directoryContent = {
+    './domain': { 'greet': { 'access': 'public' } }
+};
+
+// Imports the default export from the index module of a folder
+const indexDefaultContent = {
+    './shop': { 'default': {} }
+};
+
+// Imports from a module in the root folder that re-exports through an index module
+const rootContent = {
+    './root': { 'greet': {} }
+};
+
+// Uses whitespace, no relative prefix and an explicit extension
+const notationContent = {
+    ' domain/math.js ': { ' add ': {} }
+};
+
+const syncContent = {
+    './domain/sync': { 'syncGreet': {} }
+};
+
+const valuesContent = {
+    './domain/values': { 'value': {} }
+};
+
+const missingModuleContent = {
+    './domain/missing': { 'add': {} }
+};
+
+const invalidJsonContent = '{ invalid';
+
+const trailingSlashContent = {};
+
+export const SEGMENT_FILES =
+{
+    DEFAULTS: defaultsFile,
+    CONFIGURED: configuredFile,
+    CLASSES: classesFile,
+    VERSIONS: versionsFile,
+    DIRECTORY: directoryFile,
+    INDEX_DEFAULT: indexDefaultFile,
+    ROOT: rootFile,
+    NOTATION: notationFile,
+    NESTED: nestedFile,
+    SYNC: syncFile,
+    VALUES: valuesFile,
+    MISSING_MODULE: missingModuleFile,
+    INVALID_JSON: invalidJsonFile,
+    MISSING: missingFile,
+    TRAILING_SLASH: trailingSlashFile
+};
+
+export const SEGMENT_CONTENTS: Record<string, string> =
+{
+    [defaultsFile]: JSON.stringify(defaultsContent),
+    [configuredFile]: JSON.stringify(configuredContent),
+    [classesFile]: JSON.stringify(classesContent),
+    [versionsFile]: JSON.stringify(versionsContent),
+    [directoryFile]: JSON.stringify(directoryContent),
+    [indexDefaultFile]: JSON.stringify(indexDefaultContent),
+    [rootFile]: JSON.stringify(rootContent),
+    [notationFile]: JSON.stringify(notationContent),
+    [nestedFile]: JSON.stringify(defaultsContent),
+    [syncFile]: JSON.stringify(syncContent),
+    [valuesFile]: JSON.stringify(valuesContent),
+    [missingModuleFile]: JSON.stringify(missingModuleContent),
+    [invalidJsonFile]: invalidJsonContent,
+    [trailingSlashLocation]: JSON.stringify(trailingSlashContent)
+};

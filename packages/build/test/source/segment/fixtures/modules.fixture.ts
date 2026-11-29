@@ -49,13 +49,31 @@ const rootCode = `
 export { greet } from './domain/index.js';
 `;
 
-const greetModule = new Module(FILENAMES.GREET, parser.parse(greetCode));
+// Exports a function that is not async
+const syncCode = `
+export function syncGreet() {}
+`;
+
+// Exports a member that is neither a function nor a class
+const valuesCode = `
+export const value = 1;
+`;
+
+// Index module of a folder with a default export
+const shopIndexCode = `
+export default async function order() {}
+`;
+
+const greetModule =new Module(FILENAMES.GREET, parser.parse(greetCode));
 const mathModule = new Module(FILENAMES.MATH, parser.parse(mathCode));
 const indexModule = new Module(FILENAMES.INDEX, parser.parse(indexCode));
 const brokenModule = new Module(FILENAMES.BROKEN, parser.parse(brokenCode));
 const facadeModule = new Module(FILENAMES.FACADE, parser.parse(facadeCode));
 const aliasesModule = new Module(FILENAMES.ALIASES, parser.parse(aliasesCode));
 const rootModule = new Module(FILENAMES.ROOT, parser.parse(rootCode));
+const syncModule = new Module(FILENAMES.SYNC, parser.parse(syncCode));
+const valuesModule = new Module(FILENAMES.VALUES, parser.parse(valuesCode));
+const shopIndexModule = new Module(FILENAMES.SHOP_INDEX, parser.parse(shopIndexCode));
 
 export const MODULES =
 {
@@ -65,5 +83,8 @@ export const MODULES =
     BROKEN: brokenModule,
     FACADE: facadeModule,
     ALIASES: aliasesModule,
-    ROOT: rootModule
+    ROOT: rootModule,
+    SYNC: syncModule,
+    VALUES: valuesModule,
+    SHOP_INDEX: shopIndexModule
 };
