@@ -144,8 +144,8 @@ export default class RemoteGenerator
 
     #createNamedArgument(binding: ESIdentifierBinding): string
     {
-        const key = binding.identifier;
-        const value = binding.toString(); 
+        const key = binding.toString();
+        const value = binding.identifier;
 
         return `'${key}':${value}`;
     }
