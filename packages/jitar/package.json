@@ -23,7 +23,6 @@
     },
     "scripts": {
         "lint": "eslint",
-        "validate": "tsc -p tsconfig.json --noEmit",
         "build": "npm run clean && npm run bundle && npm run copy && npm run finalize",
         "clean": "shx rm -rf dist",
         "bundle": "rollup -c",
@@ -32,13 +31,15 @@
         "prepublishOnly": "npm run clean && npm run build"
     },
     "dependencies": {
-        "dotenv": "18.0.9",
+        "dotenv": "18.0.10",
         "express": "5.3.0",
-        "glob": "14.0.3",
+        "glob": "14.0.6",
         "mime-types": "3.0.2"
     },
     "devDependencies": {
+        "@jitar/build": "*",
         "@jitar/cli": "*",
+        "@jitar/configuration": "*",
         "@jitar/errors": "*",
         "@jitar/execution": "*",
         "@jitar/health": "*",
@@ -50,7 +51,7 @@
         "@rollup/plugin-replace": "^6.0.3",
         "@rollup/plugin-terser": "^1.0.2",
         "@rollup/plugin-typescript": "^12.3.1",
-        "rollup": "^4.64.10",
+        "rollup": "^4.68.8",
         "rollup-plugin-dts": "^6.5.1"
     },
     "engines": {
