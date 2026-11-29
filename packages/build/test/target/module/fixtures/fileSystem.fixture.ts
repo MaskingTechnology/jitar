@@ -1,5 +1,6 @@
 
-import MemoryFileSystem from './MemoryFileSystem';
+import TestFileSystem from '../../../fixtures/TestFileSystem';
+
 import { PATHS } from './paths.fixture';
 
-export const fileSystem = new MemoryFileSystem(PATHS.TARGET);
+export const fileSystem = new TestFileSystem(PATHS.TARGET);

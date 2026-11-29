@@ -1,7 +1,8 @@
 
 import { FileManager } from '@jitar/sourcing';
 
-import TestFileSystem from './TestFileSystem';
+import TestFileSystem from '../../../fixtures/TestFileSystem';
+
 import { PATHS } from './paths.fixture';
 import { SEGMENT_CONTENTS } from './segmentFiles.fixture';
 
