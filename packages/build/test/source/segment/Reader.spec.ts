@@ -245,6 +245,46 @@ describe('source/segment/Reader', () =>
                 expect(procedure?.implementations[0].model.identifier).toBe('reindex');
             });
 
+            it('should name an anonymous default export after its module filename', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.ANONYMOUS_DEFAULT);
+
+                const hasProcedure = segment.hasProcedure('domain/report');
+
+                expect(segment.procedures).toHaveLength(1);
+                expect(hasProcedure).toBeTruthy();
+            });
+
+            it('should name an anonymous default export after its configured alias', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.ANONYMOUS_DEFAULT_ALIAS);
+
+                const hasProcedure = segment.hasProcedure('domain/createReport');
+
+                expect(segment.procedures).toHaveLength(1);
+                expect(hasProcedure).toBeTruthy();
+            });
+
+            it('should name an anonymous default export in the root folder after its module filename', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.ANONYMOUS_ROOT);
+
+                const hasProcedure = segment.hasProcedure('summary');
+
+                expect(segment.procedures).toHaveLength(1);
+                expect(hasProcedure).toBeTruthy();
+            });
+
+            it('should name a re-exported anonymous default export after the filename of its declaring module', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.ANONYMOUS_RE_EXPORT);
+
+                const hasProcedure = segment.hasProcedure('reports/monthly');
+
+                expect(segment.procedures).toHaveLength(1);
+                expect(hasProcedure).toBeTruthy();
+            });
+
             it('should use the name only for a module in the root folder', async () =>
             {
                 const segment = await readSegment(SEGMENT_FILES.ROOT);

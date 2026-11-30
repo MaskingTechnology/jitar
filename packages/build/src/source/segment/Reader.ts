@@ -23,6 +23,10 @@ import SegmentFile from './types/File';
 
 import MemberLocator from './MemberLocator';
 
+// Mirrors the identifier the analysis parser generates for anonymous default exports ($_EXPORT_<start>_<end>).
+const GENERATED_IDENTIFIER_PATTERN = /^\$_EXPORT_\d+_\d+$/;
+const EXTENSION_PATTERN = /\.js$/;
+
 type MemberProperties =
 {
     id: string;
@@ -168,8 +172,9 @@ export default class SegmentReader
     #registerModuleMember(segment: Segment, module: Module, importKey: string, idGenerator: IdGenerator): void
     {
         const { model, trace } = this.#memberLocator.locate(module.filename, importKey);
-        
-        const properties = this.#constructProperties(module, model, importKey, idGenerator);
+
+        const declaringFilename = trace[trace.length - 1].filename;
+        const properties = this.#constructProperties(module, model, importKey, declaringFilename, idGenerator);
 
         this.#createMember(segment, module, model, properties);
 
@@ -189,17 +194,34 @@ export default class SegmentReader
         }
     }
 
-    #constructProperties(module: Module, model: ESDeclaration, importKey: string, idGenerator: IdGenerator): MemberProperties
+    #constructProperties(module: Module, model: ESDeclaration, importKey: string, declaringFilename: string, idGenerator: IdGenerator): MemberProperties
     {
         const configuration = module.imports[importKey];
 
         const id = idGenerator.next();
-        const name = configuration.as ?? model.identifier!;
+        const name = configuration.as ?? this.#getDeclarationName(model, declaringFilename);
         const access = configuration.access ?? Defaults.ACCESS_LEVEL;
         const version = configuration.version ?? Defaults.VERSION_NUMBER;
         const fqn = this.#constructFqn(module, name, importKey);
 
         return { id, importKey, name, access, version, fqn };
+    }
+
+    #getDeclarationName(model: ESDeclaration, declaringFilename: string): string
+    {
+        const identifier = model.identifier!;
+
+        if (GENERATED_IDENTIFIER_PATTERN.test(identifier) === false)
+        {
+            return identifier;
+        }
+
+        // Anonymous declarations get an identifier based on their position in the code,
+        // which changes with every edit. The filename of the declaring module is stable.
+
+        const filename = this.#fileHelper.extractFilename(declaringFilename)!;
+
+        return filename.replace(EXTENSION_PATTERN, '');
     }
 
     #constructFqn(module: Module, name: string, importKey: string): string

@@ -6,6 +6,10 @@ const versionsFile = 'versions.json';
 const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
 const reindexDefaultFile = 'reindexDefault.json';
+const anonymousDefaultFile = 'anonymousDefault.json';
+const anonymousDefaultAliasFile = 'anonymousDefaultAlias.json';
+const anonymousRootFile = 'anonymousRoot.json';
+const anonymousReExportFile = 'anonymousReExport.json';
 const rootFile = 'root.json';
 const reExportFirstFile = 'reExportFirst.json';
 const reExportLastFile = 'reExportLast.json';
@@ -63,6 +67,24 @@ const reindexDefaultContent = {
     './shop/reindex': { 'default': {} }
 };
 
+// Imports anonymous default exports, without and with an alias, from the root folder
+// and through a re-exporting index module
+const anonymousDefaultContent = {
+    './domain/report': { 'default': {} }
+};
+
+const anonymousDefaultAliasContent = {
+    './domain/report': { 'default': { 'as': 'createReport' } }
+};
+
+const anonymousRootContent = {
+    './summary': { 'default': {} }
+};
+
+const anonymousReExportContent = {
+    './reports/index': { 'monthly': {} }
+};
+
 // Imports from a module in the root folder that re-exports through an index module
 const rootContent = {
     './root': { 'greet': {} }
@@ -110,6 +132,10 @@ export const SEGMENT_FILES =
     DIRECTORY: directoryFile,
     INDEX_DEFAULT: indexDefaultFile,
     REINDEX_DEFAULT: reindexDefaultFile,
+    ANONYMOUS_DEFAULT: anonymousDefaultFile,
+    ANONYMOUS_DEFAULT_ALIAS: anonymousDefaultAliasFile,
+    ANONYMOUS_ROOT: anonymousRootFile,
+    ANONYMOUS_RE_EXPORT: anonymousReExportFile,
     ROOT: rootFile,
     RE_EXPORT_FIRST: reExportFirstFile,
     RE_EXPORT_LAST: reExportLastFile,
@@ -132,6 +158,10 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [directoryFile]: JSON.stringify(directoryContent),
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
     [reindexDefaultFile]: JSON.stringify(reindexDefaultContent),
+    [anonymousDefaultFile]: JSON.stringify(anonymousDefaultContent),
+    [anonymousDefaultAliasFile]: JSON.stringify(anonymousDefaultAliasContent),
+    [anonymousRootFile]: JSON.stringify(anonymousRootContent),
+    [anonymousReExportFile]: JSON.stringify(anonymousReExportContent),
     [rootFile]: JSON.stringify(rootContent),
     [reExportFirstFile]: JSON.stringify(reExportFirstContent),
     [reExportLastFile]: JSON.stringify(reExportLastContent),

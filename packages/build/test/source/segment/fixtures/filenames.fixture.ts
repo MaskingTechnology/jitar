@@ -12,5 +12,9 @@ export const FILENAMES =
     SYNC: 'domain/sync.js',
     VALUES: 'domain/values.js',
     SHOP_INDEX: 'shop/index.js',
-    SHOP_REINDEX: 'shop/reindex.js'
+    SHOP_REINDEX: 'shop/reindex.js',
+    REPORT: 'domain/report.js',
+    SUMMARY: 'summary.js',
+    MONTHLY: 'reports/monthly.js',
+    REPORTS_INDEX: 'reports/index.js'
 };

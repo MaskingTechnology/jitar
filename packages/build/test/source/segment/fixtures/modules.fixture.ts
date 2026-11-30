@@ -69,6 +69,24 @@ const shopReindexCode = `
 export default async function reindex() {}
 `;
 
+// Anonymous default exports get a generated identifier from the parser
+const reportCode = `
+export default async function () {}
+`;
+
+const summaryCode = `
+export default async function () {}
+`;
+
+const monthlyCode = `
+export default async function () {}
+`;
+
+// Re-exports an anonymous default export under a name
+const reportsIndexCode = `
+export { default as monthly } from './monthly.js';
+`;
+
 const greetModule =new Module(FILENAMES.GREET, parser.parse(greetCode));
 const mathModule = new Module(FILENAMES.MATH, parser.parse(mathCode));
 const indexModule = new Module(FILENAMES.INDEX, parser.parse(indexCode));
@@ -80,6 +98,10 @@ const syncModule = new Module(FILENAMES.SYNC, parser.parse(syncCode));
 const valuesModule = new Module(FILENAMES.VALUES, parser.parse(valuesCode));
 const shopIndexModule = new Module(FILENAMES.SHOP_INDEX, parser.parse(shopIndexCode));
 const shopReindexModule = new Module(FILENAMES.SHOP_REINDEX, parser.parse(shopReindexCode));
+const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
+const summaryModule = new Module(FILENAMES.SUMMARY, parser.parse(summaryCode));
+const monthlyModule = new Module(FILENAMES.MONTHLY, parser.parse(monthlyCode));
+const reportsIndexModule = new Module(FILENAMES.REPORTS_INDEX, parser.parse(reportsIndexCode));
 
 export const MODULES =
 {
@@ -93,5 +115,9 @@ export const MODULES =
     SYNC: syncModule,
     VALUES: valuesModule,
     SHOP_INDEX: shopIndexModule,
-    SHOP_REINDEX: shopReindexModule
+    SHOP_REINDEX: shopReindexModule,
+    REPORT: reportModule,
+    SUMMARY: summaryModule,
+    MONTHLY: monthlyModule,
+    REPORTS_INDEX: reportsIndexModule
 };
