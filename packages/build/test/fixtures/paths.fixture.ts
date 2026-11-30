@@ -11,5 +11,8 @@ export const PATHS =
     TARGET: './dist',
     SEGMENTS: './segments',
     INVALID_SEGMENTS: './invalidSegments',
-    RESOURCES: './resources'
+    RESOURCES: './resources',
+
+    // Target location of the in-memory file system used by the builder tests
+    MEMORY_TARGET: '/jitar/target'
 };

@@ -1,10 +1,10 @@
 
 import Builder from '../../../../src/target/segment/Builder';
 
-import { fileManager } from './fileManager.fixture';
-import { logger } from './logger.fixture';
+import { logger } from '../../../fixtures/logger.fixture';
+import { targetFileManager } from '../../../fixtures/target.fixture';
 
-const generalBuilder = new Builder(fileManager, logger);
+const generalBuilder = new Builder(targetFileManager, logger);
 
 export const BUILDERS =
 {

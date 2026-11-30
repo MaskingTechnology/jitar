@@ -1,7 +1,8 @@
 
-import { Logger, LogLevels, type Writer } from '@jitar/logging';
+import type { Writer } from '@jitar/logging';
 
-class MemoryWriter implements Writer
+// Records all log messages, so the tests can verify what is logged.
+export default class MemoryWriter implements Writer
 {
     #messages: string[] = [];
 
@@ -37,7 +38,3 @@ class MemoryWriter implements Writer
         this.#messages = [];
     }
 }
-
-export const writer = new MemoryWriter();
-
-export const logger = new Logger(LogLevels.INFO, writer);

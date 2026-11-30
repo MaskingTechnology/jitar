@@ -6,13 +6,15 @@ import { InvalidLocation } from '@jitar/sourcing';
 
 import BuildingSegmentFailed from '../../../src/target/segment/errors/BuildingSegmentFailed';
 
-import { APPLICATIONS, BUILDERS, FILENAMES, MESSAGES, OUTPUTS, SEGMENTS, fileSystem, writer } from './fixtures';
+import { targetFileSystem, writer } from '../../fixtures';
+
+import { APPLICATIONS, BUILDERS, FILENAMES, MESSAGES, OUTPUTS, SEGMENTS } from './fixtures';
 
 const builder = BUILDERS.GENERAL;
 
 beforeEach(() =>
 {
-    fileSystem.clear();
+    targetFileSystem.clear();
     writer.clear();
 });
 
@@ -26,7 +28,7 @@ describe('target/segment/Builder', () =>
         {
             await builder.build(APPLICATIONS.UNSEGMENTED);
 
-            expect(fileSystem.filenames).toHaveLength(0);
+            expect(targetFileSystem.filenames).toHaveLength(0);
             expect(writer.messages).toHaveLength(0);
         });
 
@@ -34,14 +36,14 @@ describe('target/segment/Builder', () =>
         {
             await builder.build(APPLICATIONS.MULTI_SEGMENT);
 
-            expect(fileSystem.filenames).toEqual([FILENAMES.ORDER_SEGMENT, FILENAMES.REPORTING_SEGMENT]);
+            expect(targetFileSystem.filenames).toEqual([FILENAMES.ORDER_SEGMENT, FILENAMES.REPORTING_SEGMENT]);
         });
 
         it('should write the generated code to the segment file', async () =>
         {
             await builder.build(APPLICATIONS.EMPTY_SEGMENT);
 
-            expect(fileSystem.getContent(FILENAMES.EMPTY_SEGMENT)).toBe(OUTPUTS.EMPTY_SEGMENT);
+            expect(targetFileSystem.getContent(FILENAMES.EMPTY_SEGMENT)).toBe(OUTPUTS.EMPTY_SEGMENT);
         });
 
         it('should log the build of every segment with its number of modules, procedures and classes', async () =>

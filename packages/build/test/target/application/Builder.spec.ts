@@ -5,13 +5,15 @@ import { InvalidLocation } from '@jitar/sourcing';
 
 import BuildingModuleFailed from '../../../src/target/module/errors/BuildingModuleFailed';
 
-import { APPLICATIONS, BUILDERS, FILENAMES, fileSystem } from './fixtures';
+import { targetFileSystem } from '../../fixtures';
+
+import { APPLICATIONS, BUILDERS, FILENAMES } from './fixtures';
 
 const builder = BUILDERS.GENERAL;
 
 beforeEach(() =>
 {
-    fileSystem.clear();
+    targetFileSystem.clear();
 });
 
 describe('target/application/Builder', () =>
@@ -24,7 +26,7 @@ describe('target/application/Builder', () =>
         {
             await builder.build(APPLICATIONS.SEGMENTED);
 
-            expect(fileSystem.filenames).toEqual([
+            expect(targetFileSystem.filenames).toEqual([
                 FILENAMES.BANK_SEGMENT,
                 FILENAMES.ACCOUNT_BANK,
                 FILENAMES.ACCOUNT,

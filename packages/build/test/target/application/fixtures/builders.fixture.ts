@@ -1,17 +1,12 @@
 
-import { FileManager } from '@jitar/sourcing';
-
 import ProjectFileManager from '../../../../src/ProjectFileManager';
 import ApplicationBuilder from '../../../../src/target/application/Builder';
 
-import { logger } from '../../segment/fixtures';
-
-import { fileSystem } from './fileSystem.fixture';
-import { PATHS } from './paths.fixture';
+import { logger } from '../../../fixtures/logger.fixture';
+import { targetFileManager } from '../../../fixtures/target.fixture';
 
 // The application builder only writes to the target location
-const fileManager = new FileManager(fileSystem, '', PATHS.TARGET);
-const projectFileManager = new ProjectFileManager(fileManager, fileManager, fileManager, fileManager, []);
+const projectFileManager = new ProjectFileManager(targetFileManager, targetFileManager, targetFileManager, targetFileManager, []);
 
 const generalBuilder = new ApplicationBuilder(projectFileManager, logger);
 

@@ -5,13 +5,15 @@ import { InvalidLocation } from '@jitar/sourcing';
 
 import BuildingModuleFailed from '../../../src/target/module/errors/BuildingModuleFailed';
 
-import { APPLICATIONS, BUILDERS, FILENAMES, OUTPUTS, fileSystem } from './fixtures';
+import { targetFileSystem } from '../../fixtures';
+
+import { APPLICATIONS, BUILDERS, FILENAMES, OUTPUTS } from './fixtures';
 
 const builder = BUILDERS.GENERAL;
 
 beforeEach(() =>
 {
-    fileSystem.clear();
+    targetFileSystem.clear();
 });
 
 describe('target/module/Builder', () =>
@@ -27,14 +29,14 @@ describe('target/module/Builder', () =>
             {
                 await builder.build(APPLICATIONS.EMPTY);
 
-                expect(fileSystem.filenames).toHaveLength(0);
+                expect(targetFileSystem.filenames).toHaveLength(0);
             });
 
             it('should only write the common module for an unsegmented module', async () =>
             {
                 await builder.build(APPLICATIONS.UNSEGMENTED);
 
-                expect(fileSystem.filenames).toEqual([FILENAMES.GREETING]);
+                expect(targetFileSystem.filenames).toEqual([FILENAMES.GREETING]);
             });
         });
 
@@ -44,7 +46,7 @@ describe('target/module/Builder', () =>
             {
                 await builder.build(APPLICATIONS.SINGLE_SEGMENT);
 
-                expect(fileSystem.filenames).toEqual([
+                expect(targetFileSystem.filenames).toEqual([
                     FILENAMES.ACCOUNT_BANK,
                     FILENAMES.ACCOUNT,
                     FILENAMES.ACCOUNT_REMOTE,
@@ -59,16 +61,16 @@ describe('target/module/Builder', () =>
             {
                 await builder.build(APPLICATIONS.SINGLE_SEGMENT);
 
-                expect(fileSystem.getContent(FILENAMES.TRANSFER)).toBe(OUTPUTS.TRANSFER_COMMON);
-                expect(fileSystem.getContent(FILENAMES.TRANSFER_BANK)).toBe(OUTPUTS.TRANSFER_BANK);
-                expect(fileSystem.getContent(FILENAMES.TRANSFER_REMOTE)).toBe(OUTPUTS.TRANSFER_REMOTE);
+                expect(targetFileSystem.getContent(FILENAMES.TRANSFER)).toBe(OUTPUTS.TRANSFER_COMMON);
+                expect(targetFileSystem.getContent(FILENAMES.TRANSFER_BANK)).toBe(OUTPUTS.TRANSFER_BANK);
+                expect(targetFileSystem.getContent(FILENAMES.TRANSFER_REMOTE)).toBe(OUTPUTS.TRANSFER_REMOTE);
             });
 
             it('should write a segment module for every segment that has implementations of the module', async () =>
             {
                 await builder.build(APPLICATIONS.MULTI_SEGMENT);
 
-                expect(fileSystem.filenames).toEqual([
+                expect(targetFileSystem.filenames).toEqual([
                     FILENAMES.ACCOUNT_AUDIT,
                     FILENAMES.ACCOUNT_BANK,
                     FILENAMES.ACCOUNT,
@@ -80,14 +82,14 @@ describe('target/module/Builder', () =>
             {
                 await builder.build(APPLICATIONS.CLASS_SEGMENT);
 
-                expect(fileSystem.filenames).toEqual([FILENAMES.ACCOUNT]);
+                expect(targetFileSystem.filenames).toEqual([FILENAMES.ACCOUNT]);
             });
 
             it('should not write a segment module for a segment without implementations of the module', async () =>
             {
                 await builder.build(APPLICATIONS.MIXED_SEGMENT);
 
-                expect(fileSystem.filenames).toEqual([
+                expect(targetFileSystem.filenames).toEqual([
                     FILENAMES.ACCOUNT_BANK,
                     FILENAMES.ACCOUNT,
                     FILENAMES.ACCOUNT_REMOTE
