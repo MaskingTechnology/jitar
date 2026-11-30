@@ -71,14 +71,14 @@ describe('source/module/LocationRewriter', () =>
                 expect(module.imports[0].from).toBe('../shared/utils.js');
             });
 
-            it('should add the .js extension to a remote application import', () =>
+            it('should not rewrite a remote (URL) import', () =>
             {
                 const module = MODULES.URL_IMPORT();
 
                 rewriter.rewrite(module, FILENAMES.REMOTE_HANDLER);
 
                 expect(module.imports).toHaveLength(1);
-                expect(module.imports[0].from).toBe('https://example.com/modules/handler.js');
+                expect(module.imports[0].from).toBe('https://example.com/modules/handler');
             });
 
             it('should not rewrite a non-application import', () =>

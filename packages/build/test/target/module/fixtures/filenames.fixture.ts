@@ -15,6 +15,7 @@ export const FILENAMES =
 
     // Modules that only contain a single import or export statement
     RUNTIME_IMPORT: 'domain/runtimeImport.js',
+    URL_IMPORT: 'domain/urlImport.js',
     RESOURCE_IMPORT: 'domain/resourceImport.js',
     SIDE_EFFECT_IMPORT: 'domain/sideEffectImport.js',
     CLASS_IMPORT: 'domain/classImport.js',

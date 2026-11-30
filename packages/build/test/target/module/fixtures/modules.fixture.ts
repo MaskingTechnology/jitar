@@ -46,6 +46,12 @@ const runtimeImportCode = `
 import { Logger } from '@jitar/logging';
 `;
 
+// Imports and re-exports from remote (URL) modules
+const urlImportCode = `
+import { render } from 'https://example.com/ui/render.js';
+export { theme } from 'http://example.com/ui/theme.js';
+`;
+
 const resourceImportCode = `
 import { getBalance } from './account.js';
 `;
@@ -81,6 +87,7 @@ const pageModule = new Module(FILENAMES.PAGE, parser.parse(pageCode));
 const outsideModule = new Module(FILENAMES.OUTSIDE, parser.parse(outsideCode));
 const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
 const runtimeImportModule = new Module(FILENAMES.RUNTIME_IMPORT, parser.parse(runtimeImportCode));
+const urlImportModule = new Module(FILENAMES.URL_IMPORT, parser.parse(urlImportCode));
 const resourceImportModule = new Module(FILENAMES.RESOURCE_IMPORT, parser.parse(resourceImportCode));
 const sideEffectImportModule = new Module(FILENAMES.SIDE_EFFECT_IMPORT, parser.parse(sideEffectImportCode));
 const classImportModule = new Module(FILENAMES.CLASS_IMPORT, parser.parse(classImportCode));
@@ -98,6 +105,7 @@ export const MODULES =
     OUTSIDE: outsideModule,
     REPORT: reportModule,
     RUNTIME_IMPORT: runtimeImportModule,
+    URL_IMPORT: urlImportModule,
     RESOURCE_IMPORT: resourceImportModule,
     SIDE_EFFECT_IMPORT: sideEffectImportModule,
     CLASS_IMPORT: classImportModule,

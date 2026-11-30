@@ -68,6 +68,11 @@ const reportAliasRemote = [
 
 const runtimeImport = 'import {Logger} from \'@jitar/logging\';';
 
+const urlImport = [
+    'import {render} from \'https://example.com/ui/render.js\';',
+    'export {theme} from \'http://example.com/ui/theme.js\';'
+].join('\n');
+
 const accountImport = 'import {getBalance} from \'./account.js\';';
 
 const sideEffectImport = 'import \'./account.js\';';
@@ -112,6 +117,7 @@ export const OUTPUTS =
     REPORT_REST_REMOTE: reportRestRemote,
     REPORT_ALIAS_REMOTE: reportAliasRemote,
     RUNTIME_IMPORT: runtimeImport,
+    URL_IMPORT: urlImport,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,
     CLASS_IMPORT: classImport,

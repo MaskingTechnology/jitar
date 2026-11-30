@@ -1,7 +1,7 @@
 
 const DEFAULT_EXTENSION = 'js';
 const EXTENSION_PATTERN = /\.js$/;
-const APPLICATION_MODULE_INDICATORS = ['.', '/', 'http:', 'https:'];
+const APPLICATION_MODULE_INDICATORS = ['.', '/'];
 
 export default class FileHelper
 {
