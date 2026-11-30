@@ -9,6 +9,7 @@ import { SEGMENTS } from './segments.fixture';
 
 const runtimeImportGenerator = new LocalGenerator(MODULES.RUNTIME_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
 const urlImportGenerator = new LocalGenerator(MODULES.URL_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const namespaceImportGenerator = new LocalGenerator(MODULES.NAMESPACE_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
 const resourceImportGenerator =new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK);
 const resourceImportBankGenerator = new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK, SEGMENTS.BANK);
 const sideEffectImportGenerator = new LocalGenerator(MODULES.SIDE_EFFECT_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
@@ -26,6 +27,7 @@ export const LOCAL_GENERATORS =
 {
     RUNTIME_IMPORT: runtimeImportGenerator,
     URL_IMPORT: urlImportGenerator,
+    NAMESPACE_IMPORT: namespaceImportGenerator,
     RESOURCE_IMPORT: resourceImportGenerator,
     RESOURCE_IMPORT_BANK: resourceImportBankGenerator,
     SIDE_EFFECT_IMPORT: sideEffectImportGenerator,

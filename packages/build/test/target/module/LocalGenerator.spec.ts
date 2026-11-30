@@ -26,6 +26,13 @@ describe('target/module/LocalGenerator', () =>
                 expect(code).toBe(OUTPUTS.RUNTIME_IMPORT);
             });
 
+            it('should generate valid namespace imports and re-exports of an unsegmented module', () =>
+            {
+                const code = LOCAL_GENERATORS.NAMESPACE_IMPORT.generate();
+
+                expect(code).toBe(OUTPUTS.NAMESPACE_IMPORT);
+            });
+
             it('should keep imports and re-exports of remote (URL) modules as is', () =>
             {
                 const code = LOCAL_GENERATORS.URL_IMPORT.generate();

@@ -52,6 +52,14 @@ import { render } from 'https://example.com/ui/render.js';
 export { theme } from 'http://example.com/ui/theme.js';
 `;
 
+// Imports and re-exports an unsegmented module as a namespace
+const namespaceImportCode = `
+import * as greeting from '../shared/greeting.js';
+import greet, * as all from '../shared/greeting.js';
+export * from '../shared/greeting.js';
+export * as texts from '../shared/greeting.js';
+`;
+
 const resourceImportCode = `
 import { getBalance } from './account.js';
 `;
@@ -88,6 +96,7 @@ const outsideModule = new Module(FILENAMES.OUTSIDE, parser.parse(outsideCode));
 const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
 const runtimeImportModule = new Module(FILENAMES.RUNTIME_IMPORT, parser.parse(runtimeImportCode));
 const urlImportModule = new Module(FILENAMES.URL_IMPORT, parser.parse(urlImportCode));
+const namespaceImportModule = new Module(FILENAMES.NAMESPACE_IMPORT, parser.parse(namespaceImportCode));
 const resourceImportModule = new Module(FILENAMES.RESOURCE_IMPORT, parser.parse(resourceImportCode));
 const sideEffectImportModule = new Module(FILENAMES.SIDE_EFFECT_IMPORT, parser.parse(sideEffectImportCode));
 const classImportModule = new Module(FILENAMES.CLASS_IMPORT, parser.parse(classImportCode));
@@ -106,6 +115,7 @@ export const MODULES =
     REPORT: reportModule,
     RUNTIME_IMPORT: runtimeImportModule,
     URL_IMPORT: urlImportModule,
+    NAMESPACE_IMPORT: namespaceImportModule,
     RESOURCE_IMPORT: resourceImportModule,
     SIDE_EFFECT_IMPORT: sideEffectImportModule,
     CLASS_IMPORT: classImportModule,

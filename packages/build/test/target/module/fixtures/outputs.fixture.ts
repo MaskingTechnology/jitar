@@ -68,6 +68,13 @@ const reportAliasRemote = [
 
 const runtimeImport = 'import {Logger} from \'@jitar/logging\';';
 
+const namespaceImport = [
+    'import * as greeting from \'../shared/greeting.js\';',
+    'import greet,* as all from \'../shared/greeting.js\';',
+    'export * from \'../shared/greeting.js\';',
+    'export * as texts from \'../shared/greeting.js\';'
+].join('\n');
+
 const urlImport = [
     'import {render} from \'https://example.com/ui/render.js\';',
     'export {theme} from \'http://example.com/ui/theme.js\';'
@@ -118,6 +125,7 @@ export const OUTPUTS =
     REPORT_ALIAS_REMOTE: reportAliasRemote,
     RUNTIME_IMPORT: runtimeImport,
     URL_IMPORT: urlImport,
+    NAMESPACE_IMPORT: namespaceImport,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,
     CLASS_IMPORT: classImport,
