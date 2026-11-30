@@ -14,6 +14,7 @@ const transferModel = MODULES.TRANSFER.model.getFunction('transfer') as ESFuncti
 const createReportModel = MODULES.REPORT.model.getFunction('createReport') as ESFunction;
 const summarizeModel = MODULES.REPORT.model.getFunction('summarize') as ESFunction;
 const filterModel = MODULES.REPORT.model.getFunction('filter') as ESFunction;
+const archiveModel = MODULES.REPORT.model.getFunction('archive') as ESFunction;
 
 function createImplementation(segment: Segment, module: SegmentModule, implementation: SegmentImplementation): void
 {
@@ -76,6 +77,14 @@ createImplementation(reportRestSegment, reportRestModule, new SegmentImplementat
 
 reportRestSegment.setModule(reportRestModule);
 
+// Contains the report module with an implementation that is exported under an alias
+const reportAliasSegment = new Segment('reportAlias');
+const reportAliasModule = new SegmentModule(FILENAMES.REPORT, 'domain', { store: { access: 'public' } }, true);
+
+createImplementation(reportAliasSegment, reportAliasModule, new SegmentImplementation('$1', 'store', 'domain/archive', 'public', '0.0.0', archiveModel));
+
+reportAliasSegment.setModule(reportAliasModule);
+
 export const SEGMENTS =
 {
     BANK: bankSegment,
@@ -83,5 +92,6 @@ export const SEGMENTS =
     REPORTING: reportingSegment,
     REPORT_DEFAULT: reportDefaultSegment,
     REPORT_DESTRUCTURED: reportDestructuredSegment,
-    REPORT_REST: reportRestSegment
+    REPORT_REST: reportRestSegment,
+    REPORT_ALIAS: reportAliasSegment
 };

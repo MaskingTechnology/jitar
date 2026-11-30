@@ -60,6 +60,12 @@ const reportRestRemote = [
     'async function filter(...filters){return __run(\'domain/filter\',\'0.0.0\',{\'...filters\':filters},this);}'
 ].join('\n');
 
+// The implementation is exported under the alias it is imported with
+const reportAliasRemote = [
+    'export {archive as store};',
+    'async function archive(id){return __run(\'domain/archive\',\'0.0.0\',{\'id\':id},this);}'
+].join('\n');
+
 const runtimeImport = 'import {Logger} from \'@jitar/logging\';';
 
 const accountImport = 'import {getBalance} from \'./account.js\';';
@@ -104,6 +110,7 @@ export const OUTPUTS =
     REPORT_DEFAULT_REMOTE: reportDefaultRemote,
     REPORT_DESTRUCTURED_REMOTE: reportDestructuredRemote,
     REPORT_REST_REMOTE: reportRestRemote,
+    REPORT_ALIAS_REMOTE: reportAliasRemote,
     RUNTIME_IMPORT: runtimeImport,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,

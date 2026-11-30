@@ -38,6 +38,8 @@ const reportCode = `
 export default async function createReport(title) { return title; }
 export async function summarize({ from, to }, [first, second], limit = 10) { return limit; }
 export async function filter(...filters) { return filters; }
+async function archive(id) { return id; }
+export { archive as store };
 `;
 
 const runtimeImportCode = `

@@ -28,6 +28,13 @@ describe('target/module/RemoteGenerator', () =>
             expect(code).toBe(OUTPUTS.REPORT_DEFAULT_REMOTE);
         });
 
+        it('should export an aliased implementation under its alias', () =>
+        {
+            const code = REMOTE_GENERATORS.REPORT_ALIAS.generate();
+
+            expect(code).toBe(OUTPUTS.REPORT_ALIAS_REMOTE);
+        });
+
         it('should pass the values of destructured and default value parameters as named arguments', () =>
         {
             const code = REMOTE_GENERATORS.REPORT_DESTRUCTURED.generate();

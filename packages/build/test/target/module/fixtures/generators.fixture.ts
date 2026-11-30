@@ -43,6 +43,7 @@ const accountSharedGeneratorRemote = new RemoteGenerator(MODULES.ACCOUNT, [SEGME
 const reportDefaultGeneratorRemote = new RemoteGenerator(MODULES.REPORT, [SEGMENTS.REPORT_DEFAULT]);
 const reportDestructuredGeneratorRemote = new RemoteGenerator(MODULES.REPORT, [SEGMENTS.REPORT_DESTRUCTURED]);
 const reportRestGeneratorRemote = new RemoteGenerator(MODULES.REPORT, [SEGMENTS.REPORT_REST]);
+const reportAliasGeneratorRemote = new RemoteGenerator(MODULES.REPORT, [SEGMENTS.REPORT_ALIAS]);
 
 export const REMOTE_GENERATORS =
 {
@@ -50,5 +51,6 @@ export const REMOTE_GENERATORS =
     ACCOUNT_SHARED: accountSharedGeneratorRemote,
     REPORT_DEFAULT: reportDefaultGeneratorRemote,
     REPORT_DESTRUCTURED: reportDestructuredGeneratorRemote,
-    REPORT_REST: reportRestGeneratorRemote
+    REPORT_REST: reportRestGeneratorRemote,
+    REPORT_ALIAS: reportAliasGeneratorRemote
 };

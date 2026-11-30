@@ -2,7 +2,6 @@
 import { ESModule, ESArrayBinding, ESObjectBinding, ESIdentifierBinding, ESBlock, ESModuleMember, ESExport, ESFunction, ESParameter, ESStatement } from '@jitar/analysis';
 import { AccessLevels } from '@jitar/execution';
 
-import { Keywords } from '../../definitions';
 import type { SegmentImplementation as Implementation, Module, Segment } from '../../source';
 
 export default class RemoteGenerator
@@ -88,8 +87,11 @@ export default class RemoteGenerator
 
     #createExport(implementation: Implementation): ESExport
     {
+        // The implementation must be exported under the same name as the original module exports it.
+
         const identifier = implementation.model.identifier!;
-        const alias = implementation.importKey === Keywords.DEFAULT ? Keywords.DEFAULT : undefined;
+        const importKey = implementation.importKey;
+        const alias = importKey !== identifier ? importKey : undefined;
 
         const member = new ESModuleMember(identifier, alias);
 
