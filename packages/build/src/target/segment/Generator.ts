@@ -92,11 +92,6 @@ export default class Generator
 
     #createModuleImport(segmentMembers: SegmentMember[], from: string): ESImport
     {
-        if (segmentMembers.length === 0)
-        {
-            return new ESImport([], from);
-        }
-        
         const importMembers = segmentMembers.map(member => new ESModuleMember(member.importKey, member.id));
 
         return new ESImport(importMembers, from);

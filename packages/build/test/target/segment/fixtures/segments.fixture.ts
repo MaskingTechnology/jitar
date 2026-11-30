@@ -11,6 +11,8 @@ const placeOrderModel = MODULES.ORDER.model.getFunction('placeOrder') as ESFunct
 const cancelOrderModel = MODULES.ORDER.model.getFunction('cancelOrder') as ESFunction;
 const receiptModel = MODULES.ORDER.model.getClass('Receipt') as ESClass;
 const getReportModel = MODULES.REPORT.model.getFunction('getReport') as ESFunction;
+const getReportV2Model = MODULES.REPORT_V2.model.getFunction('getReport') as ESFunction;
+const searchModel = MODULES.SEARCH.model.getFunction('search') as ESFunction;
 
 function addImplementation(segment: Segment, module: SegmentModule, implementation: SegmentImplementation): void
 {
@@ -47,6 +49,52 @@ addImplementation(reportingSegment, reportingReportModule, new SegmentImplementa
 
 reportingSegment.setModule(reportingReportModule);
 
+// Contains a segmented module with an implementation and an unsegmented module that must not be imported
+const unsegmentedModuleSegment = new Segment('unsegmented');
+const unsegmentedReportModule = new SegmentModule(FILENAMES.REPORT_MODULE, 'domain', { getReport: { access: 'protected' } }, true);
+const unsegmentedFormatModule = new SegmentModule(FILENAMES.FORMAT_MODULE, 'shared', {}, false);
+
+addImplementation(unsegmentedModuleSegment, unsegmentedReportModule, new SegmentImplementation('$1', 'getReport', 'domain/getReport', 'protected', '0.0.0', getReportModel));
+
+unsegmentedModuleSegment.setModule(unsegmentedReportModule);
+unsegmentedModuleSegment.setModule(unsegmentedFormatModule);
+
+// Contains a segmented module with a class only
+const classOnlySegment = new Segment('classOnly');
+const classOnlyOrderModule = new SegmentModule(FILENAMES.ORDER_MODULE, 'domain', { Receipt: {} }, true);
+
+addClass(classOnlySegment, classOnlyOrderModule, new SegmentClass('$1', 'Receipt', 'domain/Receipt', receiptModel));
+
+classOnlySegment.setModule(classOnlyOrderModule);
+
+// Contains a segmented module without classes and implementations
+const noMembersSegment = new Segment('noMembers');
+const noMembersReportModule = new SegmentModule(FILENAMES.REPORT_MODULE, 'domain', {}, true);
+
+noMembersSegment.setModule(noMembersReportModule);
+
+// Contains a procedure with two implementations from different modules
+const versionedSegment = new Segment('versioned');
+const versionedReportModule = new SegmentModule(FILENAMES.REPORT_MODULE, 'domain', { getReport: { access: 'public', version: '1.0.0' } }, true);
+const versionedReportV2Module = new SegmentModule(FILENAMES.REPORT_V2_MODULE, 'domain', { getReport: { access: 'protected', version: '2.1.3' } }, true);
+const getReportV1Implementation = new SegmentImplementation('$1', 'getReport', 'domain/getReport', 'public', '1.0.0', getReportModel);
+const getReportV2Implementation = new SegmentImplementation('$2', 'getReport', 'domain/getReport', 'protected', '2.1.3', getReportV2Model);
+
+versionedReportModule.addMember(getReportV1Implementation);
+versionedReportV2Module.addMember(getReportV2Implementation);
+
+versionedSegment.setProcedure(new SegmentProcedure('domain/getReport', [getReportV1Implementation, getReportV2Implementation]));
+versionedSegment.setModule(versionedReportModule);
+versionedSegment.setModule(versionedReportV2Module);
+
+// Contains an implementation with nested destructured, optional destructured and rest parameters
+const parametersSegment = new Segment('parameters');
+const parametersSearchModule = new SegmentModule(FILENAMES.SEARCH_MODULE, 'domain', { search: { access: 'public' } }, true);
+
+addImplementation(parametersSegment, parametersSearchModule, new SegmentImplementation('$1', 'search', 'domain/search', 'public', '0.0.0', searchModel));
+
+parametersSegment.setModule(parametersSearchModule);
+
 // Contains no modules at all
 const emptySegment = new Segment('empty');
 
@@ -65,6 +113,11 @@ export const SEGMENTS =
 {
     ORDER: orderSegment,
     REPORTING: reportingSegment,
+    UNSEGMENTED_MODULE: unsegmentedModuleSegment,
+    CLASS_ONLY: classOnlySegment,
+    NO_MEMBERS: noMembersSegment,
+    VERSIONED: versionedSegment,
+    PARAMETERS: parametersSegment,
     EMPTY: emptySegment,
     OUTSIDE: outsideSegment,
     INVALID_VERSION: invalidVersionSegment
