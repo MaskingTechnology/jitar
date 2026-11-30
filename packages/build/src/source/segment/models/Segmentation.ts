@@ -26,4 +26,13 @@ export default class Segmentation
     {
         return this.#segments.filter(segment => segment.hasModule(moduleFilename));
     }
+
+    getImplementationSegments(moduleFilename: string): Segment[]
+    {
+        // Only segments with implementations of the module result in segment and remote modules.
+        // Modules with classes only, or modules that are part of a segment through a re-export,
+        // keep their common code.
+
+        return this.#segments.filter(segment => segment.getModule(moduleFilename)?.hasImplementations());
+    }
 }

@@ -1,10 +1,12 @@
 
-import type { ESImport, ESExport, ESModuleMember, ESModule } from '@jitar/analysis';
+import { ESExport, ESModuleMember, type ESImport, type ESModule } from '@jitar/analysis';
 
+import { Keywords, Values } from '../../definitions';
 import type { Module, Segmentation, Segment, ResourcesList } from '../../source';
 import { FileHelper } from '../../utils';
 
 import RewriteItemNotFound from './errors/RewriteItemNotFound';
+import SegmentedNamespaceNotSupported from './errors/SegmentedNamespaceNotSupported';
 
 type ModuleImportKeys = { segmentKeys: string[], remoteKeys: string[], commonKeys: string[] };
 
@@ -105,6 +107,11 @@ export default class LocalGenerator
             return [this.#rewriteToCommon(targetModuleFilename, item, [])];
         }
 
+        if (this.#hasNamespaceMember(item))
+        {
+            return this.#rewriteNamespace(item, targetModuleFilename);
+        }
+
         const { segmentKeys, remoteKeys, commonKeys } = this.#getModuleImplementationImportKeys(targetModuleFilename, item);
 
         const rewrites: T[] = [];
@@ -125,6 +132,61 @@ export default class LocalGenerator
         }
 
         return rewrites;
+    }
+
+    #hasNamespaceMember(item: ESImport | ESExport): boolean
+    {
+        return item.members.some(member => member.identifier === Values.ASTERISK);
+    }
+
+    #isReExportAll(item: ESImport | ESExport): boolean
+    {
+        return item instanceof ESExport
+            && item.members.length === 1
+            && item.members[0].identifier === Values.ASTERISK
+            && item.members[0].alias === undefined;
+    }
+
+    #rewriteNamespace<T extends (ESImport | ESExport)>(item: T, targetModuleFilename: string): T[]
+    {
+        // A namespace contains all members of a module, so it can't be split over the segment,
+        // remote and common modules. The segment module contains the full module code, so it
+        // can be used when it holds all segmented implementations of the target module.
+
+        const segmentKeys = this.#getSegmentImplementationImportKeys(targetModuleFilename, this.#segment);
+        const remoteKeys = this.#getRemoteImplementationImportKeys(targetModuleFilename, segmentKeys);
+
+        const scope = segmentKeys.length > 0 ? this.#segment?.name : undefined;
+
+        const clone = item.clone() as T;
+        clone.from = this.#rewriteApplicationFrom(targetModuleFilename, scope);
+
+        if (remoteKeys.length === 0)
+        {
+            return [clone];
+        }
+
+        if (this.#isReExportAll(item) === false)
+        {
+            throw new SegmentedNamespaceNotSupported(this.#module.filename, targetModuleFilename);
+        }
+
+        // Explicit re-exports take precedence over the re-export of all members, so the remote
+        // implementations replace the local ones. The default export isn't part of a re-export
+        // of all members, so it must not be added.
+
+        const exportedRemoteKeys = remoteKeys.filter(key => key !== Keywords.DEFAULT);
+
+        if (exportedRemoteKeys.length === 0)
+        {
+            return [clone];
+        }
+
+        const remoteMembers = exportedRemoteKeys.map(key => new ESModuleMember(key));
+        const remoteFrom = this.#rewriteApplicationFrom(targetModuleFilename, 'remote');
+        const remoteExport = new ESExport(remoteMembers, remoteFrom) as T;
+
+        return [clone, remoteExport];
     }
 
     #getModuleImplementationImportKeys(targetModuleFilename: string, item: ESImport | ESExport): ModuleImportKeys

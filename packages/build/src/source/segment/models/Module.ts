@@ -45,6 +45,11 @@ export default class Module
         return this.#members.some(member => member instanceof Implementation);
     }
 
+    hasImport(importKey: string): boolean
+    {
+        return this.#imports[importKey] !== undefined;
+    }
+
     importsImplementation(importKey: string): boolean
     {
         return this.implementations.find(implementation => implementation.importKey === importKey) !== undefined;

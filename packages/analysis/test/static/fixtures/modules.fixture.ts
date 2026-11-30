@@ -65,6 +65,11 @@ export class Person
 const peter = new Person(name, 42)
 
 export { name, peter }
+`,
+    SIDE_EFFECT_IMPORT:
+`
+import './account.js';
+const name = 'Peter';
 `
 };
 
@@ -86,5 +91,8 @@ const a=async;
 const b=async ()=>{};
 const as=12;
 export {as as hi};
-export {name,peter};`
+export {name,peter};`,
+    SIDE_EFFECT_IMPORT:
+`import './account.js';
+const name='Peter';`
 };

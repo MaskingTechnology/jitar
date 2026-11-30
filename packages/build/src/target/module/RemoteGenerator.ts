@@ -2,7 +2,6 @@
 import { ESModule, ESArrayBinding, ESObjectBinding, ESIdentifierBinding, ESBlock, ESModuleMember, ESExport, ESFunction, ESParameter, ESStatement } from '@jitar/analysis';
 import { AccessLevels } from '@jitar/execution';
 
-import { Keywords } from '../../definitions';
 import type { SegmentImplementation as Implementation, Module, Segment } from '../../source';
 
 export default class RemoteGenerator
@@ -40,16 +39,14 @@ export default class RemoteGenerator
         const segmentModules = this.#segments.map(segment => segment.getModule(this.#module.filename));
         const implementations = segmentModules.flatMap(segmentModule => segmentModule!.implementations);
 
-        // Implementation can be duplicated across segments
-        // We need to ensure that each implementation is unique
+        // An implementation can be part of multiple segments, but may only be exported once.
+        // The segment reader guarantees that it has the same configuration in all segments.
 
         const unique = new Map<string, Implementation>();
 
         for (const implementation of implementations)
         {
-            const key = `${implementation.fqn}:${implementation.version.toString()}`;
-
-            unique.set(key, implementation);
+            unique.set(implementation.importKey, implementation);
         }
 
         return [...unique.values()];
@@ -88,8 +85,11 @@ export default class RemoteGenerator
 
     #createExport(implementation: Implementation): ESExport
     {
+        // The implementation must be exported under the same name as the original module exports it.
+
         const identifier = implementation.model.identifier!;
-        const alias = implementation.importKey === Keywords.DEFAULT ? Keywords.DEFAULT : undefined;
+        const importKey = implementation.importKey;
+        const alias = importKey !== identifier ? importKey : undefined;
 
         const member = new ESModuleMember(identifier, alias);
 
@@ -144,8 +144,8 @@ export default class RemoteGenerator
 
     #createNamedArgument(binding: ESIdentifierBinding): string
     {
-        const key = binding.identifier;
-        const value = binding.toString(); 
+        const key = binding.toString();
+        const value = binding.identifier;
 
         return `'${key}':${value}`;
     }

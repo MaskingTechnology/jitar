@@ -1,15 +1,20 @@
 
 import { ESFunction, ESClass, ESDeclaration } from '@jitar/analysis';
+import { AccessLevels, VersionParser } from '@jitar/execution';
 import type { FileManager } from '@jitar/sourcing';
 
 import { Defaults, Files, Keywords } from '../../definitions';
 import { FileHelper, IdGenerator } from '../../utils';
 import type { ModuleRepository } from '../module';
 
+import ConflictingImplementation from './errors/ConflictingImplementation';
+import DuplicateImplementation from './errors/DuplicateImplementation';
 import FunctionNotAsync from './errors/FunctionNotAsync';
+import InvalidAccessLevel from './errors/InvalidAccessLevel';
 import InvalidFilename from './errors/InvalidFilename';
 import FileNotLoaded from './errors/FileNotLoaded';
 import InvalidModuleExport from './errors/InvalidModuleExport';
+import InvalidVersion from './errors/InvalidVersion';
 import ReadingSegmentFailed from './errors/ReadingSegmentFailed';
 
 import Segmentation from './models/Segmentation';
@@ -20,9 +25,13 @@ import Procedure from './models/Procedure';
 import Implementation from './models/Implementation';
 
 import SegmentFile from './types/File';
-import Imports from './types/Imports';
 
 import MemberLocator from './MemberLocator';
+
+// Mirrors the identifier the analysis parser generates for anonymous default exports ($_EXPORT_<start>_<end>).
+const GENERATED_IDENTIFIER_PATTERN = /^\$_EXPORT_\d+_\d+$/;
+const EXTENSION_PATTERN = /\.js$/;
+const ACCESS_LEVELS: string[] = Object.values(AccessLevels);
 
 type MemberProperties =
 {
@@ -41,6 +50,7 @@ export default class SegmentReader
     readonly #memberLocator: MemberLocator;
 
     readonly #fileHelper = new FileHelper();
+    readonly #versionParser = new VersionParser();
 
     constructor(segmentsFileManager: FileManager, sourceFileManager: FileManager, repository: ModuleRepository)
     {
@@ -53,7 +63,49 @@ export default class SegmentReader
     {
         const segments = await Promise.all(filenames.map(filename => this.#read(filename)));
 
+        this.#validateImplementations(segments);
+
         return new Segmentation(segments);
+    }
+
+    #validateImplementations(segments: Segment[]): void
+    {
+        // An implementation can be part of multiple segments, but it is a single function at runtime.
+        // Its name, version and access must therefore be the same in all segments, otherwise the
+        // remote module and the workers disagree on how to call it.
+
+        const registered = new Map<string, { segment: Segment, implementation: Implementation }>();
+
+        for (const segment of segments)
+        {
+            for (const module of segment.getSegmentedModules())
+            {
+                for (const implementation of module.implementations)
+                {
+                    const key = `${module.filename}:${implementation.importKey}`;
+                    const existing = registered.get(key);
+
+                    if (existing === undefined)
+                    {
+                        registered.set(key, { segment, implementation });
+
+                        continue;
+                    }
+
+                    if (this.#isSameImplementation(existing.implementation, implementation) === false)
+                    {
+                        throw new ConflictingImplementation(module.filename, implementation.importKey, existing.segment.name, segment.name);
+                    }
+                }
+            }
+        }
+    }
+
+    #isSameImplementation(implementation: Implementation, other: Implementation): boolean
+    {
+        return implementation.fqn === other.fqn
+            && implementation.version === other.version
+            && implementation.access === other.access;
     }
 
     async #read(filename: string): Promise<Segment>
@@ -85,7 +137,9 @@ export default class SegmentReader
             throw new InvalidFilename(filename);
         }
 
-        return file.replace(Files.JSON, '');
+        return file.endsWith(Files.JSON)
+            ? file.slice(0, -Files.JSON.length)
+            : file;
     }
 
     async #loadSegmentDefinition(filename: string): Promise<SegmentFile>
@@ -101,9 +155,7 @@ export default class SegmentReader
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            throw new FileNotLoaded(filename, message);
+            throw new FileNotLoaded(filename, error);
         }
     }
 
@@ -111,22 +163,28 @@ export default class SegmentReader
     {
         for (const [filename, moduleImports] of Object.entries(definition))
         {
-            this.#createModule(segment, filename, moduleImports, true);
+            const module = this.#getOrCreateModule(segment, filename, true);
+
+            module.addImports(moduleImports);
         }
     }
 
-    #createModule(segment: Segment, filename: string, moduleImports: Imports, segmented: boolean): void
+    #getOrCreateModule(segment: Segment, filename: string, segmented: boolean): Module
     {
         const moduleFilename = this.#makeModuleFilename(filename);
+        const existingModule = segment.getModule(moduleFilename);
+
+        if (existingModule !== undefined)
+        {
+            return existingModule;
+        }
+
         const location = this.#fileHelper.extractPath(moduleFilename);
-
-        const module = segment.hasModule(moduleFilename)
-            ? segment.getModule(moduleFilename) as Module
-            : new Module(moduleFilename, location, {}, segmented);
-
-        module.addImports(moduleImports);
+        const module = new Module(moduleFilename, location, {}, segmented);
 
         segment.setModule(module);
+
+        return module;
     }
 
     #makeModuleFilename(filename: string): string
@@ -163,8 +221,9 @@ export default class SegmentReader
     #registerModuleMember(segment: Segment, module: Module, importKey: string, idGenerator: IdGenerator): void
     {
         const { model, trace } = this.#memberLocator.locate(module.filename, importKey);
-        
-        const properties = this.#constructProperties(module, model, importKey, idGenerator);
+
+        const declaringFilename = trace[trace.length - 1].filename;
+        const properties = this.#constructProperties(module, model, importKey, declaringFilename, idGenerator);
 
         this.#createMember(segment, module, model, properties);
 
@@ -172,23 +231,46 @@ export default class SegmentReader
 
         for (const entry of trace)
         {
-            const entryImport = { [entry.importKey]: { access: properties.access } };
+            const entryModule = this.#getOrCreateModule(segment, entry.filename, false);
 
-            this.#createModule(segment, entry.filename, entryImport, false);
+            // The import may be configured in the segment file, which must not be overwritten.
+            if (entryModule.hasImport(entry.importKey))
+            {
+                continue;
+            }
+
+            entryModule.addImports({ [entry.importKey]: { access: properties.access } });
         }
     }
 
-    #constructProperties(module: Module, model: ESDeclaration, importKey: string, idGenerator: IdGenerator): MemberProperties
+    #constructProperties(module: Module, model: ESDeclaration, importKey: string, declaringFilename: string, idGenerator: IdGenerator): MemberProperties
     {
         const configuration = module.imports[importKey];
 
         const id = idGenerator.next();
-        const name = configuration.as ?? model.identifier!;
+        const name = configuration.as ?? this.#getDeclarationName(model, declaringFilename);
         const access = configuration.access ?? Defaults.ACCESS_LEVEL;
         const version = configuration.version ?? Defaults.VERSION_NUMBER;
         const fqn = this.#constructFqn(module, name, importKey);
 
         return { id, importKey, name, access, version, fqn };
+    }
+
+    #getDeclarationName(model: ESDeclaration, declaringFilename: string): string
+    {
+        const identifier = model.identifier!;
+
+        if (GENERATED_IDENTIFIER_PATTERN.test(identifier) === false)
+        {
+            return identifier;
+        }
+
+        // Anonymous declarations get an identifier based on their position in the code,
+        // which changes with every edit. The filename of the declaring module is stable.
+
+        const filename = this.#fileHelper.extractFilename(declaringFilename)!;
+
+        return filename.replace(EXTENSION_PATTERN, '');
     }
 
     #constructFqn(module: Module, name: string, importKey: string): string
@@ -213,7 +295,7 @@ export default class SegmentReader
 
     #isIndexModule(module: Module): boolean
     {
-        return module.filename.endsWith(Files.INDEX);
+        return this.#fileHelper.extractFilename(module.filename) === Files.INDEX;
     }
 
     #isDefaultImport(importKey: string): boolean
@@ -252,9 +334,41 @@ export default class SegmentReader
             throw new FunctionNotAsync(module.filename, properties.name);
         }
 
+        // Invalid configurations are detected here, so the error can refer to the segment file.
+        // Otherwise they would only be detected when generating the segment and remote modules.
+
+        if (this.#isValidAccessLevel(properties.access) === false)
+        {
+            throw new InvalidAccessLevel(module.filename, properties.importKey, properties.access);
+        }
+
+        if (this.#isValidVersion(properties.version) === false)
+        {
+            throw new InvalidVersion(module.filename, properties.importKey, properties.version);
+        }
+
         const implementation = new Implementation(properties.id, properties.importKey, properties.fqn, properties.access, properties.version, model);
 
         this.#createProcedure(segment, module, implementation);
+    }
+
+    #isValidAccessLevel(access: string): boolean
+    {
+        return ACCESS_LEVELS.includes(access);
+    }
+
+    #isValidVersion(version: string): boolean
+    {
+        try
+        {
+            this.#versionParser.parse(version);
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     #createProcedure(segment: Segment, module: Module, implementation: Implementation): void
@@ -262,6 +376,11 @@ export default class SegmentReader
         const procedure = segment.hasProcedure(implementation.fqn)
             ? segment.getProcedure(implementation.fqn) as Procedure
             : new Procedure(implementation.fqn);
+
+        if (procedure.hasImplementation(implementation.version))
+        {
+            throw new DuplicateImplementation(implementation.fqn, implementation.version);
+        }
 
         procedure.addImplementation(implementation);
 

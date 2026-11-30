@@ -6,7 +6,7 @@ import {
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
     ESClass, ESGeneratorMethod, ESConstructor,
-    ESExport,
+    ESImport, ESExport,
     ESVariable
 } from '../../src/model';
 
@@ -103,6 +103,25 @@ describe('Parser', () =>
             const member = imported.members[0];
             expect(member.identifier).toEqual('*');
             expect(member.alias).toEqual('name');
+
+            expect(imported.toString()).toEqual("import * as name from 'module';");
+        });
+
+        it('should parse importing the default with all members', () =>
+        {
+            const imported = parser.parseImport(IMPORTS.IMPORT_DEFAULT_ALL);
+            expect(imported.members).toHaveLength(2);
+            expect(imported.from).toEqual('module');
+
+            const first = imported.members[0];
+            expect(first.identifier).toEqual('default');
+            expect(first.alias).toEqual('name');
+
+            const second = imported.members[1];
+            expect(second.identifier).toEqual('*');
+            expect(second.alias).toEqual('all');
+
+            expect(imported.toString()).toEqual("import name,* as all from 'module';");
         });
 
         it('should parse importing the default member', () =>
@@ -382,8 +401,31 @@ describe('Parser', () =>
             expect(exported.from).toEqual('module');
 
             const member = exported.members[0];
-            expect(member.identifier).toEqual('');
+            expect(member.identifier).toEqual('*');
             expect(member.alias).toBeUndefined();
+
+            expect(exported.toString()).toEqual("export * from 'module';");
+        });
+
+        it('should parse reexporting a module as a namespace', () =>
+        {
+            const exported = parser.parseExport(EXPORTS.REEXPORT_ALL_AS);
+            expect(exported.members).toHaveLength(1);
+            expect(exported.from).toEqual('module');
+
+            const member = exported.members[0];
+            expect(member.identifier).toEqual('*');
+            expect(member.alias).toEqual('name');
+
+            expect(exported.toString()).toEqual("export * as name from 'module';");
+        });
+
+        it('should parse a module that reexports a module without leftover statements', () =>
+        {
+            const module = parser.parse(`${EXPORTS.REEXPORT_ALL};\n${EXPORTS.REEXPORT_ALL_AS};`);
+            expect(module.statements).toHaveLength(2);
+
+            expect(module.toString()).toEqual("export * from 'module';\nexport * as name from 'module';");
         });
 
         it('should parse reexporting a member', () =>
@@ -1262,6 +1304,18 @@ describe('Parser', () =>
             expect(module.functions).toHaveLength(1);
             expect(module.classes).toHaveLength(1);
             // NOTE: Unterminated code is read only as it can not be outputted to working code
+        });
+
+        it('should parse a module with a side effect import', () =>
+        {
+            const module = parser.parse(MODULES.SIDE_EFFECT_IMPORT);
+            expect(module.statements).toHaveLength(2);
+            expect(module.statements[0]).toBeInstanceOf(ESImport);
+            expect(module.statements[1]).toBeInstanceOf(ESVariable);
+            expect(module.imports).toHaveLength(1);
+            expect(module.imports[0].from).toEqual('./account.js');
+            expect(module.expressions).toHaveLength(0);
+            expect(module.toString()).toEqual(MODULES_STRINGS.SIDE_EFFECT_IMPORT);
         });
     });
 });

@@ -3,16 +3,33 @@ import path from 'node:path';
 
 import type { FileSystem } from '@jitar/sourcing';
 
+// In-memory file system shared by the tests. All files and directories are
+// stored relative to the root, so the tests can compare them with the
+// module filenames.
 export default class TestFileSystem implements FileSystem
 {
     readonly #root: string;
+    readonly #files: Map<string, string>;
     readonly #directories: Set<string>;
 
-    constructor(root: string, directories: readonly string[] = [])
+    constructor(root: string, files: Record<string, string> = {}, directories: readonly string[] = [])
     {
         this.#root = path.posix.normalize(root);
 
-        this.#directories = new Set(directories.map(directory => path.posix.join(this.#root, directory)));
+        this.#files = new Map(Object.entries(files).map(([filename, content]) => [path.posix.normalize(filename), content]));
+        this.#directories = new Set(directories.map(directory => path.posix.normalize(directory)));
+    }
+
+    get filenames() { return [...this.#files.keys()].sort(); }
+
+    getContent(filename: string): string | undefined
+    {
+        return this.#files.get(filename);
+    }
+
+    clear(): void
+    {
+        this.#files.clear();
     }
 
     async copy(source: string, destination: string): Promise<void>
@@ -27,7 +44,7 @@ export default class TestFileSystem implements FileSystem
 
     async exists(location: string): Promise<boolean>
     {
-        return false;
+        return this.#files.has(this.#makeRelative(location));
     }
 
     async filter(location: string, pattern: string): Promise<string[]>
@@ -42,7 +59,7 @@ export default class TestFileSystem implements FileSystem
 
     isDirectory(location: string): boolean
     {
-        return this.#directories.has(path.posix.normalize(location));
+        return this.#directories.has(this.#makeRelative(location));
     }
 
     join(...paths: string[]): string
@@ -52,7 +69,7 @@ export default class TestFileSystem implements FileSystem
 
     async read(location: string): Promise<Buffer>
     {
-        return Buffer.from('');
+        return Buffer.from(this.#files.get(this.#makeRelative(location)) ?? '');
     }
 
     resolve(location: string): string
@@ -82,6 +99,11 @@ export default class TestFileSystem implements FileSystem
 
     async write(location: string, content: string): Promise<void>
     {
-        // Not used by the tests.
+        this.#files.set(this.#makeRelative(location), content);
+    }
+
+    #makeRelative(location: string): string
+    {
+        return path.posix.relative(this.#root, location);
     }
 }

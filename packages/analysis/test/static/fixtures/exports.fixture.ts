@@ -16,5 +16,6 @@ export const EXPORTS =
     EXPORT_DEFAULT_FUNCTION: "export default function() {}",
     EXPORT_DEFAULT_CLASS: "export default class {}",
     REEXPORT_ALL: "export * from 'module'",
+    REEXPORT_ALL_AS: "export * as name from 'module'",
     REEXPORT_MEMBER: "export { member } from 'module'"
 };

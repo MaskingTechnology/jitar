@@ -16,6 +16,11 @@ export default class Procedure
 
     get implementations() { return this.#implementations; }
 
+    hasImplementation(version: string): boolean
+    {
+        return this.#implementations.some(implementation => implementation.version === version);
+    }
+
     addImplementation(implementation: Implementation): void
     {
         this.#implementations.push(implementation);
