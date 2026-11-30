@@ -65,7 +65,7 @@ Reads and parses the application's source files into intermediate models.
 | `ModuleReader` | Parses all module files using `@jitar/analysis` `Parser`; produces `Module` objects |
 | `LocationRewriter` | Normalizes import/export paths — adds `.js` extension, appends `index.js` for directories |
 | `Module` | Wraps a parsed ES module with its relative filename |
-| `Repository` | Collection of modules with O(1) lookup by filename |
+| `Repository` | Collection of modules with lookup by filename |
 | `SegmentReader` | Reads JSON segment definition files and locates class/function implementations via `MemberLocator` |
 | `MemberLocator` | Traces re-exports back through the module graph to find the actual class or function declaration |
 | `Segmentation` | Collection of segments; lookup by segment name or module filename |
