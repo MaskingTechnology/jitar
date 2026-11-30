@@ -53,12 +53,7 @@ export default class BuildHelper
         const resources = application.resources;
         const segmentation = application.segmentation;
 
-        // Only segments with implementations of the module result in segment and remote modules.
-        // Modules with classes only, or modules that are part of a segment through a re-export,
-        // keep their common code. This must stay in line with the module builder.
-
-        const segments = segmentation.getSegments(filename)
-            .filter(segment => segment.getModule(filename)?.hasImplementations());
+        const segments = segmentation.getImplementationSegments(filename);
 
         if (segments.length === 0)
         {
