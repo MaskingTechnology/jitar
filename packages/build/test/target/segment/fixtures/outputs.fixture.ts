@@ -19,16 +19,6 @@ const orderSegment = [
     '\t);'
 ].join('\n');
 
-const reportingSegment = [
-    runtimeImport,
-    'import {getReport as $1} from \'./domain/report.reporting.js\';',
-    segmentExport,
-    'const segment=new Segment("reporting")',
-    '\t.addProcedure(new Procedure("domain/getReport")',
-    '\t\t.addImplementation(new Implementation(new Version(0, 0, 0), "protected", [new NamedParameter("id", false)], $1))',
-    '\t);'
-].join('\n');
-
 // The unsegmented format module is not imported
 const unsegmentedModuleSegment = [
     runtimeImport,
@@ -88,7 +78,6 @@ const emptySegment = [
 export const OUTPUTS =
 {
     ORDER_SEGMENT: orderSegment,
-    REPORTING_SEGMENT: reportingSegment,
     UNSEGMENTED_MODULE_SEGMENT: unsegmentedModuleSegment,
     CLASS_ONLY_SEGMENT: classOnlySegment,
     NO_MEMBERS_SEGMENT: noMembersSegment,

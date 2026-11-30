@@ -14,12 +14,6 @@ const unsegmentedApplication = new Application(
     new Segmentation([])
 );
 
-const singleSegmentApplication = new Application(
-    modules,
-    noResources,
-    new Segmentation([SEGMENTS.ORDER])
-);
-
 const multiSegmentApplication = new Application(
     modules,
     noResources,
@@ -49,7 +43,6 @@ const invalidVersionApplication = new Application(
 export const APPLICATIONS =
 {
     UNSEGMENTED: unsegmentedApplication,
-    SINGLE_SEGMENT: singleSegmentApplication,
     MULTI_SEGMENT: multiSegmentApplication,
     EMPTY_SEGMENT: emptySegmentApplication,
     OUTSIDE_SEGMENT: outsideSegmentApplication,

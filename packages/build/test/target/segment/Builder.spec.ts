@@ -20,6 +20,8 @@ describe('target/segment/Builder', () =>
 {
     describe('.build(application)', () =>
     {
+        // The content of the segment code is covered by the generator tests
+
         it('should not write any segment file for an application without segments', async () =>
         {
             await builder.build(APPLICATIONS.UNSEGMENTED);
@@ -28,46 +30,27 @@ describe('target/segment/Builder', () =>
             expect(writer.messages).toHaveLength(0);
         });
 
-        it('should write a segment file with its classes and procedures for a single segment', async () =>
-        {
-            await builder.build(APPLICATIONS.SINGLE_SEGMENT);
-
-            expect(fileSystem.filenames).toEqual([FILENAMES.ORDER_SEGMENT]);
-            expect(fileSystem.getContent(FILENAMES.ORDER_SEGMENT)).toBe(OUTPUTS.ORDER_SEGMENT);
-        });
-
-        it('should write a segment file for every segment', async () =>
+        it('should write a segment file named after the segment for every segment', async () =>
         {
             await builder.build(APPLICATIONS.MULTI_SEGMENT);
 
             expect(fileSystem.filenames).toEqual([FILENAMES.ORDER_SEGMENT, FILENAMES.REPORTING_SEGMENT]);
-            expect(fileSystem.getContent(FILENAMES.ORDER_SEGMENT)).toBe(OUTPUTS.ORDER_SEGMENT);
-            expect(fileSystem.getContent(FILENAMES.REPORTING_SEGMENT)).toBe(OUTPUTS.REPORTING_SEGMENT);
         });
 
-        it('should write a segment file for a segment without modules', async () =>
+        it('should write the generated code to the segment file', async () =>
         {
             await builder.build(APPLICATIONS.EMPTY_SEGMENT);
 
-            expect(fileSystem.filenames).toEqual([FILENAMES.EMPTY_SEGMENT]);
             expect(fileSystem.getContent(FILENAMES.EMPTY_SEGMENT)).toBe(OUTPUTS.EMPTY_SEGMENT);
         });
 
-        it('should log the build of every segment', async () =>
+        it('should log the build of every segment with its number of modules, procedures and classes', async () =>
         {
             await builder.build(APPLICATIONS.MULTI_SEGMENT);
 
             expect(writer.messages).toHaveLength(2);
             expect(writer.messages[0]).toMatch(MESSAGES.ORDER_BUILT);
             expect(writer.messages[1]).toMatch(MESSAGES.REPORTING_BUILT);
-        });
-
-        it('should log the build of a segment without modules', async () =>
-        {
-            await builder.build(APPLICATIONS.EMPTY_SEGMENT);
-
-            expect(writer.messages).toHaveLength(1);
-            expect(writer.messages[0]).toMatch(MESSAGES.EMPTY_BUILT);
         });
 
         it('should throw a building segment failed error when a segment file cannot be written', async () =>
