@@ -137,7 +137,9 @@ export default class SegmentReader
             throw new InvalidFilename(filename);
         }
 
-        return file.replace(Files.JSON, '');
+        return file.endsWith(Files.JSON)
+            ? file.slice(0, -Files.JSON.length)
+            : file;
     }
 
     async #loadSegmentDefinition(filename: string): Promise<SegmentFile>

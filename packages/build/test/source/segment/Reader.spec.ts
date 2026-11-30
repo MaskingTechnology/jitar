@@ -44,6 +44,13 @@ describe('source/segment/Reader', () =>
                 expect(segmentation.segments[1].name).toBe('remote');
             });
 
+            it('should only remove the .json extension from the segment name', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.JSON_IN_NAME);
+
+                expect(segment.name).toBe('orders.jsonapi');
+            });
+
             it('should read segments that configure the same implementation in the same way', async () =>
             {
                 const segmentation = await reader.readAll([SEGMENT_FILES.CONFIGURED, SEGMENT_FILES.SAME_CONFIGURED]);

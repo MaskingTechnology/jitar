@@ -22,6 +22,9 @@ const reExportFirstFile = 'reExportFirst.json';
 const reExportLastFile = 'reExportLast.json';
 const notationFile = 'notation.json';
 const nestedFile = 'nested/remote.json';
+
+// Contains the .json text in its name before the extension
+const jsonInNameFile = 'orders.jsonapi.json';
 const syncFile = 'sync.json';
 const valuesFile = 'values.json';
 const missingModuleFile = 'missingModule.json';
@@ -190,6 +193,7 @@ export const SEGMENT_FILES =
     RE_EXPORT_LAST: reExportLastFile,
     NOTATION: notationFile,
     NESTED: nestedFile,
+    JSON_IN_NAME: jsonInNameFile,
     SYNC: syncFile,
     VALUES: valuesFile,
     MISSING_MODULE: missingModuleFile,
@@ -223,6 +227,7 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [reExportLastFile]: JSON.stringify(reExportLastContent),
     [notationFile]: JSON.stringify(notationContent),
     [nestedFile]: JSON.stringify(defaultsContent),
+    [jsonInNameFile]: JSON.stringify(defaultsContent),
     [syncFile]: JSON.stringify(syncContent),
     [valuesFile]: JSON.stringify(valuesContent),
     [missingModuleFile]: JSON.stringify(missingModuleContent),
