@@ -155,9 +155,7 @@ export default class SegmentReader
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            throw new FileNotLoaded(filename, message);
+            throw new FileNotLoaded(filename, error);
         }
     }
 

@@ -375,7 +375,8 @@ describe('source/segment/Reader', () =>
 
                 const promise = reader.readAll([SEGMENT_FILES.MISSING]);
 
-                await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.MISSING, new FileNotLoaded(SEGMENT_FILES.MISSING, fileNotFound.message)));
+                await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.MISSING, new FileNotLoaded(SEGMENT_FILES.MISSING, fileNotFound)));
+                await expect(promise).rejects.toHaveProperty('cause.cause', fileNotFound);
             });
 
             it('should throw a file not loaded error when the segment file is not valid JSON', async () =>
@@ -385,6 +386,7 @@ describe('source/segment/Reader', () =>
                 // The JSON parse message is engine specific, so only the type of the cause is checked.
                 await expect(promise).rejects.toThrow(new ReadingSegmentFailed(SEGMENT_FILES.INVALID_JSON, undefined));
                 await expect(promise).rejects.toHaveProperty('cause', expect.any(FileNotLoaded));
+                await expect(promise).rejects.toHaveProperty('cause.cause', expect.any(SyntaxError));
             });
 
             it('should throw an invalid filename error when the segment filename has no file name', async () =>
