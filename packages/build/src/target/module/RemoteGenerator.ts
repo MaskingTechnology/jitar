@@ -39,16 +39,14 @@ export default class RemoteGenerator
         const segmentModules = this.#segments.map(segment => segment.getModule(this.#module.filename));
         const implementations = segmentModules.flatMap(segmentModule => segmentModule!.implementations);
 
-        // Implementation can be duplicated across segments
-        // We need to ensure that each implementation is unique
+        // An implementation can be part of multiple segments, but may only be exported once.
+        // The segment reader guarantees that it has the same configuration in all segments.
 
         const unique = new Map<string, Implementation>();
 
         for (const implementation of implementations)
         {
-            const key = `${implementation.fqn}:${implementation.version.toString()}`;
-
-            unique.set(key, implementation);
+            unique.set(implementation.importKey, implementation);
         }
 
         return [...unique.values()];

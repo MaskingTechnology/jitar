@@ -6,6 +6,7 @@ import { Defaults, Files, Keywords } from '../../definitions';
 import { FileHelper, IdGenerator } from '../../utils';
 import type { ModuleRepository } from '../module';
 
+import ConflictingImplementation from './errors/ConflictingImplementation';
 import FunctionNotAsync from './errors/FunctionNotAsync';
 import InvalidFilename from './errors/InvalidFilename';
 import FileNotLoaded from './errors/FileNotLoaded';
@@ -56,7 +57,49 @@ export default class SegmentReader
     {
         const segments = await Promise.all(filenames.map(filename => this.#read(filename)));
 
+        this.#validateImplementations(segments);
+
         return new Segmentation(segments);
+    }
+
+    #validateImplementations(segments: Segment[]): void
+    {
+        // An implementation can be part of multiple segments, but it is a single function at runtime.
+        // Its name, version and access must therefore be the same in all segments, otherwise the
+        // remote module and the workers disagree on how to call it.
+
+        const registered = new Map<string, { segment: Segment, implementation: Implementation }>();
+
+        for (const segment of segments)
+        {
+            for (const module of segment.getSegmentedModules())
+            {
+                for (const implementation of module.implementations)
+                {
+                    const key = `${module.filename}:${implementation.importKey}`;
+                    const existing = registered.get(key);
+
+                    if (existing === undefined)
+                    {
+                        registered.set(key, { segment, implementation });
+
+                        continue;
+                    }
+
+                    if (this.#isSameImplementation(existing.implementation, implementation) === false)
+                    {
+                        throw new ConflictingImplementation(module.filename, implementation.importKey, existing.segment.name, segment.name);
+                    }
+                }
+            }
+        }
+    }
+
+    #isSameImplementation(implementation: Implementation, other: Implementation): boolean
+    {
+        return implementation.fqn === other.fqn
+            && implementation.version === other.version
+            && implementation.access === other.access;
     }
 
     async #read(filename: string): Promise<Segment>

@@ -6,6 +6,10 @@ const versionsFile = 'versions.json';
 const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
 const reindexDefaultFile = 'reindexDefault.json';
+const sameConfiguredFile = 'sameConfigured.json';
+const conflictVersionFile = 'conflictVersion.json';
+const conflictAccessFile = 'conflictAccess.json';
+const conflictAliasFile = 'conflictAlias.json';
 const anonymousDefaultFile = 'anonymousDefault.json';
 const anonymousDefaultAliasFile = 'anonymousDefaultAlias.json';
 const anonymousRootFile = 'anonymousRoot.json';
@@ -65,6 +69,24 @@ const indexDefaultContent = {
 // Imports the default export from a module whose filename only ends with index.js
 const reindexDefaultContent = {
     './shop/reindex': { 'default': {} }
+};
+
+// Imports a function of the configured segment with the same configuration
+const sameConfiguredContent = {
+    './domain/math': { 'add': { 'access': 'public', 'version': '1.2.3' } }
+};
+
+// Imports a function of the configured segment with a different version, access or alias
+const conflictVersionContent = {
+    './domain/math': { 'add': { 'access': 'public', 'version': '2.0.0' } }
+};
+
+const conflictAccessContent = {
+    './domain/math': { 'add': { 'access': 'private', 'version': '1.2.3' } }
+};
+
+const conflictAliasContent = {
+    './domain/math': { 'add': { 'as': 'sum', 'access': 'public', 'version': '1.2.3' } }
 };
 
 // Imports anonymous default exports, without and with an alias, from the root folder
@@ -132,6 +154,10 @@ export const SEGMENT_FILES =
     DIRECTORY: directoryFile,
     INDEX_DEFAULT: indexDefaultFile,
     REINDEX_DEFAULT: reindexDefaultFile,
+    SAME_CONFIGURED: sameConfiguredFile,
+    CONFLICT_VERSION: conflictVersionFile,
+    CONFLICT_ACCESS: conflictAccessFile,
+    CONFLICT_ALIAS: conflictAliasFile,
     ANONYMOUS_DEFAULT: anonymousDefaultFile,
     ANONYMOUS_DEFAULT_ALIAS: anonymousDefaultAliasFile,
     ANONYMOUS_ROOT: anonymousRootFile,
@@ -158,6 +184,10 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [directoryFile]: JSON.stringify(directoryContent),
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
     [reindexDefaultFile]: JSON.stringify(reindexDefaultContent),
+    [sameConfiguredFile]: JSON.stringify(sameConfiguredContent),
+    [conflictVersionFile]: JSON.stringify(conflictVersionContent),
+    [conflictAccessFile]: JSON.stringify(conflictAccessContent),
+    [conflictAliasFile]: JSON.stringify(conflictAliasContent),
     [anonymousDefaultFile]: JSON.stringify(anonymousDefaultContent),
     [anonymousDefaultAliasFile]: JSON.stringify(anonymousDefaultAliasContent),
     [anonymousRootFile]: JSON.stringify(anonymousRootContent),

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ESClass, ESFunction } from '@jitar/analysis';
 import { FileNotFound } from '@jitar/sourcing';
 
+import ConflictingImplementation from '../../../src/source/segment/errors/ConflictingImplementation';
 import FileNotLoaded from '../../../src/source/segment/errors/FileNotLoaded';
 import FunctionNotAsync from '../../../src/source/segment/errors/FunctionNotAsync';
 import InvalidFilename from '../../../src/source/segment/errors/InvalidFilename';
@@ -38,6 +39,24 @@ describe('source/segment/Reader', () =>
                 expect(segmentation.segments).toHaveLength(2);
                 expect(segmentation.segments[0].name).toBe('defaults');
                 expect(segmentation.segments[1].name).toBe('remote');
+            });
+
+            it('should read segments that configure the same implementation in the same way', async () =>
+            {
+                const segmentation = await reader.readAll([SEGMENT_FILES.CONFIGURED, SEGMENT_FILES.SAME_CONFIGURED]);
+
+                expect(segmentation.segments).toHaveLength(2);
+            });
+
+            it.each([
+                ['version', SEGMENT_FILES.CONFLICT_VERSION, 'conflictVersion'],
+                ['access', SEGMENT_FILES.CONFLICT_ACCESS, 'conflictAccess'],
+                ['alias', SEGMENT_FILES.CONFLICT_ALIAS, 'conflictAlias']
+            ])('should throw a conflicting implementation error when segments configure an implementation with a different %s', async (_, filename, segmentName) =>
+            {
+                const promise = reader.readAll([SEGMENT_FILES.CONFIGURED, filename]);
+
+                await expect(promise).rejects.toEqual(new ConflictingImplementation(FILENAMES.MATH, 'add', 'configured', segmentName));
             });
 
             it('should read an empty segmentation without segment files', async () =>
