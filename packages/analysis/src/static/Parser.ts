@@ -297,6 +297,8 @@ export default class Parser
         {
             const from = this.#parseFrom(token.value);
 
+            tokenList.step(); // Read away the source
+
             return new ESImport(members, from);
         }
         else if (token.hasValue(Group.OPEN))

@@ -6,7 +6,7 @@ import {
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
     ESClass, ESGeneratorMethod, ESConstructor,
-    ESExport,
+    ESImport, ESExport,
     ESVariable
 } from '../../src/model';
 
@@ -1262,6 +1262,18 @@ describe('Parser', () =>
             expect(module.functions).toHaveLength(1);
             expect(module.classes).toHaveLength(1);
             // NOTE: Unterminated code is read only as it can not be outputted to working code
+        });
+
+        it('should parse a module with a side effect import', () =>
+        {
+            const module = parser.parse(MODULES.SIDE_EFFECT_IMPORT);
+            expect(module.statements).toHaveLength(2);
+            expect(module.statements[0]).toBeInstanceOf(ESImport);
+            expect(module.statements[1]).toBeInstanceOf(ESVariable);
+            expect(module.imports).toHaveLength(1);
+            expect(module.imports[0].from).toEqual('./account.js');
+            expect(module.expressions).toHaveLength(0);
+            expect(module.toString()).toEqual(MODULES_STRINGS.SIDE_EFFECT_IMPORT);
         });
     });
 });
