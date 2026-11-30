@@ -8,7 +8,9 @@ import ConflictingImplementation from '../../../src/source/segment/errors/Confli
 import DuplicateImplementation from '../../../src/source/segment/errors/DuplicateImplementation';
 import FileNotLoaded from '../../../src/source/segment/errors/FileNotLoaded';
 import FunctionNotAsync from '../../../src/source/segment/errors/FunctionNotAsync';
+import InvalidAccessLevel from '../../../src/source/segment/errors/InvalidAccessLevel';
 import InvalidFilename from '../../../src/source/segment/errors/InvalidFilename';
+import InvalidVersion from '../../../src/source/segment/errors/InvalidVersion';
 import InvalidModuleExport from '../../../src/source/segment/errors/InvalidModuleExport';
 import ModuleNotFound from '../../../src/source/segment/errors/ModuleNotFound';
 import ReadingSegmentFailed from '../../../src/source/segment/errors/ReadingSegmentFailed';
@@ -330,6 +332,20 @@ describe('source/segment/Reader', () =>
                 const promise = reader.readAll([SEGMENT_FILES.DUPLICATE_VERSION]);
 
                 await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.DUPLICATE_VERSION, new DuplicateImplementation('domain/add', '0.0.0')));
+            });
+
+            it('should throw an invalid access level error when an implementation has an unknown access level', async () =>
+            {
+                const promise = reader.readAll([SEGMENT_FILES.INVALID_ACCESS]);
+
+                await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.INVALID_ACCESS, new InvalidAccessLevel(FILENAMES.MATH, 'add', 'Public')));
+            });
+
+            it('should throw an invalid version error when an implementation has a version that cannot be parsed', async () =>
+            {
+                const promise = reader.readAll([SEGMENT_FILES.INVALID_VERSION]);
+
+                await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.INVALID_VERSION, new InvalidVersion(FILENAMES.MATH, 'add', '1.2.3.4')));
             });
 
             it('should throw an invalid module export error when the export is not a function or class', async () =>

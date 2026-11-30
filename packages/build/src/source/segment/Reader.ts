@@ -1,5 +1,6 @@
 
 import { ESFunction, ESClass, ESDeclaration } from '@jitar/analysis';
+import { AccessLevels, VersionParser } from '@jitar/execution';
 import type { FileManager } from '@jitar/sourcing';
 
 import { Defaults, Files, Keywords } from '../../definitions';
@@ -9,9 +10,11 @@ import type { ModuleRepository } from '../module';
 import ConflictingImplementation from './errors/ConflictingImplementation';
 import DuplicateImplementation from './errors/DuplicateImplementation';
 import FunctionNotAsync from './errors/FunctionNotAsync';
+import InvalidAccessLevel from './errors/InvalidAccessLevel';
 import InvalidFilename from './errors/InvalidFilename';
 import FileNotLoaded from './errors/FileNotLoaded';
 import InvalidModuleExport from './errors/InvalidModuleExport';
+import InvalidVersion from './errors/InvalidVersion';
 import ReadingSegmentFailed from './errors/ReadingSegmentFailed';
 
 import Segmentation from './models/Segmentation';
@@ -28,6 +31,7 @@ import MemberLocator from './MemberLocator';
 // Mirrors the identifier the analysis parser generates for anonymous default exports ($_EXPORT_<start>_<end>).
 const GENERATED_IDENTIFIER_PATTERN = /^\$_EXPORT_\d+_\d+$/;
 const EXTENSION_PATTERN = /\.js$/;
+const ACCESS_LEVELS: string[] = Object.values(AccessLevels);
 
 type MemberProperties =
 {
@@ -46,6 +50,7 @@ export default class SegmentReader
     readonly #memberLocator: MemberLocator;
 
     readonly #fileHelper = new FileHelper();
+    readonly #versionParser = new VersionParser();
 
     constructor(segmentsFileManager: FileManager, sourceFileManager: FileManager, repository: ModuleRepository)
     {
@@ -329,9 +334,41 @@ export default class SegmentReader
             throw new FunctionNotAsync(module.filename, properties.name);
         }
 
+        // Invalid configurations are detected here, so the error can refer to the segment file.
+        // Otherwise they would only be detected when generating the segment and remote modules.
+
+        if (this.#isValidAccessLevel(properties.access) === false)
+        {
+            throw new InvalidAccessLevel(module.filename, properties.importKey, properties.access);
+        }
+
+        if (this.#isValidVersion(properties.version) === false)
+        {
+            throw new InvalidVersion(module.filename, properties.importKey, properties.version);
+        }
+
         const implementation = new Implementation(properties.id, properties.importKey, properties.fqn, properties.access, properties.version, model);
 
         this.#createProcedure(segment, module, implementation);
+    }
+
+    #isValidAccessLevel(access: string): boolean
+    {
+        return ACCESS_LEVELS.includes(access);
+    }
+
+    #isValidVersion(version: string): boolean
+    {
+        try
+        {
+            this.#versionParser.parse(version);
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     #createProcedure(segment: Segment, module: Module, implementation: Implementation): void

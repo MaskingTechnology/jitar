@@ -7,6 +7,8 @@ const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
 const reindexDefaultFile = 'reindexDefault.json';
 const duplicateVersionFile = 'duplicateVersion.json';
+const invalidAccessFile = 'invalidAccess.json';
+const invalidVersionFile = 'invalidVersion.json';
 const sameConfiguredFile = 'sameConfigured.json';
 const conflictVersionFile = 'conflictVersion.json';
 const conflictAccessFile = 'conflictAccess.json';
@@ -78,6 +80,15 @@ const duplicateVersionContent = {
         'add': {},
         'minus': { 'as': 'add' }
     }
+};
+
+// Imports a function with an access level and a version that are not valid
+const invalidAccessContent = {
+    './domain/math': { 'add': { 'access': 'Public' } }
+};
+
+const invalidVersionContent = {
+    './domain/math': { 'add': { 'version': '1.2.3.4' } }
 };
 
 // Imports a function of the configured segment with the same configuration
@@ -164,6 +175,8 @@ export const SEGMENT_FILES =
     INDEX_DEFAULT: indexDefaultFile,
     REINDEX_DEFAULT: reindexDefaultFile,
     DUPLICATE_VERSION: duplicateVersionFile,
+    INVALID_ACCESS: invalidAccessFile,
+    INVALID_VERSION: invalidVersionFile,
     SAME_CONFIGURED: sameConfiguredFile,
     CONFLICT_VERSION: conflictVersionFile,
     CONFLICT_ACCESS: conflictAccessFile,
@@ -195,6 +208,8 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
     [reindexDefaultFile]: JSON.stringify(reindexDefaultContent),
     [duplicateVersionFile]: JSON.stringify(duplicateVersionContent),
+    [invalidAccessFile]: JSON.stringify(invalidAccessContent),
+    [invalidVersionFile]: JSON.stringify(invalidVersionContent),
     [sameConfiguredFile]: JSON.stringify(sameConfiguredContent),
     [conflictVersionFile]: JSON.stringify(conflictVersionContent),
     [conflictAccessFile]: JSON.stringify(conflictAccessContent),
