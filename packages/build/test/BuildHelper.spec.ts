@@ -117,6 +117,27 @@ describe('BuildHelper', () =>
             expect(code).toBe(OUTPUTS.ACCOUNT_REMOTE);
         });
 
+        it('should generate local code for a segmented module without implementations when none of its segments are given', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.STATEMENT);
+
+            expect(code).toBe(OUTPUTS.STATEMENT_LOCAL);
+        });
+
+        it('should generate local code for a module that is only part of a segment through a re-export', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.REPORT);
+
+            expect(code).toBe(OUTPUTS.REPORT_LOCAL);
+        });
+
+        it('should generate remote code for a segmented module that re-exports an implementation', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.REPORTING_INDEX);
+
+            expect(code).toBe(OUTPUTS.REPORTING_INDEX_REMOTE);
+        });
+
         it('should throw an application module not found error when the module does not exist', () =>
         {
             const run = () => generalHelper.generateModuleCode(FILENAMES.MISSING);

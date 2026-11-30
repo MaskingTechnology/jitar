@@ -34,6 +34,25 @@ const paymentRemote = [
     'async function pay(id,amount){return __run(\'domain/pay\',\'0.0.0\',{\'id\':id,\'amount\':amount},this);}'
 ].join('\n');
 
+// The statement module has no implementations, so it never has a remote module
+const statementLocal = [
+    'export {Statement};',
+    'class Statement{}'
+].join('\n');
+
+// The report module is only traced through the re-export, so its original code is kept
+const reportLocal = [
+    'export {createReport};',
+    'async function createReport(title){return title;}',
+    'export {REPORT_TYPE};',
+    'const REPORT_TYPE=\'pdf\';'
+].join('\n');
+
+const reportingIndexRemote = [
+    'export {createReport};',
+    'async function createReport(title){return __run(\'domain/reporting/createReport\',\'0.0.0\',{\'title\':title},this);}'
+].join('\n');
+
 const bankSegment = [
     'import {Segment,Class,Procedure,Implementation,Version,NamedParameter,ArrayParameter,ObjectParameter} from \'jitar\';',
     'import {getBalance as $1,deposit as $2} from \'./domain/account.bank.js\';',
@@ -58,5 +77,8 @@ export const OUTPUTS =
     TRANSFER_LOCAL: transferLocal,
     PAYMENT_BANK: paymentBank,
     PAYMENT_REMOTE: paymentRemote,
+    STATEMENT_LOCAL: statementLocal,
+    REPORT_LOCAL: reportLocal,
+    REPORTING_INDEX_REMOTE: reportingIndexRemote,
     BANK_SEGMENT: bankSegment
 };
