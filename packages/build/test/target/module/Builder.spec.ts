@@ -18,6 +18,9 @@ describe('target/module/Builder', () =>
 {
     describe('.build(application)', () =>
     {
+        // The content of the module code is covered by the generator tests,
+        // and the selection of segments by the segmentation tests.
+
         describe('unsegmented modules', () =>
         {
             it('should not write any module for an application without modules', async () =>
@@ -32,7 +35,6 @@ describe('target/module/Builder', () =>
                 await builder.build(APPLICATIONS.UNSEGMENTED);
 
                 expect(fileSystem.filenames).toEqual([FILENAMES.GREETING]);
-                expect(fileSystem.getContent(FILENAMES.GREETING)).toBe(OUTPUTS.GREETING_COMMON);
             });
         });
 
@@ -51,25 +53,15 @@ describe('target/module/Builder', () =>
                     FILENAMES.TRANSFER_REMOTE,
                     FILENAMES.PAGE
                 ]);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT)).toBe(OUTPUTS.ACCOUNT_LOCAL);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT_BANK)).toBe(OUTPUTS.ACCOUNT_LOCAL);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT_REMOTE)).toBe(OUTPUTS.ACCOUNT_REMOTE);
-                expect(fileSystem.getContent(FILENAMES.TRANSFER_REMOTE)).toBe(OUTPUTS.TRANSFER_REMOTE);
             });
 
-            it('should rewrite imports within a segment module to the segment module of the same segment', async () =>
-            {
-                await builder.build(APPLICATIONS.SINGLE_SEGMENT);
-
-                expect(fileSystem.getContent(FILENAMES.TRANSFER_BANK)).toBe(OUTPUTS.TRANSFER_BANK);
-            });
-
-            it('should rewrite imports of segmented implementations in common modules to the remote module', async () =>
+            it('should write the common, segment and remote code to their own modules', async () =>
             {
                 await builder.build(APPLICATIONS.SINGLE_SEGMENT);
 
                 expect(fileSystem.getContent(FILENAMES.TRANSFER)).toBe(OUTPUTS.TRANSFER_COMMON);
-                expect(fileSystem.getContent(FILENAMES.PAGE)).toBe(OUTPUTS.PAGE_COMMON);
+                expect(fileSystem.getContent(FILENAMES.TRANSFER_BANK)).toBe(OUTPUTS.TRANSFER_BANK);
+                expect(fileSystem.getContent(FILENAMES.TRANSFER_REMOTE)).toBe(OUTPUTS.TRANSFER_REMOTE);
             });
 
             it('should write a segment module for every segment that has implementations of the module', async () =>
@@ -82,15 +74,6 @@ describe('target/module/Builder', () =>
                     FILENAMES.ACCOUNT,
                     FILENAMES.ACCOUNT_REMOTE
                 ]);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT_AUDIT)).toBe(OUTPUTS.ACCOUNT_LOCAL);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT_BANK)).toBe(OUTPUTS.ACCOUNT_LOCAL);
-            });
-
-            it('should write a single remote module for implementations shared by multiple segments', async () =>
-            {
-                await builder.build(APPLICATIONS.MULTI_SEGMENT);
-
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT_REMOTE)).toBe(OUTPUTS.ACCOUNT_REMOTE);
             });
 
             it('should only write the common module for a segmented module without implementations', async () =>
@@ -98,7 +81,6 @@ describe('target/module/Builder', () =>
                 await builder.build(APPLICATIONS.CLASS_SEGMENT);
 
                 expect(fileSystem.filenames).toEqual([FILENAMES.ACCOUNT]);
-                expect(fileSystem.getContent(FILENAMES.ACCOUNT)).toBe(OUTPUTS.ACCOUNT_LOCAL);
             });
 
             it('should not write a segment module for a segment without implementations of the module', async () =>
@@ -110,7 +92,6 @@ describe('target/module/Builder', () =>
                     FILENAMES.ACCOUNT,
                     FILENAMES.ACCOUNT_REMOTE
                 ]);
-                expect(fileSystem.filenames).not.toContain(FILENAMES.ACCOUNT_REPORTING);
             });
         });
 
