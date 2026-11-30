@@ -33,11 +33,59 @@ const outsideCode = `
 export const outside = true;
 `;
 
+// Contains a default export and functions with different kinds of parameters
+const reportCode = `
+export default async function createReport(title) { return title; }
+export async function summarize({ from, to }, [first, second], limit = 10) { return limit; }
+export async function filter(...filters) { return filters; }
+`;
+
+const runtimeImportCode = `
+import { Logger } from '@jitar/logging';
+`;
+
+const resourceImportCode = `
+import { getBalance } from './account.js';
+`;
+
+const sideEffectImportCode = `
+import './account.js';
+`;
+
+const classImportCode = `
+import { Statement } from './account.js';
+`;
+
+const mixedImportCode = `
+import { getBalance, deposit, Statement } from './account.js';
+`;
+
+const aliasImportCode = `
+import { getBalance as balance } from './account.js';
+`;
+
+const defaultImportCode = `
+import createReport from './report.js';
+`;
+
+const reExportCode = `
+export { getBalance } from './account.js';
+`;
+
 const greetingModule = new Module(FILENAMES.GREETING, parser.parse(greetingCode));
 const accountModule = new Module(FILENAMES.ACCOUNT, parser.parse(accountCode));
 const transferModule = new Module(FILENAMES.TRANSFER, parser.parse(transferCode));
 const pageModule = new Module(FILENAMES.PAGE, parser.parse(pageCode));
 const outsideModule = new Module(FILENAMES.OUTSIDE, parser.parse(outsideCode));
+const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
+const runtimeImportModule = new Module(FILENAMES.RUNTIME_IMPORT, parser.parse(runtimeImportCode));
+const resourceImportModule = new Module(FILENAMES.RESOURCE_IMPORT, parser.parse(resourceImportCode));
+const sideEffectImportModule = new Module(FILENAMES.SIDE_EFFECT_IMPORT, parser.parse(sideEffectImportCode));
+const classImportModule = new Module(FILENAMES.CLASS_IMPORT, parser.parse(classImportCode));
+const mixedImportModule = new Module(FILENAMES.MIXED_IMPORT, parser.parse(mixedImportCode));
+const aliasImportModule = new Module(FILENAMES.ALIAS_IMPORT, parser.parse(aliasImportCode));
+const defaultImportModule = new Module(FILENAMES.DEFAULT_IMPORT, parser.parse(defaultImportCode));
+const reExportModule = new Module(FILENAMES.RE_EXPORT, parser.parse(reExportCode));
 
 export const MODULES =
 {
@@ -45,5 +93,14 @@ export const MODULES =
     ACCOUNT: accountModule,
     TRANSFER: transferModule,
     PAGE: pageModule,
-    OUTSIDE: outsideModule
+    OUTSIDE: outsideModule,
+    REPORT: reportModule,
+    RUNTIME_IMPORT: runtimeImportModule,
+    RESOURCE_IMPORT: resourceImportModule,
+    SIDE_EFFECT_IMPORT: sideEffectImportModule,
+    CLASS_IMPORT: classImportModule,
+    MIXED_IMPORT: mixedImportModule,
+    ALIAS_IMPORT: aliasImportModule,
+    DEFAULT_IMPORT: defaultImportModule,
+    RE_EXPORT: reExportModule
 };

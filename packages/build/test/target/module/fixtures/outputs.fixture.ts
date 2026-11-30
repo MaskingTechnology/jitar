@@ -44,6 +44,54 @@ const pageCommon = [
     'async function show(id){return getBalance(id);}'
 ].join('\n');
 
+const reportDefaultRemote = [
+    'export {createReport as default};',
+    'async function createReport(title){return __run(\'domain/createReport\',\'0.0.0\',{\'title\':title},this);}'
+].join('\n');
+
+const reportDestructuredRemote = [
+    'export {summarize};',
+    'async function summarize({from,to},[first,second],limit=10){return __run(\'domain/summarize\',\'0.0.0\',{\'from\':from,\'to\':to,\'first\':first,\'second\':second,\'limit\':limit},this);}'
+].join('\n');
+
+// The runtime identifies rest parameters by their name including the spread operator
+const reportRestRemote = [
+    'export {filter};',
+    'async function filter(...filters){return __run(\'domain/filter\',\'0.0.0\',{\'...filters\':filters},this);}'
+].join('\n');
+
+const runtimeImport = 'import {Logger} from \'@jitar/logging\';';
+
+const accountImport = 'import {getBalance} from \'./account.js\';';
+
+const sideEffectImport = 'import \'./account.js\';';
+
+const classImport = 'import {Statement} from \'./account.js\';';
+
+const mixedImportUnsegmented = 'import {getBalance,deposit,Statement} from \'./account.js\';';
+
+const mixedImportCommon = [
+    'import {getBalance,deposit} from \'./account.remote.js\';',
+    'import {Statement} from \'./account.js\';'
+].join('\n');
+
+const mixedImportBank = [
+    'import {getBalance,deposit} from \'./account.bank.js\';',
+    'import {Statement} from \'./account.js\';'
+].join('\n');
+
+const mixedImportAudit = [
+    'import {getBalance} from \'./account.audit.js\';',
+    'import {deposit} from \'./account.remote.js\';',
+    'import {Statement} from \'./account.js\';'
+].join('\n');
+
+const aliasImportCommon = 'import {getBalance as balance} from \'./account.remote.js\';';
+
+const defaultImportCommon = 'import {default as createReport} from \'./report.remote.js\';';
+
+const reExportCommon = 'export {getBalance} from \'./account.remote.js\';';
+
 export const OUTPUTS =
 {
     GREETING_COMMON: greetingCommon,
@@ -52,5 +100,19 @@ export const OUTPUTS =
     TRANSFER_COMMON: transferCommon,
     TRANSFER_BANK: transferBank,
     TRANSFER_REMOTE: transferRemote,
-    PAGE_COMMON: pageCommon
+    PAGE_COMMON: pageCommon,
+    REPORT_DEFAULT_REMOTE: reportDefaultRemote,
+    REPORT_DESTRUCTURED_REMOTE: reportDestructuredRemote,
+    REPORT_REST_REMOTE: reportRestRemote,
+    RUNTIME_IMPORT: runtimeImport,
+    ACCOUNT_IMPORT: accountImport,
+    SIDE_EFFECT_IMPORT: sideEffectImport,
+    CLASS_IMPORT: classImport,
+    MIXED_IMPORT_UNSEGMENTED: mixedImportUnsegmented,
+    MIXED_IMPORT_COMMON: mixedImportCommon,
+    MIXED_IMPORT_BANK: mixedImportBank,
+    MIXED_IMPORT_AUDIT: mixedImportAudit,
+    ALIAS_IMPORT_COMMON: aliasImportCommon,
+    DEFAULT_IMPORT_COMMON: defaultImportCommon,
+    RE_EXPORT_COMMON: reExportCommon
 };

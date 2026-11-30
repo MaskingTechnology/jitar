@@ -11,6 +11,17 @@ export const FILENAMES =
     TRANSFER_BANK: 'domain/transfer.bank.js',
     TRANSFER_REMOTE: 'domain/transfer.remote.js',
     PAGE: 'webui/page.js',
+    REPORT: 'domain/report.js',
+
+    // Modules that only contain a single import or export statement
+    RUNTIME_IMPORT: 'domain/runtimeImport.js',
+    RESOURCE_IMPORT: 'domain/resourceImport.js',
+    SIDE_EFFECT_IMPORT: 'domain/sideEffectImport.js',
+    CLASS_IMPORT: 'domain/classImport.js',
+    MIXED_IMPORT: 'domain/mixedImport.js',
+    ALIAS_IMPORT: 'domain/aliasImport.js',
+    DEFAULT_IMPORT: 'domain/defaultImport.js',
+    RE_EXPORT: 'domain/reExport.js',
 
     // Escapes the target location
     OUTSIDE: '../outside.js'
