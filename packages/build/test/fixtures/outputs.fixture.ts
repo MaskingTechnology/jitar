@@ -1,20 +1,4 @@
 
-// The account module has no imports, so its local code equals the original code
-const accountLocal = [
-    'export {getBalance};',
-    'async function getBalance(id){return 0;}',
-    'export {deposit};',
-    'async function deposit(id,amount){return amount;}'
-].join('\n');
-
-// The private deposit procedure can't be called remotely
-const accountRemote = [
-    'export {getBalance};',
-    'async function getBalance(id){return __run(\'domain/getBalance\',\'0.0.0\',{\'id\':id},this);}',
-    'export {deposit};',
-    'async function deposit(id,amount){throw new ProcedureNotAccessible(\'domain/deposit\',\'0.0.0\');}'
-].join('\n');
-
 // The segmented procedure is imported from the remote module
 const transferLocal = [
     'import {getBalance} from \'./account.remote.js\';',
@@ -40,19 +24,6 @@ const statementLocal = [
     'class Statement{}'
 ].join('\n');
 
-// The report module is only traced through the re-export, so its original code is kept
-const reportLocal = [
-    'export {createReport};',
-    'async function createReport(title){return title;}',
-    'export {REPORT_TYPE};',
-    'const REPORT_TYPE=\'pdf\';'
-].join('\n');
-
-const reportingIndexRemote = [
-    'export {createReport};',
-    'async function createReport(title){return __run(\'domain/reporting/createReport\',\'0.0.0\',{\'title\':title},this);}'
-].join('\n');
-
 const bankSegment = [
     'import {Segment,Class,Procedure,Implementation,Version,NamedParameter,ArrayParameter,ObjectParameter} from \'jitar\';',
     'import {getBalance as $1,deposit as $2} from \'./domain/account.bank.js\';',
@@ -72,13 +43,9 @@ const bankSegment = [
 
 export const OUTPUTS =
 {
-    ACCOUNT_LOCAL: accountLocal,
-    ACCOUNT_REMOTE: accountRemote,
     TRANSFER_LOCAL: transferLocal,
     PAYMENT_BANK: paymentBank,
     PAYMENT_REMOTE: paymentRemote,
     STATEMENT_LOCAL: statementLocal,
-    REPORT_LOCAL: reportLocal,
-    REPORTING_INDEX_REMOTE: reportingIndexRemote,
     BANK_SEGMENT: bankSegment
 };
