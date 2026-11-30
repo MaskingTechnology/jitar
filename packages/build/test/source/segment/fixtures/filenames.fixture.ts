@@ -16,5 +16,8 @@ export const FILENAMES =
     REPORT: 'domain/report.js',
     SUMMARY: 'summary.js',
     MONTHLY: 'reports/monthly.js',
-    REPORTS_INDEX: 'reports/index.js'
+    REPORTS_INDEX: 'reports/index.js',
+    CYCLE_FIRST: 'cycle/first.js',
+    CYCLE_SECOND: 'cycle/second.js',
+    CYCLE_SELF: 'cycle/self.js'
 };

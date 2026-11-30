@@ -87,6 +87,21 @@ const reportsIndexCode = `
 export { default as monthly } from './monthly.js';
 `;
 
+// Re-exports a member from each other, so the member is never declared
+const cycleFirstCode = `
+export { looped } from './second.js';
+`;
+
+const cycleSecondCode = `
+export { looped } from './first.js';
+`;
+
+// Imports a member from itself and exports it
+const cycleSelfCode = `
+import { itself } from './self.js';
+export { itself };
+`;
+
 const greetModule =new Module(FILENAMES.GREET, parser.parse(greetCode));
 const mathModule = new Module(FILENAMES.MATH, parser.parse(mathCode));
 const indexModule = new Module(FILENAMES.INDEX, parser.parse(indexCode));
@@ -102,6 +117,9 @@ const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
 const summaryModule = new Module(FILENAMES.SUMMARY, parser.parse(summaryCode));
 const monthlyModule = new Module(FILENAMES.MONTHLY, parser.parse(monthlyCode));
 const reportsIndexModule = new Module(FILENAMES.REPORTS_INDEX, parser.parse(reportsIndexCode));
+const cycleFirstModule = new Module(FILENAMES.CYCLE_FIRST, parser.parse(cycleFirstCode));
+const cycleSecondModule = new Module(FILENAMES.CYCLE_SECOND, parser.parse(cycleSecondCode));
+const cycleSelfModule = new Module(FILENAMES.CYCLE_SELF, parser.parse(cycleSelfCode));
 
 export const MODULES =
 {
@@ -119,5 +137,8 @@ export const MODULES =
     REPORT: reportModule,
     SUMMARY: summaryModule,
     MONTHLY: monthlyModule,
-    REPORTS_INDEX: reportsIndexModule
+    REPORTS_INDEX: reportsIndexModule,
+    CYCLE_FIRST: cycleFirstModule,
+    CYCLE_SECOND: cycleSecondModule,
+    CYCLE_SELF: cycleSelfModule
 };

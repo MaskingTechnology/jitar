@@ -4,6 +4,7 @@ import { ESDeclaration } from '@jitar/analysis';
 import { FileHelper } from '../../utils';
 import type { Module, ModuleRepository } from '../module';
 
+import CircularExport from './errors/CircularExport';
 import MissingModuleExport from './errors/MissingModuleExport';
 import ModuleNotFound from './errors/ModuleNotFound';
 
@@ -35,6 +36,12 @@ export default class MemberLocator
 
     #locate(filename: string, importKey: string, trace: Trace): ESDeclaration
     {
+        if (this.#isTraced(filename, importKey, trace))
+        {
+            // The member is exported in a loop and never declared.
+            throw new CircularExport(filename, importKey);
+        }
+
         trace.push({ filename, importKey });
 
         const module = this.#getModule(filename);
@@ -67,6 +74,11 @@ export default class MemberLocator
         }
 
         return this.#relocate(module, importInfo.from, importInfo.name, trace);
+    }
+
+    #isTraced(filename: string, importKey: string, trace: Trace): boolean
+    {
+        return trace.some(entry => entry.filename === filename && entry.importKey === importKey);
     }
 
     #getModule(filename: string): Module

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ESClass, ESFunction } from '@jitar/analysis';
 
+import CircularExport from '../../../src/source/segment/errors/CircularExport';
 import MissingModuleExport from '../../../src/source/segment/errors/MissingModuleExport';
 import ModuleNotFound from '../../../src/source/segment/errors/ModuleNotFound';
 
@@ -186,6 +187,20 @@ describe('source/segment/MemberLocator', () =>
                 const run = () => locator.locate(FILENAMES.BROKEN, 'missing');
 
                 expect(run).toThrow(new MissingModuleExport(FILENAMES.BROKEN, 'missing'));
+            });
+
+            it('should throw a circular export error when modules re-export a member from each other', () =>
+            {
+                const run = () => locator.locate(FILENAMES.CYCLE_FIRST, 'looped');
+
+                expect(run).toThrow(new CircularExport(FILENAMES.CYCLE_FIRST, 'looped'));
+            });
+
+            it('should throw a circular export error when a module imports the member it exports from itself', () =>
+            {
+                const run = () => locator.locate(FILENAMES.CYCLE_SELF, 'itself');
+
+                expect(run).toThrow(new CircularExport(FILENAMES.CYCLE_SELF, 'itself'));
             });
         });
     });
