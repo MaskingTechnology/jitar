@@ -5,6 +5,7 @@ import { ESClass, ESFunction } from '@jitar/analysis';
 import { FileNotFound } from '@jitar/sourcing';
 
 import ConflictingImplementation from '../../../src/source/segment/errors/ConflictingImplementation';
+import DuplicateImplementation from '../../../src/source/segment/errors/DuplicateImplementation';
 import FileNotLoaded from '../../../src/source/segment/errors/FileNotLoaded';
 import FunctionNotAsync from '../../../src/source/segment/errors/FunctionNotAsync';
 import InvalidFilename from '../../../src/source/segment/errors/InvalidFilename';
@@ -322,6 +323,13 @@ describe('source/segment/Reader', () =>
                 const promise = reader.readAll([SEGMENT_FILES.SYNC]);
 
                 await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.SYNC, new FunctionNotAsync(FILENAMES.SYNC, 'syncGreet')));
+            });
+
+            it('should throw a duplicate implementation error when two implementations have the same name and version', async () =>
+            {
+                const promise = reader.readAll([SEGMENT_FILES.DUPLICATE_VERSION]);
+
+                await expect(promise).rejects.toEqual(new ReadingSegmentFailed(SEGMENT_FILES.DUPLICATE_VERSION, new DuplicateImplementation('domain/add', '0.0.0')));
             });
 
             it('should throw an invalid module export error when the export is not a function or class', async () =>

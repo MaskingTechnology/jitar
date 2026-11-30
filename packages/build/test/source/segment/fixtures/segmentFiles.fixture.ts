@@ -6,6 +6,7 @@ const versionsFile = 'versions.json';
 const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
 const reindexDefaultFile = 'reindexDefault.json';
+const duplicateVersionFile = 'duplicateVersion.json';
 const sameConfiguredFile = 'sameConfigured.json';
 const conflictVersionFile = 'conflictVersion.json';
 const conflictAccessFile = 'conflictAccess.json';
@@ -69,6 +70,14 @@ const indexDefaultContent = {
 // Imports the default export from a module whose filename only ends with index.js
 const reindexDefaultContent = {
     './shop/reindex': { 'default': {} }
+};
+
+// Imports two functions under the same name, with the same (default) version
+const duplicateVersionContent = {
+    './domain/math': {
+        'add': {},
+        'minus': { 'as': 'add' }
+    }
 };
 
 // Imports a function of the configured segment with the same configuration
@@ -154,6 +163,7 @@ export const SEGMENT_FILES =
     DIRECTORY: directoryFile,
     INDEX_DEFAULT: indexDefaultFile,
     REINDEX_DEFAULT: reindexDefaultFile,
+    DUPLICATE_VERSION: duplicateVersionFile,
     SAME_CONFIGURED: sameConfiguredFile,
     CONFLICT_VERSION: conflictVersionFile,
     CONFLICT_ACCESS: conflictAccessFile,
@@ -184,6 +194,7 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [directoryFile]: JSON.stringify(directoryContent),
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
     [reindexDefaultFile]: JSON.stringify(reindexDefaultContent),
+    [duplicateVersionFile]: JSON.stringify(duplicateVersionContent),
     [sameConfiguredFile]: JSON.stringify(sameConfiguredContent),
     [conflictVersionFile]: JSON.stringify(conflictVersionContent),
     [conflictAccessFile]: JSON.stringify(conflictAccessContent),

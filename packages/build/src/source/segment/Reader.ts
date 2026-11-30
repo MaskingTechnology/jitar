@@ -7,6 +7,7 @@ import { FileHelper, IdGenerator } from '../../utils';
 import type { ModuleRepository } from '../module';
 
 import ConflictingImplementation from './errors/ConflictingImplementation';
+import DuplicateImplementation from './errors/DuplicateImplementation';
 import FunctionNotAsync from './errors/FunctionNotAsync';
 import InvalidFilename from './errors/InvalidFilename';
 import FileNotLoaded from './errors/FileNotLoaded';
@@ -338,6 +339,11 @@ export default class SegmentReader
         const procedure = segment.hasProcedure(implementation.fqn)
             ? segment.getProcedure(implementation.fqn) as Procedure
             : new Procedure(implementation.fqn);
+
+        if (procedure.hasImplementation(implementation.version))
+        {
+            throw new DuplicateImplementation(implementation.fqn, implementation.version);
+        }
 
         procedure.addImplementation(implementation);
 
