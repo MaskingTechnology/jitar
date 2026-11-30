@@ -6,6 +6,8 @@ const versionsFile = 'versions.json';
 const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
 const rootFile = 'root.json';
+const reExportFirstFile = 'reExportFirst.json';
+const reExportLastFile = 'reExportLast.json';
 const notationFile = 'notation.json';
 const nestedFile = 'nested/remote.json';
 const syncFile = 'sync.json';
@@ -60,6 +62,18 @@ const rootContent = {
     './root': { 'greet': {} }
 };
 
+// Imports a function through its re-exporting index module and from its own module,
+// with the re-exporting module listed first and last
+const reExportFirstContent = {
+    './domain': { 'greet': { 'access': 'public' } },
+    './domain/greet': { 'default': { 'as': 'welcome', 'access': 'protected', 'version': '1.2.0' } }
+};
+
+const reExportLastContent = {
+    './domain/greet': { 'default': { 'as': 'welcome', 'access': 'protected', 'version': '1.2.0' } },
+    './domain': { 'greet': { 'access': 'public' } }
+};
+
 // Uses whitespace, no relative prefix and an explicit extension
 const notationContent = {
     ' domain/math.js ': { ' add ': {} }
@@ -90,6 +104,8 @@ export const SEGMENT_FILES =
     DIRECTORY: directoryFile,
     INDEX_DEFAULT: indexDefaultFile,
     ROOT: rootFile,
+    RE_EXPORT_FIRST: reExportFirstFile,
+    RE_EXPORT_LAST: reExportLastFile,
     NOTATION: notationFile,
     NESTED: nestedFile,
     SYNC: syncFile,
@@ -109,6 +125,8 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [directoryFile]: JSON.stringify(directoryContent),
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
     [rootFile]: JSON.stringify(rootContent),
+    [reExportFirstFile]: JSON.stringify(reExportFirstContent),
+    [reExportLastFile]: JSON.stringify(reExportLastContent),
     [notationFile]: JSON.stringify(notationContent),
     [nestedFile]: JSON.stringify(defaultsContent),
     [syncFile]: JSON.stringify(syncContent),

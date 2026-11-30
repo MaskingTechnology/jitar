@@ -104,6 +104,23 @@ describe('source/segment/Reader', () =>
                 expect(filenames).toEqual([FILENAMES.ROOT, FILENAMES.INDEX, FILENAMES.GREET]);
                 expect(segment.getSegmentedModules()).toEqual([segment.getModule(FILENAMES.ROOT)]);
             });
+
+            it.each([
+                ['first', SEGMENT_FILES.RE_EXPORT_FIRST],
+                ['last', SEGMENT_FILES.RE_EXPORT_LAST]
+            ])('should keep the configured imports of a segmented module when its re-exporting module is listed %s', async (_, filename) =>
+            {
+                const segment = await readSegment(filename);
+
+                const module = segment.getModule(FILENAMES.GREET) as Module;
+                const implementation = segment.getProcedure('domain/welcome')?.implementations[0];
+
+                expect(module.segmented).toBeTruthy();
+                expect(module.imports).toEqual({ default: { as: 'welcome', access: 'protected', version: '1.2.0' } });
+                expect(implementation?.access).toBe('protected');
+                expect(implementation?.version).toBe('1.2.0');
+                expect(segment.hasProcedure('domain/greet')).toBeTruthy();
+            });
         });
 
         describe('procedures', () =>

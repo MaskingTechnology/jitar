@@ -20,7 +20,6 @@ import Procedure from './models/Procedure';
 import Implementation from './models/Implementation';
 
 import SegmentFile from './types/File';
-import Imports from './types/Imports';
 
 import MemberLocator from './MemberLocator';
 
@@ -111,22 +110,28 @@ export default class SegmentReader
     {
         for (const [filename, moduleImports] of Object.entries(definition))
         {
-            this.#createModule(segment, filename, moduleImports, true);
+            const module = this.#getOrCreateModule(segment, filename, true);
+
+            module.addImports(moduleImports);
         }
     }
 
-    #createModule(segment: Segment, filename: string, moduleImports: Imports, segmented: boolean): void
+    #getOrCreateModule(segment: Segment, filename: string, segmented: boolean): Module
     {
         const moduleFilename = this.#makeModuleFilename(filename);
+        const existingModule = segment.getModule(moduleFilename);
+
+        if (existingModule !== undefined)
+        {
+            return existingModule;
+        }
+
         const location = this.#fileHelper.extractPath(moduleFilename);
-
-        const module = segment.hasModule(moduleFilename)
-            ? segment.getModule(moduleFilename) as Module
-            : new Module(moduleFilename, location, {}, segmented);
-
-        module.addImports(moduleImports);
+        const module = new Module(moduleFilename, location, {}, segmented);
 
         segment.setModule(module);
+
+        return module;
     }
 
     #makeModuleFilename(filename: string): string
@@ -172,9 +177,15 @@ export default class SegmentReader
 
         for (const entry of trace)
         {
-            const entryImport = { [entry.importKey]: { access: properties.access } };
+            const entryModule = this.#getOrCreateModule(segment, entry.filename, false);
 
-            this.#createModule(segment, entry.filename, entryImport, false);
+            // The import may be configured in the segment file, which must not be overwritten.
+            if (entryModule.hasImport(entry.importKey))
+            {
+                continue;
+            }
+
+            entryModule.addImports({ [entry.importKey]: { access: properties.access } });
         }
     }
 
