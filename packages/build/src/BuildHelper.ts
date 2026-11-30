@@ -87,8 +87,8 @@ export default class BuildHelper
             return generator.generate();
         }
 
-        const generator = new LocalModuleGenerator(module, resources, segmentation);
-            
+        const generator = new LocalModuleGenerator(module, resources, segmentation, segment);
+
         return generator.generate();
     }
 

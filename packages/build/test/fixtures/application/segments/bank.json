@@ -2,5 +2,8 @@
     "./domain/account": {
         "getBalance": { "access": "public" },
         "deposit": {}
+    },
+    "./domain/payment": {
+        "pay": { "access": "public" }
     }
 }

@@ -89,6 +89,20 @@ describe('BuildHelper', () =>
             expect(code).toBe(OUTPUTS.ACCOUNT_LOCAL);
         });
 
+        it('should import implementations of the same segment from the segment module when one of its segments is given', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.PAYMENT, [SEGMENT_NAMES.BANK]);
+
+            expect(code).toBe(OUTPUTS.PAYMENT_BANK);
+        });
+
+        it('should generate remote code for a segmented module that imports another segmented module', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.PAYMENT);
+
+            expect(code).toBe(OUTPUTS.PAYMENT_REMOTE);
+        });
+
         it('should generate remote code for a segmented module when none of its segments are given', () =>
         {
             const code = generalHelper.generateModuleCode(FILENAMES.ACCOUNT, [SEGMENT_NAMES.OTHER]);
