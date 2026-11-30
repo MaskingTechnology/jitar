@@ -1,4 +1,6 @@
 
+import { Files } from '@jitar/sourcing';
+
 import { ResourceReader } from '../resource';
 import { ModuleReader } from '../module';
 import { SegmentReader } from '../segment';
@@ -15,11 +17,15 @@ export default class Reader
         this.#projectFileManager = projectFileManager;
     }
 
-    async read(moduleFiles: string[], resourceFiles: string[], segmentFiles: string[]): Promise<Application>
+    async read(): Promise<Application>
     {
         const sourceFileManager = this.#projectFileManager.source;
         const resourceFileManager = this.#projectFileManager.resource;
         const segmentFileManager = this.#projectFileManager.segment;
+
+        const moduleFiles = await sourceFileManager.filterWithIgnores(Files.MODULE_PATTERN, this.#projectFileManager.sourceIgnores);
+        const resourceFiles = await resourceFileManager.filter(Files.RESOURCE_PATTERN);
+        const segmentFiles = await segmentFileManager.filter(Files.SEGMENT_PATTERN);
 
         const moduleReader = new ModuleReader(sourceFileManager);
         const repository = await moduleReader.readAll(moduleFiles);

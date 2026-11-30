@@ -1,5 +1,6 @@
 
-import type { FileManager } from '@jitar/sourcing';
+import type { RuntimeConfiguration } from '@jitar/configuration';
+import { type FileManager, LocalFileManager } from '@jitar/sourcing';
 
 export default class ProjectFileManager
 {
@@ -16,6 +17,19 @@ export default class ProjectFileManager
         this.#resource = resource;
         this.#segment = segment;
         this.#sourceIgnores = sourceIgnores;
+    }
+
+    static fromConfiguration(configuration: RuntimeConfiguration): ProjectFileManager
+    {
+        const root = configuration.meta.root;
+
+        return new ProjectFileManager(
+            new LocalFileManager(configuration.source, root),
+            new LocalFileManager(configuration.target, root),
+            new LocalFileManager(configuration.resources, root),
+            new LocalFileManager(configuration.segments, root),
+            configuration.build.ignore
+        );
     }
 
     get source() { return this.#source; }
