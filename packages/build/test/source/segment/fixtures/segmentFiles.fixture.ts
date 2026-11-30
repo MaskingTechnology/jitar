@@ -5,6 +5,7 @@ const classesFile = 'classes.json';
 const versionsFile = 'versions.json';
 const directoryFile = 'directory.json';
 const indexDefaultFile = 'indexDefault.json';
+const reindexDefaultFile = 'reindexDefault.json';
 const rootFile = 'root.json';
 const reExportFirstFile = 'reExportFirst.json';
 const reExportLastFile = 'reExportLast.json';
@@ -57,6 +58,11 @@ const indexDefaultContent = {
     './shop': { 'default': {} }
 };
 
+// Imports the default export from a module whose filename only ends with index.js
+const reindexDefaultContent = {
+    './shop/reindex': { 'default': {} }
+};
+
 // Imports from a module in the root folder that re-exports through an index module
 const rootContent = {
     './root': { 'greet': {} }
@@ -103,6 +109,7 @@ export const SEGMENT_FILES =
     VERSIONS: versionsFile,
     DIRECTORY: directoryFile,
     INDEX_DEFAULT: indexDefaultFile,
+    REINDEX_DEFAULT: reindexDefaultFile,
     ROOT: rootFile,
     RE_EXPORT_FIRST: reExportFirstFile,
     RE_EXPORT_LAST: reExportLastFile,
@@ -124,6 +131,7 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [versionsFile]: JSON.stringify(versionsContent),
     [directoryFile]: JSON.stringify(directoryContent),
     [indexDefaultFile]: JSON.stringify(indexDefaultContent),
+    [reindexDefaultFile]: JSON.stringify(reindexDefaultContent),
     [rootFile]: JSON.stringify(rootContent),
     [reExportFirstFile]: JSON.stringify(reExportFirstContent),
     [reExportLastFile]: JSON.stringify(reExportLastContent),

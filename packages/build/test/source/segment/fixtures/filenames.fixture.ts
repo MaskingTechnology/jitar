@@ -11,5 +11,6 @@ export const FILENAMES =
     MISSING: 'domain/missing.js',
     SYNC: 'domain/sync.js',
     VALUES: 'domain/values.js',
-    SHOP_INDEX: 'shop/index.js'
+    SHOP_INDEX: 'shop/index.js',
+    SHOP_REINDEX: 'shop/reindex.js'
 };

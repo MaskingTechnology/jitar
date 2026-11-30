@@ -64,6 +64,11 @@ const shopIndexCode = `
 export default async function order() {}
 `;
 
+// Has a filename that ends with index.js, but is not an index module
+const shopReindexCode = `
+export default async function reindex() {}
+`;
+
 const greetModule =new Module(FILENAMES.GREET, parser.parse(greetCode));
 const mathModule = new Module(FILENAMES.MATH, parser.parse(mathCode));
 const indexModule = new Module(FILENAMES.INDEX, parser.parse(indexCode));
@@ -74,6 +79,7 @@ const rootModule = new Module(FILENAMES.ROOT, parser.parse(rootCode));
 const syncModule = new Module(FILENAMES.SYNC, parser.parse(syncCode));
 const valuesModule = new Module(FILENAMES.VALUES, parser.parse(valuesCode));
 const shopIndexModule = new Module(FILENAMES.SHOP_INDEX, parser.parse(shopIndexCode));
+const shopReindexModule = new Module(FILENAMES.SHOP_REINDEX, parser.parse(shopReindexCode));
 
 export const MODULES =
 {
@@ -86,5 +92,6 @@ export const MODULES =
     ROOT: rootModule,
     SYNC: syncModule,
     VALUES: valuesModule,
-    SHOP_INDEX: shopIndexModule
+    SHOP_INDEX: shopIndexModule,
+    SHOP_REINDEX: shopReindexModule
 };

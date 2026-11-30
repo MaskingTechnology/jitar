@@ -224,7 +224,7 @@ export default class SegmentReader
 
     #isIndexModule(module: Module): boolean
     {
-        return module.filename.endsWith(Files.INDEX);
+        return this.#fileHelper.extractFilename(module.filename) === Files.INDEX;
     }
 
     #isDefaultImport(importKey: string): boolean

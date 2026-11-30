@@ -235,6 +235,16 @@ describe('source/segment/Reader', () =>
                 expect(procedure?.implementations[0].model.identifier).toBe('order');
             });
 
+            it('should prefix the name with the location for a default export of a module whose filename ends with index.js', async () =>
+            {
+                const segment = await readSegment(SEGMENT_FILES.REINDEX_DEFAULT);
+
+                const procedure = segment.getProcedure('shop/reindex');
+
+                expect(segment.procedures).toHaveLength(1);
+                expect(procedure?.implementations[0].model.identifier).toBe('reindex');
+            });
+
             it('should use the name only for a module in the root folder', async () =>
             {
                 const segment = await readSegment(SEGMENT_FILES.ROOT);
