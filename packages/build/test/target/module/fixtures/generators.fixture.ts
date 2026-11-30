@@ -10,6 +10,13 @@ import { SEGMENTS } from './segments.fixture';
 const runtimeImportGenerator = new LocalGenerator(MODULES.RUNTIME_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
 const urlImportGenerator = new LocalGenerator(MODULES.URL_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
 const namespaceImportGenerator = new LocalGenerator(MODULES.NAMESPACE_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const namespaceSegmentedImportCommonGenerator = new LocalGenerator(MODULES.NAMESPACE_SEGMENTED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const namespaceSegmentedImportBankGenerator = new LocalGenerator(MODULES.NAMESPACE_SEGMENTED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK, SEGMENTS.BANK);
+const namespaceSegmentedImportAuditGenerator = new LocalGenerator(MODULES.NAMESPACE_SEGMENTED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK_AUDIT, SEGMENTS.AUDIT);
+const namespaceSegmentedExportCommonGenerator = new LocalGenerator(MODULES.NAMESPACE_SEGMENTED_EXPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const reExportAllCommonGenerator = new LocalGenerator(MODULES.RE_EXPORT_ALL, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const reExportAllBankGenerator = new LocalGenerator(MODULES.RE_EXPORT_ALL, RESOURCES.NONE, SEGMENTATIONS.BANK, SEGMENTS.BANK);
+const reExportAllAuditGenerator = new LocalGenerator(MODULES.RE_EXPORT_ALL, RESOURCES.NONE, SEGMENTATIONS.BANK_AUDIT, SEGMENTS.AUDIT);
 const resourceImportGenerator =new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK);
 const resourceImportBankGenerator = new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK, SEGMENTS.BANK);
 const sideEffectImportGenerator = new LocalGenerator(MODULES.SIDE_EFFECT_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
@@ -28,6 +35,13 @@ export const LOCAL_GENERATORS =
     RUNTIME_IMPORT: runtimeImportGenerator,
     URL_IMPORT: urlImportGenerator,
     NAMESPACE_IMPORT: namespaceImportGenerator,
+    NAMESPACE_SEGMENTED_IMPORT_COMMON: namespaceSegmentedImportCommonGenerator,
+    NAMESPACE_SEGMENTED_IMPORT_BANK: namespaceSegmentedImportBankGenerator,
+    NAMESPACE_SEGMENTED_IMPORT_AUDIT: namespaceSegmentedImportAuditGenerator,
+    NAMESPACE_SEGMENTED_EXPORT_COMMON: namespaceSegmentedExportCommonGenerator,
+    RE_EXPORT_ALL_COMMON: reExportAllCommonGenerator,
+    RE_EXPORT_ALL_BANK: reExportAllBankGenerator,
+    RE_EXPORT_ALL_AUDIT: reExportAllAuditGenerator,
     RESOURCE_IMPORT: resourceImportGenerator,
     RESOURCE_IMPORT_BANK: resourceImportBankGenerator,
     SIDE_EFFECT_IMPORT: sideEffectImportGenerator,

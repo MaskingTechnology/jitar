@@ -60,6 +60,18 @@ export * from '../shared/greeting.js';
 export * as texts from '../shared/greeting.js';
 `;
 
+const namespaceSegmentedImportCode = `
+import * as account from './account.js';
+`;
+
+const namespaceSegmentedExportCode = `
+export * as account from './account.js';
+`;
+
+const reExportAllCode = `
+export * from './account.js';
+`;
+
 const resourceImportCode = `
 import { getBalance } from './account.js';
 `;
@@ -97,6 +109,9 @@ const reportModule = new Module(FILENAMES.REPORT, parser.parse(reportCode));
 const runtimeImportModule = new Module(FILENAMES.RUNTIME_IMPORT, parser.parse(runtimeImportCode));
 const urlImportModule = new Module(FILENAMES.URL_IMPORT, parser.parse(urlImportCode));
 const namespaceImportModule = new Module(FILENAMES.NAMESPACE_IMPORT, parser.parse(namespaceImportCode));
+const namespaceSegmentedImportModule = new Module(FILENAMES.NAMESPACE_SEGMENTED_IMPORT, parser.parse(namespaceSegmentedImportCode));
+const namespaceSegmentedExportModule = new Module(FILENAMES.NAMESPACE_SEGMENTED_EXPORT, parser.parse(namespaceSegmentedExportCode));
+const reExportAllModule = new Module(FILENAMES.RE_EXPORT_ALL, parser.parse(reExportAllCode));
 const resourceImportModule = new Module(FILENAMES.RESOURCE_IMPORT, parser.parse(resourceImportCode));
 const sideEffectImportModule = new Module(FILENAMES.SIDE_EFFECT_IMPORT, parser.parse(sideEffectImportCode));
 const classImportModule = new Module(FILENAMES.CLASS_IMPORT, parser.parse(classImportCode));
@@ -116,6 +131,9 @@ export const MODULES =
     RUNTIME_IMPORT: runtimeImportModule,
     URL_IMPORT: urlImportModule,
     NAMESPACE_IMPORT: namespaceImportModule,
+    NAMESPACE_SEGMENTED_IMPORT: namespaceSegmentedImportModule,
+    NAMESPACE_SEGMENTED_EXPORT: namespaceSegmentedExportModule,
+    RE_EXPORT_ALL: reExportAllModule,
     RESOURCE_IMPORT: resourceImportModule,
     SIDE_EFFECT_IMPORT: sideEffectImportModule,
     CLASS_IMPORT: classImportModule,

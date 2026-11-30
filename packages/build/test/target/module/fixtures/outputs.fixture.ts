@@ -68,6 +68,24 @@ const reportAliasRemote = [
 
 const runtimeImport = 'import {Logger} from \'@jitar/logging\';';
 
+// All implementations of the account module are part of the bank segment
+const namespaceSegmentedImportBank = 'import * as account from \'./account.bank.js\';';
+
+// Explicit re-exports take precedence over the re-export of all members,
+// so the segmented implementations resolve to the remote module.
+const reExportAllCommon = [
+    'export * from \'./account.js\';',
+    'export {getBalance,deposit} from \'./account.remote.js\';'
+].join('\n');
+
+const reExportAllBank = 'export * from \'./account.bank.js\';';
+
+// The deposit implementation is only part of the bank segment
+const reExportAllAudit = [
+    'export * from \'./account.audit.js\';',
+    'export {deposit} from \'./account.remote.js\';'
+].join('\n');
+
 const namespaceImport = [
     'import * as greeting from \'../shared/greeting.js\';',
     'import greet,* as all from \'../shared/greeting.js\';',
@@ -126,6 +144,10 @@ export const OUTPUTS =
     RUNTIME_IMPORT: runtimeImport,
     URL_IMPORT: urlImport,
     NAMESPACE_IMPORT: namespaceImport,
+    NAMESPACE_SEGMENTED_IMPORT_BANK: namespaceSegmentedImportBank,
+    RE_EXPORT_ALL_COMMON: reExportAllCommon,
+    RE_EXPORT_ALL_BANK: reExportAllBank,
+    RE_EXPORT_ALL_AUDIT: reExportAllAudit,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,
     CLASS_IMPORT: classImport,

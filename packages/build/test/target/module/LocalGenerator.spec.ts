@@ -1,7 +1,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { LOCAL_GENERATORS, OUTPUTS } from './fixtures';
+import SegmentedNamespaceNotSupported from '../../../src/target/module/errors/SegmentedNamespaceNotSupported';
+
+import { FILENAMES, LOCAL_GENERATORS, OUTPUTS } from './fixtures';
 
 describe('target/module/LocalGenerator', () =>
 {
@@ -121,6 +123,58 @@ describe('target/module/LocalGenerator', () =>
                 const code = LOCAL_GENERATORS.RE_EXPORT.generate();
 
                 expect(code).toBe(OUTPUTS.RE_EXPORT_COMMON);
+            });
+        });
+
+        describe('namespaces of segmented modules', () =>
+        {
+            it('should rewrite a namespace import to the segment module when all implementations are part of the segment', () =>
+            {
+                const code = LOCAL_GENERATORS.NAMESPACE_SEGMENTED_IMPORT_BANK.generate();
+
+                expect(code).toBe(OUTPUTS.NAMESPACE_SEGMENTED_IMPORT_BANK);
+            });
+
+            it('should throw a namespace not supported error for a namespace import with remote implementations', () =>
+            {
+                const run = () => LOCAL_GENERATORS.NAMESPACE_SEGMENTED_IMPORT_COMMON.generate();
+
+                expect(run).toThrow(new SegmentedNamespaceNotSupported(FILENAMES.NAMESPACE_SEGMENTED_IMPORT, FILENAMES.ACCOUNT));
+            });
+
+            it('should throw a namespace not supported error for a namespace import with implementations in other segments', () =>
+            {
+                const run = () => LOCAL_GENERATORS.NAMESPACE_SEGMENTED_IMPORT_AUDIT.generate();
+
+                expect(run).toThrow(new SegmentedNamespaceNotSupported(FILENAMES.NAMESPACE_SEGMENTED_IMPORT, FILENAMES.ACCOUNT));
+            });
+
+            it('should throw a namespace not supported error for a namespace re-export with remote implementations', () =>
+            {
+                const run = () => LOCAL_GENERATORS.NAMESPACE_SEGMENTED_EXPORT_COMMON.generate();
+
+                expect(run).toThrow(new SegmentedNamespaceNotSupported(FILENAMES.NAMESPACE_SEGMENTED_EXPORT, FILENAMES.ACCOUNT));
+            });
+
+            it('should add explicit remote re-exports to a re-export of all members for a common module', () =>
+            {
+                const code = LOCAL_GENERATORS.RE_EXPORT_ALL_COMMON.generate();
+
+                expect(code).toBe(OUTPUTS.RE_EXPORT_ALL_COMMON);
+            });
+
+            it('should rewrite a re-export of all members to the segment module when all implementations are part of the segment', () =>
+            {
+                const code = LOCAL_GENERATORS.RE_EXPORT_ALL_BANK.generate();
+
+                expect(code).toBe(OUTPUTS.RE_EXPORT_ALL_BANK);
+            });
+
+            it('should add explicit remote re-exports for implementations in other segments to a re-export of all members', () =>
+            {
+                const code = LOCAL_GENERATORS.RE_EXPORT_ALL_AUDIT.generate();
+
+                expect(code).toBe(OUTPUTS.RE_EXPORT_ALL_AUDIT);
             });
         });
     });
