@@ -2,6 +2,9 @@
 import type ESModuleMember from './ESModuleMember.js';
 import ESStatement from './ESStatement.js';
 
+const NAMESPACE_IDENTIFIER = '*';
+const DEFAULT_IDENTIFIER = 'default';
+
 export default class ESImport extends ESStatement
 {
     members: ESModuleMember[];
@@ -38,9 +41,30 @@ export default class ESImport extends ESStatement
         {
             return `import '${this.from}';`;
         }
-        
+
+        const namespace = this.members.find(member => member.identifier === NAMESPACE_IDENTIFIER);
+
+        if (namespace !== undefined)
+        {
+            return this.#toNamespaceString(namespace);
+        }
+
         const members = this.members.map(member => member.toString());
 
         return `import {${members.join(',')}} from '${this.from}';`;
+    }
+
+    #toNamespaceString(namespace: ESModuleMember): string
+    {
+        // A namespace import can't be placed within braces, and can only be
+        // combined with a default import (import name, * as all from 'module').
+
+        const defaultMember = this.members.find(member => member.identifier === DEFAULT_IDENTIFIER);
+
+        const members = defaultMember !== undefined
+            ? [defaultMember.alias, `* as ${namespace.alias}`]
+            : [`* as ${namespace.alias}`];
+
+        return `import ${members.join(',')} from '${this.from}';`;
     }
 }

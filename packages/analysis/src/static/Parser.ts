@@ -337,6 +337,17 @@ export default class Parser
             token = tokenList.step(); // Read away the separator
         }
 
+        if (token.hasValue(Operator.MULTIPLY))
+        {
+            // Namespace import after the default member (import name, * as all from 'module')
+
+            const member = this.#parseNamespaceMember(tokenList);
+
+            members.push(member);
+
+            token = tokenList.current;
+        }
+
         if (token.hasValue(Scope.OPEN))
         {
             const parsedMembers = this.#parseModuleMembers(tokenList);
@@ -373,9 +384,61 @@ export default class Parser
             case Scope.OPEN:
                 return this.#parseMultiExport(tokenList);
 
+            case Operator.MULTIPLY:
+                return this.#parseNamespaceExport(tokenList);
+
             default:
                 return this.#parseSingleExport(tokenList, false);
         }
+    }
+
+    #parseNamespaceExport(tokenList: TokenList): ESExport
+    {
+        // Covers both 'export * from' and 'export * as name from'
+
+        let token = tokenList.step(); // Read away the * operator
+        let alias: string | undefined = undefined;
+
+        if (token.hasValue(Keyword.AS))
+        {
+            token = tokenList.step(); // Read away the AS keyword
+            alias = token.value;
+
+            token = tokenList.step(); // Read away the alias
+        }
+
+        if (token.hasValue(Keyword.FROM) === false)
+        {
+            throw new ExpectedKeyword(Keyword.FROM, token.start);
+        }
+
+        token = tokenList.step(); // Read away the FROM keyword
+
+        const from = this.#parseFrom(token.value);
+
+        tokenList.step(); // Read away the source
+
+        const member = new ESModuleMember(Operator.MULTIPLY, alias);
+
+        return new ESExport([member], from);
+    }
+
+    #parseNamespaceMember(tokenList: TokenList): ESModuleMember
+    {
+        let token = tokenList.step(); // Read away the * operator
+
+        if (token.hasValue(Keyword.AS) === false)
+        {
+            throw new ExpectedKeyword(Keyword.AS, token.start);
+        }
+
+        token = tokenList.step(); // Read away the AS keyword
+
+        const alias = token.value;
+
+        tokenList.step(); // Read away the alias
+
+        return new ESModuleMember(Operator.MULTIPLY, alias);
     }
 
     #parseSingleExport(tokenList: TokenList, isDefault: boolean): ESExport
