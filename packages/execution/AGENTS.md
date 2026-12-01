@@ -118,7 +118,7 @@ A `Segment` groups related `Class` and `Procedure` objects, identified by a stri
 #### Procedure
 
 A `Procedure` represents a callable endpoint with multiple versioned `Implementation` objects. It:
-- Stores implementations keyed by `Version` in a `Map<Version, Implementation>`.
+- Stores implementations keyed by version number (`version.toString()`) in a `Map<string, Implementation>`; adding an implementation for an existing version replaces it.
 - Tracks the latest (highest version) implementation automatically.
 - Supports version fallback: `getImplementation(version)` returns the closest available version that is less than or equal to the requested version.
 

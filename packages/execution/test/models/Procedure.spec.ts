@@ -10,6 +10,7 @@ const protectedProcedure = PROCEDURES.PROTECTED;
 const publicProcedure = PROCEDURES.PUBLIC;
 const versionedProcedure = PROCEDURES.VERSIONED;
 const defaultVersionedProcedure = PROCEDURES.DEFAULT_VERSIONED;
+const replacedProcedure = PROCEDURES.REPLACED;
 
 describe('models/Procedure', () =>
 {
@@ -72,7 +73,19 @@ describe('models/Procedure', () =>
             expect(result).toBe(publicProcedure);
         });
 
-        // TODO: Add a test for adding the same version twice (implementations are keyed by Version instance)
+        it('should replace the implementation of an existing version', () =>
+        {
+            const implementation = replacedProcedure.getImplementation(new Version(1, 0, 0));
+
+            expect(implementation).toBe(IMPLEMENTATIONS.REPLACEMENT);
+        });
+
+        it('should only consider the replacing implementation for access', () =>
+        {
+            const isPublic = replacedProcedure.public;
+
+            expect(isPublic).toBeFalsy();
+        });
     });
 
     describe('.getImplementation(version)', () =>
