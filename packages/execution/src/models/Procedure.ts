@@ -6,7 +6,6 @@ export default class Procedure
 {
     readonly #fqn: string;
     readonly #implementations = new Map<string, Implementation>();
-    #latestImplementation?: Implementation;
 
     constructor(fqn: string)
     {
@@ -34,18 +33,7 @@ export default class Procedure
         // Keyed by the version number, so adding an existing version replaces its implementation
         this.#implementations.set(implementation.version.toString(), implementation);
 
-        if (this.#isNewLatestImplementation(implementation))
-        {
-            this.#latestImplementation = implementation;
-        }
-
         return this;
-    }
-
-    #isNewLatestImplementation(implementation: Implementation): boolean
-    {
-        return this.#latestImplementation === undefined
-            || implementation.version.greater(this.#latestImplementation.version);
     }
 
     getImplementation(version: Version): Implementation | undefined

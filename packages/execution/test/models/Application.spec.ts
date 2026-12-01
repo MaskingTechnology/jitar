@@ -7,7 +7,19 @@ const application = APPLICATIONS.GENERAL;
 
 describe('models/Application', () =>
 {
-    // Adding segments is already done in the fixture
+    describe('.addSegment(segment)', () =>
+    {
+        // Adding segments is already done in the fixture
+
+        it('should replace a segment with the same id', () =>
+        {
+            const replacedApplication = APPLICATIONS.REPLACED;
+
+            const hasClass = replacedApplication.hasClass('Person');
+
+            expect(hasClass).toBeFalsy();
+        });
+    });
 
     describe('.clearSegments()', () =>
     {
@@ -112,6 +124,13 @@ describe('models/Application', () =>
             const hasPrivateProcedure = application.hasExposedProcedure('private');
 
             expect(hasPrivateProcedure).toBeFalsy();
+        });
+
+        it('should have a procedure that is exposed in another segment than the first one containing it', () =>
+        {
+            const hasProcedure = APPLICATIONS.MULTI_SEGMENT.hasExposedProcedure('public');
+
+            expect(hasProcedure).toBeTruthy();
         });
 
         it('should not have a non-existing procedure', () =>

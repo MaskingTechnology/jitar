@@ -1,4 +1,10 @@
 
+import { runInNewContext } from 'node:vm';
+
+// Values that fail instanceof checks: an array from another realm and an object without prototype
+const FOREIGN_ARRAY = runInNewContext("['foo', 'bar']");
+const NULL_PROTOTYPE_OBJECT = Object.assign(Object.create(null), { 'first': 'foo', 'second': 'bar' });
+
 export const ARGUMENTS =
 {
     NONE: new Map<string, unknown>(),
@@ -26,13 +32,17 @@ export const ARGUMENTS =
 
     REST_VALID: new Map(Object.entries({ '...rest': ['foo', 'bar'] })),
     REST_INVALID: new Map(Object.entries({ '...rest': 'foo' })),
+    REST_FOREIGN: new Map(Object.entries({ '...rest': FOREIGN_ARRAY })),
 
     REST_ARRAY_VALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': ['foo', 'bar'] })),
     REST_ARRAY_INVALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': 'foo' })),
+    REST_ARRAY_FOREIGN: new Map(Object.entries({ 'name': 'John Doe', '...rest': FOREIGN_ARRAY })),
     REST_ARRAY_EMPTY: new Map(Object.entries({ 'name': 'John Doe' })), // Misses the rest
 
     REST_OBJECT_VALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': { 'first': 'foo', 'second': 'bar' }})),
     REST_OBJECT_INVALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': 'foo' })),
+    REST_OBJECT_NULL_PROTOTYPE: new Map(Object.entries({ 'name': 'John Doe', '...rest': NULL_PROTOTYPE_OBJECT })),
+    REST_OBJECT_NULL: new Map(Object.entries({ 'name': 'John Doe', '...rest': null })),
     REST_OBJECT_EMPTY: new Map(Object.entries({ 'name': 'John Doe' })), // Misses the rest
     REST_OBJECT_CONFLICT: new Map(Object.entries({ 'name': 'John Doe', '...rest': { 'name': 'Jane Doe', 'first': 'foo' }})), // The rest holds a named variable
 

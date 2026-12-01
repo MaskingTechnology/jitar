@@ -18,7 +18,7 @@ export default class ErrorConverter
         return StatusCodes.SERVER_ERROR;
     }
 
-    fromStatus(status: number, message?: string): unknown
+    fromStatus(status: number, message?: string): Error
     {
         switch (status)
         {

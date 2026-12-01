@@ -303,6 +303,13 @@ describe('utils/ArgumentConstructor', () =>
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
             });
 
+            it('should extract rest parameter values from another realm', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_FOREIGN);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST);
+            });
+
             it('should extract no values for an omitted optional rest parameter', () =>
             {
                 const args = argumentConstructor.extract(PARAMETERS.REST_OPTIONAL, ARGUMENTS.NONE);
@@ -328,6 +335,13 @@ describe('utils/ArgumentConstructor', () =>
                 const run = () => argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_INVALID);
 
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
+
+            it('should extract array rest parameter values from another realm', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_FOREIGN);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_ARRAY);
             });
 
             it('should extract no rest values for an omitted array rest parameter', () =>
@@ -362,6 +376,20 @@ describe('utils/ArgumentConstructor', () =>
                 const run = () => argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_INVALID);
 
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
+
+            it('should throw an error when an object rest parameter value is null', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_NULL);
+
+                expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
+
+            it('should extract object rest parameter values from an object without prototype', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_NULL_PROTOTYPE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OBJECT);
             });
 
             it('should extract no rest values for an omitted object rest parameter', () =>

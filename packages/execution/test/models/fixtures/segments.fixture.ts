@@ -19,5 +19,10 @@ export const SEGMENTS =
         .addProcedure(PROCEDURES.CONTEXT)
         .addProcedure(PROCEDURES.VERSIONED),
 
-    EMPTY: new Segment('empty')
+    EMPTY: new Segment('empty'),
+
+    GENERAL_REPLACEMENT: new Segment('general'), // Same id as the general segment, without members
+
+    HIDDEN: new Segment('hidden')
+        .addProcedure(PROCEDURES.HIDDEN_PUBLIC)
 };

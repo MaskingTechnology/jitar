@@ -14,7 +14,7 @@ const OPTIONAL_ARGUMENT_PREFIX = '*';
 const OPTIONAL_ARGUMENT_PREFIX_LENGTH = OPTIONAL_ARGUMENT_PREFIX.length;
 const REST_PARAMETER_PREFIX = '...';
 
-export default class ArgumentExtractor
+export default class ArgumentConstructor
 {
     extract(parameters: Parameter[], args: Map<string, unknown>): unknown[]
     {
@@ -231,9 +231,15 @@ export default class ArgumentExtractor
             return false;
         }
 
-        return (parent === undefined && value instanceof Array === false)
-            || (parent instanceof ArrayParameter && value instanceof Array === false)
-            || (parent instanceof ObjectParameter && value instanceof Object === false);
+        // No instanceof checks, because values can come from another realm or have no prototype (deserialized)
+        return (parent === undefined && Array.isArray(value) === false)
+            || (parent instanceof ArrayParameter && Array.isArray(value) === false)
+            || (parent instanceof ObjectParameter && this.#isObject(value) === false);
+    }
+
+    #isObject(value: unknown): boolean
+    {
+        return typeof value === 'object' && value !== null;
     }
 
     #isRestParameter(parameter: Parameter): boolean

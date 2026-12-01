@@ -53,6 +53,17 @@ describe('ExecutionManager', () =>
             await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new InvalidSegment(FILENAMES.INVALID)));
             await expect(promise).rejects.toHaveProperty('cause', new InvalidSegment(FILENAMES.INVALID));
         });
+
+        it('should not keep the segments loaded before a failure, but keep the segments added before starting', async () =>
+        {
+            const rollbackManager = EXECUTION_MANAGERS.ROLLBACK;
+
+            const promise = rollbackManager.start();
+
+            await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new InvalidSegment(FILENAMES.INVALID)));
+            expect(rollbackManager.hasClass('Person')).toBeFalsy();
+            expect(rollbackManager.getProcedure('public')).toBe(PROCEDURES.HIDDEN_PUBLIC);
+        });
     });
 
     describe('.stop()', () =>

@@ -9,6 +9,7 @@ export default class Application
 
     addSegment(segment: Segment): void
     {
+        // A segment with the same id replaces the earlier one, so loading the same segment twice is harmless
         this.#segments.set(segment.id, segment);
     }
 
@@ -33,9 +34,7 @@ export default class Application
 
     hasClass(fqn: string): boolean
     {
-        const classNames = this.getClassNames();
-
-        return classNames.includes(fqn);
+        return this.getClass(fqn) !== undefined;
     }
 
     getClass(fqn: string): Class | undefined
@@ -82,9 +81,18 @@ export default class Application
 
     hasExposedProcedure(fqn: string): boolean
     {
-        const procedureNames = this.getExposedProcedureNames();
+        // Checks all segments, because the procedure can be exposed in another segment than the first one containing it
+        for (const segment of this.#segments.values())
+        {
+            const procedure = segment.getProcedure(fqn);
 
-        return procedureNames.includes(fqn);
+            if (procedure !== undefined && (procedure.public || procedure.protected))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     getProcedure(fqn: string): Procedure | undefined

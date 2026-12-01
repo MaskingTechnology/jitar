@@ -13,6 +13,10 @@ generalManager.addSegment(SEGMENTS.GENERAL);
 const startableManager = new ExecutionManager(moduleImporter, [FILENAMES.GENERAL, FILENAMES.EMPTY]);
 const unstartableManager = new ExecutionManager(moduleImporter, [FILENAMES.GENERAL, FILENAMES.NON_EXISTING]);
 const invalidSegmentManager = new ExecutionManager(moduleImporter, [FILENAMES.GENERAL, FILENAMES.INVALID]);
+
+// Has a segment added before starting, and fails to start because of the invalid segment file
+const rollbackManager = new ExecutionManager(moduleImporter, [FILENAMES.GENERAL, FILENAMES.INVALID]);
+rollbackManager.addSegment(SEGMENTS.HIDDEN);
 const loadableManager = new ExecutionManager(moduleImporter);
 
 const stoppableManager = new ExecutionManager(moduleImporter);
@@ -24,6 +28,7 @@ export const EXECUTION_MANAGERS =
     STARTABLE: startableManager,
     UNSTARTABLE: unstartableManager,
     INVALID_SEGMENT: invalidSegmentManager,
+    ROLLBACK: rollbackManager,
     LOADABLE: loadableManager,
     STOPPABLE: stoppableManager
 };

@@ -105,7 +105,9 @@ The `ExecutionManager` class is the primary entry point. It:
 - Implements the `Runner` interface (`run(request): Promise<Response>`).
 - Is constructed with a `ModuleImporter` and an optional list of segment filenames (`segmentFiles`).
 - Manages a collection of `Segment` objects via an internal `Application`.
-- Supports lifecycle methods: `start()` (loads all segment files), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
+  - Segments are keyed by `id` (the segment file name). Adding a segment with an existing id **replaces** the earlier one (keeping its position), so loading the same segment twice is harmless.
+  - The same fqn may appear in several segments, because a module can be placed in more than one segment. Lookups (`getClass()`, `getProcedure()`) return the first segment's match in insertion order; `hasExposedProcedure()` is `true` if the procedure is exposed in any segment.
+- Supports lifecycle methods: `start()` (loads all segment files; all-or-nothing: they're imported and validated before any is added, so on failure no segment file is registered and segments added earlier via `addSegment()` stay), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
 - Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getExposedProcedureNames()`, `hasExposedProcedure()`, `getProcedure()`.
   - `getExposedProcedureNames()` and `hasExposedProcedure()` only consider **exposed** (public and protected) procedures (same for `Application`). `LocalWorker` in `@jitar/services` uses them to implement the `RunnerService` methods `getProcedureNames()` / `hasProcedure()`.
   - `getProcedure()` returns **any** procedure, including private ones (like `Segment.hasProcedure()` / `getProcedure()`).
@@ -123,7 +125,6 @@ A `Segment` groups related `Class` and `Procedure` objects, identified by a stri
 
 A `Procedure` represents a callable endpoint with multiple versioned `Implementation` objects. It:
 - Stores implementations keyed by version number (`version.toString()`) in a `Map<string, Implementation>`; adding an implementation for an existing version replaces it.
-- Tracks the latest (highest version) implementation automatically.
 - Supports version fallback: `getImplementation(version)` returns the closest available version that is less than or equal to the requested version.
 
 #### Implementation
@@ -162,7 +163,7 @@ Both `ArrayParameter` and `ObjectParameter` extend `DestructuredParameter`, whic
 ### Class Design
 - Use `#` private field prefix for all class fields (e.g., `readonly #name: string;`).
 - Use getters for public field access (e.g., `get name() { return this.#name; }`).
-- Constructor-based initialization — no default values in property declarations.
+- Dependencies and configuration are received through the constructor. Internal state (e.g. `readonly #segments = new Map<string, Segment>()`) and internal helpers (e.g. `readonly #errorConverter = new ErrorConverter()`) may be initialized in the property declaration, as elsewhere in the monorepo. Don't add an initializer that the constructor always overwrites.
 - Builder methods that mutate state return `this` for method chaining.
 
 ### Naming Conventions

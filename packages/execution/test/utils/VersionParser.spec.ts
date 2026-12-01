@@ -10,7 +10,7 @@ const versionParser = new VersionParser();
 
 describe('utils/VersionParser', () =>
 {
-    describe('.parse(number)', () =>
+    describe('.parse(versionNumber)', () =>
     {
         it('should parse a default version for an empty string', () =>
         {
@@ -68,6 +68,25 @@ describe('utils/VersionParser', () =>
             expect(run).toThrow(new InvalidVersionNumber('1..3'));
         });
 
-        // TODO: Add a test for leading and trailing whitespace around a valid number (currently rejected)
+        it('should parse a number with leading and trailing whitespace', () =>
+        {
+            const version = versionParser.parse(' 1.2.3 ');
+
+            expect(version).toEqual(VERSIONS.ACTUAL);
+        });
+
+        it('should not parse a number with parts that are too large to be precise', () =>
+        {
+            const run = () => versionParser.parse('1.2.99999999999999999999');
+
+            expect(run).toThrow(new InvalidVersionNumber('1.2.99999999999999999999'));
+        });
+
+        it('should parse a number with the largest precise part', () =>
+        {
+            const version = versionParser.parse(`1.2.${Number.MAX_SAFE_INTEGER}`);
+
+            expect(version.patch).toBe(Number.MAX_SAFE_INTEGER);
+        });
     });
 });

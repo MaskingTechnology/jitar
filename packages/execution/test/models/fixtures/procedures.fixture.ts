@@ -14,6 +14,9 @@ export const PROCEDURES =
     PUBLIC: new Procedure('public')
         .addImplementation(IMPLEMENTATIONS.PUBLIC),
 
+    HIDDEN_PUBLIC: new Procedure('public') // Private procedure with the fqn of the public one
+        .addImplementation(IMPLEMENTATIONS.PRIVATE),
+
     PARAMETERS: new Procedure('parameter')
         .addImplementation(IMPLEMENTATIONS.PARAMETERS),
 
