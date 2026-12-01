@@ -28,6 +28,18 @@ export const PARAMETERS =
             new ObjectParameter([new NamedParameter('query', false), new NamedParameter('sort', false)], 'filter', true)
         ])
     ],
+    NESTED_ARRAY_OPTIONAL_OUTER: [
+        new ArrayParameter([
+            new NamedParameter('id', false),
+            new ObjectParameter([new NamedParameter('name', false), new NamedParameter('age', false)])
+        ], undefined, true)
+    ],
+    NESTED_OBJECT_OPTIONAL_OUTER: [
+        new ObjectParameter([
+            new NamedParameter('id', false),
+            new ObjectParameter([new NamedParameter('name', false), new NamedParameter('age', false)], 'person')
+        ], undefined, true)
+    ],
     REST: [new NamedParameter('...rest', false)],
     REST_OPTIONAL: [new NamedParameter('...rest', true)],
     REST_ARRAY: [new ArrayParameter([new NamedParameter('name', false), new NamedParameter('...rest', true)])],

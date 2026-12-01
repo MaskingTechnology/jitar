@@ -23,6 +23,9 @@ export const EXTRACTIONS =
     NESTED_OBJECT_ALL: [{ id: 1, person: ['John Doe', 42], filter: { query: 'foo', sort: 'bar' } }],
     NESTED_OBJECT_OPTIONAL: [{ id: 1, person: ['John Doe', undefined], filter: undefined }],
 
+    NESTED_ARRAY_OPTIONAL_OUTER: [undefined],
+    NESTED_OBJECT_OPTIONAL_OUTER: [undefined],
+
     REST: ['foo', 'bar'], // Top-level rest values are spread into separate values
     REST_OMITTED: [], // An omitted top-level rest adds no values, so the function receives an empty rest array
     REST_ARRAY: [['John Doe', 'foo', 'bar']], // Rest values are merged into the destructured value

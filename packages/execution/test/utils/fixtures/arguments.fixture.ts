@@ -21,6 +21,7 @@ export const ARGUMENTS =
     NESTED_ALL: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', 'age': 42, 'query': 'foo', 'sort': 'bar' })),
     NESTED_OPTIONAL: new Map(Object.entries({ 'id': 1, 'name': 'John Doe' })), // Misses filter data as a whole
     NESTED_MISSING: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', 'age': 42, 'query': 'foo' })), // Misses the sort of the filter data
+    NESTED_OPTIONAL_OUTER_MISSING: new Map(Object.entries({ 'id': 1, 'age': 42 })), // Misses the name of the inner parameter
     NESTED_EXTRA: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', 'age': 42, 'query': 'foo', 'sort': 'bar', 'extra': 'extra' })),
 
     REST_VALID: new Map(Object.entries({ '...rest': ['foo', 'bar'] })),

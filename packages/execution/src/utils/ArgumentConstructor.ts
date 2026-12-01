@@ -87,18 +87,18 @@ export default class ArgumentExtractor
         return parameters.find(parameter => parameter.name === name) !== undefined;
     }
 
-    #extractArgumentValue(parameter: Parameter, args: Map<string, unknown>, parent?: Parameter): unknown
+    #extractArgumentValue(parameter: Parameter, args: Map<string, unknown>, parent?: Parameter, inOptionalParent = false): unknown
     {
         return parameter instanceof NamedParameter
-            ? this.#extractNamedArgumentValue(parameter, args, parent)
-            : this.#extractDestructedArgumentValue(parameter as DestructuredParameter, args);
+            ? this.#extractNamedArgumentValue(parameter, args, parent, inOptionalParent)
+            : this.#extractDestructedArgumentValue(parameter as DestructuredParameter, args, inOptionalParent);
     }
 
-    #extractNamedArgumentValue(parameter: NamedParameter, args: Map<string, unknown>, parent?: Parameter): unknown
+    #extractNamedArgumentValue(parameter: NamedParameter, args: Map<string, unknown>, parent: Parameter | undefined, inOptionalParent: boolean): unknown
     {
         const value = args.get(parameter.name);
 
-        if (this.#isMissingParameterValue(parameter, value, parent))
+        if (this.#isMissingParameterValue(parameter, value, inOptionalParent))
         {
             throw new MissingParameterValue(parameter.name);
         }
@@ -112,27 +112,29 @@ export default class ArgumentExtractor
         return value;
     }
 
-    #extractDestructedArgumentValue(parameter: DestructuredParameter, args: Map<string, unknown>): unknown
+    #extractDestructedArgumentValue(parameter: DestructuredParameter, args: Map<string, unknown>, inOptionalParent: boolean): unknown
     {
         return parameter instanceof ArrayParameter
-            ? this.#extractArrayArgumentValue(parameter, args)
-            : this.#extractObjectArgumentValue(parameter, args);
+            ? this.#extractArrayArgumentValue(parameter, args, inOptionalParent)
+            : this.#extractObjectArgumentValue(parameter, args, inOptionalParent);
     }
 
-    #extractArrayArgumentValue(parameter: ArrayParameter, args: Map<string, unknown>): unknown[] | undefined
+    #extractArrayArgumentValue(parameter: ArrayParameter, args: Map<string, unknown>, inOptionalParent: boolean): unknown[] | undefined
     {
-        const values = this.#extractVariableValues(parameter, args);
+        const values = this.#extractVariableValues(parameter, args, inOptionalParent);
 
         return values !== undefined ? Object.values(values) : undefined;
     }
 
-    #extractObjectArgumentValue(parameter: ObjectParameter, args: Map<string, unknown>): Record<string, unknown> | undefined
+    #extractObjectArgumentValue(parameter: ObjectParameter, args: Map<string, unknown>, inOptionalParent: boolean): Record<string, unknown> | undefined
     {
-        return this.#extractVariableValues(parameter, args);
+        return this.#extractVariableValues(parameter, args, inOptionalParent);
     }
 
-    #extractVariableValues(parameter: DestructuredParameter, args: Map<string, unknown>): Record<string, unknown> | undefined
+    #extractVariableValues(parameter: DestructuredParameter, args: Map<string, unknown>, inOptionalParent: boolean): Record<string, unknown> | undefined
     {
+        // The variables may be omitted when this parameter, or any of its ancestors, is optional
+        const variablesInOptionalParent = inOptionalParent || parameter.isOptional;
         const useIndex = parameter instanceof ArrayParameter;
         const values: Record<string, unknown> = {};
         const missingValues: string[] = [];
@@ -142,7 +144,7 @@ export default class ArgumentExtractor
 
         for (const variable of parameter.variables)
         {
-            const value = this.#extractArgumentValue(variable, args, parameter);
+            const value = this.#extractArgumentValue(variable, args, parameter, variablesInOptionalParent);
 
             if (value !== undefined)
             {
@@ -201,15 +203,15 @@ export default class ArgumentExtractor
         }
     }
 
-    #isMissingParameterValue(parameter: Parameter, value: unknown, parent?: Parameter): boolean
+    #isMissingParameterValue(parameter: Parameter, value: unknown, inOptionalParent: boolean): boolean
     {
         if (value !== undefined)
         {
             return false;
         }
 
-        return parameter.isOptional !== true
-            && parent?.isOptional !== true;
+        return parameter.isOptional === false
+            && inOptionalParent === false;
     }
 
     #isInvalidRestParameter(parameter: Parameter, value: unknown, parent?: Parameter): boolean

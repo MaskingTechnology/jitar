@@ -200,7 +200,19 @@ describe('utils/ArgumentConstructor', () =>
                 expect(run).toThrow(new UnknownParameter('extra'));
             });
 
-            // TODO: Add tests for nested levels of an optional outer parameter (optionality is not propagated yet)
+            it('should ignore missing values for all nested levels of an optional array parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_ARRAY_OPTIONAL_OUTER, ARGUMENTS.NONE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_ARRAY_OPTIONAL_OUTER);
+            });
+
+            it('should throw an error when a value misses for a partially given nested level of an optional array parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_ARRAY_OPTIONAL_OUTER, ARGUMENTS.NESTED_OPTIONAL_OUTER_MISSING);
+
+                expect(run).toThrow(new MissingParameterValue('name'));
+            });
         });
     });
 
@@ -234,6 +246,20 @@ describe('utils/ArgumentConstructor', () =>
                 const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_EXTRA);
 
                 expect(run).toThrow(new UnknownParameter('extra'));
+            });
+
+            it('should ignore missing values for all nested levels of an optional object parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_OBJECT_OPTIONAL_OUTER, ARGUMENTS.NONE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_OBJECT_OPTIONAL_OUTER);
+            });
+
+            it('should throw an error when a value misses for a partially given nested level of an optional object parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT_OPTIONAL_OUTER, ARGUMENTS.NESTED_OPTIONAL_OUTER_MISSING);
+
+                expect(run).toThrow(new MissingParameterValue('name'));
             });
         });
     });
