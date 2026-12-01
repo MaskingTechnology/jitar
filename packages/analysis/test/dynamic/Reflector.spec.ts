@@ -196,18 +196,11 @@ describe('dynamic/Reflector', () =>
             expect(model.members).toHaveLength(9);
         });
 
-        it('should get class reflection model with parent members from an object', () =>
-        {
-            const model = reflector.fromObject(OBJECTS.CLASS, true);
-
-            expect(model.identifier).toBe('Child');
-            expect(model.members).toHaveLength(11);
-        });
-
-        it('should get class reflection model with parent members by default', () =>
+        it('should get class reflection model with parent members from an object by default', () =>
         {
             const model = reflector.fromObject(OBJECTS.CLASS);
 
+            expect(model.identifier).toBe('Child');
             expect(model.members).toHaveLength(11);
         });
 

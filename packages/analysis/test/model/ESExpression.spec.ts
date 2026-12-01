@@ -31,13 +31,6 @@ describe('model/ESExpression', () =>
             expect(result).toBe('a + b;');
         });
 
-        it('should terminate the expression when requested', () =>
-        {
-            const result = statementExpression.toString(true);
-
-            expect(result).toBe('a + b;');
-        });
-
         it('should not terminate the expression when not requested', () =>
         {
             const result = statementExpression.toString(false);

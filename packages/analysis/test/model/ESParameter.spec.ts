@@ -3,10 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PARAMETERS } from './fixtures';
 
-const plainParameter = PARAMETERS.PLAIN;
 const initializedParameter = PARAMETERS.INITIALIZED;
-const destructuredParameter = PARAMETERS.DESTRUCTURED;
-const restParameter = PARAMETERS.REST;
 
 describe('model/ESParameter', () =>
 {
@@ -25,34 +22,5 @@ describe('model/ESParameter', () =>
         });
     });
 
-    describe('.toString()', () =>
-    {
-        it('should print a plain parameter', () =>
-        {
-            const result = plainParameter.toString();
-
-            expect(result).toBe('a');
-        });
-
-        it('should print a parameter with a default value', () =>
-        {
-            const result = initializedParameter.toString();
-
-            expect(result).toBe('b=1');
-        });
-
-        it('should print a destructured parameter', () =>
-        {
-            const result = destructuredParameter.toString();
-
-            expect(result).toBe('{name}');
-        });
-
-        it('should print a rest parameter', () =>
-        {
-            const result = restParameter.toString();
-
-            expect(result).toBe('...rest');
-        });
-    });
+    // .toString() is inherited from ESBindingElement and tested there
 });
