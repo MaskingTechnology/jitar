@@ -11,6 +11,7 @@ import type Parameter from '../models/Parameter';
 
 const OPTIONAL_ARGUMENT_PREFIX = '*';
 const OPTIONAL_ARGUMENT_PREFIX_LENGTH = OPTIONAL_ARGUMENT_PREFIX.length;
+const REST_PARAMETER_PREFIX = '...';
 
 export default class ArgumentExtractor
 {
@@ -22,6 +23,14 @@ export default class ArgumentExtractor
         for (const parameter of parameters)
         {
             const value = this.#extractArgumentValue(parameter, argsCopy);
+
+            if (this.#isRestParameter(parameter) && Array.isArray(value))
+            {
+                // Top-level rest values are spread, so the function receives them as separate arguments
+                values.push(...value);
+
+                continue;
+            }
 
             values.push(value);
         }
@@ -166,7 +175,7 @@ export default class ArgumentExtractor
 
     #isInvalidRestParameter(parameter: Parameter, value: unknown, parent?: Parameter): boolean
     {
-        if (parameter.name.startsWith('...') === false)
+        if (this.#isRestParameter(parameter) === false)
         {
             return false;
         }
@@ -174,5 +183,10 @@ export default class ArgumentExtractor
         return (parent === undefined && value instanceof Array === false)
             || (parent instanceof ArrayParameter && value instanceof Array === false)
             || (parent instanceof ObjectParameter && value instanceof Object === false);
+    }
+
+    #isRestParameter(parameter: Parameter): boolean
+    {
+        return parameter.name.startsWith(REST_PARAMETER_PREFIX);
     }
 }

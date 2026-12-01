@@ -23,7 +23,7 @@ export const EXTRACTIONS =
     NESTED_OBJECT_ALL: [{ id: 1, person: ['John Doe', 42], filter: { query: 'foo', sort: 'bar' } }],
     NESTED_OBJECT_OPTIONAL: [{ id: 1, person: ['John Doe', undefined], filter: undefined }],
 
-    REST: [['foo', 'bar']], // The rest values are returned as a single value
+    REST: ['foo', 'bar'], // Top-level rest values are spread into separate values
     REST_ARRAY: [['John Doe', ['foo', 'bar']]],
     REST_OBJECT: [{ name: 'John Doe', '...rest': { first: 'foo', second: 'bar' } }],
 

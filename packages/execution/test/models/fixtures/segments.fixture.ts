@@ -12,6 +12,7 @@ export const SEGMENTS =
         .addProcedure(PROCEDURES.PROTECTED)
         .addProcedure(PROCEDURES.PUBLIC)
         .addProcedure(PROCEDURES.PARAMETERS)
+        .addProcedure(PROCEDURES.REST)
         .addProcedure(PROCEDURES.BROKEN)
         .addProcedure(PROCEDURES.CONTEXT)
         .addProcedure(PROCEDURES.VERSIONED),

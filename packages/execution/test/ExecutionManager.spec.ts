@@ -294,6 +294,14 @@ describe('ExecutionManager', () =>
             await expect(promise).rejects.toEqual(new ImplementationNotFound('versioned', Version.DEFAULT.toString()));
         });
 
-        // TODO: Add a test for running a procedure with a top-level rest parameter (values are currently passed as one array)
+        it('should run a procedure with a rest parameter', async () =>
+        {
+            const args = new Map<string, unknown>([['...rest', [1, 2, 3]]]);
+            const request = new Request('rest', Version.DEFAULT, args, new Map(), RunModes.NORMAL);
+
+            const response = await executionManager.run(request);
+
+            expect(response.result).toStrictEqual([1, 2, 3]);
+        });
     });
 });

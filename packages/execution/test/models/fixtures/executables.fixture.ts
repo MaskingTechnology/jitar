@@ -5,6 +5,7 @@ export const EXECUTABLES =
     PROTECTED: () => { return 'protected'; },
     PUBLIC: () => { return 'public'; },
     PARAMETERS: (mandatory: string, optional = 'default') => { return `${mandatory} ${optional}`; },
+    REST: (...rest: unknown[]) => { return rest; },
     BROKEN: () => { throw new Error('broken'); },
     CONTEXT: function (this: unknown) { return this; }, // Regular function, so the request can be bound as 'this'
     V1_0_0: () => { return '1.0.0'; },

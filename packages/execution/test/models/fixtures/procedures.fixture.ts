@@ -17,6 +17,9 @@ export const PROCEDURES =
     PARAMETERS: new Procedure('parameter')
         .addImplementation(IMPLEMENTATIONS.PARAMETERS),
 
+    REST: new Procedure('rest')
+        .addImplementation(IMPLEMENTATIONS.REST),
+
     BROKEN: new Procedure('broken')
         .addImplementation(IMPLEMENTATIONS.BROKEN),
 
