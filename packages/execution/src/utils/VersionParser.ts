@@ -7,25 +7,30 @@ const VERSION_EXPRESSION = /^\d+(?:\.\d+){0,2}$/;
 
 export default class VersionParser
 {
-    parse(number: string): Version
+    parse(versionNumber: string): Version
     {
-        if (number.trim().length === 0)
+        const trimmedNumber = versionNumber.trim();
+
+        if (trimmedNumber.length === 0)
         {
             return Version.DEFAULT;
         }
 
-        if (VERSION_EXPRESSION.test(number) === false)
+        if (VERSION_EXPRESSION.test(trimmedNumber) === false)
         {
-            throw new InvalidVersionNumber(number);
+            throw new InvalidVersionNumber(versionNumber);
         }
 
-        const parts = number.split('.');
+        const parts = trimmedNumber.split('.').map(part => Number.parseInt(part));
 
-        switch (parts.length)
+        // Larger numbers lose precision, so they can't be compared reliably
+        if (parts.some(part => Number.isSafeInteger(part) === false))
         {
-            case 1: return new Version(Number.parseInt(parts[0]));
-            case 2: return new Version(Number.parseInt(parts[0]), Number.parseInt(parts[1]));
-            default: return new Version(Number.parseInt(parts[0]), Number.parseInt(parts[1]), Number.parseInt(parts[2]));
+            throw new InvalidVersionNumber(versionNumber);
         }
+
+        const [major, minor, patch] = parts;
+
+        return new Version(major, minor, patch);
     }
 }

@@ -8,7 +8,7 @@ import ReadingResourcesFailed from './errors/ReadingResourcesFailed';
 import ResourcesList from './models/ResourcesList';
 import type ResourceFile from './types/File';
 
-export default class ResourceReader
+export default class Reader
 {
     readonly #resourcesFileManager: FileManager;
     readonly #sourceFileManager: FileManager;

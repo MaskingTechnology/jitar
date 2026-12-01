@@ -23,4 +23,13 @@ export default class Implementation extends Member
     get version() { return this.#version; }
 
     get model() { return this.#model; }
+
+    isSame(other: Implementation): boolean
+    {
+        // The model is shared by the module repository, so the same declaration has the same model
+        return this.fqn === other.fqn
+            && this.version === other.version
+            && this.access === other.access
+            && this.model === other.model;
+    }
 }

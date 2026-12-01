@@ -1,5 +1,5 @@
 
-export default class Parameter
+export default abstract class Parameter
 {
     readonly #name: string;
     readonly #isOptional: boolean;

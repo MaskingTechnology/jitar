@@ -40,7 +40,7 @@ All exports come from `src/index.ts` (single entry point, `"exports": "./dist/in
 | `VersionParser` | class | Parses version strings into `Version` objects |
 | `ExecutionManager` | class | Main orchestrator: implements `Runner`, manages segments, runs procedures |
 
-Not exported (internal only): `Application`, `Parameter`, `DestructuredParameter`, `InvalidSegment`, `StartingExecutionManagerFailed`, `StoppingExecutionManagerFailed`.
+Not exported (internal only): `Application`, `Parameter`, `DestructuredParameter`, `InvalidSegment`, `StartingExecutionManagerFailed`, `StoppingExecutionManagerFailed`, `UnsupportedParameterType`.
 
 ## Dependencies
 
@@ -69,7 +69,8 @@ src/
 │   ├── ProcedureNotFound.ts
 │   ├── StartingExecutionManagerFailed.ts
 │   ├── StoppingExecutionManagerFailed.ts
-│   └── UnknownParameter.ts
+│   ├── UnknownParameter.ts
+│   └── UnsupportedParameterType.ts
 ├── interfaces/                     ← Core interfaces
 │   └── Runner.ts                   ← Runner interface with `run(request): Promise<Response>`
 ├── models/                         ← Domain model classes
@@ -80,7 +81,7 @@ src/
 │   ├── Implementation.ts           ← Procedure implementation with version, access level, parameters, and executable
 │   ├── NamedParameter.ts           ← Named (single-value) parameter — extends Parameter
 │   ├── ObjectParameter.ts          ← Destructured object parameter — extends DestructuredParameter
-│   ├── Parameter.ts                ← Base parameter class (name, isOptional)
+│   ├── Parameter.ts                ← Abstract base parameter class (name, isOptional)
 │   ├── Procedure.ts                ← Procedure with multiple versioned implementations
 │   ├── Request.ts                  ← Incoming request (fqn, version, args, headers, mode)
 │   ├── Response.ts                 ← Outgoing response (status, result, headers)
@@ -104,8 +105,13 @@ The `ExecutionManager` class is the primary entry point. It:
 - Implements the `Runner` interface (`run(request): Promise<Response>`).
 - Is constructed with a `ModuleImporter` and an optional list of segment filenames (`segmentFiles`).
 - Manages a collection of `Segment` objects via an internal `Application`.
-- Supports lifecycle methods: `start()` (loads all segment files), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (throws `InvalidSegment` if not a `Segment` instance).
-- Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getProcedureNames()`, `hasProcedure()`, `getProcedure()`.
+  - Segments are keyed by `id` (the segment file name). Adding a segment with an existing id **replaces** the earlier one (keeping its position), so loading the same segment twice is harmless.
+  - The same fqn may appear in several segments, because a module can be placed in more than one segment. Lookups (`getClass()`, `getProcedure()`) return the first segment's match in insertion order; `hasExposedProcedure()` is `true` if the procedure is exposed in any segment.
+- Supports lifecycle methods: `start()` (loads all segment files; all-or-nothing: they're imported and validated before any is added, so on failure no segment file is registered and segments added earlier via `addSegment()` stay), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
+- Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getExposedProcedureNames()`, `hasExposedProcedure()`, `getProcedure()`.
+  - `getExposedProcedureNames()` and `hasExposedProcedure()` only consider **exposed** (public and protected) procedures (same for `Application`). `LocalWorker` in `@jitar/services` uses them to implement the `RunnerService` methods `getProcedureNames()` / `hasProcedure()`.
+  - `getProcedure()` returns **any** procedure, including private ones (like `Segment.hasProcedure()` / `getProcedure()`).
+  - `run()` does **not** enforce access levels: it also runs private procedures. Callers enforce them (`LocalWorker` in `@jitar/services` rejects private procedures and untrusted requests for protected ones).
 - Executes procedures by resolving the implementation, extracting arguments, and calling the executable (with the `Request` bound as `this`).
 
 #### Segment
@@ -118,8 +124,7 @@ A `Segment` groups related `Class` and `Procedure` objects, identified by a stri
 #### Procedure
 
 A `Procedure` represents a callable endpoint with multiple versioned `Implementation` objects. It:
-- Stores implementations keyed by `Version` in a `Map<Version, Implementation>`.
-- Tracks the latest (highest version) implementation automatically.
+- Stores implementations keyed by version number (`version.toString()`) in a `Map<string, Implementation>`; adding an implementation for an existing version replaces it.
 - Supports version fallback: `getImplementation(version)` returns the closest available version that is less than or equal to the requested version.
 
 #### Implementation
@@ -158,7 +163,7 @@ Both `ArrayParameter` and `ObjectParameter` extend `DestructuredParameter`, whic
 ### Class Design
 - Use `#` private field prefix for all class fields (e.g., `readonly #name: string;`).
 - Use getters for public field access (e.g., `get name() { return this.#name; }`).
-- Constructor-based initialization — no default values in property declarations.
+- Dependencies and configuration are received through the constructor. Internal state (e.g. `readonly #segments = new Map<string, Segment>()`) and internal helpers (e.g. `readonly #errorConverter = new ErrorConverter()`) may be initialized in the property declaration, as elsewhere in the monorepo. Don't add an initializer that the constructor always overwrites.
 - Builder methods that mutate state return `this` for method chaining.
 
 ### Naming Conventions
@@ -191,7 +196,7 @@ All errors in this package:
 4. Provide getters for error-specific fields.
 5. Export as `default` class.
 
-Exceptions: the lifecycle errors `StartingExecutionManagerFailed` and `StoppingExecutionManagerFailed` extend the native `Error` and pass the underlying error as `{ cause }`; `InvalidSegment` extends `ServerError` without extra fields.
+Exceptions: the lifecycle errors `StartingExecutionManagerFailed` and `StoppingExecutionManagerFailed` extend the native `Error` and pass the underlying error as `{ cause }`.
 
 ```typescript
 // Example error pattern
@@ -220,19 +225,20 @@ export default class ProcedureNotFound extends NotFound
 
 When `Procedure.getImplementation(version)` is called:
 1. It first looks for an exact version match.
-2. If not found, it returns the highest available version that is less than the requested version.
+2. If not found, it returns the highest available version that is less than the requested version (including a `0.0.0` implementation).
 3. If no version is less than or equal to the requested version, it returns `undefined`.
-4. `Version.DEFAULT` (0.0.0) is used as the fallback base for comparison.
 
 ### Argument Extraction
 
 `ArgumentConstructor.extract()` processes arguments as follows:
-1. Arguments prefixed with `*` are treated as optional — they are only used if a matching parameter exists.
+1. Arguments prefixed with `*` are treated as optional — they are only used if a matching **top-level** named parameter exists. Variables of destructured parameters are intentionally not matched (decided in review finding B7).
 2. Named parameters are matched by name.
 3. Array/Object (destructured) parameters have their variables extracted recursively.
-4. Missing mandatory parameters throw `MissingParameterValue`.
+4. Missing mandatory parameters throw `MissingParameterValue`. A mandatory variable may be omitted when any enclosing destructured parameter is optional, as long as its own level is omitted as a whole; a partially given level still throws for its missing mandatory variables.
 5. Invalid rest parameters (not an array/object when expected) throw `InvalidParameterValue`.
-6. Unknown remaining arguments throw `UnknownParameter`.
+   Parameters that are neither a `NamedParameter` nor a `DestructuredParameter` (e.g. an instance from another bundled copy of this package) throw `UnsupportedParameterType` (a `ServerError`).
+6. Rest parameters (named `...name`) are unpacked to match JavaScript destructuring: top-level rest values are spread into separate arguments, and nested rest values are merged into the destructured array/object (named variables take precedence over rest properties). An omitted rest adds no values, so the function receives an empty rest.
+7. Unknown remaining arguments throw `UnknownParameter`.
 
 ### Error Conversion
 
@@ -263,28 +269,40 @@ test/
 ├── ExecutionManager.spec.ts        # Integration tests for ExecutionManager
 ├── fixtures/                       # Shared test fixtures for top-level components
 │   ├── executionManagers.fixture.ts
+│   ├── filenames.fixture.ts
+│   ├── moduleImporter.fixture.ts   # MockModuleImporter (serves MODULES by filename)
+│   ├── modules.fixture.ts
 │   └── index.ts
 ├── models/                         # Model-specific tests
 │   ├── Application.spec.ts
 │   ├── Implementation.spec.ts
 │   ├── Procedure.spec.ts
+│   ├── Request.spec.ts
+│   ├── Response.spec.ts
 │   ├── Segment.spec.ts
 │   ├── Version.spec.ts
 │   └── fixtures/                   # Model-specific fixtures
 │       ├── applications.fixture.ts
+│       ├── classes.fixture.ts
 │       ├── executables.fixture.ts
 │       ├── implementations.fixture.ts
 │       ├── parameters.fixture.ts
 │       ├── procedures.fixture.ts
+│       ├── requests.fixture.ts
+│       ├── responses.fixture.ts
 │       ├── segments.fixture.ts
 │       ├── versions.fixture.ts
 │       └── index.ts
 └── utils/                          # Utility-specific tests
     ├── ArgumentConstructor.spec.ts
+    ├── ErrorConverter.spec.ts
     ├── VersionParser.spec.ts
     └── fixtures/                   # Utility-specific fixtures
         ├── arguments.fixture.ts
+        ├── errors.fixture.ts
+        ├── extractions.fixture.ts  # Expected ArgumentConstructor results
         ├── parameters.fixture.ts
+        ├── values.fixture.ts
         ├── versions.fixture.ts
         └── index.ts
 ```
@@ -297,6 +315,8 @@ test/
 - Fixtures use method chaining for object construction (e.g., `new Segment('general').addProcedure(...)`).
 - Async tests use `await expect(promise).rejects.toEqual(expectedError)`.
 - Fixtures are centralized in `fixtures/` directories and re-exported via `index.ts`.
+- Tests that change state (`start()`, `stop()`, `loadSegment()`, `Request`/`Response` setters) use their own fixture instance (e.g. `EXECUTION_MANAGERS.STOPPABLE`, `REQUESTS.SET_HEADER`), so tests don't influence each other.
+- Known bugs are not asserted; they are marked with `// TODO: Add a test for ...` in the related spec.
 
 ## Commands
 

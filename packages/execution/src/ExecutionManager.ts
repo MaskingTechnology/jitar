@@ -65,17 +65,14 @@ export default class ExecutionManager implements Runner
 
     async loadSegment(filename: string): Promise<void>
     {
-        const module = await this.#moduleImporter.import(filename);
+        const segment = await this.#importSegment(filename);
 
-        this.addSegment(module.default as Segment);
+        this.#application.addSegment(segment);
     }
 
-    async addSegment(segment: Segment): Promise<void>
+    addSegment(segment: Segment): void
     {
-        if ((segment instanceof Segment) === false)
-        {
-            throw new InvalidSegment();
-        }
+        this.#validateSegment(segment);
 
         this.#application.addSegment(segment);
     }
@@ -100,23 +97,25 @@ export default class ExecutionManager implements Runner
         return this.#application.getClassByImplementation(implementation);
     }
 
-    getProcedureNames(): string[]
+    getExposedProcedureNames(): string[]
     {
-        return this.#application.getProcedureNames();
+        return this.#application.getExposedProcedureNames();
     }
 
-    hasProcedure(fqn: string): boolean
+    hasExposedProcedure(fqn: string): boolean
     {
-        return this.#application.hasProcedure(fqn);
+        return this.#application.hasExposedProcedure(fqn);
     }
 
     getProcedure(fqn: string): Procedure | undefined
     {
+        // Includes private procedures, so the caller can enforce the access level (see LocalWorker)
         return this.#application.getProcedure(fqn);
     }
 
     async run(request: Request): Promise<Response>
     {
+        // Access levels are not enforced here, but by the caller (see LocalWorker)
         const implementation = this.#getImplementation(request.fqn, request.version);
 
         const args: unknown[] = this.#argumentConstructor.extract(implementation.parameters, request.args);
@@ -131,7 +130,28 @@ export default class ExecutionManager implements Runner
 
     async #loadSegments(): Promise<void>
     {
-        await Promise.all(this.#segmentFiles.map(filename => this.loadSegment(filename)));
+        // All segments are imported before any is added, so a failure leaves the application unchanged
+        const segments = await Promise.all(this.#segmentFiles.map(filename => this.#importSegment(filename)));
+
+        segments.forEach(segment => this.#application.addSegment(segment));
+    }
+
+    async #importSegment(filename: string): Promise<Segment>
+    {
+        const module = await this.#moduleImporter.import(filename);
+        const segment = module.default;
+
+        this.#validateSegment(segment, filename);
+
+        return segment as Segment;
+    }
+
+    #validateSegment(segment: unknown, filename?: string): void
+    {
+        if ((segment instanceof Segment) === false)
+        {
+            throw new InvalidSegment(filename);
+        }
     }
 
     #clearSegments(): void

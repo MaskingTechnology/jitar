@@ -18,12 +18,13 @@ describe('MiddlewareManager', () =>
 
             const request = new Request('test', new Version(1, 0, 0), args, headers, RunModes.NORMAL);
             const response = await defaultManager.handle(request);
+            const requestHeaders = request.headers; // The request holds its own copy of the given headers
 
             expect(response.result).toBe('123');
-            expect(headers.get('first')).toBe('yes');
-            expect(headers.get('second')).toBe('yes');
-            expect(headers.get('third')).toBe('yes');
-            expect(headers.get('last')).toBe('3'); // The last middleware to be called is the last one added
+            expect(requestHeaders.get('first')).toBe('yes');
+            expect(requestHeaders.get('second')).toBe('yes');
+            expect(requestHeaders.get('third')).toBe('yes');
+            expect(requestHeaders.get('last')).toBe('3'); // The last middleware to be called is the last one added
         });
     });
 });

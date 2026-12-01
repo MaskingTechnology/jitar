@@ -208,7 +208,7 @@ A module can be placed in more than one segment. This can be useful if a module 
 
 The segmentation system is module oriented, so a module can NOT be divided over multiple segments. If for example a module has two functions they must be placed in the same segment.
 
-Functions that have multiple versions placed in separate modules also MUST be placed in the same segment. Jitar won't be able to group them otherwise.
+Functions that have multiple versions placed in separate modules also MUST be placed in the same segment. Jitar won't be able to group them otherwise, so the build fails when a function has different versions in different segments.
 
 ### Unsegmented modules
 

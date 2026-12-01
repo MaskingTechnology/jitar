@@ -65,7 +65,7 @@ When setting an argument it is important to remember that it is added to each an
 :::
 
 ::: tip OPTIONAL ARGUMENTS
-The middleware can set optional arguments. These are arguments that are prefixed with a *, i.e. `*name`. This means that jitar will automatically pass the argument to a function if it has a parameter with the same name.
+The middleware can set optional arguments. These are arguments that are prefixed with a *, i.e. `*name`. This means that jitar will automatically pass the argument to a function if it has a parameter with the same name. Only top-level parameters are matched; variables of destructured parameters (like `name` in `function greet({ name })`) don't receive optional arguments.
 :::
 
 The `response` contains besides the actual value the response headers. It has the following interface.
