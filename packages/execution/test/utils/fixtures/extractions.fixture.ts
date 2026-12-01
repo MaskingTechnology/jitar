@@ -37,5 +37,6 @@ export const EXTRACTIONS =
     REST_OBJECT_OMITTED: [undefined],
 
     OPTIONAL_ARGUMENTS: [1, 'John Doe', 42],
-    OPTIONAL_ARGUMENTS_EXTRA: [1, 'John Doe', undefined]
+    OPTIONAL_ARGUMENTS_EXTRA: [1, 'John Doe', undefined],
+    OPTIONAL_ARGUMENTS_DESTRUCTURED: [{ query: 'foo', sort: undefined }] // Optional arguments only match top-level parameters
 };

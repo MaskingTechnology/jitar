@@ -384,7 +384,12 @@ describe('utils/ArgumentConstructor', () =>
                 expect(args).toStrictEqual(EXTRACTIONS.OPTIONAL_ARGUMENTS_EXTRA);
             });
 
-            // TODO: Add a test for optional arguments of destructured variables (currently dropped)
+            it('should ignore optional arguments for destructured variables', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.OPTIONAL_ARGUMENTS_DESTRUCTURED);
+
+                expect(args).toStrictEqual(EXTRACTIONS.OPTIONAL_ARGUMENTS_DESTRUCTURED);
+            });
         });
     });
 });

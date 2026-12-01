@@ -37,5 +37,6 @@ export const ARGUMENTS =
     REST_OBJECT_CONFLICT: new Map(Object.entries({ 'name': 'John Doe', '...rest': { 'name': 'Jane Doe', 'first': 'foo' }})), // The rest holds a named variable
 
     OPTIONAL_ARGUMENTS: new Map(Object.entries({ '*id': 1, '*name': 'John Doe', '*age': 42 })), // All arguments are optional
-    OPTIONAL_ARGUMENTS_EXTRA: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', '*additional': 'argument', '*ignore': true })) // Additional optional arguments
+    OPTIONAL_ARGUMENTS_EXTRA: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', '*additional': 'argument', '*ignore': true })), // Additional optional arguments
+    OPTIONAL_ARGUMENTS_DESTRUCTURED: new Map(Object.entries({ 'query': 'foo', '*sort': 'bar' })) // Optional argument for a destructured variable
 };

@@ -226,7 +226,7 @@ When `Procedure.getImplementation(version)` is called:
 ### Argument Extraction
 
 `ArgumentConstructor.extract()` processes arguments as follows:
-1. Arguments prefixed with `*` are treated as optional — they are only used if a matching parameter exists.
+1. Arguments prefixed with `*` are treated as optional — they are only used if a matching **top-level** named parameter exists. Variables of destructured parameters are intentionally not matched (decided in review finding B7).
 2. Named parameters are matched by name.
 3. Array/Object (destructured) parameters have their variables extracted recursively.
 4. Missing mandatory parameters throw `MissingParameterValue`. A mandatory variable may be omitted when any enclosing destructured parameter is optional, as long as its own level is omitted as a whole; a partially given level still throws for its missing mandatory variables.
