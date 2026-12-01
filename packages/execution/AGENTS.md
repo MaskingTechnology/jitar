@@ -263,28 +263,40 @@ test/
 ├── ExecutionManager.spec.ts        # Integration tests for ExecutionManager
 ├── fixtures/                       # Shared test fixtures for top-level components
 │   ├── executionManagers.fixture.ts
+│   ├── filenames.fixture.ts
+│   ├── moduleImporter.fixture.ts   # MockModuleImporter (serves MODULES by filename)
+│   ├── modules.fixture.ts
 │   └── index.ts
 ├── models/                         # Model-specific tests
 │   ├── Application.spec.ts
 │   ├── Implementation.spec.ts
 │   ├── Procedure.spec.ts
+│   ├── Request.spec.ts
+│   ├── Response.spec.ts
 │   ├── Segment.spec.ts
 │   ├── Version.spec.ts
 │   └── fixtures/                   # Model-specific fixtures
 │       ├── applications.fixture.ts
+│       ├── classes.fixture.ts
 │       ├── executables.fixture.ts
 │       ├── implementations.fixture.ts
 │       ├── parameters.fixture.ts
 │       ├── procedures.fixture.ts
+│       ├── requests.fixture.ts
+│       ├── responses.fixture.ts
 │       ├── segments.fixture.ts
 │       ├── versions.fixture.ts
 │       └── index.ts
 └── utils/                          # Utility-specific tests
     ├── ArgumentConstructor.spec.ts
+    ├── ErrorConverter.spec.ts
     ├── VersionParser.spec.ts
     └── fixtures/                   # Utility-specific fixtures
         ├── arguments.fixture.ts
+        ├── errors.fixture.ts
+        ├── extractions.fixture.ts  # Expected ArgumentConstructor results
         ├── parameters.fixture.ts
+        ├── values.fixture.ts
         ├── versions.fixture.ts
         └── index.ts
 ```
@@ -297,6 +309,8 @@ test/
 - Fixtures use method chaining for object construction (e.g., `new Segment('general').addProcedure(...)`).
 - Async tests use `await expect(promise).rejects.toEqual(expectedError)`.
 - Fixtures are centralized in `fixtures/` directories and re-exported via `index.ts`.
+- Tests that change state (`start()`, `stop()`, `loadSegment()`, `Request`/`Response` setters) use their own fixture instance (e.g. `EXECUTION_MANAGERS.STOPPABLE`, `REQUESTS.SET_HEADER`), so tests don't influence each other.
+- Known bugs are not asserted; they are marked with `// TODO: Add a test for ...` in the related spec.
 
 ## Commands
 

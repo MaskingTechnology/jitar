@@ -4,416 +4,321 @@ import { describe, expect, it } from 'vitest';
 import InvalidParameterValue from '../../src/errors/InvalidParameterValue';
 import MissingParameterValue from '../../src/errors/MissingParameterValue';
 import UnknownParameter from '../../src/errors/UnknownParameter';
-
 import ArgumentConstructor from '../../src/utils/ArgumentConstructor';
 
-import { PARAMETERS, ARGUMENTS } from './fixtures';
+import { ARGUMENTS, EXTRACTIONS, PARAMETERS } from './fixtures';
 
 const argumentConstructor = new ArgumentConstructor();
 
-describe('utils/ArgumentExtractor', () =>
+describe('utils/ArgumentConstructor', () =>
 {
-    describe('.extract(parameters, args) | Named', () =>
+    describe('No parameters', () =>
     {
-        it('should extract all named parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_ALL);
+            it('should extract no values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NONE, ARGUMENTS.NONE);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBe(1);
-            expect(args[1]).toBe('John Doe');
-            expect(args[2]).toBe(42);
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.NONE);
+            });
 
-        it('should ignore missing optional value for a named parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_OPTIONAL);
+            it('should throw an error when an unknown argument is given', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NONE, ARGUMENTS.NAMED_ALL);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBe(1);
-            expect(args[1]).toBe('John Doe');
-            expect(args[2]).toBeUndefined();
-        });
-
-        it('should throw an error when a value misses for a mandatory named parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_MISSING);
-
-            expect(run).toThrowError(new MissingParameterValue('name'));
-        });
-
-        it('should throw an error when an unknown argument is given as named parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_EXTRA);
-
-            expect(run).toThrowError(new UnknownParameter('extra'));
+                expect(run).toThrow(new UnknownParameter('id'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Array', () =>
+    describe('Named parameters', () =>
     {
-        it('should extract all array parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_ALL);
+            it('should extract all named parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_ALL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
-            expect(args[0]).toHaveLength(2);
+                expect(args).toStrictEqual(EXTRACTIONS.NAMED_ALL);
+            });
 
-            const array = args[0] as unknown[];
-            expect(array[0]).toBe('foo');
-            expect(array[1]).toBe('bar');
-        });
+            it('should ignore missing optional value for a named parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_OPTIONAL);
 
-        it('should ignore missing optional value for an array parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_OPTIONAL);
+                expect(args).toStrictEqual(EXTRACTIONS.NAMED_OPTIONAL);
+            });
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
-            expect(args[0]).toHaveLength(2);
+            it('should throw an error when a value misses for a mandatory named parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_MISSING);
 
-            const array = args[0] as unknown[];
-            expect(array[0]).toBe('foo');
-            expect(array[1]).toBeUndefined();
-        });
+                expect(run).toThrow(new MissingParameterValue('name'));
+            });
 
-        it('should throw an error when a value misses for a mandatory array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_MISSING);
+            it('should throw an error when an unknown argument is given as named parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.NAMED_EXTRA);
 
-            expect(run).toThrowError(new MissingParameterValue('query'));
-        });
-
-        it('should throw an error when an unknown argument is given in an array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_EXTRA);
-
-            expect(run).toThrowError(new UnknownParameter('extra'));
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Object', () =>
+    describe('Array parameters', () =>
     {
-        it('should extract all array parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_ALL);
+            it('should extract all array parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_ALL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Object);
-            
-            const object = args[0] as object;
-            expect(object['query']).toBe('foo');
-            expect(object['sort']).toBe('bar');
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.ARRAY_ALL);
+            });
 
-        it('should ignore missing optional value for an array parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_OPTIONAL);
+            it('should ignore missing optional value for an array parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_OPTIONAL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Object);
-            
-            const object = args[0] as object;
-            expect(object['query']).toBe('foo');
-            expect(object['sort']).toBeUndefined();
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.ARRAY_OPTIONAL);
+            });
 
-        it('should throw an error when a value misses for a mandatory array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_MISSING);
+            it('should throw an error when a value misses for a mandatory array parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_MISSING);
 
-            expect(run).toThrowError(new MissingParameterValue('query'));
-        });
+                expect(run).toThrow(new MissingParameterValue('query'));
+            });
 
-        it('should throw an error when an unknown argument is given in an array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_EXTRA);
+            it('should throw an error when an unknown argument is given in an array parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.ARRAY, ARGUMENTS.DESTRUCTURED_EXTRA);
 
-            expect(run).toThrowError(new UnknownParameter('extra'));
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Mixed', () =>
+    describe('Object parameters', () =>
     {
-        it('should extract mixed parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_ALL);
+            it('should extract all object parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_ALL);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBeTypeOf('number');
-            expect(args[1]).toBeInstanceOf(Array);
-            expect(args[2]).toBeInstanceOf(Object);
-            
-            expect(args[0]).toBe(1);
+                expect(args).toStrictEqual(EXTRACTIONS.OBJECT_ALL);
+            });
 
-            const array = args[1] as unknown[];
-            expect(array).toHaveLength(2);
-            expect(array[0]).toBe('John Doe');
-            expect(array[1]).toBe(42);
+            it('should ignore missing optional value for an object parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_OPTIONAL);
 
-            const object = args[2] as object;
-            expect(object['query']).toBe('foo');
-            expect(object['sort']).toBe('bar');
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.OBJECT_OPTIONAL);
+            });
 
-        it('should ignore missing optional value for a mixed parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_OPTIONAL);
+            it('should throw an error when a value misses for a mandatory object parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_MISSING);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBeTypeOf('number');
-            expect(args[1]).toBeInstanceOf(Array);
-            expect(args[2]).toBeInstanceOf(Object);
-            
-            expect(args[0]).toBe(1);
+                expect(run).toThrow(new MissingParameterValue('query'));
+            });
 
-            const array = args[1] as unknown[];
-            expect(array).toHaveLength(2);
-            expect(array[0]).toBe('John Doe');
-            expect(array[1]).toBeUndefined();
+            it('should throw an error when an unknown argument is given in an object parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.OBJECT, ARGUMENTS.DESTRUCTURED_EXTRA);
 
-            const object = args[2] as object;
-            expect(object['query']).toBe('foo');
-            expect(object['sort']).toBeUndefined();
-        });
-
-        it('should throw an error when a value misses for a mandatory mixed parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_MISSING);
-
-            expect(run).toThrowError(new MissingParameterValue('name'));
-        });
-
-        it('should throw an error when an unknown argument is given in a mixed parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_EXTRA);
-
-            expect(run).toThrowError(new UnknownParameter('extra'));
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Nested array', () =>
+    describe('Mixed parameters', () =>
     {
-        it('should extract all nested array parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_ALL);
+            it('should extract mixed parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_ALL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
-            
-            const array = args[0] as unknown[];
-            expect(array).toHaveLength(3);
-            expect(array[0]).toBeTypeOf('number');
-            expect(array[1]).toBeInstanceOf(Array);
-            expect(array[2]).toBeInstanceOf(Object);
-            
-            expect(array[0]).toBe(1);
+                expect(args).toStrictEqual(EXTRACTIONS.MIXED_ALL);
+            });
 
-            const innerArray = array[1] as unknown[];
-            expect(innerArray).toHaveLength(2);
-            expect(innerArray[0]).toBe('John Doe');
-            expect(innerArray[1]).toBe(42);
+            it('should ignore missing optional value for a mixed parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_OPTIONAL);
 
-            const innerObject = array[2] as object;
-            expect(innerObject['query']).toBe('foo');
-            expect(innerObject['sort']).toBe('bar');
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.MIXED_OPTIONAL);
+            });
 
-        it('should ignore missing optional value for a nested array parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_OPTIONAL);
+            it('should throw an error when a value misses for a mandatory mixed parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_MISSING);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
-            
-            const array = args[0] as unknown[];
-            expect(array).toHaveLength(3);
-            expect(array[0]).toBeTypeOf('number');
-            expect(array[1]).toBeInstanceOf(Array);
-            expect(array[2]).toBeUndefined();
-            
-            expect(array[0]).toBe(1);
+                expect(run).toThrow(new MissingParameterValue('name'));
+            });
 
-            const innerArray = array[1] as unknown[];
-            expect(innerArray).toHaveLength(2);
-            expect(innerArray[0]).toBe('John Doe');
-            expect(innerArray[1]).toBeUndefined();
-        });
+            it('should throw an error when an unknown argument is given in a mixed parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.MIXED, ARGUMENTS.MIXED_EXTRA);
 
-        it('should throw an error when a value misses for a mandatory nested array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_MISSING);
-
-            expect(run).toThrowError(new MissingParameterValue('sort'));
-        });
-
-        it('should throw an error when an unknown argument is given in a nested array parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_EXTRA);
-
-            expect(run).toThrowError(new UnknownParameter('extra'));
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Nested object', () =>
+    describe('Nested array parameters', () =>
     {
-        it('should extract all nested object parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_ALL);
+            it('should extract all nested array parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_ALL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Object);
-            
-            const object = args[0] as object;
-            expect(object['id']).toBeTypeOf('number');
-            expect(object['person']).toBeInstanceOf(Array);
-            expect(object['filter']).toBeInstanceOf(Object);
-            
-            expect(object['id']).toBe(1);
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_ARRAY_ALL);
+            });
 
-            const innerArray = object['person'] as unknown[];
-            expect(innerArray).toHaveLength(2);
-            expect(innerArray[0]).toBe('John Doe');
-            expect(innerArray[1]).toBe(42);
+            it('should ignore missing optional value for a nested array parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_OPTIONAL);
 
-            const innerObject = object['filter'] as object;
-            expect(innerObject['query']).toBe('foo');
-            expect(innerObject['sort']).toBe('bar');
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_ARRAY_OPTIONAL);
+            });
 
-        it('should ignore missing optional value for a nested object parameter', () =>
-        {
-            const args = argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_OPTIONAL);
+            it('should throw an error when a value misses for a mandatory nested array parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_MISSING);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Object);
-            
-            const object = args[0] as object;
-            expect(object['id']).toBeTypeOf('number');
-            expect(object['person']).toBeInstanceOf(Array);
-            expect(object['filter']).toBeUndefined();
-            
-            expect(object['id']).toBe(1);
+                expect(run).toThrow(new MissingParameterValue('sort'));
+            });
 
-            const innerArray = object['person'] as unknown[];
-            expect(innerArray).toHaveLength(2);
-            expect(innerArray[0]).toBe('John Doe');
-            expect(innerArray[1]).toBeUndefined();
-        });
+            it('should throw an error when an unknown argument is given in a nested array parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_ARRAY, ARGUMENTS.NESTED_EXTRA);
 
-        it('should throw an error when a value misses for a mandatory nested object parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_MISSING);
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
 
-            expect(run).toThrowError(new MissingParameterValue('sort'));
-        });
-
-        it('should throw an error when an unknown argument is given in a nested object parameter', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_EXTRA);
-
-            expect(run).toThrowError(new UnknownParameter('extra'));
+            // TODO: Add tests for nested levels of an optional outer parameter (optionality is not propagated yet)
         });
     });
 
-    describe('.extract(parameters, args) | Rest parameter', () =>
+    describe('Nested object parameters', () =>
     {
-        it('should extract all nested rest parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_VALID);
+            it('should extract all nested object parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_ALL);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
-            
-            const array = args[0] as unknown[];
-            expect(array).toHaveLength(2);
-            expect(array[0]).toBe('foo');
-            expect(array[1]).toBe('bar');
-        });
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_OBJECT_ALL);
+            });
 
-        it('should throw an error when a rest parameter value is invalid', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_INVALID);
+            it('should ignore missing optional value for a nested object parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_OPTIONAL);
 
-            expect(run).toThrowError(new InvalidParameterValue('...rest'));
+                expect(args).toStrictEqual(EXTRACTIONS.NESTED_OBJECT_OPTIONAL);
+            });
+
+            it('should throw an error when a value misses for a mandatory nested object parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_MISSING);
+
+                expect(run).toThrow(new MissingParameterValue('sort'));
+            });
+
+            it('should throw an error when an unknown argument is given in a nested object parameter', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT, ARGUMENTS.NESTED_EXTRA);
+
+                expect(run).toThrow(new UnknownParameter('extra'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Array rest parameter', () =>
+    describe('Rest parameters', () =>
     {
-        it('should extract all nested array rest parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_VALID);
+            it('should extract all rest parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_VALID);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Array);
+                expect(args).toStrictEqual(EXTRACTIONS.REST);
+            });
 
-            const array = args[0] as unknown[];
-            expect(array).toHaveLength(2);
-            expect(array[0]).toBeTypeOf('string');
-            expect(array[1]).toBeInstanceOf(Array);
-            
-            const restArray = array[1] as unknown[];
-            expect(restArray).toHaveLength(2);
-            expect(restArray[0]).toBe('foo');
-            expect(restArray[1]).toBe('bar');
-        });
+            it('should throw an error when a rest parameter value is invalid', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_INVALID);
 
-        it('should throw an error when a array rest parameter value is invalid', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.REST, ARGUMENTS.REST_INVALID);
+                expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
 
-            expect(run).toThrowError(new InvalidParameterValue('...rest'));
+            // TODO: Add a test for an omitted optional rest parameter (currently throws InvalidParameterValue)
         });
     });
 
-    describe('.extract(parameters, args) | Object rest parameter', () =>
+    describe('Array rest parameters', () =>
     {
-        it('should extract all nested object rest parameter values', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_VALID);
+            it('should extract all array rest parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_VALID);
 
-            expect(args).toHaveLength(1);
-            expect(args[0]).toBeInstanceOf(Object);
+                expect(args).toStrictEqual(EXTRACTIONS.REST_ARRAY);
+            });
 
-            const object = args[0] as object;
-            expect(object['name']).toBeTypeOf('string');
-            expect(object['...rest']).toBeInstanceOf(Object);
-            
-            const restObject = object['...rest'] as object;
-            expect(restObject['first']).toBe('foo');
-            expect(restObject['second']).toBe('bar');
-        });
+            it('should throw an error when an array rest parameter value is invalid', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_INVALID);
 
-        it('should throw an error when a object rest parameter value is invalid', () =>
-        {
-            const run = () => argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_INVALID);
-
-            expect(run).toThrowError(new InvalidParameterValue('...rest'));
+                expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
         });
     });
 
-    describe('.extract(parameters, args) | Optional arguments', () =>
+    describe('Object rest parameters', () =>
     {
-        it('should extract all optional arguments', () =>
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.OPTIONAL_ARGUMENTS);
+            it('should extract all object rest parameter values', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_VALID);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBe(1);
-            expect(args[1]).toBe('John Doe');
-            expect(args[2]).toBe(42);
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OBJECT);
+            });
+
+            it('should throw an error when an object rest parameter value is invalid', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_INVALID);
+
+                expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
         });
+    });
 
-        it('should extract used optional arguments', () =>
+    describe('Optional arguments', () =>
+    {
+        describe('.extract(parameters, args)', () =>
         {
-            const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.OPTIONAL_ARGUMENTS_EXTRA);
+            it('should extract all optional arguments', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.OPTIONAL_ARGUMENTS);
 
-            expect(args).toHaveLength(3);
-            expect(args[0]).toBe(1);
-            expect(args[1]).toBe('John Doe');
-            expect(args[2]).toBe(undefined);
+                expect(args).toStrictEqual(EXTRACTIONS.OPTIONAL_ARGUMENTS);
+            });
+
+            it('should ignore optional arguments without a matching parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.NAMED, ARGUMENTS.OPTIONAL_ARGUMENTS_EXTRA);
+
+                expect(args).toStrictEqual(EXTRACTIONS.OPTIONAL_ARGUMENTS_EXTRA);
+            });
+
+            // TODO: Add a test for optional arguments of destructured variables (currently dropped)
         });
     });
 });

@@ -5,9 +5,14 @@ import { SEGMENTS } from './segments.fixture';
 
 const generalApplication = new Application();
 generalApplication.addSegment(SEGMENTS.GENERAL);
-// TODO: Add more segments
+generalApplication.addSegment(SEGMENTS.EMPTY);
+
+// Gets its segments cleared by the tests
+const clearableApplication = new Application();
+clearableApplication.addSegment(SEGMENTS.GENERAL);
 
 export const APPLICATIONS =
 {
-    GENERAL: generalApplication
+    GENERAL: generalApplication,
+    CLEARABLE: clearableApplication
 };

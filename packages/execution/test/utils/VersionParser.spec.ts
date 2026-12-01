@@ -8,13 +8,20 @@ import { VERSIONS } from './fixtures';
 
 const versionParser = new VersionParser();
 
-describe('utils/versionParser', () =>
+describe('utils/VersionParser', () =>
 {
     describe('.parse(number)', () =>
     {
         it('should parse a default version for an empty string', () =>
         {
             const version = versionParser.parse('');
+
+            expect(version).toEqual(VERSIONS.DEFAULT);
+        });
+
+        it('should parse a default version for a whitespace-only string', () =>
+        {
+            const version = versionParser.parse('  ');
 
             expect(version).toEqual(VERSIONS.DEFAULT);
         });
@@ -40,18 +47,27 @@ describe('utils/versionParser', () =>
             expect(version).toEqual(VERSIONS.ACTUAL);
         });
 
-        it('should not parse an invalid number', () =>
+        it('should not parse a number with too many parts', () =>
         {
             const run = () => versionParser.parse('1.2.3.4');
 
             expect(run).toThrow(new InvalidVersionNumber('1.2.3.4'));
         });
 
-        it('should not parse an invalid number', () =>
+        it('should not parse a number with non-numeric parts', () =>
         {
             const run = () => versionParser.parse('1.2.a');
 
             expect(run).toThrow(new InvalidVersionNumber('1.2.a'));
         });
+
+        it('should not parse a number with empty parts', () =>
+        {
+            const run = () => versionParser.parse('1..3');
+
+            expect(run).toThrow(new InvalidVersionNumber('1..3'));
+        });
+
+        // TODO: Add a test for leading and trailing whitespace around a valid number (currently rejected)
     });
 });

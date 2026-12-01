@@ -5,6 +5,7 @@ import ObjectParameter from '../../../src/models/ObjectParameter';
 
 export const PARAMETERS =
 {
+    NONE: [],
     NAMED: [new NamedParameter('id', false), new NamedParameter('name', false), new NamedParameter('age', true)],
     ARRAY: [new ArrayParameter([new NamedParameter('query', false), new NamedParameter('sort', true)])],
     OBJECT: [new ObjectParameter([new NamedParameter('query', false), new NamedParameter('sort', true)])],

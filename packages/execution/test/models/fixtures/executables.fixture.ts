@@ -6,7 +6,7 @@ export const EXECUTABLES =
     PUBLIC: () => { return 'public'; },
     PARAMETERS: (mandatory: string, optional = 'default') => { return `${mandatory} ${optional}`; },
     BROKEN: () => { throw new Error('broken'); },
-    CONTEXT: () => { return this; },
+    CONTEXT: function (this: unknown) { return this; }, // Regular function, so the request can be bound as 'this'
     V1_0_0: () => { return '1.0.0'; },
     V1_0_5: () => { return '1.0.5'; },
     V1_1_0: () => { return '1.1.0'; }

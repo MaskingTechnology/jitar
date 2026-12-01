@@ -7,7 +7,7 @@ export const PROCEDURES =
 {
     PRIVATE: new Procedure('private')
         .addImplementation(IMPLEMENTATIONS.PRIVATE),
-        
+
     PROTECTED: new Procedure('protected')
         .addImplementation(IMPLEMENTATIONS.PROTECTED),
 
