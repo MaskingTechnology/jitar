@@ -18,7 +18,7 @@ describe('models/Application', () =>
             clearableApplication.clearSegments();
 
             expect(clearableApplication.getClassNames()).toHaveLength(0);
-            expect(clearableApplication.getProcedureNames()).toHaveLength(0);
+            expect(clearableApplication.getExposedProcedureNames()).toHaveLength(0);
         });
     });
 
@@ -84,11 +84,11 @@ describe('models/Application', () =>
         });
     });
 
-    describe('.getProcedureNames()', () =>
+    describe('.getExposedProcedureNames()', () =>
     {
         it('should contain all public and protected procedure names', () =>
         {
-            const procedureNames = application.getProcedureNames();
+            const procedureNames = application.getExposedProcedureNames();
 
             expect(procedureNames).toHaveLength(2);
             expect(procedureNames).toContain('protected');
@@ -96,12 +96,12 @@ describe('models/Application', () =>
         });
     });
 
-    describe('.hasProcedure(fqn)', () =>
+    describe('.hasExposedProcedure(fqn)', () =>
     {
         it('should have public and protected procedures', () =>
         {
-            const hasProtectedProcedure = application.hasProcedure('protected');
-            const hasPublicProcedure = application.hasProcedure('public');
+            const hasProtectedProcedure = application.hasExposedProcedure('protected');
+            const hasPublicProcedure = application.hasExposedProcedure('public');
 
             expect(hasProtectedProcedure).toBeTruthy();
             expect(hasPublicProcedure).toBeTruthy();
@@ -109,14 +109,14 @@ describe('models/Application', () =>
 
         it('should not have private procedures', () =>
         {
-            const hasPrivateProcedure = application.hasProcedure('private');
+            const hasPrivateProcedure = application.hasExposedProcedure('private');
 
             expect(hasPrivateProcedure).toBeFalsy();
         });
 
         it('should not have a non-existing procedure', () =>
         {
-            const hasProcedure = application.hasProcedure('nonExisting');
+            const hasProcedure = application.hasExposedProcedure('nonExisting');
 
             expect(hasProcedure).toBeFalsy();
         });

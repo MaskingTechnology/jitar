@@ -30,7 +30,7 @@ describe('ExecutionManager', () =>
 
             await startableManager.start();
 
-            expect(startableManager.hasProcedure('public')).toBeTruthy();
+            expect(startableManager.hasExposedProcedure('public')).toBeTruthy();
             expect(startableManager.hasClass('Person')).toBeTruthy();
         });
 
@@ -63,7 +63,7 @@ describe('ExecutionManager', () =>
 
             await stoppableManager.stop();
 
-            expect(stoppableManager.getProcedureNames()).toHaveLength(0);
+            expect(stoppableManager.getExposedProcedureNames()).toHaveLength(0);
             expect(stoppableManager.getClassNames()).toHaveLength(0);
         });
     });
@@ -76,7 +76,7 @@ describe('ExecutionManager', () =>
         {
             await loadableManager.loadSegment(FILENAMES.GENERAL);
 
-            expect(loadableManager.hasProcedure('public')).toBeTruthy();
+            expect(loadableManager.hasExposedProcedure('public')).toBeTruthy();
         });
 
         it('should throw an error when a segment file cannot be loaded', async () =>
@@ -168,11 +168,11 @@ describe('ExecutionManager', () =>
         });
     });
 
-    describe('.getProcedureNames()', () =>
+    describe('.getExposedProcedureNames()', () =>
     {
         it('should contain all public and protected procedure names', () =>
         {
-            const procedureNames = executionManager.getProcedureNames();
+            const procedureNames = executionManager.getExposedProcedureNames();
 
             expect(procedureNames).toHaveLength(2);
             expect(procedureNames).toContain('protected');
@@ -180,18 +180,18 @@ describe('ExecutionManager', () =>
         });
     });
 
-    describe('.hasProcedure(fqn)', () =>
+    describe('.hasExposedProcedure(fqn)', () =>
     {
         it('should have a public procedure', () =>
         {
-            const hasProcedure = executionManager.hasProcedure('public');
+            const hasProcedure = executionManager.hasExposedProcedure('public');
 
             expect(hasProcedure).toBeTruthy();
         });
 
         it('should not have a private procedure', () =>
         {
-            const hasProcedure = executionManager.hasProcedure('private');
+            const hasProcedure = executionManager.hasExposedProcedure('private');
 
             expect(hasProcedure).toBeFalsy();
         });
@@ -204,6 +204,13 @@ describe('ExecutionManager', () =>
             const procedure = executionManager.getProcedure('public');
 
             expect(procedure).toBe(PROCEDURES.PUBLIC);
+        });
+
+        it('should get a private procedure', () =>
+        {
+            const procedure = executionManager.getProcedure('private');
+
+            expect(procedure).toBe(PROCEDURES.PRIVATE);
         });
 
         it('should not get a non-existing procedure', () =>
@@ -224,6 +231,15 @@ describe('ExecutionManager', () =>
 
             expect(response.status).toBe(StatusCodes.OK);
             expect(response.result).toBe('public');
+        });
+
+        it('should run a private procedure, because access levels are enforced by the caller', async () =>
+        {
+            const request = new Request('private', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
+
+            const response = await executionManager.run(request);
+
+            expect(response.result).toBe('private');
         });
 
         it('should run a procedure with arguments', async () =>

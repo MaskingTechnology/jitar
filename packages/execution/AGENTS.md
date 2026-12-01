@@ -106,7 +106,10 @@ The `ExecutionManager` class is the primary entry point. It:
 - Is constructed with a `ModuleImporter` and an optional list of segment filenames (`segmentFiles`).
 - Manages a collection of `Segment` objects via an internal `Application`.
 - Supports lifecycle methods: `start()` (loads all segment files), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
-- Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getProcedureNames()`, `hasProcedure()`, `getProcedure()`.
+- Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getExposedProcedureNames()`, `hasExposedProcedure()`, `getProcedure()`.
+  - `getExposedProcedureNames()` and `hasExposedProcedure()` only consider **exposed** (public and protected) procedures (same for `Application`). `LocalWorker` in `@jitar/services` uses them to implement the `RunnerService` methods `getProcedureNames()` / `hasProcedure()`.
+  - `getProcedure()` returns **any** procedure, including private ones (like `Segment.hasProcedure()` / `getProcedure()`).
+  - `run()` does **not** enforce access levels: it also runs private procedures. Callers enforce them (`LocalWorker` in `@jitar/services` rejects private procedures and untrusted requests for protected ones).
 - Executes procedures by resolving the implementation, extracting arguments, and calling the executable (with the `Request` bound as `this`).
 
 #### Segment

@@ -100,23 +100,25 @@ export default class ExecutionManager implements Runner
         return this.#application.getClassByImplementation(implementation);
     }
 
-    getProcedureNames(): string[]
+    getExposedProcedureNames(): string[]
     {
-        return this.#application.getProcedureNames();
+        return this.#application.getExposedProcedureNames();
     }
 
-    hasProcedure(fqn: string): boolean
+    hasExposedProcedure(fqn: string): boolean
     {
-        return this.#application.hasProcedure(fqn);
+        return this.#application.hasExposedProcedure(fqn);
     }
 
     getProcedure(fqn: string): Procedure | undefined
     {
+        // Includes private procedures, so the caller can enforce the access level (see LocalWorker)
         return this.#application.getProcedure(fqn);
     }
 
     async run(request: Request): Promise<Response>
     {
+        // Access levels are not enforced here, but by the caller (see LocalWorker)
         const implementation = this.#getImplementation(request.fqn, request.version);
 
         const args: unknown[] = this.#argumentConstructor.extract(implementation.parameters, request.args);

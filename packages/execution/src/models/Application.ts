@@ -66,7 +66,7 @@ export default class Application
         return undefined;
     }
 
-    getProcedureNames(): string[]
+    getExposedProcedureNames(): string[]
     {
         const names = new Set<string>();
 
@@ -80,9 +80,9 @@ export default class Application
         return [...names.values()];
     }
 
-    hasProcedure(fqn: string): boolean
+    hasExposedProcedure(fqn: string): boolean
     {
-        const procedureNames = this.getProcedureNames();
+        const procedureNames = this.getExposedProcedureNames();
 
         return procedureNames.includes(fqn);
     }

@@ -118,12 +118,12 @@ export default class LocalWorker implements Worker
 
     getProcedureNames(): string[]
     {
-        return this.#executionManager.getProcedureNames();
+        return this.#executionManager.getExposedProcedureNames();
     }
 
     hasProcedure(name: string): boolean
     {
-        return this.#executionManager.hasProcedure(name);
+        return this.#executionManager.hasExposedProcedure(name);
     }
 
     isHealthy(): Promise<boolean>
@@ -168,7 +168,7 @@ export default class LocalWorker implements Worker
     #mustRunLocal(request: Request): boolean
     {
         return this.#gateway === undefined
-            || this.#executionManager.hasProcedure(request.fqn);
+            || this.#executionManager.hasExposedProcedure(request.fqn);
     }
 
     async #runLocal(request: Request): Promise<Response>
