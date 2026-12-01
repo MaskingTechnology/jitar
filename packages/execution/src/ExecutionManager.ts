@@ -66,16 +66,16 @@ export default class ExecutionManager implements Runner
     async loadSegment(filename: string): Promise<void>
     {
         const module = await this.#moduleImporter.import(filename);
+        const segment = module.default;
 
-        this.addSegment(module.default as Segment);
+        this.#validateSegment(segment, filename);
+
+        this.#application.addSegment(segment as Segment);
     }
 
     addSegment(segment: Segment): void
     {
-        if ((segment instanceof Segment) === false)
-        {
-            throw new InvalidSegment();
-        }
+        this.#validateSegment(segment);
 
         this.#application.addSegment(segment);
     }
@@ -132,6 +132,14 @@ export default class ExecutionManager implements Runner
     async #loadSegments(): Promise<void>
     {
         await Promise.all(this.#segmentFiles.map(filename => this.loadSegment(filename)));
+    }
+
+    #validateSegment(segment: unknown, filename?: string): void
+    {
+        if ((segment instanceof Segment) === false)
+        {
+            throw new InvalidSegment(filename);
+        }
     }
 
     #clearSegments(): void

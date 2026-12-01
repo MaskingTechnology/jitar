@@ -50,8 +50,8 @@ describe('ExecutionManager', () =>
 
             const promise = invalidSegmentManager.start();
 
-            await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new InvalidSegment()));
-            await expect(promise).rejects.toHaveProperty('cause', new InvalidSegment());
+            await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new InvalidSegment(FILENAMES.INVALID)));
+            await expect(promise).rejects.toHaveProperty('cause', new InvalidSegment(FILENAMES.INVALID));
         });
     });
 
@@ -90,7 +90,8 @@ describe('ExecutionManager', () =>
         {
             const promise = loadableManager.loadSegment(FILENAMES.INVALID);
 
-            await expect(promise).rejects.toEqual(new InvalidSegment());
+            await expect(promise).rejects.toEqual(new InvalidSegment(FILENAMES.INVALID));
+            await expect(promise).rejects.toHaveProperty('filename', FILENAMES.INVALID);
         });
     });
 

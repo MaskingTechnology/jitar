@@ -105,7 +105,7 @@ The `ExecutionManager` class is the primary entry point. It:
 - Implements the `Runner` interface (`run(request): Promise<Response>`).
 - Is constructed with a `ModuleImporter` and an optional list of segment filenames (`segmentFiles`).
 - Manages a collection of `Segment` objects via an internal `Application`.
-- Supports lifecycle methods: `start()` (loads all segment files), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (throws `InvalidSegment` if not a `Segment` instance).
+- Supports lifecycle methods: `start()` (loads all segment files), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
 - Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getProcedureNames()`, `hasProcedure()`, `getProcedure()`.
 - Executes procedures by resolving the implementation, extracting arguments, and calling the executable (with the `Request` bound as `this`).
 
@@ -192,7 +192,7 @@ All errors in this package:
 4. Provide getters for error-specific fields.
 5. Export as `default` class.
 
-Exceptions: the lifecycle errors `StartingExecutionManagerFailed` and `StoppingExecutionManagerFailed` extend the native `Error` and pass the underlying error as `{ cause }`; `InvalidSegment` extends `ServerError` without extra fields.
+Exceptions: the lifecycle errors `StartingExecutionManagerFailed` and `StoppingExecutionManagerFailed` extend the native `Error` and pass the underlying error as `{ cause }`.
 
 ```typescript
 // Example error pattern
