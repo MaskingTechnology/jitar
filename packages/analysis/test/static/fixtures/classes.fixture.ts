@@ -1,9 +1,9 @@
 
 export const CLASSES =
 {
-    DECLARATION: "class Name {}",
-    EXTENDS: "class Name extends Parent {}",
-    EXPRESSION: "const name = class {}",
+    DECLARATION: 'class Name {}',
+    EXTENDS: 'class Name extends Parent {}',
+    EXPRESSION: 'const name = class {}',
     MEMBERS: `class Name
 {
     #field1 = 'value1';
@@ -49,5 +49,15 @@ export const CLASSES =
     async *generator2() { yield 1; }
 
     static async *generator3() { yield 1; }
-}`
+}`,
+    MISSING_BODY: 'class Name;',
+    EXTENDS_MISSING_BODY: 'class Name extends Parent;',
+    CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',
+    GETTER_WITH_PARAMETER: 'class Name { get getter(value) {} }',
+    GETTER_MISSING_BODY: 'class Name { get getter(); }',
+    SETTER_WITHOUT_PARAMETERS: 'class Name { set setter() {} }',
+    SETTER_WITH_PARAMETERS: 'class Name { set setter(value1, value2) {} }',
+    SETTER_MISSING_BODY: 'class Name { set setter(value); }',
+    METHOD_MISSING_BODY: 'class Name { method(); }',
+    NON_DECLARATION_KEYWORD: 'if (true) {}'
 };

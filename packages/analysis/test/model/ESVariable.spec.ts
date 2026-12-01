@@ -1,0 +1,104 @@
+
+import { describe, expect, it } from 'vitest';
+
+import { ESArrowFunction, ESVariable } from '../../src/model';
+
+import { VARIABLES } from './fixtures';
+
+const constVariable = VARIABLES.CONST;
+const letVariable = VARIABLES.LET;
+const varVariable = VARIABLES.VAR;
+const objectVariable = VARIABLES.OBJECT;
+const functionVariable = VARIABLES.FUNCTION;
+const destructuredVariable = VARIABLES.DESTRUCTURED;
+
+describe('model/ESVariable', () =>
+{
+    describe('.identifier', () =>
+    {
+        // TODO: Add tests for destructuring bindings once BUG-09 is fixed
+
+        it('should take the identifier from its binding', () =>
+        {
+            const identifier = constVariable.identifier;
+
+            expect(identifier).toEqual('name');
+        });
+    });
+
+    describe('.clone()', () =>
+    {
+        it('should clone the variable with its binding and initializer', () =>
+        {
+            const clone = constVariable.clone();
+
+            expect(clone).toBeInstanceOf(ESVariable);
+            expect(clone).not.toBe(constVariable);
+            expect(clone).toStrictEqual(constVariable);
+            expect(clone.binding).not.toBe(constVariable.binding);
+            expect(clone.initializer).not.toBe(constVariable.initializer);
+        });
+
+        it('should clone a variable without initializer', () =>
+        {
+            const clone = letVariable.clone();
+
+            expect(clone).toStrictEqual(letVariable);
+            expect(clone.initializer).toBeUndefined();
+        });
+
+        it('should clone a function initializer', () =>
+        {
+            const clone = functionVariable.clone();
+
+            expect(clone).toEqual(functionVariable);
+            expect(clone.initializer).toBeInstanceOf(ESArrowFunction);
+            expect(clone.initializer).not.toBe(functionVariable.initializer);
+        });
+    });
+
+    describe('.toString()', () =>
+    {
+        it('should print a const variable with an initializer', () =>
+        {
+            const result = constVariable.toString();
+
+            expect(result).toBe('const name="Peter";');
+        });
+
+        it('should print a let variable without an initializer', () =>
+        {
+            const result = letVariable.toString();
+
+            expect(result).toBe('let count;');
+        });
+
+        it('should print a var variable', () =>
+        {
+            const result = varVariable.toString();
+
+            expect(result).toBe('var total=0;');
+        });
+
+        it('should terminate an initializer ending with a closing brace', () =>
+        {
+            const result = objectVariable.toString();
+
+            expect(result).toBe('const options={ a: 1 };');
+        });
+
+        it('should terminate a function initializer', () =>
+        {
+            const result = functionVariable.toString();
+
+            expect(result).toBe('const sum=(a, b=1)=>{ return a + b; };');
+        });
+
+        it('should print a destructuring variable', () =>
+        {
+            const result = destructuredVariable.toString();
+
+            expect(result).toBe('const {name,age:years=42,...rest}=person;');
+        });
+    });
+});

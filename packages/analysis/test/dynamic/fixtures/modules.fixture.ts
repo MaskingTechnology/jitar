@@ -1,16 +1,19 @@
 
-import { CLASSES } from "./classes.fixture";
-import { OBJECTS } from "./objects.fixture";
-import { FUNCTIONS } from "./functions.fixture";
+import { CLASSES } from './classes.fixture';
+import { FUNCTIONS } from './functions.fixture';
+import { OBJECTS } from './objects.fixture';
 
 const mixedModule =
 {
-    Person: CLASSES.Child,
+    Person: CLASSES.CHILD,
     johnDoe: OBJECTS.CLASS,
     requiredFunction: FUNCTIONS.REQUIRED_ARGS
 };
 
+const emptyModule = {};
+
 export const MODULES =
 {
-    MIXED: mixedModule
+    MIXED: mixedModule,
+    EMPTY: emptyModule
 };

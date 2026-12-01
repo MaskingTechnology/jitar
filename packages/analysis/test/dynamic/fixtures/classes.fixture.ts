@@ -58,4 +58,16 @@ class CustomError extends Error
     get additional() { return this.#additional; }
 }
 
-export const CLASSES = { Parent, Child, CustomError };
+// Class without a constructor, so it can be created without arguments
+class Empty
+{
+    value = 'empty';
+}
+
+export const CLASSES =
+{
+    PARENT: Parent,
+    CHILD: Child,
+    CUSTOM_ERROR: CustomError,
+    EMPTY: Empty
+};

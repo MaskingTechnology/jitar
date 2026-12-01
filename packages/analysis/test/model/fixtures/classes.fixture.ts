@@ -1,7 +1,7 @@
 
 import { ESClass, ESConstructor, ESBlock, ESParameter, ESIdentifierBinding, ESExpression, ESField, ESMethod, ESGeneratorMethod, ESGetter, ESSetter } from '../../../src/model';
 
-const members =
+const personMembers =
 [
     new ESField('name', 'private', 'instance', new ESExpression('"Peter"')),
     new ESField('age', 'private', 'instance', undefined),
@@ -16,4 +16,19 @@ const members =
     new ESGeneratorMethod('createJohn', 'public', 'instance', [], new ESBlock('{ }'))
 ];
 
-export const esClass = new ESClass('Person', undefined, members);
+const customerMembers =
+[
+    new ESField('length', 'public', 'instance', undefined),
+    new ESMethod('greet', 'public', 'instance', [], new ESBlock('{}'))
+];
+
+const personClass = new ESClass('Person', undefined, personMembers);
+const customerClass = new ESClass('Customer', 'Person', customerMembers);
+const anonymousClass = new ESClass(undefined, undefined, []);
+
+export const CLASSES =
+{
+    PERSON: personClass,
+    CUSTOMER: customerClass, // Extends Person
+    ANONYMOUS: anonymousClass
+};

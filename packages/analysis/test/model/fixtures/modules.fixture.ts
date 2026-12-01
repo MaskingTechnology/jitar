@@ -1,7 +1,7 @@
 
 import { ESImport, ESModuleMember, ESVariable, ESIdentifierBinding, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
 
-const members =
+const generalStatements =
 [
     new ESImport([new ESModuleMember('default', 'Person')], './Person.js'),
     new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
@@ -11,6 +11,7 @@ const members =
     new ESGeneratorFunction('generateNumbers', [new ESParameter(new ESIdentifierBinding('count'), undefined)], new ESBlock('{ for (let i = 0; i < count; i++) yield i; }')),
     new ESClass('Customer', 'Person', []),
     new ESClass('Order', undefined, []),
+    new ESExpression('console.log(peter)'),
     new ESExport([
         new ESModuleMember('sum', 'default'),
         new ESModuleMember('peter'),
@@ -19,4 +20,28 @@ const members =
     ], undefined)
 ];
 
-export const esModule = new ESModule(members);
+const smallStatements =
+[
+    new ESImport([new ESModuleMember('default', 'Person')], './Person.js'),
+    new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
+    new ESExpression('console.log(peter)'),
+    new ESExport([new ESModuleMember('peter')], undefined)
+];
+
+const unresolvedExportStatements =
+[
+    new ESExport([new ESModuleMember('missing')], undefined)
+];
+
+const generalModule = new ESModule(generalStatements);
+const smallModule = new ESModule(smallStatements);
+const unresolvedExportModule = new ESModule(unresolvedExportStatements);
+const emptyModule = new ESModule([]);
+
+export const MODULES =
+{
+    GENERAL: generalModule,
+    SMALL: smallModule,
+    UNRESOLVED_EXPORT: unresolvedExportModule, // Exports a member that isn't declared
+    EMPTY: emptyModule
+};
