@@ -70,7 +70,7 @@ export default class ExecutionManager implements Runner
         this.addSegment(module.default as Segment);
     }
 
-    async addSegment(segment: Segment): Promise<void>
+    addSegment(segment: Segment): void
     {
         if ((segment instanceof Segment) === false)
         {

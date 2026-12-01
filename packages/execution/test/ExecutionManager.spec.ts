@@ -43,6 +43,16 @@ describe('ExecutionManager', () =>
             await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new ModuleNotLoaded(FILENAMES.NON_EXISTING, undefined)));
             await expect(promise).rejects.toHaveProperty('cause', new ModuleNotLoaded(FILENAMES.NON_EXISTING, undefined));
         });
+
+        it('should throw a starting failed error when a segment file is invalid', async () =>
+        {
+            const invalidSegmentManager = EXECUTION_MANAGERS.INVALID_SEGMENT;
+
+            const promise = invalidSegmentManager.start();
+
+            await expect(promise).rejects.toEqual(new StartingExecutionManagerFailed(new InvalidSegment()));
+            await expect(promise).rejects.toHaveProperty('cause', new InvalidSegment());
+        });
     });
 
     describe('.stop()', () =>
@@ -76,18 +86,23 @@ describe('ExecutionManager', () =>
             await expect(promise).rejects.toEqual(new ModuleNotLoaded(FILENAMES.NON_EXISTING, undefined));
         });
 
-        // TODO: Add a test for loading an invalid segment file (the InvalidSegment error is currently not awaited)
+        it('should throw an error when a segment file is invalid', async () =>
+        {
+            const promise = loadableManager.loadSegment(FILENAMES.INVALID);
+
+            await expect(promise).rejects.toEqual(new InvalidSegment());
+        });
     });
 
     describe('.addSegment(segment)', () =>
     {
         // Adding a valid segment is already done in the fixture
 
-        it('should not add an invalid segment', async () =>
+        it('should not add an invalid segment', () =>
         {
-            const promise = executionManager.addSegment({} as Segment);
+            const run = () => executionManager.addSegment({} as Segment);
 
-            await expect(promise).rejects.toEqual(new InvalidSegment());
+            expect(run).toThrow(new InvalidSegment());
         });
     });
 
