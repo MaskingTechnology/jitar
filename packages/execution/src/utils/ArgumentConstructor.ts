@@ -2,6 +2,7 @@
 import UnknownParameter from '../errors/UnknownParameter';
 import MissingParameterValue from '../errors/MissingParameterValue';
 import InvalidParameterValue from '../errors/InvalidParameterValue';
+import UnsupportedParameterType from '../errors/UnsupportedParameterType';
 
 import ArrayParameter from '../models/ArrayParameter';
 import DestructuredParameter from '../models/DestructuredParameter';
@@ -89,9 +90,18 @@ export default class ArgumentExtractor
 
     #extractArgumentValue(parameter: Parameter, args: Map<string, unknown>, parent?: Parameter, inOptionalParent = false): unknown
     {
-        return parameter instanceof NamedParameter
-            ? this.#extractNamedArgumentValue(parameter, args, parent, inOptionalParent)
-            : this.#extractDestructedArgumentValue(parameter as DestructuredParameter, args, inOptionalParent);
+        if (parameter instanceof NamedParameter)
+        {
+            return this.#extractNamedArgumentValue(parameter, args, parent, inOptionalParent);
+        }
+
+        if (parameter instanceof DestructuredParameter)
+        {
+            return this.#extractDestructedArgumentValue(parameter, args, inOptionalParent);
+        }
+
+        // For example a parameter instance from another (bundled) copy of this package
+        throw new UnsupportedParameterType(parameter.name);
     }
 
     #extractNamedArgumentValue(parameter: NamedParameter, args: Map<string, unknown>, parent: Parameter | undefined, inOptionalParent: boolean): unknown

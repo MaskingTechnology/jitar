@@ -40,7 +40,7 @@ All exports come from `src/index.ts` (single entry point, `"exports": "./dist/in
 | `VersionParser` | class | Parses version strings into `Version` objects |
 | `ExecutionManager` | class | Main orchestrator: implements `Runner`, manages segments, runs procedures |
 
-Not exported (internal only): `Application`, `Parameter`, `DestructuredParameter`, `InvalidSegment`, `StartingExecutionManagerFailed`, `StoppingExecutionManagerFailed`.
+Not exported (internal only): `Application`, `Parameter`, `DestructuredParameter`, `InvalidSegment`, `StartingExecutionManagerFailed`, `StoppingExecutionManagerFailed`, `UnsupportedParameterType`.
 
 ## Dependencies
 
@@ -69,7 +69,8 @@ src/
 │   ├── ProcedureNotFound.ts
 │   ├── StartingExecutionManagerFailed.ts
 │   ├── StoppingExecutionManagerFailed.ts
-│   └── UnknownParameter.ts
+│   ├── UnknownParameter.ts
+│   └── UnsupportedParameterType.ts
 ├── interfaces/                     ← Core interfaces
 │   └── Runner.ts                   ← Runner interface with `run(request): Promise<Response>`
 ├── models/                         ← Domain model classes
@@ -80,7 +81,7 @@ src/
 │   ├── Implementation.ts           ← Procedure implementation with version, access level, parameters, and executable
 │   ├── NamedParameter.ts           ← Named (single-value) parameter — extends Parameter
 │   ├── ObjectParameter.ts          ← Destructured object parameter — extends DestructuredParameter
-│   ├── Parameter.ts                ← Base parameter class (name, isOptional)
+│   ├── Parameter.ts                ← Abstract base parameter class (name, isOptional)
 │   ├── Procedure.ts                ← Procedure with multiple versioned implementations
 │   ├── Request.ts                  ← Incoming request (fqn, version, args, headers, mode)
 │   ├── Response.ts                 ← Outgoing response (status, result, headers)
@@ -231,6 +232,7 @@ When `Procedure.getImplementation(version)` is called:
 3. Array/Object (destructured) parameters have their variables extracted recursively.
 4. Missing mandatory parameters throw `MissingParameterValue`. A mandatory variable may be omitted when any enclosing destructured parameter is optional, as long as its own level is omitted as a whole; a partially given level still throws for its missing mandatory variables.
 5. Invalid rest parameters (not an array/object when expected) throw `InvalidParameterValue`.
+   Parameters that are neither a `NamedParameter` nor a `DestructuredParameter` (e.g. an instance from another bundled copy of this package) throw `UnsupportedParameterType` (a `ServerError`).
 6. Rest parameters (named `...name`) are unpacked to match JavaScript destructuring: top-level rest values are spread into separate arguments, and nested rest values are merged into the destructured array/object (named variables take precedence over rest properties). An omitted rest adds no values, so the function receives an empty rest.
 7. Unknown remaining arguments throw `UnknownParameter`.
 

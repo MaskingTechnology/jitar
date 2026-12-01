@@ -2,6 +2,10 @@
 import ArrayParameter from '../../../src/models/ArrayParameter';
 import NamedParameter from '../../../src/models/NamedParameter';
 import ObjectParameter from '../../../src/models/ObjectParameter';
+import Parameter from '../../../src/models/Parameter';
+
+// Unknown to the argument constructor, like an instance from another (bundled) copy of the package
+class UnsupportedParameter extends Parameter { }
 
 export const PARAMETERS =
 {
@@ -40,6 +44,8 @@ export const PARAMETERS =
             new ObjectParameter([new NamedParameter('name', false), new NamedParameter('age', false)], 'person')
         ], undefined, true)
     ],
+    UNSUPPORTED: [new UnsupportedParameter('unsupported')],
+    NESTED_UNSUPPORTED: [new ObjectParameter([new UnsupportedParameter('unsupported')])],
     REST: [new NamedParameter('...rest', false)],
     REST_OPTIONAL: [new NamedParameter('...rest', true)],
     REST_ARRAY: [new ArrayParameter([new NamedParameter('name', false), new NamedParameter('...rest', true)])],

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import InvalidParameterValue from '../../src/errors/InvalidParameterValue';
 import MissingParameterValue from '../../src/errors/MissingParameterValue';
 import UnknownParameter from '../../src/errors/UnknownParameter';
+import UnsupportedParameterType from '../../src/errors/UnsupportedParameterType';
 import ArgumentConstructor from '../../src/utils/ArgumentConstructor';
 
 import { ARGUMENTS, EXTRACTIONS, PARAMETERS } from './fixtures';
@@ -260,6 +261,26 @@ describe('utils/ArgumentConstructor', () =>
                 const run = () => argumentConstructor.extract(PARAMETERS.NESTED_OBJECT_OPTIONAL_OUTER, ARGUMENTS.NESTED_OPTIONAL_OUTER_MISSING);
 
                 expect(run).toThrow(new MissingParameterValue('name'));
+            });
+        });
+    });
+
+    describe('Unsupported parameters', () =>
+    {
+        describe('.extract(parameters, args)', () =>
+        {
+            it('should throw an error for an unsupported parameter type', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.UNSUPPORTED, ARGUMENTS.NONE);
+
+                expect(run).toThrow(new UnsupportedParameterType('unsupported'));
+            });
+
+            it('should throw an error for an unsupported nested parameter type', () =>
+            {
+                const run = () => argumentConstructor.extract(PARAMETERS.NESTED_UNSUPPORTED, ARGUMENTS.NONE);
+
+                expect(run).toThrow(new UnsupportedParameterType('unsupported'));
             });
         });
     });
