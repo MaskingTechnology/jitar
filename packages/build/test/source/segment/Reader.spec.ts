@@ -5,6 +5,7 @@ import { ESClass, ESFunction } from '@jitar/analysis';
 import { FileNotFound } from '@jitar/sourcing';
 
 import ConflictingImplementation from '../../../src/source/segment/errors/ConflictingImplementation';
+import ConflictingProcedure from '../../../src/source/segment/errors/ConflictingProcedure';
 import DuplicateImplementation from '../../../src/source/segment/errors/DuplicateImplementation';
 import FileNotLoaded from '../../../src/source/segment/errors/FileNotLoaded';
 import FunctionNotAsync from '../../../src/source/segment/errors/FunctionNotAsync';
@@ -67,6 +68,25 @@ describe('source/segment/Reader', () =>
                 const promise = reader.readAll([SEGMENT_FILES.CONFIGURED, filename]);
 
                 await expect(promise).rejects.toEqual(new ConflictingImplementation(FILENAMES.MATH, 'add', 'configured', segmentName));
+            });
+
+            it('should read segments that contain the same procedure through different modules', async () =>
+            {
+                const segmentation = await reader.readAll([SEGMENT_FILES.DIRECTORY, SEGMENT_FILES.DIRECT_GREET]);
+
+                expect(segmentation.segments[0].hasProcedure('domain/greet')).toBeTruthy();
+                expect(segmentation.segments[1].hasProcedure('domain/greet')).toBeTruthy();
+            });
+
+            it.each([
+                ['a version in another segment', SEGMENT_FILES.SPLIT_FIRST, 'splitFirst', SEGMENT_FILES.SPLIT_SECOND, 'splitSecond'],
+                ['another function with the same version', SEGMENT_FILES.SPLIT_FIRST, 'splitFirst', SEGMENT_FILES.SPLIT_SAME_VERSION, 'splitSameVersion'],
+                ['a missing version', SEGMENT_FILES.VERSIONS, 'versions', SEGMENT_FILES.SPLIT_FIRST, 'splitFirst']
+            ])('should throw a conflicting procedure error when segments contain a procedure with %s', async (_, filename, segmentName, otherFilename, otherSegmentName) =>
+            {
+                const promise = reader.readAll([filename, otherFilename]);
+
+                await expect(promise).rejects.toEqual(new ConflictingProcedure('domain/add', segmentName, otherSegmentName));
             });
 
             it('should read an empty segmentation without segment files', async () =>

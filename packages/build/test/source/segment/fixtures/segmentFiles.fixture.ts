@@ -13,6 +13,10 @@ const sameConfiguredFile = 'sameConfigured.json';
 const conflictVersionFile = 'conflictVersion.json';
 const conflictAccessFile = 'conflictAccess.json';
 const conflictAliasFile = 'conflictAlias.json';
+const directGreetFile = 'directGreet.json';
+const splitFirstFile = 'splitFirst.json';
+const splitSecondFile = 'splitSecond.json';
+const splitSameVersionFile = 'splitSameVersion.json';
 const anonymousDefaultFile = 'anonymousDefault.json';
 const anonymousDefaultAliasFile = 'anonymousDefaultAlias.json';
 const anonymousRootFile = 'anonymousRoot.json';
@@ -112,6 +116,25 @@ const conflictAliasContent = {
     './domain/math': { 'add': { 'as': 'sum', 'access': 'public', 'version': '1.2.3' } }
 };
 
+// Imports the function of the directory segment from its own module instead of the re-exporting index module
+const directGreetContent = {
+    './domain/greet': { 'default': { 'access': 'public' } }
+};
+
+// Imports the functions of the versions segment under the same name, but split over separate segments
+const splitFirstContent = {
+    './domain/math': { 'add': { 'version': '1.0.0' } }
+};
+
+const splitSecondContent = {
+    './domain/math': { 'minus': { 'as': 'add', 'version': '2.0.0' } }
+};
+
+// Imports another function under the same name and with the same version as the split first segment
+const splitSameVersionContent = {
+    './domain/math': { 'minus': { 'as': 'add', 'version': '1.0.0' } }
+};
+
 // Imports anonymous default exports, without and with an alias, from the root folder
 // and through a re-exporting index module
 const anonymousDefaultContent = {
@@ -184,6 +207,10 @@ export const SEGMENT_FILES =
     CONFLICT_VERSION: conflictVersionFile,
     CONFLICT_ACCESS: conflictAccessFile,
     CONFLICT_ALIAS: conflictAliasFile,
+    DIRECT_GREET: directGreetFile,
+    SPLIT_FIRST: splitFirstFile,
+    SPLIT_SECOND: splitSecondFile,
+    SPLIT_SAME_VERSION: splitSameVersionFile,
     ANONYMOUS_DEFAULT: anonymousDefaultFile,
     ANONYMOUS_DEFAULT_ALIAS: anonymousDefaultAliasFile,
     ANONYMOUS_ROOT: anonymousRootFile,
@@ -218,6 +245,10 @@ export const SEGMENT_CONTENTS: Record<string, string> =
     [conflictVersionFile]: JSON.stringify(conflictVersionContent),
     [conflictAccessFile]: JSON.stringify(conflictAccessContent),
     [conflictAliasFile]: JSON.stringify(conflictAliasContent),
+    [directGreetFile]: JSON.stringify(directGreetContent),
+    [splitFirstFile]: JSON.stringify(splitFirstContent),
+    [splitSecondFile]: JSON.stringify(splitSecondContent),
+    [splitSameVersionFile]: JSON.stringify(splitSameVersionContent),
     [anonymousDefaultFile]: JSON.stringify(anonymousDefaultContent),
     [anonymousDefaultAliasFile]: JSON.stringify(anonymousDefaultAliasContent),
     [anonymousRootFile]: JSON.stringify(anonymousRootContent),

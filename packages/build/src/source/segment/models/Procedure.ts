@@ -4,7 +4,7 @@ import type Implementation from './Implementation';
 export default class Procedure
 {
     readonly #fqn: string;
-    readonly #implementations: Implementation[] = [];
+    readonly #implementations: Implementation[];
 
     constructor(fqn: string, implementations: Implementation[] = [])
     {
@@ -24,5 +24,12 @@ export default class Procedure
     addImplementation(implementation: Implementation): void
     {
         this.#implementations.push(implementation);
+    }
+
+    isSame(other: Procedure): boolean
+    {
+        return this.#fqn === other.fqn
+            && this.#implementations.length === other.implementations.length
+            && this.#implementations.every(implementation => other.implementations.some(otherImplementation => implementation.isSame(otherImplementation)));
     }
 }

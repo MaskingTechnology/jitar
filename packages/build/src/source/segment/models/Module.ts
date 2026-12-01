@@ -1,4 +1,6 @@
 
+import { Files } from '../../../definitions';
+
 import type Imports from '../types/Imports';
 
 import Class from './Class';
@@ -34,7 +36,17 @@ export default class Module
     get implementations() { return this.#members.filter(member => member instanceof Implementation); }
 
     get segmented() { return this.#segmented; }
-    
+
+    isRoot(): boolean
+    {
+        return this.#location === '';
+    }
+
+    isIndex(): boolean
+    {
+        return this.#filename.split('/').pop() === Files.INDEX;
+    }
+
     hasClasses(): boolean
     {
         return this.#members.some(member => member instanceof Class);
