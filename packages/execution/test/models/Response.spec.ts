@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import StatusCodes from '../../src/definitions/StatusCodes';
+import Response from '../../src/models/Response';
 
 import { RESPONSES } from './fixtures';
 
@@ -63,7 +64,27 @@ describe('models/Response', () =>
             expect(headers.size).toBe(0);
         });
 
-        // TODO: Add a test for mixed-case header names given to the constructor (currently not normalized)
+        it('should have lower case header names when given mixed case names', () =>
+        {
+            const headers = RESPONSES.MIXED_CASE_HEADERS.headers;
+
+            expect(headers.get('content-type')).toBe('application/json');
+            expect(headers.has('Content-Type')).toBeFalsy();
+        });
+    });
+
+    describe('constructor', () =>
+    {
+        const sourceResponse = RESPONSES.SOURCE;
+
+        it('should not change the given headers', () =>
+        {
+            const targetResponse = new Response(sourceResponse.status, sourceResponse.result, sourceResponse.headers);
+
+            targetResponse.setHeader('X-Custom-Header', 'custom');
+
+            expect(sourceResponse.hasHeader('x-custom-header')).toBeFalsy();
+        });
     });
 
     describe('.clearHeaders()', () =>

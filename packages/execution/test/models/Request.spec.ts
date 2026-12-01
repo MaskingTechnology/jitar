@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import RunModes from '../../src/definitions/RunModes';
+import Request from '../../src/models/Request';
 
 import { REQUESTS, VERSIONS } from './fixtures';
 
@@ -50,7 +51,29 @@ describe('models/Request', () =>
             expect(headers.get('content-type')).toBe('application/json');
         });
 
-        // TODO: Add a test for mixed-case header names given to the constructor (currently not normalized)
+        it('should have lower case header names when given mixed case names', () =>
+        {
+            const headers = REQUESTS.MIXED_CASE_HEADERS.headers;
+
+            expect(headers.get('content-type')).toBe('application/json');
+            expect(headers.has('Content-Type')).toBeFalsy();
+        });
+    });
+
+    describe('constructor', () =>
+    {
+        const sourceRequest = REQUESTS.SOURCE;
+
+        it('should not change the given arguments and headers', () =>
+        {
+            const targetRequest = new Request('target', sourceRequest.version, sourceRequest.args, sourceRequest.headers, sourceRequest.mode);
+
+            targetRequest.setArgument('age', 42);
+            targetRequest.setHeader('X-Custom-Header', 'custom');
+
+            expect(sourceRequest.hasArgument('age')).toBeFalsy();
+            expect(sourceRequest.hasHeader('x-custom-header')).toBeFalsy();
+        });
     });
 
     describe('.mode', () =>

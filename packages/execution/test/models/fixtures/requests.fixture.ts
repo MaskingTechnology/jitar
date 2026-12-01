@@ -13,6 +13,13 @@ function createRequest(): Request
     return new Request('greet', VERSIONS.ACTUAL, args, headers, RunModes.NORMAL);
 }
 
+function createMixedCaseRequest(): Request
+{
+    const headers = new Map<string, string>([['Content-Type', 'application/json']]);
+
+    return new Request('greet', VERSIONS.ACTUAL, new Map(), headers, RunModes.NORMAL);
+}
+
 // Every mutating test gets its own instance, so the tests don't influence each other
 export const REQUESTS =
 {
@@ -22,5 +29,7 @@ export const REQUESTS =
     REMOVE_ARGUMENT: createRequest(),
     CLEAR_HEADERS: createRequest(),
     SET_HEADER: createRequest(),
-    REMOVE_HEADER: createRequest()
+    REMOVE_HEADER: createRequest(),
+    MIXED_CASE_HEADERS: createMixedCaseRequest(),
+    SOURCE: createRequest()
 };
