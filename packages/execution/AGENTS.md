@@ -231,7 +231,8 @@ When `Procedure.getImplementation(version)` is called:
 3. Array/Object (destructured) parameters have their variables extracted recursively.
 4. Missing mandatory parameters throw `MissingParameterValue`.
 5. Invalid rest parameters (not an array/object when expected) throw `InvalidParameterValue`.
-6. Unknown remaining arguments throw `UnknownParameter`.
+6. Rest parameters (named `...name`) are unpacked to match JavaScript destructuring: top-level rest values are spread into separate arguments, and nested rest values are merged into the destructured array/object (named variables take precedence over rest properties). An omitted rest adds no values, so the function receives an empty rest.
+7. Unknown remaining arguments throw `UnknownParameter`.
 
 ### Error Conversion
 

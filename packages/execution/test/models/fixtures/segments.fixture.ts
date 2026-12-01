@@ -13,6 +13,8 @@ export const SEGMENTS =
         .addProcedure(PROCEDURES.PUBLIC)
         .addProcedure(PROCEDURES.PARAMETERS)
         .addProcedure(PROCEDURES.REST)
+        .addProcedure(PROCEDURES.REST_ARRAY)
+        .addProcedure(PROCEDURES.REST_OBJECT)
         .addProcedure(PROCEDURES.BROKEN)
         .addProcedure(PROCEDURES.CONTEXT)
         .addProcedure(PROCEDURES.VERSIONED),

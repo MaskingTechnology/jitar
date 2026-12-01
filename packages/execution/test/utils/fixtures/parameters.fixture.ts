@@ -29,6 +29,9 @@ export const PARAMETERS =
         ])
     ],
     REST: [new NamedParameter('...rest', false)],
+    REST_OPTIONAL: [new NamedParameter('...rest', true)],
     REST_ARRAY: [new ArrayParameter([new NamedParameter('name', false), new NamedParameter('...rest', true)])],
-    REST_OBJECT: [new ObjectParameter([new NamedParameter('name', false), new NamedParameter('...rest', true)])]
+    REST_ARRAY_OPTIONAL: [new ArrayParameter([new NamedParameter('name', false), new NamedParameter('...rest', false)], undefined, true)],
+    REST_OBJECT: [new ObjectParameter([new NamedParameter('name', false), new NamedParameter('...rest', true)])],
+    REST_OBJECT_OPTIONAL: [new ObjectParameter([new NamedParameter('name', false), new NamedParameter('...rest', false)], undefined, true)]
 };

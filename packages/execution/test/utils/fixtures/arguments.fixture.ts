@@ -28,9 +28,12 @@ export const ARGUMENTS =
 
     REST_ARRAY_VALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': ['foo', 'bar'] })),
     REST_ARRAY_INVALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': 'foo' })),
+    REST_ARRAY_EMPTY: new Map(Object.entries({ 'name': 'John Doe' })), // Misses the rest
 
     REST_OBJECT_VALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': { 'first': 'foo', 'second': 'bar' }})),
     REST_OBJECT_INVALID: new Map(Object.entries({ 'name': 'John Doe', '...rest': 'foo' })),
+    REST_OBJECT_EMPTY: new Map(Object.entries({ 'name': 'John Doe' })), // Misses the rest
+    REST_OBJECT_CONFLICT: new Map(Object.entries({ 'name': 'John Doe', '...rest': { 'name': 'Jane Doe', 'first': 'foo' }})), // The rest holds a named variable
 
     OPTIONAL_ARGUMENTS: new Map(Object.entries({ '*id': 1, '*name': 'John Doe', '*age': 42 })), // All arguments are optional
     OPTIONAL_ARGUMENTS_EXTRA: new Map(Object.entries({ 'id': 1, 'name': 'John Doe', '*additional': 'argument', '*ignore': true })) // Additional optional arguments

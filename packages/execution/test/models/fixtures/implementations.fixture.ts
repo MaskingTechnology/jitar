@@ -14,6 +14,8 @@ export const IMPLEMENTATIONS =
     PUBLIC: new Implementation(Version.DEFAULT, AccessLevels.PUBLIC, [], EXECUTABLES.PUBLIC),
     PARAMETERS: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [PARAMETERS.MANDATORY, PARAMETERS.OPTIONAL], EXECUTABLES.PARAMETERS),
     REST: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [PARAMETERS.REST], EXECUTABLES.REST),
+    REST_ARRAY: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [PARAMETERS.REST_ARRAY], EXECUTABLES.REST_ARRAY),
+    REST_OBJECT: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [PARAMETERS.REST_OBJECT], EXECUTABLES.REST_OBJECT),
     BROKEN: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [], EXECUTABLES.BROKEN),
     CONTEXT: new Implementation(Version.DEFAULT, AccessLevels.PRIVATE, [], EXECUTABLES.CONTEXT),
     V0_0_0: new Implementation(new Version(0, 0, 0), AccessLevels.PRIVATE, [], EXECUTABLES.V0_0_0),

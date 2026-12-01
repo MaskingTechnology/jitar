@@ -24,10 +24,13 @@ export default class ArgumentExtractor
         {
             const value = this.#extractArgumentValue(parameter, argsCopy);
 
-            if (this.#isRestParameter(parameter) && Array.isArray(value))
+            if (this.#isRestParameter(parameter))
             {
-                // Top-level rest values are spread, so the function receives them as separate arguments
-                values.push(...value);
+                // Top-level rest values are spread, so the function receives them as separate arguments.
+                // An omitted rest value adds no arguments, so the function receives an empty rest array.
+                const restValues = (value ?? []) as unknown[];
+
+                values.push(...restValues);
 
                 continue;
             }
@@ -139,7 +142,6 @@ export default class ArgumentExtractor
 
         for (const variable of parameter.variables)
         {
-            const key = useIndex ? index++ : variable.name;
             const value = this.#extractArgumentValue(variable, args, parameter);
 
             if (value !== undefined)
@@ -151,6 +153,17 @@ export default class ArgumentExtractor
                 missingValues.push(variable.name);
             }
 
+            if (this.#isRestParameter(variable))
+            {
+                // Rest values are merged, so the function destructures them into its rest variable.
+                // A rest variable is always the last one, so the index doesn't need to be updated.
+                this.#mergeRestValues(values, value, useIndex, index);
+
+                continue;
+            }
+
+            const key = useIndex ? index++ : variable.name;
+
             values[key] = value;
         }
 
@@ -160,6 +173,32 @@ export default class ArgumentExtractor
         }
 
         return containsValues ? values : undefined;
+    }
+
+    #mergeRestValues(values: Record<string, unknown>, restValue: unknown, useIndex: boolean, index: number): void
+    {
+        if (restValue === undefined)
+        {
+            return;
+        }
+
+        if (useIndex)
+        {
+            for (const value of restValue as unknown[])
+            {
+                values[index++] = value;
+            }
+
+            return;
+        }
+
+        for (const [key, value] of Object.entries(restValue as Record<string, unknown>))
+        {
+            // Named variables take precedence, because a rest variable never holds the destructured properties
+            if (key in values) continue;
+
+            values[key] = value;
+        }
     }
 
     #isMissingParameterValue(parameter: Parameter, value: unknown, parent?: Parameter): boolean
@@ -175,7 +214,7 @@ export default class ArgumentExtractor
 
     #isInvalidRestParameter(parameter: Parameter, value: unknown, parent?: Parameter): boolean
     {
-        if (this.#isRestParameter(parameter) === false)
+        if (this.#isRestParameter(parameter) === false || value === undefined)
         {
             return false;
         }

@@ -256,7 +256,12 @@ describe('utils/ArgumentConstructor', () =>
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
             });
 
-            // TODO: Add a test for an omitted optional rest parameter (currently throws InvalidParameterValue)
+            it('should extract no values for an omitted optional rest parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OPTIONAL, ARGUMENTS.NONE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OMITTED);
+            });
         });
     });
 
@@ -277,6 +282,20 @@ describe('utils/ArgumentConstructor', () =>
 
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
             });
+
+            it('should extract no rest values for an omitted array rest parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_ARRAY, ARGUMENTS.REST_ARRAY_EMPTY);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_ARRAY_EMPTY);
+            });
+
+            it('should extract no value for an omitted optional array parameter with a rest parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_ARRAY_OPTIONAL, ARGUMENTS.NONE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_ARRAY_OMITTED);
+            });
         });
     });
 
@@ -296,6 +315,27 @@ describe('utils/ArgumentConstructor', () =>
                 const run = () => argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_INVALID);
 
                 expect(run).toThrow(new InvalidParameterValue('...rest'));
+            });
+
+            it('should extract no rest values for an omitted object rest parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_EMPTY);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OBJECT_EMPTY);
+            });
+
+            it('should not let object rest values replace named variables', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT, ARGUMENTS.REST_OBJECT_CONFLICT);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OBJECT_CONFLICT);
+            });
+
+            it('should extract no value for an omitted optional object parameter with a rest parameter', () =>
+            {
+                const args = argumentConstructor.extract(PARAMETERS.REST_OBJECT_OPTIONAL, ARGUMENTS.NONE);
+
+                expect(args).toStrictEqual(EXTRACTIONS.REST_OBJECT_OMITTED);
             });
         });
     });

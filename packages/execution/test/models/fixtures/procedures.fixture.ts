@@ -20,6 +20,12 @@ export const PROCEDURES =
     REST: new Procedure('rest')
         .addImplementation(IMPLEMENTATIONS.REST),
 
+    REST_ARRAY: new Procedure('restArray')
+        .addImplementation(IMPLEMENTATIONS.REST_ARRAY),
+
+    REST_OBJECT: new Procedure('restObject')
+        .addImplementation(IMPLEMENTATIONS.REST_OBJECT),
+
     BROKEN: new Procedure('broken')
         .addImplementation(IMPLEMENTATIONS.BROKEN),
 

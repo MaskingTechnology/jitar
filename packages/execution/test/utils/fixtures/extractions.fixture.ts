@@ -24,8 +24,14 @@ export const EXTRACTIONS =
     NESTED_OBJECT_OPTIONAL: [{ id: 1, person: ['John Doe', undefined], filter: undefined }],
 
     REST: ['foo', 'bar'], // Top-level rest values are spread into separate values
-    REST_ARRAY: [['John Doe', ['foo', 'bar']]],
-    REST_OBJECT: [{ name: 'John Doe', '...rest': { first: 'foo', second: 'bar' } }],
+    REST_OMITTED: [], // An omitted top-level rest adds no values, so the function receives an empty rest array
+    REST_ARRAY: [['John Doe', 'foo', 'bar']], // Rest values are merged into the destructured value
+    REST_ARRAY_EMPTY: [['John Doe']],
+    REST_ARRAY_OMITTED: [undefined],
+    REST_OBJECT: [{ name: 'John Doe', first: 'foo', second: 'bar' }], // Rest values are merged into the destructured value
+    REST_OBJECT_EMPTY: [{ name: 'John Doe' }],
+    REST_OBJECT_CONFLICT: [{ name: 'John Doe', first: 'foo' }], // Named variables take precedence
+    REST_OBJECT_OMITTED: [undefined],
 
     OPTIONAL_ARGUMENTS: [1, 'John Doe', 42],
     OPTIONAL_ARGUMENTS_EXTRA: [1, 'John Doe', undefined]

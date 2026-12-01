@@ -318,5 +318,25 @@ describe('ExecutionManager', () =>
 
             expect(response.result).toStrictEqual([1, 2, 3]);
         });
+
+        it('should run a procedure with an array rest parameter', async () =>
+        {
+            const args = new Map<string, unknown>([['name', 'John Doe'], ['...rest', [1, 2, 3]]]);
+            const request = new Request('restArray', Version.DEFAULT, args, new Map(), RunModes.NORMAL);
+
+            const response = await executionManager.run(request);
+
+            expect(response.result).toStrictEqual({ name: 'John Doe', rest: [1, 2, 3] });
+        });
+
+        it('should run a procedure with an object rest parameter', async () =>
+        {
+            const args = new Map<string, unknown>([['name', 'John Doe'], ['...rest', { first: 1, second: 2 }]]);
+            const request = new Request('restObject', Version.DEFAULT, args, new Map(), RunModes.NORMAL);
+
+            const response = await executionManager.run(request);
+
+            expect(response.result).toStrictEqual({ name: 'John Doe', rest: { first: 1, second: 2 } });
+        });
     });
 });
