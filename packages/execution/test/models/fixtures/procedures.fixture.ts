@@ -29,5 +29,9 @@ export const PROCEDURES =
     VERSIONED: new Procedure('versioned')
         .addImplementation(IMPLEMENTATIONS.V1_0_0)
         .addImplementation(IMPLEMENTATIONS.V1_0_5)
-        .addImplementation(IMPLEMENTATIONS.V1_1_0)
+        .addImplementation(IMPLEMENTATIONS.V1_1_0),
+
+    DEFAULT_VERSIONED: new Procedure('defaultVersioned')
+        .addImplementation(IMPLEMENTATIONS.V0_0_0)
+        .addImplementation(IMPLEMENTATIONS.V2_0_0)
 };

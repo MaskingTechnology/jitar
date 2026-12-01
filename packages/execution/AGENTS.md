@@ -220,9 +220,8 @@ export default class ProcedureNotFound extends NotFound
 
 When `Procedure.getImplementation(version)` is called:
 1. It first looks for an exact version match.
-2. If not found, it returns the highest available version that is less than the requested version.
+2. If not found, it returns the highest available version that is less than the requested version (including a `0.0.0` implementation).
 3. If no version is less than or equal to the requested version, it returns `undefined`.
-4. `Version.DEFAULT` (0.0.0) is used as the fallback base for comparison.
 
 ### Argument Extraction
 

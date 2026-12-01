@@ -9,6 +9,7 @@ const privateProcedure = PROCEDURES.PRIVATE;
 const protectedProcedure = PROCEDURES.PROTECTED;
 const publicProcedure = PROCEDURES.PUBLIC;
 const versionedProcedure = PROCEDURES.VERSIONED;
+const defaultVersionedProcedure = PROCEDURES.DEFAULT_VERSIONED;
 
 describe('models/Procedure', () =>
 {
@@ -108,6 +109,18 @@ describe('models/Procedure', () =>
             expect(implementation).toBeUndefined();
         });
 
-        // TODO: Add a test for falling back to a 0.0.0 implementation from a higher version (currently not supported)
+        it('should fall back to the default version of an implementation if it is the closest lower version', () =>
+        {
+            const implementation = defaultVersionedProcedure.getImplementation(new Version(1, 0, 0));
+
+            expect(implementation).toBe(IMPLEMENTATIONS.V0_0_0);
+        });
+
+        it('should prefer an exact version over the default version of an implementation', () =>
+        {
+            const implementation = defaultVersionedProcedure.getImplementation(new Version(2, 0, 0));
+
+            expect(implementation).toBe(IMPLEMENTATIONS.V2_0_0);
+        });
     });
 });

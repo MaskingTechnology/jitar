@@ -1,6 +1,6 @@
 
 import type Implementation from './Implementation';
-import Version from './Version';
+import type Version from './Version';
 
 export default class Procedure
 {
@@ -51,12 +51,14 @@ export default class Procedure
     {
         const selectedVersion = this.#selectAvailableVersion(version);
 
-        return this.#implementations.get(selectedVersion);
+        return selectedVersion !== undefined
+            ? this.#implementations.get(selectedVersion)
+            : undefined;
     }
 
-    #selectAvailableVersion(version: Version): Version
+    #selectAvailableVersion(version: Version): Version | undefined
     {
-        let selectedVersion = Version.DEFAULT;
+        let selectedVersion: Version | undefined = undefined;
 
         for (const implementationVersion of this.#implementations.keys())
         {
@@ -70,7 +72,7 @@ export default class Procedure
                 continue;
             }
 
-            if (selectedVersion.less(implementationVersion))
+            if (selectedVersion === undefined || selectedVersion.less(implementationVersion))
             {
                 selectedVersion = implementationVersion;
             }
