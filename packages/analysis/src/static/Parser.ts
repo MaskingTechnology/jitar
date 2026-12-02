@@ -981,7 +981,14 @@ export default class Parser
             }
             else if (token.hasValue(Indicator.GENERATOR))
             {
-                tokenList.step(); // Read away the generator indicator
+                token = tokenList.step(); // Read away the generator indicator
+
+                if (token.hasValue(Indicator.PRIVATE))
+                {
+                    visibility = 'private';
+
+                    tokenList.step(); // Read away the private indicator
+                }
 
                 return this.#parseMethod(tokenList, visibility, location, isAsync, true);
             }

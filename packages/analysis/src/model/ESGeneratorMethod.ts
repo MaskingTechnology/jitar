@@ -13,11 +13,12 @@ export default class ESGeneratorMethod extends ESMethod
 
     toString(): string
     {
+        const location = this.location === 'static' ? 'static ' : '';
+        const visibility = this.visibility === 'private' ? '#' : '';
         const prefix = this.isAsync ? 'async ' : '';
-        const identifier = this.identifier;
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 
-        return `${prefix}*${identifier}(${parameters.join(',')})${body}`;
+        return `${location}${prefix}*${visibility}${this.identifier}(${parameters.join(',')})${body}`;
     }
 }

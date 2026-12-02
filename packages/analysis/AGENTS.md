@@ -275,7 +275,7 @@ All errors include descriptive messages with position information.
 
 The parser has the following known limitations:
 
-1. **Generator methods as object properties** — Dynamic property generators (e.g., `*[Symbol.iterator]()`) are not supported. Named generator methods (static, async, instance) are supported.
+1. **Generator methods as object properties** — Dynamic property generators (e.g., `*[Symbol.iterator]()`) are not supported. Named generator methods (static, async, private, instance) are supported.
 
 2. **Dynamic property destructuring** — Dynamic property destructuring (e.g., `const { [key]: value } = obj`) is not yet supported.
 

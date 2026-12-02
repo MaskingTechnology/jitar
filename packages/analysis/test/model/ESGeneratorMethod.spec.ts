@@ -34,7 +34,26 @@ describe('model/ESGeneratorMethod', () =>
 
     describe('.toString()', () =>
     {
-        // TODO: Add tests for static and private generator methods once BUG-11 is fixed
+        it('should print a static generator method', () =>
+        {
+            const result = GENERATOR_METHODS.STATIC.toString();
+
+            expect(result).toBe('static *numbers(){}');
+        });
+
+        it('should print a private generator method', () =>
+        {
+            const result = GENERATOR_METHODS.PRIVATE.toString();
+
+            expect(result).toBe('*#numbers(){}');
+        });
+
+        it('should print a static private async generator method', () =>
+        {
+            const result = GENERATOR_METHODS.STATIC_PRIVATE_ASYNC.toString();
+
+            expect(result).toBe('static async *#numbers(){}');
+        });
 
         it('should print a generator method', () =>
         {

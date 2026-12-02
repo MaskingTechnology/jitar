@@ -1606,7 +1606,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for private generator methods and generator method toString once BUG-11 is fixed
             // TODO: Add tests for static initialization blocks once BUG-12 is fixed
             // TODO: Add tests for unclosed class bodies once BUG-16 is fixed
 
@@ -1662,6 +1661,35 @@ describe('static/Parser', () =>
                 expect(clazz.methods.map(method => method.identifier)).toEqual(['other']);
 
                 expect(code).toEqual('class Name{handle=()=>{return 1;};process=function(){return 2;};other(){return 3;}}');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should parse static, private and async generator methods', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.GENERATOR_METHODS);
+                const [gen, staticGen, privateGen, all] = clazz.members as ESGeneratorMethod[];
+                const code = clazz.toString();
+
+                expect(clazz.members).toHaveLength(4);
+                clazz.members.forEach(member => expect(member).toBeInstanceOf(ESGeneratorMethod));
+
+                expect(gen.identifier).toEqual('gen');
+                expect(gen.visibility).toEqual('public');
+                expect(gen.location).toEqual('instance');
+
+                expect(staticGen.identifier).toEqual('staticGen');
+                expect(staticGen.location).toEqual('static');
+
+                expect(privateGen.identifier).toEqual('privateGen');
+                expect(privateGen.visibility).toEqual('private');
+                expect(privateGen.location).toEqual('instance');
+
+                expect(all.identifier).toEqual('all');
+                expect(all.visibility).toEqual('private');
+                expect(all.location).toEqual('static');
+                expect(all.isAsync).toBeTruthy();
+
+                expect(code).toEqual('class Name{*gen(){yield 1;}static *staticGen(){yield 2;}*#privateGen(){yield 3;}static async *#all(){yield 4;}}');
                 expect(() => new Function(code)).not.toThrow();
             });
 

@@ -56,6 +56,7 @@ export const CLASSES =
     ARROW_FUNCTION_FIELD: 'class Name { handle = () => { return 1; }\n other() { return 2; } }',
     TERMINATED_FUNCTION_FIELDS: 'class Name { handle = () => { return 1; }; process = function() { return 2; }; other() { return 3; } }',
     STRAY_TERMINATORS: 'class Name { ; field = 1;; method() {}; }',
+    GENERATOR_METHODS: 'class Name { *gen() { yield 1; } static *staticGen() { yield 2; } *#privateGen() { yield 3; } static async *#all() { yield 4; } }',
     MISSING_BODY: 'class Name;',
     EXTENDS_MISSING_BODY: 'class Name extends Parent;',
     CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',
