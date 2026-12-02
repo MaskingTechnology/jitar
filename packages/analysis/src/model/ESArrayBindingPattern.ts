@@ -1,9 +1,11 @@
 
+import BindingKinds from './definitions/BindingKinds';
+
 import type ESBindingElement from './ESBindingElement';
 
 export default class ESArrayBindingPattern
 {
-    readonly kind = 'array';
+    readonly kind = BindingKinds.ARRAY;
 
     // A rest element is the last element, with an ESBindingRest as its binding
     elements: ESBindingElement[];

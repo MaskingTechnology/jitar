@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Divider, Group, Keyword, List, Operator, Scope, TokenType, Lexer } from '../../src/static';
+import { Dividers, Groups, Keywords, Lists, Operators, Scopes, TokenTypes, Lexer } from '../../src/static';
 
 import { CODE } from './fixtures';
 
@@ -24,25 +24,25 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(7);
 
-            expect(tokens.get(0).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(0).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(0).value).toBe('42');
 
-            expect(tokens.get(1).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(1).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(1).value).toBe('hello');
 
-            expect(tokens.get(2).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(2).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(2).value).toBe('"world"');
 
-            expect(tokens.get(3).type).toBe(TokenType.BOOLEAN);
+            expect(tokens.get(3).type).toBe(TokenTypes.BOOLEAN);
             expect(tokens.get(3).value).toBe('true');
 
-            expect(tokens.get(4).type).toBe(TokenType.BOOLEAN);
+            expect(tokens.get(4).type).toBe(TokenTypes.BOOLEAN);
             expect(tokens.get(4).value).toBe('false');
 
-            expect(tokens.get(5).type).toBe(TokenType.NOTHING);
+            expect(tokens.get(5).type).toBe(TokenTypes.NOTHING);
             expect(tokens.get(5).value).toBe('undefined');
 
-            expect(tokens.get(6).type).toBe(TokenType.NOTHING);
+            expect(tokens.get(6).type).toBe(TokenTypes.NOTHING);
             expect(tokens.get(6).value).toBe('null');
         });
 
@@ -52,23 +52,23 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(6);
 
-            expect(tokens.get(0).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(0).value).toBe(Operator.EQUAL_STRICT);
+            expect(tokens.get(0).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(0).value).toBe(Operators.EQUAL_STRICT);
 
-            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(1).value).toBe(Operator.EQUAL);
+            expect(tokens.get(1).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operators.EQUAL);
 
-            expect(tokens.get(2).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(2).value).toBe(Operator.NOT_EQUAL);
+            expect(tokens.get(2).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(2).value).toBe(Operators.NOT_EQUAL);
 
-            expect(tokens.get(3).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(3).value).toBe(Operator.ASSIGN_ADD);
+            expect(tokens.get(3).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(3).value).toBe(Operators.ASSIGN_ADD);
 
-            expect(tokens.get(4).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(4).value).toBe(Operator.MULTIPLY);
+            expect(tokens.get(4).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(4).value).toBe(Operators.MULTIPLY);
 
-            expect(tokens.get(5).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(5).value).toBe(Operator.NOT_EQUAL);
+            expect(tokens.get(5).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(5).value).toBe(Operators.NOT_EQUAL);
         });
 
         it('should separate numbers from operations', () =>
@@ -77,22 +77,22 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(6);
 
-            expect(tokens.get(0).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(0).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(0).value).toBe('-12');
 
-            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(1).value).toBe(Operator.SUBTRACT);
+            expect(tokens.get(1).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operators.SUBTRACT);
 
-            expect(tokens.get(2).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(2).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(2).value).toBe('10');
 
-            expect(tokens.get(3).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(3).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(3).value).toBe('12_345_678.90');
 
-            expect(tokens.get(4).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(4).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(4).value).toBe('0x124_a4Bc');
 
-            expect(tokens.get(5).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(5).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(5).value).toBe('0b11_0110');
         });
 
@@ -102,7 +102,7 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(1);
 
-            expect(tokens.get(0).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(0).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(0).value).toBe('1e5');
         });
 
@@ -112,13 +112,13 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(3);
 
-            expect(tokens.get(0).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(0).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(0).value).toBe('`foo\\`ter`');
 
-            expect(tokens.get(1).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(1).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(1).value).toBe('"bar\\"becue"');
 
-            expect(tokens.get(2).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(2).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(2).value).toBe('\'baz\'');
         });
 
@@ -128,16 +128,16 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(4);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.CLASS);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.CLASS);
 
-            expect(tokens.get(1).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(1).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(1).value).toBe('Foo');
 
-            expect(tokens.get(2).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(2).value).toBe(Keyword.FUNCTION);
+            expect(tokens.get(2).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(2).value).toBe(Keywords.FUNCTION);
 
-            expect(tokens.get(3).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(3).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(3).value).toBe('bar');
         });
 
@@ -147,16 +147,16 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(4);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.THIS);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.THIS);
 
-            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(1).value).toBe(Operator.CHAINING);
+            expect(tokens.get(1).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operators.CHAINING);
 
-            expect(tokens.get(2).type).toBe(TokenType.INDICATOR);
+            expect(tokens.get(2).type).toBe(TokenTypes.INDICATOR);
             expect(tokens.get(2).value).toBe('#');
 
-            expect(tokens.get(3).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(3).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(3).value).toBe('name');
         });
 
@@ -166,11 +166,11 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(5);
 
-            expect(tokens.get(0).value).toBe(Keyword.CONST);
+            expect(tokens.get(0).value).toBe(Keywords.CONST);
             expect(tokens.get(1).value).toBe('identifier');
-            expect(tokens.get(2).value).toBe(Operator.ASSIGN);
+            expect(tokens.get(2).value).toBe(Operators.ASSIGN);
             expect(tokens.get(3).value).toBe('"value"');
-            expect(tokens.get(4).value).toBe(Divider.TERMINATOR);
+            expect(tokens.get(4).value).toBe(Dividers.TERMINATOR);
         });
 
         it('should skip line comments', () =>
@@ -179,7 +179,7 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(2);
 
-            expect(tokens.get(0).value).toBe(Keyword.CONST);
+            expect(tokens.get(0).value).toBe(Keywords.CONST);
             expect(tokens.get(1).value).toBe('identifier');
         });
 
@@ -189,7 +189,7 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(2);
 
-            expect(tokens.get(0).value).toBe(Keyword.CONST);
+            expect(tokens.get(0).value).toBe(Keywords.CONST);
             expect(tokens.get(1).value).toBe('identifier');
         });
 
@@ -230,11 +230,11 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(5);
 
-            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(1).value).toBe(Operator.DIVIDE);
+            expect(tokens.get(1).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operators.DIVIDE);
 
-            expect(tokens.get(3).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(3).value).toBe(Operator.DIVIDE);
+            expect(tokens.get(3).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(3).value).toBe(Operators.DIVIDE);
         });
 
         it('should tokenize a code statement', () =>
@@ -243,56 +243,56 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(17);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.CONST);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.CONST);
 
-            expect(tokens.get(1).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(1).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(1).value).toBe('identifier');
 
-            expect(tokens.get(2).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(2).value).toBe(Operator.ASSIGN);
+            expect(tokens.get(2).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(2).value).toBe(Operators.ASSIGN);
 
-            expect(tokens.get(3).type).toBe(TokenType.GROUP);
-            expect(tokens.get(3).value).toBe(Group.OPEN);
+            expect(tokens.get(3).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(3).value).toBe(Groups.OPEN);
 
-            expect(tokens.get(4).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(4).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(4).value).toBe('12');
 
-            expect(tokens.get(5).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(5).value).toBe(Operator.GREATER_EQUAL);
+            expect(tokens.get(5).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(5).value).toBe(Operators.GREATER_EQUAL);
 
-            expect(tokens.get(6).type).toBe(TokenType.NUMBER);
+            expect(tokens.get(6).type).toBe(TokenTypes.NUMBER);
             expect(tokens.get(6).value).toBe('3');
 
-            expect(tokens.get(7).type).toBe(TokenType.GROUP);
-            expect(tokens.get(7).value).toBe(Group.CLOSE);
+            expect(tokens.get(7).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(7).value).toBe(Groups.CLOSE);
 
-            expect(tokens.get(8).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(8).value).toBe(Operator.TERNARY);
+            expect(tokens.get(8).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(8).value).toBe(Operators.TERNARY);
 
-            expect(tokens.get(9).type).toBe(TokenType.SCOPE);
-            expect(tokens.get(9).value).toBe(Scope.OPEN);
+            expect(tokens.get(9).type).toBe(TokenTypes.SCOPE);
+            expect(tokens.get(9).value).toBe(Scopes.OPEN);
 
-            expect(tokens.get(10).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(10).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(10).value).toBe('\'foo\'');
 
-            expect(tokens.get(11).type).toBe(TokenType.SCOPE);
-            expect(tokens.get(11).value).toBe(Scope.CLOSE);
+            expect(tokens.get(11).type).toBe(TokenTypes.SCOPE);
+            expect(tokens.get(11).value).toBe(Scopes.CLOSE);
 
-            expect(tokens.get(12).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(12).value).toBe(Divider.SCOPE);
+            expect(tokens.get(12).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(12).value).toBe(Dividers.SCOPE);
 
-            expect(tokens.get(13).type).toBe(TokenType.LIST);
-            expect(tokens.get(13).value).toBe(List.OPEN);
+            expect(tokens.get(13).type).toBe(TokenTypes.LIST);
+            expect(tokens.get(13).value).toBe(Lists.OPEN);
 
-            expect(tokens.get(14).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(14).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(14).value).toBe('"bar"');
 
-            expect(tokens.get(15).type).toBe(TokenType.LIST);
-            expect(tokens.get(15).value).toBe(List.CLOSE);
+            expect(tokens.get(15).type).toBe(TokenTypes.LIST);
+            expect(tokens.get(15).value).toBe(Lists.CLOSE);
 
-            expect(tokens.get(16).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(16).value).toBe(Divider.TERMINATOR);
+            expect(tokens.get(16).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(16).value).toBe(Dividers.TERMINATOR);
         });
 
         it('should tokenize a regex statement', () =>
@@ -301,32 +301,32 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(9);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.CONST);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.CONST);
 
-            expect(tokens.get(1).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(1).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(1).value).toBe('regex');
 
-            expect(tokens.get(2).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(2).value).toBe(Operator.ASSIGN);
+            expect(tokens.get(2).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(2).value).toBe(Operators.ASSIGN);
 
-            expect(tokens.get(3).type).toBe(TokenType.REGEX);
+            expect(tokens.get(3).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(3).value).toBe('/[\\"][\'"]/g');
 
-            expect(tokens.get(4).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(4).value).toBe(Operator.CHAINING);
+            expect(tokens.get(4).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(4).value).toBe(Operators.CHAINING);
 
-            expect(tokens.get(5).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(5).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(5).value).toBe('test');
 
-            expect(tokens.get(6).type).toBe(TokenType.GROUP);
-            expect(tokens.get(6).value).toBe(Group.OPEN);
+            expect(tokens.get(6).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(6).value).toBe(Groups.OPEN);
 
-            expect(tokens.get(7).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(7).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(7).value).toBe('\'foo\'');
 
-            expect(tokens.get(8).type).toBe(TokenType.GROUP);
-            expect(tokens.get(8).value).toBe(Group.CLOSE);
+            expect(tokens.get(8).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(8).value).toBe(Groups.CLOSE);
         });
 
         it('should tokenize a regex with an escaped slash', () =>
@@ -335,7 +335,7 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(1);
 
-            expect(tokens.get(0).type).toBe(TokenType.REGEX);
+            expect(tokens.get(0).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(0).value).toBe('/a\\/b/');
         });
 
@@ -345,20 +345,20 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(5);
 
-            expect(tokens.get(0).type).toBe(TokenType.LIST);
-            expect(tokens.get(0).value).toBe(List.OPEN);
+            expect(tokens.get(0).type).toBe(TokenTypes.LIST);
+            expect(tokens.get(0).value).toBe(Lists.OPEN);
 
-            expect(tokens.get(1).type).toBe(TokenType.REGEX);
+            expect(tokens.get(1).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(1).value).toBe('/[\\"][\'"]/g');
 
-            expect(tokens.get(2).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(2).value).toBe(Divider.SEPARATOR);
+            expect(tokens.get(2).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(2).value).toBe(Dividers.SEPARATOR);
 
-            expect(tokens.get(3).type).toBe(TokenType.REGEX);
+            expect(tokens.get(3).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(3).value).toBe('/Windows (?:NT|Phone) ([0-9.]+)/');
 
-            expect(tokens.get(4).type).toBe(TokenType.LIST);
-            expect(tokens.get(4).value).toBe(List.CLOSE);
+            expect(tokens.get(4).type).toBe(TokenTypes.LIST);
+            expect(tokens.get(4).value).toBe(Lists.CLOSE);
         });
 
         it('should tokenize a regex object', () =>
@@ -367,20 +367,20 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(5);
 
-            expect(tokens.get(0).type).toBe(TokenType.SCOPE);
-            expect(tokens.get(0).value).toBe(Scope.OPEN);
+            expect(tokens.get(0).type).toBe(TokenTypes.SCOPE);
+            expect(tokens.get(0).value).toBe(Scopes.OPEN);
 
-            expect(tokens.get(1).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(1).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(1).value).toBe('test');
 
-            expect(tokens.get(2).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(2).value).toBe(Divider.SCOPE);
+            expect(tokens.get(2).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(2).value).toBe(Dividers.SCOPE);
 
-            expect(tokens.get(3).type).toBe(TokenType.REGEX);
+            expect(tokens.get(3).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(3).value).toBe('/[\\"][\'"]/g');
 
-            expect(tokens.get(4).type).toBe(TokenType.SCOPE);
-            expect(tokens.get(4).value).toBe(Scope.CLOSE);
+            expect(tokens.get(4).type).toBe(TokenTypes.SCOPE);
+            expect(tokens.get(4).value).toBe(Scopes.CLOSE);
         });
 
         it('should tokenize a regex result', () =>
@@ -389,14 +389,14 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(3);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.RETURN);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.RETURN);
 
-            expect(tokens.get(1).type).toBe(TokenType.REGEX);
+            expect(tokens.get(1).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(1).value).toBe('/[\\"][\'"]/g');
 
-            expect(tokens.get(2).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(2).value).toBe(Divider.TERMINATOR);
+            expect(tokens.get(2).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(2).value).toBe(Dividers.TERMINATOR);
         });
 
         it('should tokenize a regex argument', () =>
@@ -405,17 +405,17 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(4);
 
-            expect(tokens.get(0).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(0).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(0).value).toBe('doSomething');
 
-            expect(tokens.get(1).type).toBe(TokenType.GROUP);
-            expect(tokens.get(1).value).toBe(Group.OPEN);
+            expect(tokens.get(1).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(1).value).toBe(Groups.OPEN);
 
-            expect(tokens.get(2).type).toBe(TokenType.REGEX);
+            expect(tokens.get(2).type).toBe(TokenTypes.REGEX);
             expect(tokens.get(2).value).toBe('/[\\"][\'"]/g');
 
-            expect(tokens.get(3).type).toBe(TokenType.GROUP);
-            expect(tokens.get(3).value).toBe(Group.CLOSE);
+            expect(tokens.get(3).type).toBe(TokenTypes.GROUP);
+            expect(tokens.get(3).value).toBe(Groups.CLOSE);
         });
 
         it('should tokenize minified code', () =>
@@ -424,22 +424,22 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(6);
 
-            expect(tokens.get(0).type).toBe(TokenType.KEYWORD);
-            expect(tokens.get(0).value).toBe(Keyword.RETURN);
+            expect(tokens.get(0).type).toBe(TokenTypes.KEYWORD);
+            expect(tokens.get(0).value).toBe(Keywords.RETURN);
 
-            expect(tokens.get(1).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(1).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(1).value).toBe('`foo`');
 
-            expect(tokens.get(2).type).toBe(TokenType.DIVIDER);
-            expect(tokens.get(2).value).toBe(Divider.TERMINATOR);
+            expect(tokens.get(2).type).toBe(TokenTypes.DIVIDER);
+            expect(tokens.get(2).value).toBe(Dividers.TERMINATOR);
 
-            expect(tokens.get(3).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(3).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(3).value).toBe('identifier1');
 
-            expect(tokens.get(4).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(4).value).toBe(Operator.ASSIGN);
+            expect(tokens.get(4).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(4).value).toBe(Operators.ASSIGN);
 
-            expect(tokens.get(5).type).toBe(TokenType.IDENTIFIER);
+            expect(tokens.get(5).type).toBe(TokenTypes.IDENTIFIER);
             expect(tokens.get(5).value).toBe('identifier2');
         });
 
@@ -464,13 +464,13 @@ describe('static/Lexer', () =>
 
             expect(tokens.size).toBe(3);
 
-            expect(tokens.get(0).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(0).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(0).value).toBe('`${a ? `it\'s` : \'b\'}`');
 
-            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
-            expect(tokens.get(1).value).toBe(Operator.ADD);
+            expect(tokens.get(1).type).toBe(TokenTypes.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operators.ADD);
 
-            expect(tokens.get(2).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(2).type).toBe(TokenTypes.LITERAL);
             expect(tokens.get(2).value).toBe('`x${ { a: \'}\' }.a }y${`${1}`}`');
         });
     });

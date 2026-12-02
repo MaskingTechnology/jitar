@@ -1,13 +1,14 @@
 
 import type { ESStatement } from '../../model';
+import { VariableKinds } from '../../model';
 
-import { isDivider } from '../definitions/Divider';
-import { Group } from '../definitions/Group';
-import { Keyword, isContextualKeyword, isNotRootKeyword } from '../definitions/Keyword';
-import { List } from '../definitions/List';
-import { Operator } from '../definitions/Operator';
-import { Scope } from '../definitions/Scope';
-import { TokenType } from '../definitions/TokenType';
+import { isDivider } from '../definitions/Dividers';
+import Groups from '../definitions/Groups';
+import Keywords, { isContextualKeyword, isNotRootKeyword } from '../definitions/Keywords';
+import Lists from '../definitions/Lists';
+import Operators from '../definitions/Operators';
+import Scopes from '../definitions/Scopes';
+import TokenTypes from '../definitions/TokenTypes';
 
 import UnexpectedKeyword from '../errors/UnexpectedKeyword';
 import UnexpectedToken from '../errors/UnexpectedToken';
@@ -53,25 +54,25 @@ export default class StatementParser
         {
             return code.parseExpression(tokenList);
         }
-        else if (token.isType(TokenType.IDENTIFIER))
+        else if (token.isType(TokenTypes.IDENTIFIER))
         {
             const next = tokenList.next;
 
-            if (next?.hasValue(Operator.ARROW))
+            if (next?.hasValue(Operators.ARROW))
             {
                 return functions.parseArrowFunction(tokenList, isAsync);
             }
 
             return code.parseExpression(tokenList);
         }
-        else if (token.isType(TokenType.KEYWORD))
+        else if (token.isType(TokenTypes.KEYWORD))
         {
             if (isContextualKeyword(token.value))
             {
                 const next = tokenList.next;
-                const nextIsFunction = next !== undefined && (next.hasValue(Keyword.FUNCTION) || next.hasValue(Group.OPEN));
+                const nextIsFunction = next !== undefined && (next.hasValue(Keywords.FUNCTION) || next.hasValue(Groups.OPEN));
 
-                if (token.hasValue(Keyword.ASYNC) && nextIsFunction)
+                if (token.hasValue(Keywords.ASYNC) && nextIsFunction)
                 {
                     tokenList.step(); // Read away the async keyword
 
@@ -83,7 +84,7 @@ export default class StatementParser
                 }
             }
 
-            if (token.hasValue(Keyword.RETURN))
+            if (token.hasValue(Keywords.RETURN))
             {
                 return code.parseExpression(tokenList);
             }
@@ -95,32 +96,32 @@ export default class StatementParser
 
             return this.parseKeyword(tokenList, isAsync);
         }
-        else if (token.isType(TokenType.REGEX))
+        else if (token.isType(TokenTypes.REGEX))
         {
             return code.parseExpression(tokenList);
         }
-        else if (token.hasValue(Group.OPEN))
+        else if (token.hasValue(Groups.OPEN))
         {
-            const next = tokenList.peekAfterCollection(Group.OPEN, Group.CLOSE);
+            const next = tokenList.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
 
-            if (next?.hasValue(Operator.ARROW))
+            if (next?.hasValue(Operators.ARROW))
             {
                 return functions.parseArrowFunction(tokenList, isAsync);
             }
 
             return code.parseExpression(tokenList);
         }
-        else if (token.hasValue(Scope.OPEN))
+        else if (token.hasValue(Scopes.OPEN))
         {
             // Object value
             return code.parseExpression(tokenList);
         }
-        else if (token.hasValue(List.OPEN))
+        else if (token.hasValue(Lists.OPEN))
         {
             // Array value
             return code.parseExpression(tokenList);
         }
-        else if (token.hasValue(Operator.NOT) || token.hasValue(Operator.SUBTRACT))
+        else if (token.hasValue(Operators.NOT) || token.hasValue(Operators.SUBTRACT))
         {
             // Logical not or negative number
             return code.parseExpression(tokenList);
@@ -148,28 +149,28 @@ export default class StatementParser
 
         switch (token.value)
         {
-            case Keyword.IMPORT:
+            case Keywords.IMPORT:
                 return this.#context.imports.parse(tokenList);
 
-            case Keyword.EXPORT:
+            case Keywords.EXPORT:
                 return this.#context.exports.parse(tokenList);
 
-            case Keyword.CLASS:
+            case Keywords.CLASS:
                 return this.#context.classes.parse(tokenList);
 
-            case Keyword.FUNCTION:
+            case Keywords.FUNCTION:
                 return this.#context.functions.parseFunction(tokenList, isAsync);
 
-            case Keyword.VAR:
-                return this.#context.variables.parse(tokenList, 'var');
+            case Keywords.VAR:
+                return this.#context.variables.parse(tokenList, VariableKinds.VAR);
 
-            case Keyword.LET:
-                return this.#context.variables.parse(tokenList, 'let');
+            case Keywords.LET:
+                return this.#context.variables.parse(tokenList, VariableKinds.LET);
 
-            case Keyword.CONST:
-                return this.#context.variables.parse(tokenList, 'const');
+            case Keywords.CONST:
+                return this.#context.variables.parse(tokenList, VariableKinds.CONST);
 
-            case Keyword.ASYNC:
+            case Keywords.ASYNC:
                 return this.parseNext(tokenList, true);
 
             default:

@@ -1,4 +1,6 @@
 
+import BindingKinds from './definitions/BindingKinds';
+
 import type ESBindingProperty from './ESBindingProperty';
 import type ESBindingRest from './ESBindingRest';
 
@@ -6,7 +8,7 @@ export type ObjectBindingProperty = ESBindingProperty | ESBindingRest;
 
 export default class ESObjectBindingPattern
 {
-    readonly kind = 'object';
+    readonly kind = BindingKinds.OBJECT;
 
     // A rest property is the last property
     properties: ObjectBindingProperty[];

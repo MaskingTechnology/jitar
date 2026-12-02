@@ -1,7 +1,9 @@
 
+import BindingKinds from './definitions/BindingKinds';
+
 export default class ESBindingIdentifier
 {
-    readonly kind = 'identifier';
+    readonly kind = BindingKinds.IDENTIFIER;
 
     identifier: string;
 

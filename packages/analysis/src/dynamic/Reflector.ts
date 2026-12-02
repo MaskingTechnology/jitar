@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESBindingIdentifier } from '../model';
+import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESBindingIdentifier, VariableKinds } from '../model';
 import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';
@@ -41,7 +41,7 @@ export default class Reflector
                 const binding = new ESBindingIdentifier(key);
                 const expression = new ESExpression(String(member));
 
-                members.push(new ESVariable('var', binding, expression));
+                members.push(new ESVariable(VariableKinds.VAR, binding, expression));
             }
         }
 

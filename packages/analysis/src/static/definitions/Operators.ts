@@ -1,5 +1,5 @@
 
-const Operator =
+const Operators =
 {
     ADD: '+',
     ARROW: '=>',
@@ -50,13 +50,17 @@ const Operator =
     TERNARY: '?',
 
     $BRIDGE_CHAINING_SPREAD: '..'
-};
+} as const;
 
-const Operators = Object.values(Operator);
+type Operator = typeof Operators[keyof typeof Operators];
+
+const OPERATOR_VALUES: string[] = Object.values(Operators);
 
 function isOperator(value: string): boolean
 {
-    return Operators.includes(value);
+    return OPERATOR_VALUES.includes(value);
 }
 
-export { Operator, isOperator };
+export default Operators;
+export type { Operator };
+export { isOperator };

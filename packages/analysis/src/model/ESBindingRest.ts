@@ -1,4 +1,6 @@
 
+import BindingKinds from './definitions/BindingKinds';
+
 import type ESArrayBindingPattern from './ESArrayBindingPattern';
 import type ESBindingIdentifier from './ESBindingIdentifier';
 import type ESObjectBindingPattern from './ESObjectBindingPattern';
@@ -7,7 +9,7 @@ export type RestArgument = ESBindingIdentifier | ESArrayBindingPattern | ESObjec
 
 export default class ESBindingRest
 {
-    readonly kind = 'rest';
+    readonly kind = BindingKinds.REST;
 
     argument: RestArgument;
 

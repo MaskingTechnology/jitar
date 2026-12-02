@@ -1,7 +1,7 @@
 
-import { Divider } from '../definitions/Divider';
-import { Keyword } from '../definitions/Keyword';
-import { Scope } from '../definitions/Scope';
+import Dividers from '../definitions/Dividers';
+import Keywords from '../definitions/Keywords';
+import Scopes from '../definitions/Scopes';
 
 import ExpectedKeyword from '../errors/ExpectedKeyword';
 
@@ -21,14 +21,14 @@ export default class SpecifierParser
 
         while (tokenList.notAtEnd())
         {
-            if (token.hasValue(Scope.CLOSE))
+            if (token.hasValue(Scopes.CLOSE))
             {
                 tokenList.step(); // Read away the scope close
 
                 break;
             }
 
-            if (token.hasValue(Divider.SEPARATOR))
+            if (token.hasValue(Dividers.SEPARATOR))
             {
                 token = tokenList.step(); // Read away the separator
 
@@ -38,7 +38,7 @@ export default class SpecifierParser
             const name = token.value;
             let alias = name;
 
-            if (tokenList.next.hasValue(Keyword.AS))
+            if (tokenList.next.hasValue(Keywords.AS))
             {
                 token = tokenList.step(2); // Read away the name and the AS keyword
                 alias = token.value;
@@ -58,9 +58,9 @@ export default class SpecifierParser
 
         let token = tokenList.step(); // Read away the * operator
 
-        if (token.hasValue(Keyword.AS) === false)
+        if (token.hasValue(Keywords.AS) === false)
         {
-            throw new ExpectedKeyword(Keyword.AS, token.start);
+            throw new ExpectedKeyword(Keywords.AS, token.start);
         }
 
         token = tokenList.step(); // Read away the AS keyword
@@ -78,9 +78,9 @@ export default class SpecifierParser
 
         let token = tokenList.current;
 
-        if (token.hasValue(Keyword.FROM) === false)
+        if (token.hasValue(Keywords.FROM) === false)
         {
-            throw new ExpectedKeyword(Keyword.FROM, token.start);
+            throw new ExpectedKeyword(Keywords.FROM, token.start);
         }
 
         token = tokenList.step(); // Read away the FROM keyword

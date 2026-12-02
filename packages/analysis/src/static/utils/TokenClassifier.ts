@@ -1,17 +1,17 @@
 
-import { Divider } from '../definitions/Divider';
-import { Group } from '../definitions/Group';
-import { Keyword, isContextualKeyword, isRootKeyword } from '../definitions/Keyword';
-import { List } from '../definitions/List';
-import { Scope } from '../definitions/Scope';
-import { TokenType } from '../definitions/TokenType';
+import Dividers from '../definitions/Dividers';
+import Groups from '../definitions/Groups';
+import Keywords, { isContextualKeyword, isRootKeyword } from '../definitions/Keywords';
+import Lists from '../definitions/Lists';
+import Scopes from '../definitions/Scopes';
+import TokenTypes from '../definitions/TokenTypes';
 
 import type Token from '../models/Token';
 
-const END_OF_EXPRESSION =
+const END_OF_EXPRESSION: string[] =
 [
-    Divider.TERMINATOR, Divider.SEPARATOR,
-    List.CLOSE, Group.CLOSE, Scope.CLOSE
+    Dividers.TERMINATOR, Dividers.SEPARATOR,
+    Lists.CLOSE, Groups.CLOSE, Scopes.CLOSE
 ];
 
 export default class TokenClassifier
@@ -20,17 +20,17 @@ export default class TokenClassifier
     {
         // Contextual keywords are also valid identifiers (e.g. async, get, set)
 
-        return token.isType(TokenType.IDENTIFIER)
-            || (token.isType(TokenType.KEYWORD) && isContextualKeyword(token.value));
+        return token.isType(TokenTypes.IDENTIFIER)
+            || (token.isType(TokenTypes.KEYWORD) && isContextualKeyword(token.value));
     }
 
     isValue(token: Token): boolean
     {
-        return token.isType(TokenType.LITERAL)
-            || token.isType(TokenType.NUMBER)
-            || token.isType(TokenType.BOOLEAN)
-            || token.isType(TokenType.NOTHING)
-            || token.hasValue(Keyword.NEW);
+        return token.isType(TokenTypes.LITERAL)
+            || token.isType(TokenTypes.NUMBER)
+            || token.isType(TokenTypes.BOOLEAN)
+            || token.isType(TokenTypes.NOTHING)
+            || token.hasValue(Keywords.NEW);
     }
 
     isEndOfExpression(token: Token): boolean

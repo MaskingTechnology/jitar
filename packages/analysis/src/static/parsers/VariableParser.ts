@@ -2,8 +2,8 @@
 import type { VariableKind } from '../../model';
 import { ESVariable } from '../../model';
 
-import { Divider } from '../definitions/Divider';
-import { TokenType } from '../definitions/TokenType';
+import Dividers from '../definitions/Dividers';
+import TokenTypes from '../definitions/TokenTypes';
 
 import Token from '../models/Token';
 import type TokenList from '../models/TokenList';
@@ -28,11 +28,11 @@ export default class VariableParser
         const binding = bindings.parseBinding(tokenList);
         const initializer = bindings.parseInitializer(tokenList);
 
-        if (tokenList.notAtEnd() && tokenList.current.hasValue(Divider.SEPARATOR))
+        if (tokenList.notAtEnd() && tokenList.current.hasValue(Dividers.SEPARATOR))
         {
             // Every declarator becomes its own declaration of the same kind (let a, b => let a; let b)
             tokenList.step(); // Read away the comma
-            tokenList.insert(new Token(TokenType.KEYWORD, kind, 0, 0));
+            tokenList.insert(new Token(TokenTypes.KEYWORD, kind, 0, 0));
         }
 
         return new ESVariable(kind, binding, initializer);
@@ -56,7 +56,7 @@ export default class VariableParser
 
                 bindings.parseInitializer(tokenList);
 
-                if (tokenList.notAtEnd() && tokenList.current.hasValue(Divider.SEPARATOR))
+                if (tokenList.notAtEnd() && tokenList.current.hasValue(Dividers.SEPARATOR))
                 {
                     tokenList.step(); // Read away the separator
 

@@ -1,4 +1,6 @@
 
+import ExportKinds from './definitions/ExportKinds';
+
 import type ESExportSpecifier from './ESExportSpecifier';
 import ESStatement from './ESStatement';
 
@@ -35,7 +37,7 @@ export default class ESExport extends ESStatement
 
     toString(): string
     {
-        const namespace = this.specifiers.find(specifier => specifier.kind === 'namespace');
+        const namespace = this.specifiers.find(specifier => specifier.kind === ExportKinds.NAMESPACE);
 
         if (namespace !== undefined)
         {

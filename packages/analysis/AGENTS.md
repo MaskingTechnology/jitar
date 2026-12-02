@@ -52,7 +52,7 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `Reflector` | class | Reflects on runtime objects to create models |
 | `Parser` | class | Parses JavaScript code into models |
 
-`Lexer`, the parsers in `static/parsers`, `TokenClassifier`, `ClassMerger`, the token definitions, the token models, the error classes, and the type aliases `VariableKind`, `ImportKind`, `ExportKind`, `ObjectBindingProperty` and `RestArgument` are exported from the sub-folder index files only and are **not** part of the public package API.
+`Lexer`, the parsers in `static/parsers`, `TokenClassifier`, `ClassMerger`, the token definitions, the kind definitions (`VariableKinds`, `ImportKinds`, `ExportKinds`, `BindingKinds` and their types), the token models, the error classes, and the type aliases `ObjectBindingProperty` and `RestArgument` are exported from the sub-folder index files only and are **not** part of the public package API.
 
 ## Dependencies
 
@@ -69,6 +69,7 @@ src/
 │   ├── ESInitializer.ts        ← Initializer union type
 │   ├── ESBindingPattern.ts     ← Binding union type
 │   ├── ...                     ← Remaining model classes
+│   ├── definitions/            ← Kind definitions (VariableKinds, ImportKinds, ExportKinds, BindingKinds)
 │   └── index.ts
 ├── dynamic/                    ← Runtime reflection tools
 │   ├── Reflector.ts            ← Reflect on runtime objects to create models
@@ -90,7 +91,7 @@ src/
     │   └── CodeParser.ts       ← Opaque code (blocks and expressions)
     ├── utils/
     │   └── TokenClassifier.ts  ← Token predicates shared by the parsers (identifier, value, end of expression)
-    ├── definitions/            ← Token definitions (keywords, dividers, operators, etc.)
+    ├── definitions/            ← Token definitions (Keywords, Dividers, Operators, TokenTypes, etc.)
     ├── errors/                 ← Custom error classes (ExpectedToken, etc.)
     ├── models/                 ← Token, TokenList (with the source and collection navigation), CharList, ItemList
     └── index.ts
@@ -233,7 +234,12 @@ How the model relates to the ECMAScript specification and ESTree.
 - `<Area>Parser` (e.g. `ClassParser`, `BindingParser`) — internal parsers per grammar area, with `ParserContext` to connect them
 - `TokenClassifier` — token predicates shared by the parsers
 - `Token`, `TokenList`, `CharList`, `ItemList` — data structures
-- Definition types: `Keyword`, `Divider`, `Operator`, `List`, `Group`, `Scope`, `Punctuation`, `Literal`, `Boolean`, `Number`, `Whitespace`, `Comment`, `Empty`, `Indicator`, `TokenType`
+- Definitions: `Keywords`, `Dividers`, `Operators`, `Lists`, `Groups`, `Scopes`, `Punctuations`, `Literals`, `Booleans`, `Numbers`, `Whitespaces`, `Comments`, `Empties`, `Indicators`, `TokenTypes`
+
+#### Definitions
+- Follow `CODING_STANDARDS.md` → Types: a plural `as const` object as default export with a singular derived type (`Keywords` / `Keyword`), in a file named after the object
+- `is*` helpers (e.g. `isKeyword`) are named exports next to the definition
+- Compare with definition values (`ImportKinds.NAMED`, `Keywords.VAR`), never with raw strings
 
 #### Dynamic Analysis Classes
 - `Reflector` — runtime reflection tool
@@ -245,7 +251,7 @@ How the model relates to the ECMAScript specification and ESTree.
 
 #### Type Exports
 - Use `export type` for type-only exports in index files
-- Re-export types with custom names when needed (e.g., `export type { Kind as VariableKind }`)
+- Re-export definitions with their derived type (e.g., `export { default as VariableKinds, type VariableKind }`)
 
 #### Test Fixtures
 - Name fixture files as `*.fixture.ts`
@@ -260,7 +266,7 @@ Re-export all public types and classes using `export { default as ClassName } fr
 export { default as ESModule } from './ESModule';
 export { default as Parser } from './Parser';
 export type { default as ESDeclaration } from './ESDeclaration';
-export type { Kind as VariableKind } from './ESVariable';
+export { default as VariableKinds, type VariableKind } from './definitions/VariableKinds';
 ```
 
 #### Main Entry Point (`src/index.ts`)

@@ -1,5 +1,5 @@
 
-const TokenType =
+const TokenTypes =
 {
     BOOLEAN: 'boolean',
     COMMENT: 'comment',
@@ -17,6 +17,9 @@ const TokenType =
     SCOPE: 'scope',
     WHITESPACE: 'whitespace',
     NONE: 'none'
-};
+} as const;
 
-export { TokenType };
+type TokenType = typeof TokenTypes[keyof typeof TokenTypes];
+
+export default TokenTypes;
+export type { TokenType };

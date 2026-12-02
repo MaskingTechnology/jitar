@@ -1,7 +1,5 @@
 
-// named: export { local as exported } (with from: the local name is the name in the source module)
-// namespace: export * from 'module' or export * as exported from 'module'
-export type ExportKind = 'named' | 'namespace';
+import ExportKinds, { type ExportKind } from './definitions/ExportKinds';
 
 export default class ESExportSpecifier
 {
@@ -27,7 +25,7 @@ export default class ESExportSpecifier
 
     toString(): string
     {
-        if (this.kind === 'namespace')
+        if (this.kind === ExportKinds.NAMESPACE)
         {
             return this.exported !== undefined ? `* as ${this.exported}` : '*';
         }

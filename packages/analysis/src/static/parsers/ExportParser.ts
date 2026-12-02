@@ -1,13 +1,13 @@
 
-import { ESExport, ESExportSpecifier } from '../../model';
+import { ESExport, ESExportSpecifier, ExportKinds } from '../../model';
 
-import { Group } from '../definitions/Group';
-import { Indicator } from '../definitions/Indicator';
-import { Keyword, isDeclaration } from '../definitions/Keyword';
-import { List } from '../definitions/List';
-import { Operator } from '../definitions/Operator';
-import { Scope } from '../definitions/Scope';
-import { TokenType } from '../definitions/TokenType';
+import Groups from '../definitions/Groups';
+import Indicators from '../definitions/Indicators';
+import Keywords, { isDeclaration } from '../definitions/Keywords';
+import Lists from '../definitions/Lists';
+import Operators from '../definitions/Operators';
+import Scopes from '../definitions/Scopes';
+import TokenTypes from '../definitions/TokenTypes';
 
 import Token from '../models/Token';
 import type TokenList from '../models/TokenList';
@@ -34,14 +34,14 @@ export default class ExportParser
 
         switch (token.value)
         {
-            case Keyword.DEFAULT:
+            case Keywords.DEFAULT:
                 tokenList.step(); // Read away the default keyword
                 return this.#parseSingleExport(tokenList, true);
 
-            case Scope.OPEN:
+            case Scopes.OPEN:
                 return this.#parseMultiExport(tokenList);
 
-            case Operator.MULTIPLY:
+            case Operators.MULTIPLY:
                 return this.#parseNamespaceExport(tokenList);
 
             default:
@@ -56,7 +56,7 @@ export default class ExportParser
         let token = tokenList.step(); // Read away the * operator
         let exported: string | undefined = undefined;
 
-        if (token.hasValue(Keyword.AS))
+        if (token.hasValue(Keywords.AS))
         {
             token = tokenList.step(); // Read away the AS keyword
             exported = token.value;
@@ -66,7 +66,7 @@ export default class ExportParser
 
         const from = this.#context.specifiers.parseSource(tokenList);
 
-        const specifier = new ESExportSpecifier('namespace', undefined, exported);
+        const specifier = new ESExportSpecifier(ExportKinds.NAMESPACE, undefined, exported);
 
         return new ESExport([specifier], from);
     }
@@ -74,12 +74,12 @@ export default class ExportParser
     #parseMultiExport(tokenList: TokenList): ESExport
     {
         const specifierParser = this.#context.specifiers;
-        const specifiers = specifierParser.parseList(tokenList, (local, exported) => new ESExportSpecifier('named', local, exported));
+        const specifiers = specifierParser.parseList(tokenList, (local, exported) => new ESExportSpecifier(ExportKinds.NAMED, local, exported));
 
         let from: string | undefined = undefined;
         let token = tokenList.current;
 
-        if (token?.hasValue(Keyword.FROM))
+        if (token?.hasValue(Keywords.FROM))
         {
             token = tokenList.step(); // Read away the FROM keyword
             from = specifierParser.parseFrom(token.value);
@@ -100,15 +100,15 @@ export default class ExportParser
             const identifier = this.#createIdentifier(token);
 
             tokenList.insert(
-                new Token(TokenType.KEYWORD, Keyword.CONST, 0, 0),
-                new Token(TokenType.IDENTIFIER, identifier, 0, 0),
-                new Token(TokenType.OPERATOR, Operator.ASSIGN, 0, 0)
+                new Token(TokenTypes.KEYWORD, Keywords.CONST, 0, 0),
+                new Token(TokenTypes.IDENTIFIER, identifier, 0, 0),
+                new Token(TokenTypes.OPERATOR, Operators.ASSIGN, 0, 0)
             );
         }
 
         const token = tokenList.current;
 
-        if (token.hasValue(Keyword.ASYNC) || isDeclaration(token.value))
+        if (token.hasValue(Keywords.ASYNC) || isDeclaration(token.value))
         {
             // The declaration stays in place, so it's parsed as the next statement
             return tokenList.peek(() => this.#parseDeclarationExport(tokenList, isDefault));
@@ -121,7 +121,7 @@ export default class ExportParser
     {
         let token = tokenList.current;
 
-        if (token.hasValue(Keyword.ASYNC))
+        if (token.hasValue(Keywords.ASYNC))
         {
             token = tokenList.step(); // Read away the async keyword
         }
@@ -134,13 +134,13 @@ export default class ExportParser
 
             token = tokenList.step(); // Read away the declaration keyword
 
-            if (token.hasValue(Indicator.GENERATOR))
+            if (token.hasValue(Indicators.GENERATOR))
             {
                 token = tokenList.step(); // Read away the generator indicator
             }
         }
 
-        const isFunctionOrClass = declarationKeyword === Keyword.FUNCTION || declarationKeyword === Keyword.CLASS;
+        const isFunctionOrClass = declarationKeyword === Keywords.FUNCTION || declarationKeyword === Keywords.CLASS;
         const isVariable = declarationKeyword !== undefined && isFunctionOrClass === false;
 
         if (isVariable)
@@ -149,21 +149,21 @@ export default class ExportParser
             // including multiple declarators (let a, b) and destructuring (const { a, b } = obj)
 
             const specifiers = this.#context.variables.peekIdentifiers(tokenList)
-                .map(identifier => new ESExportSpecifier('named', identifier, isDefault ? DEFAULT_IDENTIFIER : identifier));
+                .map(identifier => new ESExportSpecifier(ExportKinds.NAMED, identifier, isDefault ? DEFAULT_IDENTIFIER : identifier));
 
             return new ESExport(specifiers, undefined);
         }
 
         if (isFunctionOrClass
-         && (token.hasValue(Keyword.EXTENDS)
-          || token.hasValue(Group.OPEN)
-          || token.hasValue(Scope.OPEN)))
+         && (token.hasValue(Keywords.EXTENDS)
+          || token.hasValue(Groups.OPEN)
+          || token.hasValue(Scopes.OPEN)))
         {
             // Anonymous functions and class need an identifier
 
             const identifier = this.#createIdentifier(token);
 
-            tokenList.insert(new Token(TokenType.IDENTIFIER, identifier, 0, 0));
+            tokenList.insert(new Token(TokenTypes.IDENTIFIER, identifier, 0, 0));
         }
 
         return this.#parseNameExport(tokenList, isDefault);
@@ -180,13 +180,13 @@ export default class ExportParser
 
         token = tokenList.step(); // Read away the name
 
-        if (token?.hasValue(Keyword.FROM))
+        if (token?.hasValue(Keywords.FROM))
         {
             token = tokenList.step(); // Read away the FROM keyword
             from = this.#context.specifiers.parseFrom(token.value);
         }
 
-        const specifier = new ESExportSpecifier('named', identifier, exported);
+        const specifier = new ESExportSpecifier(ExportKinds.NAMED, identifier, exported);
 
         return new ESExport([specifier], from);
     }
@@ -201,9 +201,9 @@ export default class ExportParser
             return true;
         }
 
-        if (current.hasValue(Group.OPEN)
-         || current.hasValue(Scope.OPEN)
-         || current.hasValue(List.OPEN))
+        if (current.hasValue(Groups.OPEN)
+         || current.hasValue(Scopes.OPEN)
+         || current.hasValue(Lists.OPEN))
         {
             // Arrow functions, grouped expressions, objects and arrays
             return true;
@@ -211,7 +211,7 @@ export default class ExportParser
 
         const next = tokenList.next;
 
-        return classifier.isIdentifier(current) && next?.hasValue(Group.OPEN); // function call
+        return classifier.isIdentifier(current) && next?.hasValue(Groups.OPEN); // function call
     }
 
     #createIdentifier(token: Token): string

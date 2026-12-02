@@ -1,10 +1,10 @@
 
 import { ESBlock, ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter } from '../../model';
 
-import { Group } from '../definitions/Group';
-import { Indicator } from '../definitions/Indicator';
-import { Operator } from '../definitions/Operator';
-import { Scope } from '../definitions/Scope';
+import Groups from '../definitions/Groups';
+import Indicators from '../definitions/Indicators';
+import Operators from '../definitions/Operators';
+import Scopes from '../definitions/Scopes';
 
 import ExpectedToken from '../errors/ExpectedToken';
 
@@ -29,7 +29,7 @@ export default class FunctionParser
         let identifier: string | undefined = undefined;
         let isGenerator = false;
 
-        if (token.hasValue(Indicator.GENERATOR))
+        if (token.hasValue(Indicators.GENERATOR))
         {
             isGenerator = true;
 
@@ -47,9 +47,9 @@ export default class FunctionParser
 
         token = tokenList.current;
 
-        if (token.hasValue(Scope.OPEN) === false)
+        if (token.hasValue(Scopes.OPEN) === false)
         {
-            throw new ExpectedToken(Scope.OPEN, token.start);
+            throw new ExpectedToken(Scopes.OPEN, token.start);
         }
 
         const body = this.#context.code.parseBlock(tokenList);
@@ -69,7 +69,7 @@ export default class FunctionParser
         let token = tokenList.current;
         let parameters: ESParameter[];
 
-        if (token.hasValue(Group.OPEN))
+        if (token.hasValue(Groups.OPEN))
         {
             parameters = bindings.parseParameters(tokenList);
         }
@@ -83,16 +83,16 @@ export default class FunctionParser
 
         token = tokenList.current;
 
-        if (token.hasValue(Operator.ARROW) === false)
+        if (token.hasValue(Operators.ARROW) === false)
         {
-            throw new ExpectedToken(Operator.ARROW, token.start);
+            throw new ExpectedToken(Operators.ARROW, token.start);
         }
 
         token = tokenList.step(); // Read away the arrow
 
         let body: ESBlock;
 
-        if (token.hasValue(Scope.OPEN))
+        if (token.hasValue(Scopes.OPEN))
         {
             body = this.#context.code.parseBlock(tokenList);
         }

@@ -1,5 +1,5 @@
 
-const Punctuation =
+const Punctuations =
 {
     COMMA: ',',
     COLON: ':',
@@ -17,13 +17,17 @@ const Punctuation =
     DOUBLE_QUOTE: '"',
     BACKTICK: '`',
     UNDERSCORE: '_'
-};
+} as const;
 
-const Punctuations = Object.values(Punctuation);
+type Punctuation = typeof Punctuations[keyof typeof Punctuations];
+
+const PUNCTUATION_VALUES: string[] = Object.values(Punctuations);
 
 function isPunctuation(value: string): boolean
 {
-    return Punctuations.includes(value);
+    return PUNCTUATION_VALUES.includes(value);
 }
 
-export { Punctuation, isPunctuation };
+export default Punctuations;
+export type { Punctuation };
+export { isPunctuation };

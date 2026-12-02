@@ -5,12 +5,12 @@ import {
     ESExpression, ESFunction, ESClass, ESParameter
 } from '../../model';
 
-import { Divider } from '../definitions/Divider';
-import { Group } from '../definitions/Group';
-import { Keyword } from '../definitions/Keyword';
-import { List } from '../definitions/List';
-import { Operator } from '../definitions/Operator';
-import { Scope } from '../definitions/Scope';
+import Dividers from '../definitions/Dividers';
+import Groups from '../definitions/Groups';
+import Keywords from '../definitions/Keywords';
+import Lists from '../definitions/Lists';
+import Operators from '../definitions/Operators';
+import Scopes from '../definitions/Scopes';
 
 import ExpectedToken from '../errors/ExpectedToken';
 import UnexpectedParseResult from '../errors/UnexpectedParseResult';
@@ -32,7 +32,7 @@ export default class BindingParser
     {
         const token = tokenList.current;
 
-        if (token.hasValue(Operator.SPREAD))
+        if (token.hasValue(Operators.SPREAD))
         {
             return this.#parseBindingRest(tokenList);
         }
@@ -53,7 +53,7 @@ export default class BindingParser
     {
         // Parameters are binding elements in a group: (a, b = 1, { c }, ...d)
 
-        return this.#parseBindingElements(tokenList, Group.CLOSE)
+        return this.#parseBindingElements(tokenList, Groups.CLOSE)
             .map(element => new ESParameter(element.binding, element.initializer));
     }
 
@@ -61,9 +61,9 @@ export default class BindingParser
     {
         let token = tokenList.current;
 
-        if (token.hasValue(Operator.ASSIGN) === false)
+        if (token.hasValue(Operators.ASSIGN) === false)
         {
-            if (token.hasValue(Divider.TERMINATOR))
+            if (token.hasValue(Dividers.TERMINATOR))
             {
                 tokenList.step(); // Read away the terminator
             }
@@ -73,7 +73,7 @@ export default class BindingParser
 
         token = tokenList.step(); // Read away the assignment operator
 
-        if (token.hasValue(Keyword.IMPORT))
+        if (token.hasValue(Keywords.IMPORT))
         {
             // A dynamic import as a value is an expression, only import statements are module dependencies
             return this.#context.code.parseExpression(tokenList);
@@ -96,11 +96,11 @@ export default class BindingParser
     {
         const token = tokenList.current;
 
-        if (token.hasValue(List.OPEN))
+        if (token.hasValue(Lists.OPEN))
         {
             return this.#parseArrayBindingPattern(tokenList);
         }
-        else if (token.hasValue(Scope.OPEN))
+        else if (token.hasValue(Scopes.OPEN))
         {
             return this.#parseObjectBindingPattern(tokenList);
         }
@@ -119,14 +119,14 @@ export default class BindingParser
 
     #parseArrayBindingPattern(tokenList: TokenList): ESArrayBindingPattern
     {
-        const elements = this.#parseBindingElements(tokenList, List.CLOSE);
+        const elements = this.#parseBindingElements(tokenList, Lists.CLOSE);
 
         return new ESArrayBindingPattern(elements);
     }
 
     #parseObjectBindingPattern(tokenList: TokenList): ESObjectBindingPattern
     {
-        const properties = this.#parseBindingList(tokenList, Scope.CLOSE, () => this.#parseObjectBindingProperty(tokenList));
+        const properties = this.#parseBindingList(tokenList, Scopes.CLOSE, () => this.#parseObjectBindingProperty(tokenList));
 
         return new ESObjectBindingPattern(properties);
     }
@@ -135,7 +135,7 @@ export default class BindingParser
     {
         let token = tokenList.current;
 
-        if (token.hasValue(Operator.SPREAD))
+        if (token.hasValue(Operators.SPREAD))
         {
             return this.#parseBindingRest(tokenList);
         }
@@ -144,7 +144,7 @@ export default class BindingParser
 
         token = tokenList.step(); // Read away the key
 
-        if (token.hasValue(Divider.SCOPE) === false)
+        if (token.hasValue(Dividers.SCOPE) === false)
         {
             // Shorthand property (e.g. { name } or { name = 'value' })
 
@@ -156,8 +156,8 @@ export default class BindingParser
 
         token = tokenList.step(); // Read away the colon
 
-        if (token.hasValue(Scope.OPEN) === false
-         && token.hasValue(List.OPEN) === false
+        if (token.hasValue(Scopes.OPEN) === false
+         && token.hasValue(Lists.OPEN) === false
          && this.#context.classifier.isIdentifier(token) === false)
         {
             throw new ExpectedToken('an identifier', token.start);
@@ -199,7 +199,7 @@ export default class BindingParser
 
                 break;
             }
-            else if (token.hasValue(Divider.SEPARATOR))
+            else if (token.hasValue(Dividers.SEPARATOR))
             {
                 // End of an item
 

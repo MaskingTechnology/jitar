@@ -1,12 +1,14 @@
 
-export type { Kind as VariableKind } from './ESVariable';
 export type { ObjectBindingProperty } from './ESObjectBindingPattern';
 export type { RestArgument } from './ESBindingRest';
 export type { default as ESBindingPattern } from './ESBindingPattern';
 export type { default as ESDeclaration } from './ESDeclaration';
 export type { default as ESInitializer } from './ESInitializer';
-export type { ImportKind } from './ESImportSpecifier';
-export type { ExportKind } from './ESExportSpecifier';
+
+export { default as BindingKinds, type BindingKind } from './definitions/BindingKinds';
+export { default as ExportKinds, type ExportKind } from './definitions/ExportKinds';
+export { default as ImportKinds, type ImportKind } from './definitions/ImportKinds';
+export { default as VariableKinds, type VariableKind } from './definitions/VariableKinds';
 
 export { default as ESArrayBindingPattern } from './ESArrayBindingPattern';
 export { default as ESArrowFunction } from './ESArrowFunction';

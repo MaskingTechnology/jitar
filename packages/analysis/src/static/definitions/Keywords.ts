@@ -1,5 +1,5 @@
 
-const Keyword =
+const Keywords =
 {
     // Modules
     IMPORT: 'import',
@@ -55,38 +55,43 @@ const Keyword =
     // TYPE CHECKING
     TYPEOF: 'typeof',
     INSTANCEOF: 'instanceof'
-};
+} as const;
 
-const Keywords = Object.values(Keyword);
+type Keyword = typeof Keywords[keyof typeof Keywords];
 
-const RootKeywords = // That we parse at module level
+const KEYWORD_VALUES: string[] = Object.values(Keywords);
+
+// Keywords that we parse at module level
+const ROOT_KEYWORDS: string[] =
 [
-    Keyword.IMPORT, Keyword.EXPORT,
-    Keyword.VAR, Keyword.LET, Keyword.CONST, Keyword.FUNCTION, Keyword.CLASS,
-    Keyword.ASYNC
+    Keywords.IMPORT, Keywords.EXPORT,
+    Keywords.VAR, Keywords.LET, Keywords.CONST, Keywords.FUNCTION, Keywords.CLASS,
+    Keywords.ASYNC
 ];
 
-const DeclarationKeywords = // Things to import / export
+// Keywords of things to import / export
+const DECLARATION_KEYWORDS: string[] =
 [
-    Keyword.VAR, Keyword.LET, Keyword.CONST,
-    Keyword.FUNCTION, Keyword.CLASS,
-    Keyword.USING
+    Keywords.VAR, Keywords.LET, Keywords.CONST,
+    Keywords.FUNCTION, Keywords.CLASS,
+    Keywords.USING
 ];
 
-const ContextualKeywords = // Are also valid identifiers
+// Keywords that are also valid identifiers
+const CONTEXTUAL_KEYWORDS: string[] =
 [
-    Keyword.AS, Keyword.ASYNC, Keyword.GET, Keyword.SET,
-    Keyword.OF, Keyword.YIELD, Keyword.FROM, Keyword.STATIC
+    Keywords.AS, Keywords.ASYNC, Keywords.GET, Keywords.SET,
+    Keywords.OF, Keywords.YIELD, Keywords.FROM, Keywords.STATIC
 ];
 
 function isKeyword(value: string): boolean
 {
-    return Keywords.includes(value);
+    return KEYWORD_VALUES.includes(value);
 }
 
 function isRootKeyword(value: string): boolean
 {
-    return RootKeywords.includes(value);
+    return ROOT_KEYWORDS.includes(value);
 }
 
 function isNotRootKeyword(value: string): boolean
@@ -96,12 +101,14 @@ function isNotRootKeyword(value: string): boolean
 
 function isDeclaration(value: string): boolean
 {
-    return DeclarationKeywords.includes(value);
+    return DECLARATION_KEYWORDS.includes(value);
 }
 
 function isContextualKeyword(value: string): boolean
 {
-    return ContextualKeywords.includes(value);
+    return CONTEXTUAL_KEYWORDS.includes(value);
 }
 
-export { Keyword, isKeyword, isRootKeyword, isNotRootKeyword, isDeclaration, isContextualKeyword };
+export default Keywords;
+export type { Keyword };
+export { isKeyword, isRootKeyword, isNotRootKeyword, isDeclaration, isContextualKeyword };

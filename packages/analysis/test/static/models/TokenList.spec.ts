@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Group } from '../../../src/static/definitions/Group';
+import Groups from '../../../src/static/definitions/Groups';
 
 import { TOKEN_LISTS } from './fixtures';
 
@@ -13,9 +13,9 @@ describe('static/models/TokenList', () =>
         {
             const list = TOKEN_LISTS.SKIP_NESTED;
 
-            const last = list.skipCollection(Group.OPEN, Group.CLOSE);
+            const last = list.skipCollection(Groups.OPEN, Groups.CLOSE);
 
-            expect(last.value).toBe(Group.CLOSE);
+            expect(last.value).toBe(Groups.CLOSE);
             expect(last.start).toBe(10);
             expect(list.current.value).toBe('=>');
         });
@@ -24,9 +24,9 @@ describe('static/models/TokenList', () =>
         {
             const list = TOKEN_LISTS.SKIP_UNCLOSED;
 
-            const last = list.skipCollection(Group.OPEN, Group.CLOSE);
+            const last = list.skipCollection(Groups.OPEN, Groups.CLOSE);
 
-            expect(last.value).toBe(Group.CLOSE);
+            expect(last.value).toBe(Groups.CLOSE);
             expect(last.start).toBe(9);
             expect(list.eol).toBeTruthy();
         });
@@ -38,7 +38,7 @@ describe('static/models/TokenList', () =>
         {
             const list = TOKEN_LISTS.PEEK_AFTER;
 
-            const next = list.peekAfterCollection(Group.OPEN, Group.CLOSE);
+            const next = list.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
 
             expect(next?.value).toBe('=>');
             expect(list.position).toBe(0);
@@ -48,7 +48,7 @@ describe('static/models/TokenList', () =>
         {
             const list = TOKEN_LISTS.PEEK_AFTER_END;
 
-            const next = list.peekAfterCollection(Group.OPEN, Group.CLOSE);
+            const next = list.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
 
             expect(next).toBeUndefined();
             expect(list.position).toBe(0);

@@ -1,18 +1,19 @@
 
+import type { VariableKind } from './definitions/VariableKinds';
+
 import type ESBindingPattern from './ESBindingPattern';
 import type ESInitializer from './ESInitializer';
 import ESStatement from './ESStatement';
 
-export type Kind = 'const' | 'let' | 'var';
 export type Initializer = ESInitializer | undefined;
 
 export default class ESVariable extends ESStatement
 {
-    kind: Kind;
+    kind: VariableKind;
     binding: ESBindingPattern;
     initializer: Initializer;
 
-    constructor(kind: Kind, binding: ESBindingPattern, initializer: Initializer)
+    constructor(kind: VariableKind, binding: ESBindingPattern, initializer: Initializer)
     {
         super();
 

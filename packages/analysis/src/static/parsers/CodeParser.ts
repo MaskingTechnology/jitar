@@ -1,10 +1,10 @@
 
 import { ESBlock, ESExpression } from '../../model';
 
-import { Divider } from '../definitions/Divider';
-import { Group } from '../definitions/Group';
-import { List } from '../definitions/List';
-import { Scope } from '../definitions/Scope';
+import Dividers from '../definitions/Dividers';
+import Groups from '../definitions/Groups';
+import Lists from '../definitions/Lists';
+import Scopes from '../definitions/Scopes';
 
 import type Token from '../models/Token';
 import type TokenList from '../models/TokenList';
@@ -25,7 +25,7 @@ export default class CodeParser
     parseBlock(tokenList: TokenList): ESBlock
     {
         const first = tokenList.current;
-        const last = tokenList.skipCollection(Scope.OPEN, Scope.CLOSE);
+        const last = tokenList.skipCollection(Scopes.OPEN, Scopes.CLOSE);
 
         const code = tokenList.slice(first, last);
 
@@ -64,7 +64,7 @@ export default class CodeParser
 
             if (classifier.isEndOfExpression(token))
             {
-                if (token.hasValue(Divider.TERMINATOR))
+                if (token.hasValue(Dividers.TERMINATOR))
                 {
                     tokenList.step(); // Read away the terminator
                 }
@@ -80,17 +80,17 @@ export default class CodeParser
 
     #getCollection(token: Token): { openId: string, closeId: string } | undefined
     {
-        if (token.hasValue(List.OPEN))
+        if (token.hasValue(Lists.OPEN))
         {
-            return { openId: List.OPEN, closeId: List.CLOSE };
+            return { openId: Lists.OPEN, closeId: Lists.CLOSE };
         }
-        else if (token.hasValue(Group.OPEN))
+        else if (token.hasValue(Groups.OPEN))
         {
-            return { openId: Group.OPEN, closeId: Group.CLOSE };
+            return { openId: Groups.OPEN, closeId: Groups.CLOSE };
         }
-        else if (token.hasValue(Scope.OPEN))
+        else if (token.hasValue(Scopes.OPEN))
         {
-            return { openId: Scope.OPEN, closeId: Scope.CLOSE };
+            return { openId: Scopes.OPEN, closeId: Scopes.CLOSE };
         }
 
         return undefined;

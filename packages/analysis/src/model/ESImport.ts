@@ -1,4 +1,6 @@
 
+import ImportKinds from './definitions/ImportKinds';
+
 import type ESImportSpecifier from './ESImportSpecifier';
 import ESStatement from './ESStatement';
 
@@ -43,9 +45,9 @@ export default class ESImport extends ESStatement
         // The default import comes first, and can be combined with either a namespace import
         // or a list of named imports (import name, * as all from 'module' / import name, {a} from 'module').
 
-        const defaults = this.specifiers.filter(specifier => specifier.kind === 'default');
-        const namespaces = this.specifiers.filter(specifier => specifier.kind === 'namespace');
-        const named = this.specifiers.filter(specifier => specifier.kind === 'named');
+        const defaults = this.specifiers.filter(specifier => specifier.kind === ImportKinds.DEFAULT);
+        const namespaces = this.specifiers.filter(specifier => specifier.kind === ImportKinds.NAMESPACE);
+        const named = this.specifiers.filter(specifier => specifier.kind === ImportKinds.NAMED);
 
         const clauses = [...defaults, ...namespaces].map(specifier => specifier.toString());
 

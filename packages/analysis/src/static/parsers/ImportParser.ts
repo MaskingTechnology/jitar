@@ -1,13 +1,13 @@
 
 import type { ESExpression } from '../../model';
-import { ESImport, ESImportSpecifier, ESDynamicImport } from '../../model';
+import { ESImport, ESImportSpecifier, ESDynamicImport, ImportKinds } from '../../model';
 
-import { Divider } from '../definitions/Divider';
-import { Group } from '../definitions/Group';
-import { List } from '../definitions/List';
-import { Operator } from '../definitions/Operator';
-import { Scope } from '../definitions/Scope';
-import { TokenType } from '../definitions/TokenType';
+import Dividers from '../definitions/Dividers';
+import Groups from '../definitions/Groups';
+import Lists from '../definitions/Lists';
+import Operators from '../definitions/Operators';
+import Scopes from '../definitions/Scopes';
+import TokenTypes from '../definitions/TokenTypes';
 
 import type Token from '../models/Token';
 import type TokenList from '../models/TokenList';
@@ -31,7 +31,7 @@ export default class ImportParser
 
         const token = tokenList.current;
 
-        if (token.isType(TokenType.LITERAL))
+        if (token.isType(TokenTypes.LITERAL))
         {
             // Side effect import (import 'module')
 
@@ -41,7 +41,7 @@ export default class ImportParser
 
             return new ESImport([], from);
         }
-        else if (token.hasValue(Group.OPEN))
+        else if (token.hasValue(Groups.OPEN))
         {
             if (this.#hasLiteralSource(tokenList) === false)
             {
@@ -65,34 +65,34 @@ export default class ImportParser
 
         let token = tokenList.current;
 
-        if (token.hasValue(Scope.OPEN) === false && token.hasValue(Operator.MULTIPLY) === false)
+        if (token.hasValue(Scopes.OPEN) === false && token.hasValue(Operators.MULTIPLY) === false)
         {
             // Default import (import name from 'module'), optionally followed by other imports
 
-            specifiers.push(new ESImportSpecifier('default', DEFAULT_IDENTIFIER, token.value));
+            specifiers.push(new ESImportSpecifier(ImportKinds.DEFAULT, DEFAULT_IDENTIFIER, token.value));
 
             token = tokenList.step(); // Read away the local name
         }
 
-        if (token.hasValue(Divider.SEPARATOR))
+        if (token.hasValue(Dividers.SEPARATOR))
         {
             token = tokenList.step(); // Read away the separator
         }
 
-        if (token.hasValue(Operator.MULTIPLY))
+        if (token.hasValue(Operators.MULTIPLY))
         {
             // Namespace import, possibly after the default import (import name, * as all from 'module')
 
             const local = specifierParser.parseNamespaceName(tokenList);
 
-            specifiers.push(new ESImportSpecifier('namespace', undefined, local));
+            specifiers.push(new ESImportSpecifier(ImportKinds.NAMESPACE, undefined, local));
 
             token = tokenList.current;
         }
 
-        if (token.hasValue(Scope.OPEN))
+        if (token.hasValue(Scopes.OPEN))
         {
-            const named = specifierParser.parseList(tokenList, (imported, local) => new ESImportSpecifier('named', imported, local));
+            const named = specifierParser.parseList(tokenList, (imported, local) => new ESImportSpecifier(ImportKinds.NAMED, imported, local));
 
             specifiers.push(...named);
         }
@@ -130,17 +130,17 @@ export default class ImportParser
         const close = tokenList.get(tokenList.position + 2);
 
         return source !== undefined
-            && source.isType(TokenType.LITERAL)
+            && source.isType(TokenTypes.LITERAL)
             && source.value.includes('${') === false
             && close !== undefined
-            && close.hasValue(Group.CLOSE);
+            && close.hasValue(Groups.CLOSE);
     }
 
     #continuesStatement(next: Token | undefined): boolean
     {
         if (next === undefined
-         || next.hasValue(Divider.TERMINATOR)
-         || next.hasValue(Scope.CLOSE))
+         || next.hasValue(Dividers.TERMINATOR)
+         || next.hasValue(Scopes.CLOSE))
         {
             return false;
         }
@@ -148,9 +148,9 @@ export default class ImportParser
         if (next.followsNewline)
         {
             // A new line only continues the statement with an operator (e.g. .then), call or index
-            return next.isType(TokenType.OPERATOR)
-                || next.hasValue(Group.OPEN)
-                || next.hasValue(List.OPEN);
+            return next.isType(TokenTypes.OPERATOR)
+                || next.hasValue(Groups.OPEN)
+                || next.hasValue(Lists.OPEN);
         }
 
         return true;
