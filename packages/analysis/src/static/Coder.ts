@@ -54,6 +54,11 @@ export default class Coder
         {
             return true;
         }
+        else if (this.#isTextType(current) && this.#isTextType(previous))
+        {
+            // Words that aren't known keywords (e.g. delete, void) must stay separated
+            return true;
+        }
         
         return false;
     }

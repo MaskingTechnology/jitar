@@ -22,5 +22,7 @@ export const FUNCTIONS =
     SIMPLE_BODY: `function name() { return 'value'; }`,
     BLOCK_BODY: `function name() { if (true) { return 'value'; } }`,
     KEYWORD_AS_NAME: 'function as() {}',
+    DELETE_BODY: 'function name(obj) { delete obj.key; }',
+    VOID_BODY: 'function name() { return void 0; }',
     MISSING_BODY: 'function name();'
 };

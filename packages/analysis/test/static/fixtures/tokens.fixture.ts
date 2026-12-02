@@ -10,6 +10,9 @@ const ifKeyword = new Token(TokenType.KEYWORD, 'if', 0, 1);
 
 const nameIdentifier = new Token(TokenType.IDENTIFIER, 'name', 0, 3);
 const classIdentifier = new Token(TokenType.IDENTIFIER, 'Person', 0, 5);
+const deleteIdentifier = new Token(TokenType.IDENTIFIER, 'delete', 0, 5);
+const voidIdentifier = new Token(TokenType.IDENTIFIER, 'void', 0, 3);
+const zeroNumber = new Token(TokenType.NUMBER, '0', 0, 0);
 
 const trueBoolean = new Token(TokenType.BOOLEAN, 'true', 0, 3);
 const nullNothing = new Token(TokenType.NOTHING, 'null', 0, 3);
@@ -47,6 +50,12 @@ export const TOKENS =
 
     // name + !name
     OPERATOR_AFTER_OPERATOR: [nameIdentifier, addOperator, notOperator, nameIdentifier],
+
+    // delete name
+    IDENTIFIER_BEFORE_IDENTIFIER: [deleteIdentifier, nameIdentifier],
+
+    // void 0
+    IDENTIFIER_BEFORE_NUMBER: [voidIdentifier, zeroNumber],
 
     // name
     SINGLE: [nameIdentifier],

@@ -103,7 +103,15 @@ describe('static/Coder', () =>
             expect(code).toBe('name+ !name');
         });
 
-        // TODO: Add tests for identifier-identifier spacing once BUG-04 is fixed
+        it('should add spacing between subsequent words', () =>
+        {
+            const identifierCode = CODERS.IDENTIFIER_BEFORE_IDENTIFIER.generate();
+            const numberCode = CODERS.IDENTIFIER_BEFORE_NUMBER.generate();
+
+            expect(identifierCode).toBe('delete name');
+            expect(numberCode).toBe('void 0');
+        });
+
         // TODO: Add tests for operator-number and regex-keyword spacing once BUG-07 is fixed
     });
 });

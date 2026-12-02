@@ -27,9 +27,35 @@ describe('static/Parser', () =>
     {
         describe('.parseStatement(code)', () =>
         {
-            // TODO: Add tests for 'delete' and 'void' expressions once BUG-04 is fixed
             // TODO: Add tests for 'a - -1' and '/x/ instanceof' expressions once BUG-07 is fixed
             // TODO: Add tests for empty and truncated input once BUG-16 is fixed
+
+            it('should parse delete expressions', () =>
+            {
+                const member = parser.parseStatement(VALUES.DELETE_MEMBER);
+                const index = parser.parseStatement(VALUES.DELETE_INDEX);
+
+                expect(member).toBeInstanceOf(ESExpression);
+                expect(member.toString(false)).toEqual('delete obj.key');
+                expect(index.toString(false)).toEqual('delete obj[key]');
+            });
+
+            it('should parse a void expression', () =>
+            {
+                const expression = parser.parseStatement(VALUES.VOID);
+
+                expect(expression).toBeInstanceOf(ESExpression);
+                expect(expression.toString(false)).toEqual('void 0');
+            });
+
+            it('should keep delete and void separated in function bodies', () =>
+            {
+                const deleteCode = parser.parse(FUNCTIONS.DELETE_BODY).toString();
+                const voidCode = parser.parse(FUNCTIONS.VOID_BODY).toString();
+
+                expect(deleteCode).toEqual('function name(obj){delete obj.key;}');
+                expect(voidCode).toEqual('function name(){return void 0;}');
+            });
 
             it('should parse an array', () =>
             {
