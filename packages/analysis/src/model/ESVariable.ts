@@ -23,7 +23,7 @@ export default class ESVariable extends ESStatement
     }
 
     // The names of all declared variables. Destructuring declares multiple variables (e.g. const { a, b } = obj)
-    get identifiers(): string[] { return this.binding.identifiers; }
+    get identifiers() { return this.binding.identifiers; }
 
     is(identifier: string): boolean
     {

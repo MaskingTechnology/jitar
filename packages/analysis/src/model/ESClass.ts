@@ -8,9 +8,6 @@ import ESField from './ESField';
 import ESStaticBlock from './ESStaticBlock';
 import ESStatement from './ESStatement';
 
-export type ESReadableClassElement = ESField | ESGetter;
-export type ESWritableClassElement = ESField | ESSetter;
-
 export default class ESClass extends ESStatement
 {
     // Undefined for anonymous class expressions
@@ -31,7 +28,7 @@ export default class ESClass extends ESStatement
     }
 
     // The names declared by the class, the same for all declarations (see ESVariable)
-    get identifiers(): string[] { return this.identifier !== undefined ? [this.identifier] : []; }
+    get identifiers() { return this.identifier !== undefined ? [this.identifier] : []; }
 
     is(identifier: string): boolean
     {
@@ -60,12 +57,12 @@ export default class ESClass extends ESStatement
 
     // Readable and writable describe instances, static elements belong to the class itself
 
-    get readable(): ESReadableClassElement[]
+    get readable()
     {
         return [...this.publicFields, ...this.publicGetters].filter(element => element.isStatic === false);
     }
 
-    get writable(): ESWritableClassElement[]
+    get writable()
     {
         return [...this.publicFields, ...this.publicSetters].filter(element => element.isStatic === false);
     }

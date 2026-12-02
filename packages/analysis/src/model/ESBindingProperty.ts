@@ -16,10 +16,10 @@ export default class ESBindingProperty
         this.value = value;
     }
 
-    get identifiers(): string[] { return this.value.binding.identifiers; }
+    get identifiers() { return this.value.binding.identifiers; }
 
     // A shorthand property binds its value to a variable with the same name (e.g. { name } or { name = 1 })
-    get isShorthand(): boolean
+    get isShorthand()
     {
         const binding = this.value.binding;
 

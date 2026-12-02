@@ -22,7 +22,7 @@ export default class ESFunction extends ESStatement
     }
 
     // The names declared by the function, the same for all declarations (see ESVariable)
-    get identifiers(): string[] { return this.identifier !== undefined ? [this.identifier] : []; }
+    get identifiers() { return this.identifier !== undefined ? [this.identifier] : []; }
 
     is(identifier: string): boolean
     {

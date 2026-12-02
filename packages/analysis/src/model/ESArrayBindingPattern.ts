@@ -15,7 +15,7 @@ export default class ESArrayBindingPattern
         this.elements = elements;
     }
 
-    get identifiers(): string[] { return this.elements.flatMap(element => element.binding.identifiers); }
+    get identifiers() { return this.elements.flatMap((element): string[] => element.binding.identifiers); }
 
     clone(): ESArrayBindingPattern
     {

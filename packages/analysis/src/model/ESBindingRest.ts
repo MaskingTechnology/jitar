@@ -18,7 +18,7 @@ export default class ESBindingRest
         this.argument = argument;
     }
 
-    get identifiers(): string[] { return this.argument.identifiers; }
+    get identifiers() { return this.argument.identifiers; }
 
     clone(): ESBindingRest
     {

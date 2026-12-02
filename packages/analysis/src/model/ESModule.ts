@@ -50,7 +50,7 @@ export default class ESModule
 
     get classes() { return this.statements.filter(statement => statement instanceof ESClass); }
 
-    get exported(): ESDeclaration[]
+    get exported()
     {
         const declarations: ESDeclaration[] = [];
 

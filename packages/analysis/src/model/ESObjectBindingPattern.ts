@@ -18,7 +18,7 @@ export default class ESObjectBindingPattern
         this.properties = properties;
     }
 
-    get identifiers(): string[] { return this.properties.flatMap(property => property.identifiers); }
+    get identifiers() { return this.properties.flatMap((property): string[] => property.identifiers); }
 
     clone(): ESObjectBindingPattern
     {
