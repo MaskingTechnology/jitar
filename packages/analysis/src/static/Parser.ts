@@ -1411,10 +1411,10 @@ export default class Parser
 
     #getEndPosition(tokenList: TokenList): number
     {
-        // Based on the length, because the end of the last token isn't reliable (BUG-22)
+        // The position directly after the last token
         const last = tokenList.get(tokenList.size - 1);
 
-        return last !== undefined ? last.start + last.value.length : 0;
+        return last !== undefined ? last.end + 1 : 0;
     }
 
     #atEndOfExpression(token: Token): boolean

@@ -658,7 +658,7 @@ describe('static/Parser', () =>
         {
             it('should parse exporting a default value', () =>
             {
-                const identifier = '$_EXPORT_15_17';
+                const identifier = '$_EXPORT_15_16'; // The value 42 is the last token (positions 15 to 16)
 
                 const module = parser.parse(EXPORTS.EXPORT_DEFAULT_VALUE);
                 const [exported, declaration] = module.statements;

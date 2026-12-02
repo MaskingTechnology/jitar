@@ -13,6 +13,7 @@ export const CODE =
     COMMENT_LINE: 'const // This is a comment\nidentifier',
     COMMENT_BLOCK: 'const /* This is a comment */ identifier',
     POSITIONS: 'const name;',
+    POSITIONS_AT_END: 'const name = \'value\' 42',
     DIVISION: 'a / b / c',
     STATEMENT: 'const identifier = (12 >= 3) ? { \'foo\' } : [ "bar" ];',
     REGEX_STATEMENT: 'const regex = /[\\"][\'"]/g.test(\'foo\')',

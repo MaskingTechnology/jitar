@@ -206,6 +206,24 @@ describe('static/Lexer', () =>
             expect(tokens.get(1).end).toBe(9);
         });
 
+        it('should use the same end position for a token at the end of the code', () =>
+        {
+            const tokens = lexer.tokenize(CODE.POSITIONS_AT_END);
+
+            expect(tokens.size).toBe(5);
+
+            // const name = 'value'
+            expect(tokens.get(1).start).toBe(6);
+            expect(tokens.get(1).end).toBe(9);
+
+            expect(tokens.get(3).start).toBe(13);
+            expect(tokens.get(3).end).toBe(19);
+
+            // The last token: the number 42
+            expect(tokens.get(4).start).toBe(21);
+            expect(tokens.get(4).end).toBe(22);
+        });
+
         it('should tokenize a division instead of a regex after an identifier', () =>
         {
             const tokens = lexer.tokenize(CODE.DIVISION);

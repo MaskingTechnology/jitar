@@ -87,6 +87,15 @@ export default class Lexer
         return [TokenType.WHITESPACE, TokenType.COMMENT].includes(token.type) === false;
     }
 
+    #createToken(type: string, value: string, start: number): Token
+    {
+        // The end is the position of the last character (inclusive). It's derived from the value,
+        // because the cursor position differs for the last token in the code.
+        const end = start + value.length - 1;
+
+        return new Token(type, value, start, end);
+    }
+
     #getNextToken(charList: CharList, lastToken: Token | undefined): Token | undefined
     {
         const char = charList.current;
@@ -94,9 +103,7 @@ export default class Lexer
 
         if (isWhitespace(char))
         {
-            const end = charList.position;
-
-            return new Token(TokenType.WHITESPACE, char, start, end);
+            return this.#createToken(TokenType.WHITESPACE, char, start);
         }
         if (isComment(char + charList.next))
         {
@@ -108,61 +115,48 @@ export default class Lexer
         if (this.#startsRegex(char, lastToken))
         {
             const value = this.#readRegex(charList);
-            const end = charList.position;
 
-            return new Token(TokenType.REGEX, value, start, end);
+            return this.#createToken(TokenType.REGEX, value, start);
         }
         else if (this.#startsNumber(charList, lastToken))
         {
             const value = this.#readNumber(charList);
-            const end = charList.position;
 
-            return new Token(TokenType.NUMBER, value, start, end);
+            return this.#createToken(TokenType.NUMBER, value, start);
         }
         else if (isLiteral(char))
         {
             const value = this.#readLiteral(charList);
-            const end = charList.position;
 
-            return new Token(TokenType.LITERAL, value, start, end);
+            return this.#createToken(TokenType.LITERAL, value, start);
         }
         else if (isOperator(char))
         {
             const value = this.#readOperation(charList);
-            const end = charList.position;
 
-            return new Token(TokenType.OPERATOR, value, start, end);
+            return this.#createToken(TokenType.OPERATOR, value, start);
         }
         else if (isIndicator(char))
         {
             const value = this.#readOperation(charList);
-            const end = charList.position;
 
-            return new Token(TokenType.INDICATOR, value, start, end);
+            return this.#createToken(TokenType.INDICATOR, value, start);
         }
         else if (isDivider(char))
         {
-            const end = charList.position;
-
-            return new Token(TokenType.DIVIDER, char, start, end);
+            return this.#createToken(TokenType.DIVIDER, char, start);
         }
         else if (isGroup(char))
         {
-            const end = charList.position;
-
-            return new Token(TokenType.GROUP, char, start, end);
+            return this.#createToken(TokenType.GROUP, char, start);
         }
         else if (isScope(char))
         {
-            const end = charList.position;
-
-            return new Token(TokenType.SCOPE, char, start, end);
+            return this.#createToken(TokenType.SCOPE, char, start);
         }
         else if (isList(char))
         {
-            const end = charList.position;
-
-            return new Token(TokenType.LIST, char, start, end);
+            return this.#createToken(TokenType.LIST, char, start);
         }
         else if (isEmpty(char))
         {
@@ -170,22 +164,21 @@ export default class Lexer
         }
 
         const value = this.#readIdentifier(charList);
-        const end = charList.position;
 
         if (isKeyword(value))
         {
-            return new Token(TokenType.KEYWORD, value, start, end);
+            return this.#createToken(TokenType.KEYWORD, value, start);
         }
         else if (isBoolean(value))
         {
-            return new Token(TokenType.BOOLEAN, value, start, end);
+            return this.#createToken(TokenType.BOOLEAN, value, start);
         }
         else if (isNothing(value))
         {
-            return new Token(TokenType.NOTHING, value, start, end);
+            return this.#createToken(TokenType.NOTHING, value, start);
         }
         
-        return new Token(TokenType.IDENTIFIER, value, start, end);
+        return this.#createToken(TokenType.IDENTIFIER, value, start);
     }
 
     #readComment(charList: CharList): string
