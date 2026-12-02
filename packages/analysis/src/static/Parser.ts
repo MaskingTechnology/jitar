@@ -486,12 +486,14 @@ export default class Parser
         const isFunctionOrClass = declarationKeyword === Keyword.FUNCTION || declarationKeyword === Keyword.CLASS;
         const isVariable = declarationKeyword !== undefined && isFunctionOrClass === false;
 
-        if (isVariable && (token.hasValue(Scope.OPEN) || token.hasValue(List.OPEN)))
+        if (isVariable)
         {
-            // Destructuring declarations export all their bound identifiers
+            // Variable declarations export the identifiers of all their declarators,
+            // including multiple declarators (let a, b) and destructuring (const { a, b } = obj)
 
-            const members = this.#peekBindingIdentifiers(tokenList)
-                .map(identifier => new ESModuleMember(identifier));
+            const alias = isDefault ? DEFAULT_IDENTIFIER : undefined;
+            const members = this.#peekVariableIdentifiers(tokenList)
+                .map(identifier => new ESModuleMember(identifier, alias));
 
             tokenList.stepBack(stepSize); // Step back to the original position
 
@@ -537,15 +539,35 @@ export default class Parser
         return new ESExport([member], from);
     }
 
-    #peekBindingIdentifiers(tokenList: TokenList): string[]
+    #peekVariableIdentifiers(tokenList: TokenList): string[]
     {
-        const start = tokenList.position;
+        // Reads the declarators without changing the token list (unlike #parseVariable),
+        // so the declaration can be parsed normally after stepping back.
 
-        const binding = this.#parseBinding(tokenList);
+        const start = tokenList.position;
+        const identifiers: string[] = [];
+
+        while (tokenList.notAtEnd())
+        {
+            const binding = this.#parseBinding(tokenList);
+
+            identifiers.push(...binding.identifiers);
+
+            this.#parseInitializer(tokenList);
+
+            if (tokenList.notAtEnd() && tokenList.current.hasValue(Divider.SEPARATOR))
+            {
+                tokenList.step(); // Read away the separator
+
+                continue;
+            }
+
+            break;
+        }
 
         tokenList.stepBack(tokenList.position - start);
 
-        return binding.identifiers;
+        return identifiers;
     }
 
     #doesExportValue(tokenList: TokenList): boolean

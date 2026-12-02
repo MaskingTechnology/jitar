@@ -386,7 +386,28 @@ describe('static/Parser', () =>
     {
         describe('.parseExport(code)', () =>
         {
-            // TODO: Add tests for exporting multiple declarations (export let a, b), only the first declaration is currently exported
+            it('should parse exporting multiple declarations', () =>
+            {
+                const exported = parser.parseExport(EXPORTS.EXPORT_MULTIPLE_DECLARATIONS);
+
+                expect(exported.members.map(member => member.identifier)).toEqual(['a', 'b']);
+                expect(exported.from).toBeUndefined();
+                expect(exported.toString()).toEqual('export {a,b};');
+            });
+
+            it('should parse exporting multiple initialized declarations', () =>
+            {
+                const exported = parser.parseExport(EXPORTS.EXPORT_MULTIPLE_INITIALIZED);
+
+                expect(exported.members.map(member => member.identifier)).toEqual(['a', 'b', 'd']);
+            });
+
+            it('should parse exporting mixed plain and destructuring declarations', () =>
+            {
+                const exported = parser.parseExport(EXPORTS.EXPORT_MIXED_DECLARATIONS);
+
+                expect(exported.members.map(member => member.identifier)).toEqual(['a', 'b', 'c']);
+            });
 
             it('should parse exporting a single member', () =>
             {
@@ -658,6 +679,40 @@ describe('static/Parser', () =>
                 expect(funktion.isAsync).toBeTruthy();
 
                 expect(module.toString()).toEqual('export {name as default};\nasync function name(){}');
+            });
+
+            it('should export every declaration of a multiple declaration', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_MULTIPLE_DECLARATIONS);
+
+                expect(module.statements).toHaveLength(3);
+                expect(module.variables.map(variable => variable.identifier)).toEqual(['a', 'b']);
+                expect(module.exported).toEqual(module.variables);
+
+                expect(module.toString()).toEqual('export {a,b};\nlet a;\nlet b;');
+            });
+
+            it('should export every declaration of a multiple initialized declaration', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_MULTIPLE_INITIALIZED);
+
+                expect(module.statements).toHaveLength(4);
+                expect(module.exported).toEqual(module.variables);
+
+                expect(module.toString()).toEqual('export {a,b,d};\nconst a=1;\nconst b={c:[2,3]};\nconst d=(x, y)=>x+y;');
+            });
+
+            it('should export every declaration of mixed plain and destructuring declarations', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_MIXED_DECLARATIONS);
+                const [, plain, destructuring] = module.statements;
+
+                expect(module.statements).toHaveLength(3);
+                expect(module.getDeclaration('a')).toBe(plain);
+                expect(module.getDeclaration('c')).toBe(destructuring);
+                expect(module.exported).toEqual([plain, destructuring]);
+
+                expect(module.toString()).toEqual('export {a,b,c};\nconst a=1;\nconst {b,c}=obj;');
             });
 
             it('should parse exporting an object destructuring declaration', () =>
