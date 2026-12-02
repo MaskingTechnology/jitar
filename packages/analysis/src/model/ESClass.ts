@@ -44,14 +44,16 @@ export default class ESClass extends ESDeclaration
 
     get publicMethods() { return this.methods.filter(member => member.visibility === 'public' ); }
 
+    // Readable and writable describe instances, static members belong to the class itself
+
     get readable(): ESReadableClassMember[]
     {
-        return [...this.publicFields, ...this.publicGetters];
+        return [...this.publicFields, ...this.publicGetters].filter(member => member.location === 'instance');
     }
 
     get writable(): ESWritableClassMember[]
     {
-        return [...this.publicFields, ...this.publicSetters];
+        return [...this.publicFields, ...this.publicSetters].filter(member => member.location === 'instance');
     }
 
     getMember(identifier: string): ESClassMember | undefined

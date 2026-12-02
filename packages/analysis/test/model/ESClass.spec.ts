@@ -8,6 +8,7 @@ import { CLASSES, FIELDS } from './fixtures';
 const personClass = CLASSES.PERSON;
 const customerClass = CLASSES.CUSTOMER;
 const anonymousClass = CLASSES.ANONYMOUS;
+const staticMembersClass = CLASSES.STATIC_MEMBERS;
 
 describe('model/ESClass', () =>
 {
@@ -145,7 +146,13 @@ describe('model/ESClass', () =>
 
     describe('.readable', () =>
     {
-        // TODO: Add tests for static members once BUG-13 is fixed
+        it('should not return static members', () =>
+        {
+            const readable = staticMembersClass.readable;
+
+            expect(readable.map(member => member.identifier)).toEqual(['label', 'title']);
+            readable.forEach(member => expect(member.location).toBe('instance'));
+        });
 
         it('should return all readable members', () =>
         {
@@ -163,7 +170,13 @@ describe('model/ESClass', () =>
 
     describe('.writable', () =>
     {
-        // TODO: Add tests for static members once BUG-13 is fixed
+        it('should not return static members', () =>
+        {
+            const writable = staticMembersClass.writable;
+
+            expect(writable.map(member => member.identifier)).toEqual(['label', 'title']);
+            writable.forEach(member => expect(member.location).toBe('instance'));
+        });
 
         it('should return all writable members', () =>
         {
@@ -354,7 +367,11 @@ describe('model/ESClass', () =>
 
     describe('.canRead(identifier)', () =>
     {
-        // TODO: Add tests for static members once BUG-13 is fixed
+        it('should not read a static field or getter', () =>
+        {
+            expect(staticMembersClass.canRead('count')).toBeFalsy();
+            expect(staticMembersClass.canRead('total')).toBeFalsy();
+        });
 
         it('should read a public field', () =>
         {
@@ -380,7 +397,11 @@ describe('model/ESClass', () =>
 
     describe('.canWrite(identifier)', () =>
     {
-        // TODO: Add tests for static members once BUG-13 is fixed
+        it('should not write a static field or setter', () =>
+        {
+            expect(staticMembersClass.canWrite('count')).toBeFalsy();
+            expect(staticMembersClass.canWrite('total')).toBeFalsy();
+        });
 
         it('should write a public field', () =>
         {
