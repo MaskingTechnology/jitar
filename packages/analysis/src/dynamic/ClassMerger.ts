@@ -5,7 +5,9 @@ export default class ClassMerger
 {
     merge(model: ESClass, parent: ESClass): ESClass
     {
-        const constructors = model.construct !== undefined ? [model.construct] : [];
+        // Without its own constructor, a class inherits the constructor of its parent
+        const construct = model.construct ?? parent.construct;
+        const constructors = construct !== undefined ? [construct] : [];
         const fields = this.#mergeMembers(model.fields, parent.fields);
         const methods = this.#mergeMembers(model.methods, parent.methods);
         const getters = this.#mergeMembers(model.getters, parent.getters);

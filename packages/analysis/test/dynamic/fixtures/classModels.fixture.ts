@@ -31,8 +31,20 @@ const childModel = parser.parseClass(`class Child extends Parent
     get label() { return 'child'; }
 }`);
 
+const inheritingModel = parser.parseClass(`class Inheriting extends Parent
+{
+    walk() { return 'walking'; }
+}`);
+
+const baseModel = parser.parseClass(`class Base
+{
+    walk() { return 'walking'; }
+}`);
+
 export const CLASS_MODELS =
 {
     PARENT: parentModel,
-    CHILD: childModel
+    CHILD: childModel,
+    INHERITING: inheritingModel, // No constructor, extends Parent
+    BASE: baseModel // No constructor, no parent
 };

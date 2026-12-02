@@ -73,6 +73,19 @@ describe('dynamic/ClassMerger', () =>
             expect(CLASS_MODELS.PARENT.members).toHaveLength(6);
         });
 
-        // TODO: Add tests for inheriting the parent constructor once BUG-05 is fixed
+        it('should inherit the constructor of the parent when the model has none', () =>
+        {
+            const merged = merger.merge(CLASS_MODELS.INHERITING, CLASS_MODELS.PARENT);
+
+            expect(merged.construct).toBe(CLASS_MODELS.PARENT.construct);
+            expect(merged.construct?.parameters).toHaveLength(1);
+        });
+
+        it('should have no constructor when neither the model nor the parent has one', () =>
+        {
+            const merged = merger.merge(CLASS_MODELS.INHERITING, CLASS_MODELS.BASE);
+
+            expect(merged.construct).toBeUndefined();
+        });
     });
 });

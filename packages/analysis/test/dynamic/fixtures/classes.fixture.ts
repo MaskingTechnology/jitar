@@ -58,6 +58,23 @@ class CustomError extends Error
     get additional() { return this.#additional; }
 }
 
+// Classes without a constructor, inheriting the constructor of Parent
+class Inheriting extends Parent
+{
+    walk(): string
+    {
+        return 'walking';
+    }
+}
+
+class InheritingDeep extends Inheriting
+{
+    run(): string
+    {
+        return 'running';
+    }
+}
+
 // Class without a constructor, so it can be created without arguments
 class Empty
 {
@@ -69,5 +86,7 @@ export const CLASSES =
     PARENT: Parent,
     CHILD: Child,
     CUSTOM_ERROR: CustomError,
+    INHERITING: Inheriting,
+    INHERITING_DEEP: InheritingDeep,
     EMPTY: Empty
 };

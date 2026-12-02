@@ -182,7 +182,30 @@ describe('dynamic/Reflector', () =>
         });
 
         // TODO: Add tests for function based classes with a constructor, getters and setters once BUG-14 is fixed
-        // TODO: Add tests for inheriting the parent constructor once BUG-05 is fixed
+        it('should inherit the parent constructor for a class without constructor', () =>
+        {
+            const model = reflector.fromClass(CLASSES.INHERITING, true);
+
+            expect(model.construct).toBeInstanceOf(ESConstructor);
+            expect(model.construct?.parameters).toHaveLength(1);
+            expect(model.construct?.parameters[0].toString()).toBe('id');
+        });
+
+        it('should inherit the constructor over multiple levels', () =>
+        {
+            const model = reflector.fromClass(CLASSES.INHERITING_DEEP, true);
+
+            expect(model.construct).toBeInstanceOf(ESConstructor);
+            expect(model.construct?.parameters).toHaveLength(1);
+            expect(model.construct?.parameters[0].toString()).toBe('id');
+        });
+
+        it('should not inherit the parent constructor when inherit is disabled', () =>
+        {
+            const model = reflector.fromClass(CLASSES.INHERITING, false);
+
+            expect(model.construct).toBeUndefined();
+        });
     });
 
     describe('.fromObject(object, inherit)', () =>
