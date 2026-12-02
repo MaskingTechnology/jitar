@@ -41,8 +41,9 @@ export default class ESModule
             {
                 const declaration = this.getDeclaration(member.identifier);
 
-                if (declaration === undefined)
+                if (declaration === undefined || declarations.includes(declaration))
                 {
+                    // A destructuring declaration can be exported by multiple members
                     continue;
                 }
 

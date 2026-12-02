@@ -1,4 +1,5 @@
 
+import { ESArrayBinding, ESBindingElement, ESObjectBinding, ESPropertyBinding } from '../../../src/model';
 import { ESImport, ESModuleMember, ESVariable, ESIdentifierBinding, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
 
 const generalStatements =
@@ -28,6 +29,29 @@ const smallStatements =
     new ESExport([new ESModuleMember('peter')], undefined)
 ];
 
+// const { a, b: renamed, c: { d } } = obj;
+// const [x, ...rest] = arr;
+// export { a, renamed, d, x, rest };
+const destructuringStatements =
+[
+    new ESVariable('const', new ESObjectBinding([
+        new ESBindingElement(new ESIdentifierBinding('a'), undefined),
+        new ESBindingElement(new ESPropertyBinding('b', 'renamed'), undefined),
+        new ESBindingElement(new ESPropertyBinding('c', '{d}', new ESObjectBinding([new ESBindingElement(new ESIdentifierBinding('d'), undefined)])), undefined)
+    ]), new ESExpression('obj')),
+    new ESVariable('const', new ESArrayBinding([
+        new ESBindingElement(new ESIdentifierBinding('x'), undefined),
+        new ESBindingElement(new ESIdentifierBinding('rest', true), undefined)
+    ]), new ESExpression('arr')),
+    new ESExport([
+        new ESModuleMember('a'),
+        new ESModuleMember('renamed'),
+        new ESModuleMember('d'),
+        new ESModuleMember('x'),
+        new ESModuleMember('rest')
+    ], undefined)
+];
+
 const unresolvedExportStatements =
 [
     new ESExport([new ESModuleMember('missing')], undefined)
@@ -35,6 +59,7 @@ const unresolvedExportStatements =
 
 const generalModule = new ESModule(generalStatements);
 const smallModule = new ESModule(smallStatements);
+const destructuringModule = new ESModule(destructuringStatements);
 const unresolvedExportModule = new ESModule(unresolvedExportStatements);
 const emptyModule = new ESModule([]);
 
@@ -42,6 +67,7 @@ export const MODULES =
 {
     GENERAL: generalModule,
     SMALL: smallModule,
+    DESTRUCTURING: destructuringModule, // Exports variables declared by destructuring
     UNRESOLVED_EXPORT: unresolvedExportModule, // Exports a member that isn't declared
     EMPTY: emptyModule
 };

@@ -14,6 +14,8 @@ export default class ESIdentifierBinding extends ESBinding
         this.isRest = isRest;
     }
 
+    get identifiers() { return [this.identifier]; }
+
     clone(): ESIdentifierBinding
     {
         return new ESIdentifierBinding(this.identifier, this.isRest);

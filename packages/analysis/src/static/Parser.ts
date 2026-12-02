@@ -467,8 +467,12 @@ export default class Parser
             stepSize++;
         }
 
+        let declarationKeyword: string | undefined = undefined;
+
         if (isDeclaration(token.value))
         {
+            declarationKeyword = token.value;
+
             token = tokenList.step(); // Read away the declaration keyword
             stepSize++;
 
@@ -479,9 +483,25 @@ export default class Parser
             }
         }
 
-        if (token.hasValue(Keyword.EXTENDS)
-         || token.hasValue(Group.OPEN)
-         || token.hasValue(Scope.OPEN))
+        const isFunctionOrClass = declarationKeyword === Keyword.FUNCTION || declarationKeyword === Keyword.CLASS;
+        const isVariable = declarationKeyword !== undefined && isFunctionOrClass === false;
+
+        if (isVariable && (token.hasValue(Scope.OPEN) || token.hasValue(List.OPEN)))
+        {
+            // Destructuring declarations export all their bound identifiers
+
+            const members = this.#peekBindingIdentifiers(tokenList)
+                .map(identifier => new ESModuleMember(identifier));
+
+            tokenList.stepBack(stepSize); // Step back to the original position
+
+            return new ESExport(members, undefined);
+        }
+
+        if (isFunctionOrClass
+         && (token.hasValue(Keyword.EXTENDS)
+          || token.hasValue(Group.OPEN)
+          || token.hasValue(Scope.OPEN)))
         {
             // Anonymous functions and class need an identifier
 
@@ -515,6 +535,17 @@ export default class Parser
         const member = new ESModuleMember(identifier, alias);
 
         return new ESExport([member], from);
+    }
+
+    #peekBindingIdentifiers(tokenList: TokenList): string[]
+    {
+        const start = tokenList.position;
+
+        const binding = this.#parseBinding(tokenList);
+
+        tokenList.stepBack(tokenList.position - start);
+
+        return binding.identifiers;
     }
 
     #doesExportValue(tokenList: TokenList): boolean
@@ -727,7 +758,7 @@ export default class Parser
         {
             const nestedBinding = this.#parseBinding(tokenList);
 
-            return new ESPropertyBinding(property, nestedBinding.toString());
+            return new ESPropertyBinding(property, nestedBinding.toString(), nestedBinding);
         }
 
         if (this.#isIdentifier(identifierToken) === false)

@@ -21,6 +21,12 @@ export default class ESVariable extends ESDeclaration
         this.initializer = initializer;
     }
 
+    is(identifier: string): boolean
+    {
+        // Destructuring declarations declare multiple variables (e.g. const { a, b } = obj)
+        return this.binding.identifiers.includes(identifier);
+    }
+
     clone(): ESVariable
     {
         const binding = this.binding.clone();

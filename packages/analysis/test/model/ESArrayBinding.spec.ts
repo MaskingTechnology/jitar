@@ -11,6 +11,20 @@ const nestedBinding = ARRAY_BINDINGS.NESTED;
 
 describe('model/ESArrayBinding', () =>
 {
+    describe('.identifiers', () =>
+    {
+        it('should declare the identifiers of all its elements', () =>
+        {
+            expect(elementsBinding.identifiers).toEqual(['a', 'b', 'rest']);
+            expect(emptyBinding.identifiers).toEqual([]);
+        });
+
+        it('should declare the identifiers of nested bindings', () =>
+        {
+            expect(nestedBinding.identifiers).toEqual(['name', 'a']);
+        });
+    });
+
     describe('.clone()', () =>
     {
         it('should clone the binding with its elements', () =>

@@ -13,6 +13,8 @@ export default class ESArrayBinding extends ESBinding
         this.elements = elements;
     }
 
+    get identifiers() { return this.elements.flatMap(element => element.binding.identifiers); }
+
     clone(): ESArrayBinding
     {
         const elements = this.elements.map(element => element.clone());

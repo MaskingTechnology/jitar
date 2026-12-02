@@ -16,13 +16,32 @@ describe('model/ESVariable', () =>
 {
     describe('.identifier', () =>
     {
-        // TODO: Add tests for destructuring bindings once BUG-09 is fixed
-
         it('should take the identifier from its binding', () =>
         {
             const identifier = constVariable.identifier;
 
             expect(identifier).toEqual('name');
+        });
+    });
+
+    describe('.is(identifier)', () =>
+    {
+        it('should match its own identifier', () =>
+        {
+            expect(constVariable.is('name')).toBeTruthy();
+            expect(constVariable.is('other')).toBeFalsy();
+        });
+
+        it('should match every identifier declared by a destructuring binding', () =>
+        {
+            expect(destructuredVariable.is('name')).toBeTruthy();
+            expect(destructuredVariable.is('years')).toBeTruthy();
+            expect(destructuredVariable.is('rest')).toBeTruthy();
+        });
+
+        it('should not match a destructured property name', () =>
+        {
+            expect(destructuredVariable.is('age')).toBeFalsy();
         });
     });
 

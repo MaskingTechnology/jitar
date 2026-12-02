@@ -10,6 +10,15 @@ const restBinding = IDENTIFIER_BINDINGS.REST;
 
 describe('model/ESIdentifierBinding', () =>
 {
+    describe('.identifiers', () =>
+    {
+        it('should declare its identifier', () =>
+        {
+            expect(plainBinding.identifiers).toEqual(['name']);
+            expect(restBinding.identifiers).toEqual(['rest']);
+        });
+    });
+
     describe('.clone()', () =>
     {
         it('should clone a plain binding', () =>

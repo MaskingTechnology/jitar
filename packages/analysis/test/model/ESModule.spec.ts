@@ -7,6 +7,7 @@ import { MODULES } from './fixtures';
 
 const generalModule = MODULES.GENERAL;
 const smallModule = MODULES.SMALL;
+const destructuringModule = MODULES.DESTRUCTURING;
 const unresolvedExportModule = MODULES.UNRESOLVED_EXPORT;
 const emptyModule = MODULES.EMPTY;
 
@@ -112,7 +113,14 @@ describe('model/ESModule', () =>
 
     describe('.exported', () =>
     {
-        // TODO: Add tests for exported destructuring declarations once BUG-09 is fixed
+        it('should resolve exported destructuring declarations once', () =>
+        {
+            const exported = destructuringModule.exported;
+
+            expect(exported).toHaveLength(2);
+            expect(exported[0]).toBe(destructuringModule.variables[0]);
+            expect(exported[1]).toBe(destructuringModule.variables[1]);
+        });
 
         it('should resolve the declarations of all exported members', () =>
         {
@@ -235,7 +243,22 @@ describe('model/ESModule', () =>
 
     describe('.getDeclaration(identifier)', () =>
     {
-        // TODO: Add tests for destructuring declarations once BUG-09 is fixed
+        it('should get a destructuring declaration by each of its bound identifiers', () =>
+        {
+            const [objectVariable, arrayVariable] = destructuringModule.variables;
+
+            expect(destructuringModule.getDeclaration('a')).toBe(objectVariable);
+            expect(destructuringModule.getDeclaration('renamed')).toBe(objectVariable);
+            expect(destructuringModule.getDeclaration('d')).toBe(objectVariable);
+            expect(destructuringModule.getDeclaration('x')).toBe(arrayVariable);
+            expect(destructuringModule.getDeclaration('rest')).toBe(arrayVariable);
+        });
+
+        it('should not get a destructuring declaration by a property name', () =>
+        {
+            expect(destructuringModule.getDeclaration('b')).toBeUndefined();
+            expect(destructuringModule.getDeclaration('c')).toBeUndefined();
+        });
 
         it('should get a declaration by its identifier', () =>
         {

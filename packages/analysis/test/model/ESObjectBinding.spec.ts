@@ -10,6 +10,19 @@ const propertiesBinding = OBJECT_BINDINGS.PROPERTIES;
 
 describe('model/ESObjectBinding', () =>
 {
+    describe('.identifiers', () =>
+    {
+        it('should declare the identifiers of all its elements', () =>
+        {
+            expect(propertiesBinding.identifiers).toEqual(['name', 'years', 'rest']);
+        });
+
+        it('should declare no identifiers when empty', () =>
+        {
+            expect(emptyBinding.identifiers).toEqual([]);
+        });
+    });
+
     describe('.clone()', () =>
     {
         it('should clone the binding with its elements', () =>

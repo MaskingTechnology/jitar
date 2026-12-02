@@ -386,8 +386,6 @@ describe('static/Parser', () =>
     {
         describe('.parseExport(code)', () =>
         {
-            // TODO: Add tests for exporting a default arrow function or object literal once BUG-01 is fixed
-            // TODO: Add tests for exporting destructuring declarations once BUG-09 is fixed
             // TODO: Add tests for exporting multiple declarations (export let a, b), only the first declaration is currently exported
 
             it('should parse exporting a single member', () =>
@@ -660,6 +658,58 @@ describe('static/Parser', () =>
                 expect(funktion.isAsync).toBeTruthy();
 
                 expect(module.toString()).toEqual('export {name as default};\nasync function name(){}');
+            });
+
+            it('should parse exporting an object destructuring declaration', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_OBJECT_DESTRUCTURING);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                const members = (exported as ESExport).members;
+                expect(members.map(member => member.identifier)).toEqual(['a', 'b']);
+
+                expect(module.getDeclaration('a')).toBe(declaration);
+                expect(module.getDeclaration('b')).toBe(declaration);
+                expect(module.exported).toEqual([declaration]);
+
+                expect(module.toString()).toEqual('export {a,b};\nconst {a,b}=obj;');
+            });
+
+            it('should parse exporting an array destructuring declaration', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_ARRAY_DESTRUCTURING);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect((exported as ESExport).members.map(member => member.identifier)).toEqual(['a', 'b']);
+                expect(module.getDeclaration('b')).toBe(declaration);
+
+                expect(module.toString()).toEqual('export {a,b};\nconst [a,b]=arr;');
+            });
+
+            it('should parse exporting a nested destructuring declaration', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_NESTED_DESTRUCTURING);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect((exported as ESExport).members.map(member => member.identifier)).toEqual(['renamed', 'c', 'rest']);
+                expect(module.getDeclaration('c')).toBe(declaration);
+                expect(module.getDeclaration('b')).toBeUndefined();
+
+                expect(module.toString()).toEqual('export {renamed,c,rest};\nlet {a:renamed,b:{c},...rest}=obj;');
+            });
+
+            it('should locate a destructuring declaration exported later', () =>
+            {
+                const module = parser.parse(EXPORTS.DESTRUCTURING_EXPORTED_LATER);
+                const [declaration] = module.statements;
+
+                expect(module.exported).toEqual([declaration]);
             });
 
             it('should parse exporting a default arrow function', () =>
