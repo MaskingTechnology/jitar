@@ -37,6 +37,12 @@ export default class ESModule
 
         for (const entry of this.exports)
         {
+            if (entry.from !== undefined)
+            {
+                // Re-exports refer to declarations of another module
+                continue;
+            }
+
             for (const member of entry.members)
             {
                 const declaration = this.getDeclaration(member.identifier);

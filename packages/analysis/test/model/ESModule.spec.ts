@@ -8,6 +8,7 @@ import { MODULES } from './fixtures';
 const generalModule = MODULES.GENERAL;
 const smallModule = MODULES.SMALL;
 const destructuringModule = MODULES.DESTRUCTURING;
+const reExportModule = MODULES.RE_EXPORT;
 const unresolvedExportModule = MODULES.UNRESOLVED_EXPORT;
 const emptyModule = MODULES.EMPTY;
 
@@ -113,6 +114,15 @@ describe('model/ESModule', () =>
 
     describe('.exported', () =>
     {
+        it('should not resolve a re-exported member to a local declaration with the same name', () =>
+        {
+            const exported = reExportModule.exported;
+
+            expect(exported).toHaveLength(1);
+            expect(exported[0].identifier).toEqual('b');
+            expect(reExportModule.exportedVariables).toEqual(exported);
+        });
+
         it('should resolve exported destructuring declarations once', () =>
         {
             const exported = destructuringModule.exported;

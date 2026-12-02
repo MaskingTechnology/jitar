@@ -52,6 +52,18 @@ const destructuringStatements =
     ], undefined)
 ];
 
+// const a = 1;
+// const b = 2;
+// export { a } from './other.js';
+// export { b };
+const reExportStatements =
+[
+    new ESVariable('const', new ESIdentifierBinding('a'), new ESExpression('1')),
+    new ESVariable('const', new ESIdentifierBinding('b'), new ESExpression('2')),
+    new ESExport([new ESModuleMember('a')], './other.js'),
+    new ESExport([new ESModuleMember('b')], undefined)
+];
+
 const unresolvedExportStatements =
 [
     new ESExport([new ESModuleMember('missing')], undefined)
@@ -60,6 +72,7 @@ const unresolvedExportStatements =
 const generalModule = new ESModule(generalStatements);
 const smallModule = new ESModule(smallStatements);
 const destructuringModule = new ESModule(destructuringStatements);
+const reExportModule = new ESModule(reExportStatements);
 const unresolvedExportModule = new ESModule(unresolvedExportStatements);
 const emptyModule = new ESModule([]);
 
@@ -68,6 +81,7 @@ export const MODULES =
     GENERAL: generalModule,
     SMALL: smallModule,
     DESTRUCTURING: destructuringModule, // Exports variables declared by destructuring
+    RE_EXPORT: reExportModule, // Re-exports a member with the same name as a local declaration
     UNRESOLVED_EXPORT: unresolvedExportModule, // Exports a member that isn't declared
     EMPTY: emptyModule
 };
