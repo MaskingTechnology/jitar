@@ -103,6 +103,11 @@ function Guarded(this: { id: number }, id: number)
     this.id = id;
 }
 
+// Function without a prototype chain, so it has no parent class
+function Orphan(): void { }
+
+Object.setPrototypeOf(Orphan, null);
+
 // Class without a constructor, so it can be created without arguments
 class Empty
 {
@@ -116,6 +121,7 @@ export const CLASSES =
     CUSTOM_ERROR: CustomError,
     LEGACY: Legacy,
     GUARDED: Guarded,
+    ORPHAN: Orphan,
     INHERITING: Inheriting,
     INHERITING_DEEP: InheritingDeep,
     EMPTY: Empty

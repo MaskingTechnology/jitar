@@ -61,7 +61,7 @@ export default class Reflector
 
         const parentClazz = this.getParentClass(clazz);
 
-        if (parentClazz.name === '')
+        if (parentClazz === undefined || parentClazz.name === '')
         {
             return model;
         }
@@ -87,8 +87,7 @@ export default class Reflector
 
     createInstance(clazz: Function, args: unknown[] = []): object
     {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return new (clazz as any)(...args);
+        return Reflect.construct(clazz, args);
     }
 
     getClass(object: object): Function
@@ -96,9 +95,14 @@ export default class Reflector
         return object.constructor;
     }
 
-    getParentClass(clazz: Function): Function
+    getParentClass(clazz: Function): Function | undefined
     {
-        return Object.getPrototypeOf(clazz);
+        // A class without parent has the unnamed Function.prototype as parent.
+        // Other prototypes (e.g. null after Object.setPrototypeOf) are not a class.
+
+        const parent = Reflect.getPrototypeOf(clazz);
+
+        return typeof parent === 'function' ? parent : undefined;
     }
 
     isClassObject(object: object): boolean
@@ -152,13 +156,12 @@ export default class Reflector
     #getClassFields(instance: object): ESField[]
     {
         const fieldNames = Object.getOwnPropertyNames(instance);
-        const values = instance as Record<string, unknown>;
 
         const models = [];
 
         for (const fieldName of fieldNames)
         {
-            const content = values[fieldName];
+            const content = Reflect.get(instance, fieldName);
             const initializer = content !== undefined ? new ESExpression(String(content)) : undefined;
             const model = new ESField(fieldName, false, false, initializer);
 

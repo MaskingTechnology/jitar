@@ -411,7 +411,15 @@ describe('dynamic/Reflector', () =>
         {
             const parent = reflector.getParentClass(CLASSES.PARENT);
 
-            expect(parent.name).toBe('');
+            expect(parent).toBe(Function.prototype);
+            expect(parent?.name).toBe('');
+        });
+
+        it('should get no parent for a function without prototype chain', () =>
+        {
+            const parent = reflector.getParentClass(CLASSES.ORPHAN);
+
+            expect(parent).toBeUndefined();
         });
     });
 
