@@ -26,5 +26,9 @@ export const FUNCTIONS =
     VOID_BODY: 'function name() { return void 0; }',
     SUBTRACT_NEGATIVE_BODY: 'function name(a) { return a - -1; }',
     REGEX_INSTANCEOF_BODY: 'function name(r) { return /x/ instanceof RegExp; }',
-    MISSING_BODY: 'function name();'
+    MISSING_BODY: 'function name();',
+    STANDALONE_ARROW: '(a, b) => a + b',
+    STANDALONE_ARROW_SINGLE_PARAMETER: 'a => a',
+    STANDALONE_ARROW_ASYNC: 'async (a) => { return a; }',
+    GROUPED_EXPRESSION: '(1 + 2)'
 };

@@ -1623,10 +1623,35 @@ describe('static/Parser', () =>
                 expect(funktion.parameters).toHaveLength(0);
             });
 
+            it('should parse arrow functions', () =>
+            {
+                const arrow = parser.parseFunction(FUNCTIONS.STANDALONE_ARROW);
+                const single = parser.parseFunction(FUNCTIONS.STANDALONE_ARROW_SINGLE_PARAMETER);
+                const async = parser.parseFunction(FUNCTIONS.STANDALONE_ARROW_ASYNC);
+
+                expect(arrow).toBeInstanceOf(ESArrowFunction);
+                expect(arrow.parameters).toHaveLength(2);
+
+                expect(single).toBeInstanceOf(ESArrowFunction);
+                expect(single.parameters).toHaveLength(1);
+
+                expect(async).toBeInstanceOf(ESArrowFunction);
+                expect(async.isAsync).toBeTruthy();
+                expect(async.body.toString()).toEqual('{return a;}');
+            });
+
             it('should throw an unexpected parse result error when the code does not contain a function', () =>
             {
                 const run = () => parser.parseFunction(VARIABLES.CONST);
 
+                expect(run).toThrow(new UnexpectedParseResult('a function definition'));
+            });
+
+            it('should throw an unexpected parse result error for an expression that is not a function', () =>
+            {
+                const run = () => parser.parseFunction(FUNCTIONS.GROUPED_EXPRESSION);
+
+                expect(run).toThrow(UnexpectedParseResult);
                 expect(run).toThrow(new UnexpectedParseResult('a function definition'));
             });
 

@@ -20,10 +20,16 @@ async function asyncFunction(a: number): Promise<number>
 
 const arrowFunction = (a: number, b: number): number => a + b;
 
+const singleParameterArrowFunction = (a: number) => a;
+
+const asyncArrowFunction = async (a: number): Promise<number> => a;
+
 export const FUNCTIONS =
 {
     REQUIRED_ARGS: requiredFunction,
     OPTIONAL_ARGS: optionalFunction,
     ASYNC: asyncFunction,
-    ARROW: arrowFunction
+    ARROW: arrowFunction,
+    ARROW_SINGLE_PARAMETER: singleParameterArrowFunction,
+    ARROW_ASYNC: asyncArrowFunction
 };

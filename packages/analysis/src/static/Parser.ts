@@ -104,7 +104,9 @@ export default class Parser
     parseFunction(code: string): ESFunction
     {
         const tokenList = this.#tokenize(code, 'a function definition');
-        const declaration = this.#parseKeyword(tokenList);
+
+        // Parsed as a statement, because arrow functions don't start with a keyword
+        const declaration = this.#parseNext(tokenList);
 
         if ((declaration instanceof ESFunction) === false)
         {

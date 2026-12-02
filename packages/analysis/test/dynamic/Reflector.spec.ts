@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESClass, ESConstructor, ESFunction, ESGeneratorFunction, ESModule, ESVariable } from '../../src/model';
+import { ESArrowFunction, ESClass, ESConstructor, ESFunction, ESGeneratorFunction, ESModule, ESVariable } from '../../src/model';
 import { Reflector } from '../../src/dynamic';
 
 import { CLASSES, FUNCTIONS, OBJECTS, MODULES, VALUES } from './fixtures';
@@ -325,7 +325,32 @@ describe('dynamic/Reflector', () =>
             expect(model.parameters).toHaveLength(1);
         });
 
-        // TODO: Add tests for arrow functions once they can be reflected (Parser throws UnexpectedKeyword)
+        it('should get arrow function reflection model', () =>
+        {
+            const model = reflector.fromFunction(FUNCTIONS.ARROW);
+
+            expect(model).toBeInstanceOf(ESArrowFunction);
+            expect(model.identifier).toBeUndefined();
+            expect(model.isAsync).toBe(false);
+            expect(model.parameters.map(parameter => parameter.toString())).toEqual(['a', 'b']);
+        });
+
+        it('should get single parameter arrow function reflection model', () =>
+        {
+            const model = reflector.fromFunction(FUNCTIONS.ARROW_SINGLE_PARAMETER);
+
+            expect(model).toBeInstanceOf(ESArrowFunction);
+            expect(model.parameters.map(parameter => parameter.toString())).toEqual(['a']);
+        });
+
+        it('should get async arrow function reflection model', () =>
+        {
+            const model = reflector.fromFunction(FUNCTIONS.ARROW_ASYNC);
+
+            expect(model).toBeInstanceOf(ESArrowFunction);
+            expect(model.isAsync).toBe(true);
+            expect(model.parameters).toHaveLength(1);
+        });
     });
 
     describe('.createInstance(clazz, args)', () =>
