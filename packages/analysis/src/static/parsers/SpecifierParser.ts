@@ -38,7 +38,7 @@ export default class SpecifierParser
             const name = token.value;
             let alias = name;
 
-            if (tokenList.next.hasValue(Keywords.AS))
+            if (tokenList.nextHasValue(Keywords.AS))
             {
                 token = tokenList.step(2); // Read away the name and the AS keyword
                 alias = token.value;

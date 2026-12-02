@@ -245,6 +245,40 @@ describe('static/Parser', () =>
 
                 expect(module.statements).toHaveLength(0);
             });
+
+            it('should parse an async single parameter arrow function', () =>
+            {
+                const module = parser.parse(VALUES.ASYNC_SINGLE_PARAMETER_ARROW_FUNCTION);
+                const [statement] = module.statements;
+
+                expect(statement).toBeInstanceOf(ESArrowFunction);
+
+                const funktion = statement as ESArrowFunction;
+                expect(funktion.isAsync).toBeTruthy();
+                expect(funktion.parameters).toHaveLength(1);
+                expect(funktion.body.toString()).toEqual('a');
+            });
+
+            it('should parse async as an identifier when a declaration follows', () =>
+            {
+                const module = parser.parse(VALUES.ASYNC_IDENTIFIER_BEFORE_DECLARATION);
+                const [expression, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(expression).toBeInstanceOf(ESExpression);
+                expect(expression.toString(false)).toEqual('async');
+                expect(declaration).toBeInstanceOf(ESVariable);
+            });
+
+            it('should parse a call of a contextual keyword as an expression', () =>
+            {
+                const module = parser.parse(VALUES.CONTEXTUAL_KEYWORD_CALL);
+                const [expression] = module.statements;
+
+                expect(module.statements).toHaveLength(1);
+                expect(expression).toBeInstanceOf(ESExpression);
+                expect(expression.toString(false)).toEqual('get(key)');
+            });
         });
     });
 
@@ -877,6 +911,29 @@ describe('static/Parser', () =>
                 const [declaration] = module.statements;
 
                 expect(module.exported).toEqual([declaration]);
+            });
+
+            it('should keep the declaration after an unterminated export list', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_FOLLOWED_BY_DECLARATION);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                expect(module.toString()).toEqual('export {a};\nconst b=1;');
+            });
+
+            it('should keep the function after an unterminated export list', () =>
+            {
+                const module = parser.parse(EXPORTS.EXPORT_FOLLOWED_BY_FUNCTION);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESFunction);
+                expect((declaration as ESFunction).identifier).toEqual('f');
             });
 
             it('should parse exporting a default arrow function', () =>
@@ -2054,6 +2111,33 @@ describe('static/Parser', () =>
                 expect(fields[3].initializer).toBeUndefined();
 
                 expect(clazz.toString()).toEqual('class Name{get=1;set;static=2;async;}');
+            });
+
+            it('should parse static elements named after modifier keywords', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.STATIC_MODIFIER_NAMED_ELEMENTS);
+                const [staticMethod, asyncField, asyncMethod, getField] = clazz.elements;
+                const code = clazz.toString();
+
+                expect(clazz.elements).toHaveLength(4);
+                clazz.elements.forEach(element => expect(element.isStatic).toBe(true));
+
+                expect(staticMethod).toBeInstanceOf(ESMethod);
+                expect(staticMethod.key).toEqual('static');
+
+                expect(asyncField).toBeInstanceOf(ESField);
+                expect(asyncField.key).toEqual('async');
+
+                expect(asyncMethod).toBeInstanceOf(ESMethod);
+                expect(asyncMethod.key).toEqual('async');
+                expect((asyncMethod as ESMethod).isAsync).toBeTruthy();
+
+                expect(getField).toBeInstanceOf(ESField);
+                expect(getField.key).toEqual('get');
+                expect(getField.isPrivate).toBe(true);
+
+                expect(code).toEqual('class Name{static static(){}static async=1;static async async(){}static #get;}');
+                expect(() => new Function(code)).not.toThrow();
             });
 
             it('should parse class members', () =>

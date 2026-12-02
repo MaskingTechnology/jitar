@@ -77,6 +77,13 @@ const DECLARATION_KEYWORDS: string[] =
     Keywords.USING
 ];
 
+// Keywords of variable declarations
+const VARIABLE_KEYWORDS: string[] =
+[
+    Keywords.VAR, Keywords.LET, Keywords.CONST,
+    Keywords.USING
+];
+
 // Keywords that are also valid identifiers
 const CONTEXTUAL_KEYWORDS: string[] =
 [
@@ -94,14 +101,14 @@ function isRootKeyword(value: string): boolean
     return ROOT_KEYWORDS.includes(value);
 }
 
-function isNotRootKeyword(value: string): boolean
-{
-    return isRootKeyword(value) === false;
-}
-
 function isDeclaration(value: string): boolean
 {
     return DECLARATION_KEYWORDS.includes(value);
+}
+
+function isVariableDeclaration(value: string): boolean
+{
+    return VARIABLE_KEYWORDS.includes(value);
 }
 
 function isContextualKeyword(value: string): boolean
@@ -111,4 +118,4 @@ function isContextualKeyword(value: string): boolean
 
 export default Keywords;
 export type { Keyword };
-export { isKeyword, isRootKeyword, isNotRootKeyword, isDeclaration, isContextualKeyword };
+export { isKeyword, isRootKeyword, isDeclaration, isVariableDeclaration, isContextualKeyword };

@@ -90,10 +90,10 @@ src/
     │   ├── SpecifierParser.ts  ← Specifier lists and sources, shared by imports and exports
     │   └── CodeParser.ts       ← Opaque code (blocks and expressions)
     ├── utils/
-    │   └── TokenClassifier.ts  ← Token predicates shared by the parsers (identifier, value, end of expression)
+    │   └── TokenClassifier.ts  ← Token predicates shared by the parsers (identifier, value, start and end of expression)
     ├── definitions/            ← Token definitions (Keywords, Dividers, Operators, TokenTypes, etc.)
     ├── errors/                 ← Custom error classes (ExpectedToken, etc.)
-    ├── models/                 ← Token, TokenList (with the source and collection navigation), CharList, ItemList
+    ├── models/                 ← Token, TokenList (with the source, collection navigation and safe token checks), CharList, ItemList
     └── index.ts
 ```
 
@@ -117,6 +117,8 @@ src/
    - `Parser` is a facade; the parsing is split per grammar area in `static/parsers`. The grammar is recursive (a class field can be initialized with a class), so the parsers don't depend on each other directly: `ParserContext` creates them all and every parser receives the context, using it only while parsing
    - Each keyword parser starts after its keyword (the `StatementParser` reads the keyword away)
    - Read ahead with `ItemList.peek(read)` instead of counting steps with `stepBack`; it restores the position, also when reading fails, and keeps inserted tokens
+   - Check tokens with `TokenList.currentHasValue` / `nextHasValue` (safe at the end of the list) and `TokenList.expect(value)` (throws `ExpectedToken`), instead of optional chaining and hand-written checks
+   - Prefer flat, positive conditions with early returns, and give compound conditions a named predicate (e.g. `#startsArrowFunction`, `#isUsedAsKey`)
 
 3. **Reflector (Reflection)** — Reflects on runtime objects to create models
    - `Reflector.fromModule(module: object, inherit = false): ESModule`
@@ -234,7 +236,7 @@ How the model relates to the ECMAScript specification and ESTree.
 - `<Area>Parser` (e.g. `ClassParser`, `BindingParser`) — internal parsers per grammar area, with `ParserContext` to connect them
 - `TokenClassifier` — token predicates shared by the parsers
 - `Token`, `TokenList`, `CharList`, `ItemList` — data structures
-- Definitions: `Keywords`, `Dividers`, `Operators`, `Lists`, `Groups`, `Scopes`, `Punctuations`, `Literals`, `Booleans`, `Numbers`, `Whitespaces`, `Comments`, `Empties`, `Indicators`, `TokenTypes`
+- Definitions: `Keywords`, `Dividers`, `Operators`, `Lists`, `Groups`, `Scopes`, `Collections`, `Punctuations`, `Literals`, `Booleans`, `Numbers`, `Whitespaces`, `Comments`, `Empties`, `Indicators`, `TokenTypes`
 
 #### Definitions
 - Follow `CODING_STANDARDS.md` → Types: a plural `as const` object as default export with a singular derived type (`Keywords` / `Keyword`), in a file named after the object

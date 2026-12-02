@@ -12,10 +12,11 @@ import Scopes from '../definitions/Scopes';
 import ExpectedToken from '../errors/ExpectedToken';
 import UnexpectedParseResult from '../errors/UnexpectedParseResult';
 
-import type Token from '../models/Token';
 import type TokenList from '../models/TokenList';
 
 import type ParserContext from './ParserContext';
+
+type ElementKey = { key: string, isPrivate: boolean };
 
 export default class ClassParser
 {
@@ -30,54 +31,60 @@ export default class ClassParser
     {
         // Starts after the class keyword
 
-        this.#expectNotAtEnd(tokenList, Scopes.OPEN);
+        const identifier = this.#parseIdentifier(tokenList);
+        const superClass = this.#parseSuperClass(tokenList);
 
-        let token = tokenList.current;
-
-        let identifier: string | undefined = undefined;
-        let superClass: string | undefined = undefined;
-
-        if (this.#context.classifier.isIdentifier(token))
-        {
-            identifier = token.value;
-
-            token = tokenList.step(); // Read away the class identifier
-
-            this.#expectNotAtEnd(tokenList, Scopes.OPEN);
-        }
-
-        if (token.hasValue(Keywords.EXTENDS))
-        {
-            token = tokenList.step(); // Read away the extends keyword
-
-            this.#expectNotAtEnd(tokenList, 'a superclass');
-
-            superClass = token.value;
-
-            token = tokenList.step(); // Read away the extends name
-
-            this.#expectNotAtEnd(tokenList, Scopes.OPEN);
-        }
-
-        if (token.hasValue(Scopes.OPEN) === false)
-        {
-            throw new ExpectedToken(Scopes.OPEN, token.start);
-        }
+        tokenList.expect(Scopes.OPEN);
 
         const elements = this.#parseElements(tokenList);
 
         return new ESClass(identifier, superClass, elements);
     }
 
+    #parseIdentifier(tokenList: TokenList): string | undefined
+    {
+        const token = tokenList.current;
+
+        if (token === undefined || this.#context.classifier.isIdentifier(token) === false)
+        {
+            // Anonymous class (e.g. class {} or class extends Parent {})
+            return undefined;
+        }
+
+        tokenList.step(); // Read away the class identifier
+
+        return token.value;
+    }
+
+    #parseSuperClass(tokenList: TokenList): string | undefined
+    {
+        if (tokenList.currentHasValue(Keywords.EXTENDS) === false)
+        {
+            return undefined;
+        }
+
+        tokenList.step(); // Read away the extends keyword
+
+        this.#expectNotAtEnd(tokenList, 'a superclass');
+
+        const superClass = tokenList.current.value;
+
+        tokenList.step(); // Read away the superclass name
+
+        return superClass;
+    }
+
     #parseElements(tokenList: TokenList): ESClassElement[]
     {
-        let token = tokenList.step(); // Read away the scope open
+        tokenList.step(); // Read away the scope open
 
         const elements = [];
 
         while (true)
         {
             this.#expectNotAtEnd(tokenList, Scopes.CLOSE); // The code ended before the class was closed
+
+            const token = tokenList.current;
 
             if (token.hasValue(Scopes.CLOSE))
             {
@@ -90,16 +97,12 @@ export default class ClassParser
             {
                 // Terminators are valid class elements without meaning (e.g. after a function valued field)
 
-                token = tokenList.step(); // Read away the terminator
+                tokenList.step(); // Read away the terminator
 
                 continue;
             }
 
-            const element = this.#parseElement(tokenList);
-
-            elements.push(element);
-
-            token = tokenList.current;
+            elements.push(this.#parseElement(tokenList));
         }
 
         return elements;
@@ -107,84 +110,58 @@ export default class ClassParser
 
     #parseElement(tokenList: TokenList): ESClassElement
     {
-        let token = tokenList.current;
+        // Elements start with optional modifiers in a fixed order: static, async, get / set / constructor, *
 
-        let isStatic = false;
-        let isPrivate = false;
-        let isAsync = false;
-
-        while (tokenList.notAtEnd())
+        if (tokenList.currentHasValue(Keywords.STATIC) && tokenList.nextHasValue(Scopes.OPEN))
         {
-            if (token.hasValue(Indicators.PRIVATE))
-            {
-                isPrivate = true;
-            }
-            else if (this.#isModifier(token) && this.#isElementName(tokenList))
-            {
-                // Modifier keywords can also be used as element names (e.g. get(key), set(key, value))
-                break;
-            }
-            else if (token.hasValue(Keywords.STATIC) && tokenList.next?.hasValue(Scopes.OPEN) === true)
-            {
-                return this.#parseStaticBlock(tokenList);
-            }
-            else if (token.hasValue(Keywords.STATIC))
-            {
-                isStatic = true;
-            }
-            else if (token.hasValue(Keywords.ASYNC))
-            {
-                isAsync = true;
-            }
-            else if (token.hasValue(Keywords.CONSTRUCTOR))
-            {
-                return this.#parseConstructor(tokenList);
-            }
-            else if (token.hasValue(Keywords.GET))
-            {
-                return this.#parseGetter(tokenList, isStatic);
-            }
-            else if (token.hasValue(Keywords.SET))
-            {
-                return this.#parseSetter(tokenList, isStatic);
-            }
-            else if (token.hasValue(Indicators.GENERATOR))
-            {
-                token = tokenList.step(); // Read away the generator indicator
-
-                if (token.hasValue(Indicators.PRIVATE))
-                {
-                    isPrivate = true;
-
-                    tokenList.step(); // Read away the private indicator
-                }
-
-                return this.#parseMethod(tokenList, isStatic, isPrivate, isAsync, true);
-            }
-            else
-            {
-                break;
-            }
-
-            token = tokenList.step();
+            return this.#parseStaticBlock(tokenList);
         }
 
-        const nextToken = tokenList.next;
+        const isStatic = this.#readModifier(tokenList, Keywords.STATIC);
+        const isAsync = this.#readModifier(tokenList, Keywords.ASYNC);
 
-        return nextToken.hasValue(Groups.OPEN)
-            ? this.#parseMethod(tokenList, isStatic, isPrivate, isAsync, false)
-            : this.#parseField(tokenList, isStatic, isPrivate);
+        if (tokenList.currentHasValue(Keywords.CONSTRUCTOR))
+        {
+            return this.#parseConstructor(tokenList);
+        }
+
+        if (this.#readModifier(tokenList, Keywords.GET))
+        {
+            return this.#parseGetter(tokenList, isStatic);
+        }
+
+        if (this.#readModifier(tokenList, Keywords.SET))
+        {
+            return this.#parseSetter(tokenList, isStatic);
+        }
+
+        const isGenerator = this.#readModifier(tokenList, Indicators.GENERATOR);
+        const elementKey = this.#parseElementKey(tokenList);
+
+        if (isGenerator || tokenList.currentHasValue(Groups.OPEN))
+        {
+            return this.#parseMethod(tokenList, elementKey, isStatic, isAsync, isGenerator);
+        }
+
+        return this.#parseField(tokenList, elementKey, isStatic);
     }
 
-    #isModifier(token: Token): boolean
+    #readModifier(tokenList: TokenList, modifier: string): boolean
     {
-        return token.hasValue(Keywords.STATIC)
-            || token.hasValue(Keywords.ASYNC)
-            || token.hasValue(Keywords.GET)
-            || token.hasValue(Keywords.SET);
+        // Reads away the modifier when present. Modifier keywords can also be
+        // used as element keys (e.g. get(key), set(key, value), static = 1).
+
+        if (tokenList.currentHasValue(modifier) === false || this.#isUsedAsKey(tokenList))
+        {
+            return false;
+        }
+
+        tokenList.step(); // Read away the modifier
+
+        return true;
     }
 
-    #isElementName(tokenList: TokenList): boolean
+    #isUsedAsKey(tokenList: TokenList): boolean
     {
         const next = tokenList.next;
 
@@ -193,6 +170,22 @@ export default class ClassParser
             || next.hasValue(Operators.ASSIGN)
             || next.hasValue(Dividers.TERMINATOR)
             || next.hasValue(Scopes.CLOSE);
+    }
+
+    #parseElementKey(tokenList: TokenList): ElementKey
+    {
+        const isPrivate = tokenList.currentHasValue(Indicators.PRIVATE);
+
+        if (isPrivate)
+        {
+            tokenList.step(); // Read away the private indicator
+        }
+
+        const key = tokenList.current.value;
+
+        tokenList.step(); // Read away the key
+
+        return { key, isPrivate };
     }
 
     #parseStaticBlock(tokenList: TokenList): ESStaticBlock
@@ -216,20 +209,7 @@ export default class ClassParser
 
     #parseGetter(tokenList: TokenList, isStatic: boolean): ESGetter
     {
-        let isPrivate = false;
-
-        let token = tokenList.step(); // Read away the get keyword
-
-        if (token.hasValue(Indicators.PRIVATE))
-        {
-            isPrivate = true;
-
-            token = tokenList.step(); // Read away the private indicator
-        }
-
-        const identifier = token.value;
-
-        tokenList.step(); // Read away the identifier
+        const { key, isPrivate } = this.#parseElementKey(tokenList);
 
         const parameters = this.#context.bindings.parseParameters(tokenList);
 
@@ -240,25 +220,12 @@ export default class ClassParser
 
         const body = this.#parseBody(tokenList);
 
-        return new ESGetter(identifier, isStatic, isPrivate, body);
+        return new ESGetter(key, isStatic, isPrivate, body);
     }
 
     #parseSetter(tokenList: TokenList, isStatic: boolean): ESSetter
     {
-        let isPrivate = false;
-
-        let token = tokenList.step(); // Read away the set keyword
-
-        if (token.hasValue(Indicators.PRIVATE))
-        {
-            isPrivate = true;
-
-            token = tokenList.step(); // Read away the private indicator
-        }
-
-        const identifier = token.value;
-
-        tokenList.step(); // Read away the identifier
+        const { key, isPrivate } = this.#parseElementKey(tokenList);
 
         const parameters = this.#context.bindings.parseParameters(tokenList);
 
@@ -269,45 +236,36 @@ export default class ClassParser
 
         const body = this.#parseBody(tokenList);
 
-        return new ESSetter(identifier, isStatic, isPrivate, parameters[0], body);
+        return new ESSetter(key, isStatic, isPrivate, parameters[0], body);
     }
 
-    #parseMethod(tokenList: TokenList, isStatic: boolean, isPrivate: boolean, isAsync: boolean, isGenerator: boolean): ESMethod
+    #parseMethod(tokenList: TokenList, elementKey: ElementKey, isStatic: boolean, isAsync: boolean, isGenerator: boolean): ESMethod
     {
-        const identifier = tokenList.current.value;
-
-        tokenList.step(); // Read away the identifier
+        const { key, isPrivate } = elementKey;
 
         const parameters = this.#context.bindings.parseParameters(tokenList);
         const body = this.#parseBody(tokenList);
 
         if (isGenerator)
         {
-            return new ESGeneratorMethod(identifier, isStatic, isPrivate, parameters, body, isAsync);
+            return new ESGeneratorMethod(key, isStatic, isPrivate, parameters, body, isAsync);
         }
 
-        return new ESMethod(identifier, isStatic, isPrivate, parameters, body, isAsync);
+        return new ESMethod(key, isStatic, isPrivate, parameters, body, isAsync);
     }
 
-    #parseField(tokenList: TokenList, isStatic: boolean, isPrivate: boolean): ESField
+    #parseField(tokenList: TokenList, elementKey: ElementKey, isStatic: boolean): ESField
     {
-        const identifier = tokenList.current.value;
-
-        tokenList.step(); // Read away the name
+        const { key, isPrivate } = elementKey;
 
         const initializer = this.#context.bindings.parseInitializer(tokenList);
 
-        return new ESField(identifier, isStatic, isPrivate, initializer);
+        return new ESField(key, isStatic, isPrivate, initializer);
     }
 
     #parseBody(tokenList: TokenList): ESBlock
     {
-        const token = tokenList.current;
-
-        if (token.hasValue(Scopes.OPEN) === false)
-        {
-            throw new ExpectedToken(Scopes.OPEN, token.start);
-        }
+        tokenList.expect(Scopes.OPEN);
 
         return this.#context.code.parseBlock(tokenList);
     }
@@ -316,15 +274,7 @@ export default class ClassParser
     {
         if (tokenList.eol)
         {
-            throw new ExpectedToken(expected, this.#getEndPosition(tokenList));
+            throw new ExpectedToken(expected, tokenList.endPosition);
         }
-    }
-
-    #getEndPosition(tokenList: TokenList): number
-    {
-        // The position directly after the last token
-        const last = tokenList.get(tokenList.size - 1);
-
-        return last !== undefined ? last.end + 1 : 0;
     }
 }

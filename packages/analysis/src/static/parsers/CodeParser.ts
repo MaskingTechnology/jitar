@@ -1,12 +1,10 @@
 
 import { ESBlock, ESExpression } from '../../model';
 
+import { getCollection } from '../definitions/Collections';
 import Dividers from '../definitions/Dividers';
-import Groups from '../definitions/Groups';
-import Lists from '../definitions/Lists';
 import Scopes from '../definitions/Scopes';
 
-import type Token from '../models/Token';
 import type TokenList from '../models/TokenList';
 
 import type ParserContext from './ParserContext';
@@ -32,21 +30,22 @@ export default class CodeParser
         return new ESBlock(code);
     }
 
-    parseExpression(tokenList: TokenList): ESExpression
+    parseExpression(tokenList: TokenList, first = tokenList.current): ESExpression
     {
+        // The first token can be before the current one, when it's already read away (e.g. the import keyword)
+
         const classifier = this.#context.classifier;
-        const first = tokenList.current;
 
         let last = first;
-        let token = first;
+        let token = tokenList.current;
 
         while (tokenList.notAtEnd())
         {
-            const collection = this.#getCollection(token);
+            const collection = getCollection(token.value);
 
             if (collection !== undefined)
             {
-                last = tokenList.skipCollection(collection.openId, collection.closeId);
+                last = tokenList.skipCollection(collection.OPEN, collection.CLOSE);
             }
             else
             {
@@ -76,23 +75,5 @@ export default class CodeParser
         const code = tokenList.slice(first, last);
 
         return new ESExpression(code);
-    }
-
-    #getCollection(token: Token): { openId: string, closeId: string } | undefined
-    {
-        if (token.hasValue(Lists.OPEN))
-        {
-            return { openId: Lists.OPEN, closeId: Lists.CLOSE };
-        }
-        else if (token.hasValue(Groups.OPEN))
-        {
-            return { openId: Groups.OPEN, closeId: Groups.CLOSE };
-        }
-        else if (token.hasValue(Scopes.OPEN))
-        {
-            return { openId: Scopes.OPEN, closeId: Scopes.CLOSE };
-        }
-
-        return undefined;
     }
 }

@@ -4,10 +4,8 @@ import type { ESStatement } from '../../model';
 
 import { isDivider } from '../definitions/Dividers';
 import Groups from '../definitions/Groups';
-import Keywords, { isContextualKeyword, isNotRootKeyword } from '../definitions/Keywords';
-import Lists from '../definitions/Lists';
+import Keywords, { isRootKeyword } from '../definitions/Keywords';
 import Operators from '../definitions/Operators';
-import Scopes from '../definitions/Scopes';
 import TokenTypes from '../definitions/TokenTypes';
 
 import UnexpectedKeyword from '../errors/UnexpectedKeyword';
@@ -50,83 +48,7 @@ export default class StatementParser
         const { classifier, code, functions } = this.#context;
         const token = tokenList.current;
 
-        if (classifier.isValue(token))
-        {
-            return code.parseExpression(tokenList);
-        }
-        else if (token.isType(TokenTypes.IDENTIFIER))
-        {
-            const next = tokenList.next;
-
-            if (next?.hasValue(Operators.ARROW) === true)
-            {
-                return functions.parseArrowFunction(tokenList, isAsync);
-            }
-
-            return code.parseExpression(tokenList);
-        }
-        else if (token.isType(TokenTypes.KEYWORD))
-        {
-            if (isContextualKeyword(token.value))
-            {
-                const next = tokenList.next;
-                const nextIsFunction = next !== undefined && (next.hasValue(Keywords.FUNCTION) || next.hasValue(Groups.OPEN));
-
-                if (token.hasValue(Keywords.ASYNC) && nextIsFunction)
-                {
-                    tokenList.step(); // Read away the async keyword
-
-                    return this.parseNext(tokenList, true);
-                }
-                else if (next === undefined || classifier.isEndOfExpression(next))
-                {
-                    return code.parseExpression(tokenList);
-                }
-            }
-
-            if (token.hasValue(Keywords.RETURN))
-            {
-                return code.parseExpression(tokenList);
-            }
-
-            if (isNotRootKeyword(token.value))
-            {
-                return code.parseExpression(tokenList);
-            }
-
-            return this.parseKeyword(tokenList, isAsync);
-        }
-        else if (token.isType(TokenTypes.REGEX))
-        {
-            return code.parseExpression(tokenList);
-        }
-        else if (token.hasValue(Groups.OPEN))
-        {
-            const next = tokenList.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
-
-            if (next?.hasValue(Operators.ARROW) === true)
-            {
-                return functions.parseArrowFunction(tokenList, isAsync);
-            }
-
-            return code.parseExpression(tokenList);
-        }
-        else if (token.hasValue(Scopes.OPEN))
-        {
-            // Object value
-            return code.parseExpression(tokenList);
-        }
-        else if (token.hasValue(Lists.OPEN))
-        {
-            // Array value
-            return code.parseExpression(tokenList);
-        }
-        else if (token.hasValue(Operators.NOT) || token.hasValue(Operators.SUBTRACT))
-        {
-            // Logical not or negative number
-            return code.parseExpression(tokenList);
-        }
-        else if (isDivider(token.value))
+        if (isDivider(token.value))
         {
             // Use cases:
             // - Terminator as end of statement
@@ -136,6 +58,26 @@ export default class StatementParser
             tokenList.step(); // Read away the divider
 
             return undefined;
+        }
+
+        if (this.#startsArrowFunction(tokenList))
+        {
+            return functions.parseArrowFunction(tokenList, isAsync);
+        }
+
+        if (token.hasValue(Keywords.ASYNC))
+        {
+            return this.#parseAsync(tokenList);
+        }
+
+        if (isRootKeyword(token.value))
+        {
+            return this.parseKeyword(tokenList, isAsync);
+        }
+
+        if (classifier.startsExpression(token))
+        {
+            return code.parseExpression(tokenList);
         }
 
         throw new UnexpectedToken(token.value, token.start);
@@ -176,5 +118,55 @@ export default class StatementParser
             default:
                 throw new UnexpectedKeyword(token.value, token.start);
         }
+    }
+
+    #startsArrowFunction(tokenList: TokenList): boolean
+    {
+        const token = tokenList.current;
+
+        if (token.isType(TokenTypes.IDENTIFIER))
+        {
+            // Single parameter (e.g. a => a + 1)
+            return tokenList.nextHasValue(Operators.ARROW);
+        }
+
+        if (token.hasValue(Groups.OPEN))
+        {
+            // Parameter group (e.g. (a, b) => a + b)
+            const next = tokenList.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
+
+            return next?.hasValue(Operators.ARROW) === true;
+        }
+
+        return false;
+    }
+
+    #parseAsync(tokenList: TokenList): ESStatement | undefined
+    {
+        // Async is a contextual keyword: it modifies the function that follows (e.g. async function, async () => {}),
+        // or is an identifier on its own (e.g. async;)
+
+        if (this.#isAsyncModifier(tokenList) === false)
+        {
+            return this.#context.code.parseExpression(tokenList);
+        }
+
+        tokenList.step(); // Read away the async keyword
+
+        return this.parseNext(tokenList, true);
+    }
+
+    #isAsyncModifier(tokenList: TokenList): boolean
+    {
+        if (tokenList.nextHasValue(Keywords.FUNCTION))
+        {
+            // Checked separately, because function is a root keyword, and those also end an expression
+            return true;
+        }
+
+        const next = tokenList.next;
+
+        return next !== undefined
+            && this.#context.classifier.isEndOfExpression(next) === false;
     }
 }

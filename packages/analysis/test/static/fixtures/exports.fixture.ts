@@ -16,6 +16,8 @@ export const EXPORTS =
     EXPORT_ARRAY_DESTRUCTURING: 'export const [a, b] = arr;',
     EXPORT_NESTED_DESTRUCTURING: 'export let { a: renamed, b: { c }, ...rest } = obj;',
     DESTRUCTURING_EXPORTED_LATER: 'const { a, b } = obj;\nexport { a };',
+    EXPORT_FOLLOWED_BY_DECLARATION: 'export { a }\nconst b = 1;',
+    EXPORT_FOLLOWED_BY_FUNCTION: 'export { a }\nfunction f() {}',
     EXPORT_FUNCTION_DECLARATION: 'export function name() {}',
     EXPORT_ASYNC_FUNCTION_DECLARATION: 'export async function name() {}',
     EXPORT_GENERATOR_DECLARATION: 'export function* name() {}',

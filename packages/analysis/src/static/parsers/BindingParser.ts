@@ -3,7 +3,7 @@ import {
     ESArrayBindingPattern, ESBindingElement, ESBindingIdentifier, ESBindingProperty, ESBindingRest, ESClass,
     ESExpression, ESFunction, ESObjectBindingPattern, ESParameter
 } from '../../model';
-import type { ESBindingPattern, ESInitializer, ObjectBindingProperty, RestArgument } from '../../model';
+import type { ESBindingPattern, ESInitializer, ESStatement, ObjectBindingProperty, RestArgument } from '../../model';
 
 import Dividers from '../definitions/Dividers';
 import Groups from '../definitions/Groups';
@@ -15,6 +15,7 @@ import Scopes from '../definitions/Scopes';
 import ExpectedToken from '../errors/ExpectedToken';
 import UnexpectedParseResult from '../errors/UnexpectedParseResult';
 
+import type Token from '../models/Token';
 import type TokenList from '../models/TokenList';
 
 import type ParserContext from './ParserContext';
@@ -59,11 +60,9 @@ export default class BindingParser
 
     parseInitializer(tokenList: TokenList): ESInitializer | undefined
     {
-        let token = tokenList.current;
-
-        if (token.hasValue(Operators.ASSIGN) === false)
+        if (tokenList.currentHasValue(Operators.ASSIGN) === false)
         {
-            if (token.hasValue(Dividers.TERMINATOR))
+            if (tokenList.currentHasValue(Dividers.TERMINATOR))
             {
                 tokenList.step(); // Read away the terminator
             }
@@ -71,9 +70,9 @@ export default class BindingParser
             return undefined;
         }
 
-        token = tokenList.step(); // Read away the assignment operator
+        tokenList.step(); // Read away the assignment operator
 
-        if (token.hasValue(Keywords.IMPORT))
+        if (tokenList.currentHasValue(Keywords.IMPORT))
         {
             // A dynamic import as a value is an expression, only import statements are module dependencies
             return this.#context.code.parseExpression(tokenList);
@@ -81,26 +80,22 @@ export default class BindingParser
 
         const value = this.#context.statements.parseNext(tokenList, false);
 
-        if (value === undefined
-         || value instanceof ESExpression
-         || value instanceof ESFunction
-         || value instanceof ESClass)
+        if (this.#isInitializer(value) === false)
         {
-            return value;
+            throw new UnexpectedParseResult('an initializer');
         }
 
-        throw new UnexpectedParseResult('an initializer');
+        return value;
     }
 
     #parseBindingTarget(tokenList: TokenList): RestArgument
     {
-        const token = tokenList.current;
-
-        if (token.hasValue(Lists.OPEN))
+        if (tokenList.currentHasValue(Lists.OPEN))
         {
             return this.#parseArrayBindingPattern(tokenList);
         }
-        else if (token.hasValue(Scopes.OPEN))
+
+        if (tokenList.currentHasValue(Scopes.OPEN))
         {
             return this.#parseObjectBindingPattern(tokenList);
         }
@@ -133,41 +128,41 @@ export default class BindingParser
 
     #parseObjectBindingProperty(tokenList: TokenList): ObjectBindingProperty
     {
-        let token = tokenList.current;
-
-        if (token.hasValue(Operators.SPREAD))
+        if (tokenList.currentHasValue(Operators.SPREAD))
         {
             return this.#parseBindingRest(tokenList);
         }
 
-        const key = token.value;
+        const key = tokenList.current.value;
 
-        token = tokenList.step(); // Read away the key
+        tokenList.step(); // Read away the key
 
-        if (token.hasValue(Dividers.SCOPE) === false)
-        {
-            // Shorthand property (e.g. { name } or { name = 'value' })
+        const binding = tokenList.currentHasValue(Dividers.SCOPE)
+            ? this.#parseRenamedBinding(tokenList) // Renamed (e.g. { name: label }) or nested (e.g. { address: { city } })
+            : new ESBindingIdentifier(key); // Shorthand (e.g. { name } or { name = 'value' })
 
-            const binding = new ESBindingIdentifier(key);
-            const initializer = this.parseInitializer(tokenList);
+        const element = this.#parseBindingElement(tokenList, binding);
 
-            return new ESBindingProperty(key, new ESBindingElement(binding, initializer));
-        }
+        return new ESBindingProperty(key, element);
+    }
 
-        token = tokenList.step(); // Read away the colon
+    #parseRenamedBinding(tokenList: TokenList): RestArgument
+    {
+        const token = tokenList.step(); // Read away the colon
 
-        if (token.hasValue(Scopes.OPEN) === false
-         && token.hasValue(Lists.OPEN) === false
-         && this.#context.classifier.isIdentifier(token) === false)
+        if (this.#startsBindingTarget(token) === false)
         {
             throw new ExpectedToken('an identifier', token.start);
         }
 
-        // Renamed (e.g. { name: label }) or nested (e.g. { address: { city } }) property
-        const binding = this.#parseBindingTarget(tokenList);
-        const initializer = this.parseInitializer(tokenList);
+        return this.#parseBindingTarget(tokenList);
+    }
 
-        return new ESBindingProperty(key, new ESBindingElement(binding, initializer));
+    #startsBindingTarget(token: Token): boolean
+    {
+        return token.hasValue(Lists.OPEN)
+            || token.hasValue(Scopes.OPEN)
+            || this.#context.classifier.isIdentifier(token);
     }
 
     #parseBindingElements(tokenList: TokenList, closeId: string): ESBindingElement[]
@@ -175,10 +170,16 @@ export default class BindingParser
         return this.#parseBindingList(tokenList, closeId, () =>
         {
             const binding = this.parseBinding(tokenList);
-            const initializer = this.parseInitializer(tokenList);
 
-            return new ESBindingElement(binding, initializer);
+            return this.#parseBindingElement(tokenList, binding);
         });
+    }
+
+    #parseBindingElement(tokenList: TokenList, binding: ESBindingPattern): ESBindingElement
+    {
+        const initializer = this.parseInitializer(tokenList);
+
+        return new ESBindingElement(binding, initializer);
     }
 
     #parseBindingList<T>(tokenList: TokenList, closeId: string, parseItem: () => T): T[]
@@ -212,5 +213,13 @@ export default class BindingParser
         }
 
         return items;
+    }
+
+    #isInitializer(value: ESStatement | undefined): value is ESInitializer | undefined
+    {
+        return value === undefined
+            || value instanceof ESExpression
+            || value instanceof ESFunction
+            || value instanceof ESClass;
     }
 }

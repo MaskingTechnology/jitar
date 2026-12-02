@@ -6,8 +6,6 @@ import Indicators from '../definitions/Indicators';
 import Operators from '../definitions/Operators';
 import Scopes from '../definitions/Scopes';
 
-import ExpectedToken from '../errors/ExpectedToken';
-
 import type TokenList from '../models/TokenList';
 
 import type ParserContext from './ParserContext';
@@ -45,12 +43,7 @@ export default class FunctionParser
 
         const parameters = this.#context.bindings.parseParameters(tokenList);
 
-        token = tokenList.current;
-
-        if (token.hasValue(Scopes.OPEN) === false)
-        {
-            throw new ExpectedToken(Scopes.OPEN, token.start);
-        }
+        tokenList.expect(Scopes.OPEN);
 
         const body = this.#context.code.parseBlock(tokenList);
 
@@ -64,45 +57,43 @@ export default class FunctionParser
 
     parseArrowFunction(tokenList: TokenList, isAsync: boolean): ESArrowFunction
     {
-        const bindings = this.#context.bindings;
+        const parameters = this.#parseArrowParameters(tokenList);
 
-        let token = tokenList.current;
-        let parameters: ESParameter[];
+        tokenList.expect(Operators.ARROW);
+        tokenList.step(); // Read away the arrow
 
-        if (token.hasValue(Groups.OPEN))
-        {
-            parameters = bindings.parseParameters(tokenList);
-        }
-        else
-        {
-            const binding = bindings.parseBindingIdentifier(tokenList);
-            const parameter = new ESParameter(binding, undefined);
-
-            parameters = [parameter];
-        }
-
-        token = tokenList.current;
-
-        if (token.hasValue(Operators.ARROW) === false)
-        {
-            throw new ExpectedToken(Operators.ARROW, token.start);
-        }
-
-        token = tokenList.step(); // Read away the arrow
-
-        let body: ESBlock;
-
-        if (token.hasValue(Scopes.OPEN))
-        {
-            body = this.#context.code.parseBlock(tokenList);
-        }
-        else
-        {
-            const expression = this.#context.code.parseExpression(tokenList);
-
-            body = new ESBlock(expression.code);
-        }
+        const body = this.#parseArrowBody(tokenList);
 
         return new ESArrowFunction(parameters, body, isAsync);
+    }
+
+    #parseArrowParameters(tokenList: TokenList): ESParameter[]
+    {
+        const bindings = this.#context.bindings;
+
+        if (tokenList.currentHasValue(Groups.OPEN))
+        {
+            return bindings.parseParameters(tokenList);
+        }
+
+        // Single parameter without a group (e.g. a => a + 1)
+        const binding = bindings.parseBindingIdentifier(tokenList);
+
+        return [new ESParameter(binding, undefined)];
+    }
+
+    #parseArrowBody(tokenList: TokenList): ESBlock
+    {
+        const code = this.#context.code;
+
+        if (tokenList.currentHasValue(Scopes.OPEN))
+        {
+            return code.parseBlock(tokenList);
+        }
+
+        // Expression body (e.g. a => a + 1)
+        const expression = code.parseExpression(tokenList);
+
+        return new ESBlock(expression.code);
     }
 }

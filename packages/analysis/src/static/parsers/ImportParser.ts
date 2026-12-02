@@ -43,13 +43,10 @@ export default class ImportParser
         }
         else if (token.hasValue(Groups.OPEN))
         {
-            if (this.#hasLiteralSource(tokenList) === false)
+            if (this.#hasStaticSource(tokenList) === false)
             {
-                // Dynamic imports with a computed source (e.g. import(path)) are expressions
-
-                tokenList.stepBack(); // Step back to the import keyword
-
-                return this.#context.code.parseExpression(tokenList);
+                // Dynamic imports with a computed source (e.g. import(path)) are expressions, including the import keyword
+                return this.#context.code.parseExpression(tokenList, tokenList.previous);
             }
 
             return this.#parseDynamicImport(tokenList);
@@ -65,7 +62,7 @@ export default class ImportParser
 
         let token = tokenList.current;
 
-        if (token.hasValue(Scopes.OPEN) === false && token.hasValue(Operators.MULTIPLY) === false)
+        if (this.#context.classifier.isIdentifier(token))
         {
             // Default import (import name from 'module'), optionally followed by other imports
 
@@ -121,19 +118,24 @@ export default class ImportParser
         return new ESDynamicImport(from, chain);
     }
 
-    #hasLiteralSource(tokenList: TokenList): boolean
+    #hasStaticSource(tokenList: TokenList): boolean
     {
-        // Checks for a single literal between the group open and close: ('module')
-        // Template literals with substitutions are computed, so they don't count.
+        // Checks for a single static source between the group open and close: ('module')
 
         const source = tokenList.next;
         const close = tokenList.get(tokenList.position + 2);
 
         return source !== undefined
-            && source.isType(TokenTypes.LITERAL)
-            && source.value.includes('${') === false
-            && close !== undefined
-            && close.hasValue(Groups.CLOSE);
+            && this.#isStaticSource(source)
+            && close?.hasValue(Groups.CLOSE) === true;
+    }
+
+    #isStaticSource(source: Token): boolean
+    {
+        // Template literals with substitutions are computed, so they aren't static
+
+        return source.isType(TokenTypes.LITERAL)
+            && source.value.includes('${') === false;
     }
 
     #continuesStatement(next: Token | undefined): boolean

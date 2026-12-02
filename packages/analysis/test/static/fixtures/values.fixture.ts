@@ -17,6 +17,9 @@ export const VALUES =
     CONTEXTUAL_KEYWORD: 'async',
     ARROW_FUNCTION: '(a, b) => a + b',
     ASYNC_ARROW_FUNCTION: 'async () => {}',
+    ASYNC_SINGLE_PARAMETER_ARROW_FUNCTION: 'async a => a',
+    ASYNC_IDENTIFIER_BEFORE_DECLARATION: 'async\nconst a = 1;',
+    CONTEXTUAL_KEYWORD_CALL: 'get(key)',
     TERMINATOR: ';',
     TERMINATORS: ';;',
     UNEXPECTED_TOKEN: '=> value'
