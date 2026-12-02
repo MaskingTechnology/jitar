@@ -24,5 +24,7 @@ export const FUNCTIONS =
     KEYWORD_AS_NAME: 'function as() {}',
     DELETE_BODY: 'function name(obj) { delete obj.key; }',
     VOID_BODY: 'function name() { return void 0; }',
+    SUBTRACT_NEGATIVE_BODY: 'function name(a) { return a - -1; }',
+    REGEX_INSTANCEOF_BODY: 'function name(r) { return /x/ instanceof RegExp; }',
     MISSING_BODY: 'function name();'
 };

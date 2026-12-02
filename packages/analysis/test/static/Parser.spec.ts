@@ -27,7 +27,6 @@ describe('static/Parser', () =>
     {
         describe('.parseStatement(code)', () =>
         {
-            // TODO: Add tests for 'a - -1' and '/x/ instanceof' expressions once BUG-07 is fixed
             // TODO: Add tests for empty and truncated input once BUG-16 is fixed
 
             it('should parse delete expressions', () =>
@@ -55,6 +54,22 @@ describe('static/Parser', () =>
 
                 expect(deleteCode).toEqual('function name(obj){delete obj.key;}');
                 expect(voidCode).toEqual('function name(){return void 0;}');
+            });
+
+            it('should keep subtracting a negative number valid', () =>
+            {
+                const code = parser.parse(FUNCTIONS.SUBTRACT_NEGATIVE_BODY).toString();
+
+                expect(code).toEqual('function name(a){return a- -1;}');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should keep a regex followed by a keyword valid', () =>
+            {
+                const code = parser.parse(FUNCTIONS.REGEX_INSTANCEOF_BODY).toString();
+
+                expect(code).toEqual('function name(r){return/x/ instanceof RegExp;}');
+                expect(() => new Function(code)).not.toThrow();
             });
 
             it('should parse an array', () =>

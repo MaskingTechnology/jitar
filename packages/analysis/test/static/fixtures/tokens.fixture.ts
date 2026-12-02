@@ -13,6 +13,9 @@ const classIdentifier = new Token(TokenType.IDENTIFIER, 'Person', 0, 5);
 const deleteIdentifier = new Token(TokenType.IDENTIFIER, 'delete', 0, 5);
 const voidIdentifier = new Token(TokenType.IDENTIFIER, 'void', 0, 3);
 const zeroNumber = new Token(TokenType.NUMBER, '0', 0, 0);
+const negativeOneNumber = new Token(TokenType.NUMBER, '-1', 0, 1);
+const subtractOperator = new Token(TokenType.OPERATOR, '-', 0, 0);
+const xRegex = new Token(TokenType.REGEX, '/x/', 0, 2);
 const returnNewlineKeyword = new Token(TokenType.KEYWORD, 'return', 0, 5, true);
 const nameNewlineIdentifier = new Token(TokenType.IDENTIFIER, 'name', 0, 3, true);
 
@@ -58,6 +61,13 @@ export const TOKENS =
 
     // void 0
     IDENTIFIER_BEFORE_NUMBER: [voidIdentifier, zeroNumber],
+
+    // name - -1 / name = -1
+    SUBTRACT_NEGATIVE_NUMBER: [nameIdentifier, subtractOperator, negativeOneNumber],
+    ASSIGN_NEGATIVE_NUMBER: [nameIdentifier, assignOperator, negativeOneNumber],
+
+    // /x/ instanceof Person
+    REGEX_BEFORE_KEYWORD: [xRegex, instanceofKeyword, classIdentifier],
 
     // const name = 42
     // return name

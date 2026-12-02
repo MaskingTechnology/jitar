@@ -134,6 +134,20 @@ describe('static/Coder', () =>
             expect(code).toBe('name');
         });
 
-        // TODO: Add tests for operator-number and regex-keyword spacing once BUG-07 is fixed
+        it('should add spacing between a subtract operator and a negative number', () =>
+        {
+            const subtractCode = CODERS.SUBTRACT_NEGATIVE_NUMBER.generate();
+            const assignCode = CODERS.ASSIGN_NEGATIVE_NUMBER.generate();
+
+            expect(subtractCode).toBe('name- -1');
+            expect(assignCode).toBe('name=-1');
+        });
+
+        it('should add spacing between a regex and a keyword', () =>
+        {
+            const code = CODERS.REGEX_BEFORE_KEYWORD.generate();
+
+            expect(code).toBe('/x/ instanceof Person');
+        });
     });
 });

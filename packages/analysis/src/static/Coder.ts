@@ -70,6 +70,17 @@ export default class Coder
             // Words that aren't known keywords (e.g. delete, void) must stay separated
             return true;
         }
+        else if (current.isType(TokenType.NUMBER) && previous.isType(TokenType.OPERATOR)
+              && current.value.startsWith('-') && previous.value.endsWith('-'))
+        {
+            // Prevent creating a decrement operator (e.g. a - -1 => a--1)
+            return true;
+        }
+        else if (previous.isType(TokenType.REGEX) && (current.isType(TokenType.KEYWORD) || this.#isTextType(current)))
+        {
+            // Prevent words being read as regex flags (e.g. /x/ instanceof => /x/instanceof)
+            return true;
+        }
         
         return false;
     }
