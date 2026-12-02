@@ -16,27 +16,30 @@ export default class Reflector
         const entries = Object.entries(module);
         const members = [];
 
+        // Members are named after their export key, because that's how the module exposes them.
+
         for (const [key, member] of entries)
         {
-            if (typeof member.toString !== 'function')
+            if (member instanceof Function && this.isClass(member))
             {
-                continue;
-            }
+                const model = this.fromClass(member, inherit);
+                model.identifier = key;
 
-            const code = member.toString();
+                members.push(model);
+            }
+            else if (member instanceof Function && this.isFunction(member))
+            {
+                const model = this.fromFunction(member);
+                model.identifier = key;
 
-            if (code.startsWith('class'))
-            {
-                members.push(this.fromClass(member, inherit));
+                members.push(model);
             }
-            else if (code.startsWith('function'))
+            else if (member === null || member === undefined || typeof member.toString === 'function')
             {
-                members.push(this.fromFunction(member));
-            }
-            else
-            {
+                // Values, arrow functions and objects are reflected as variables with their code as value
+
                 const binding = new ESIdentifierBinding(key, false);
-                const expression = new ESExpression(code);
+                const expression = new ESExpression(String(member));
 
                 members.push(new ESVariable('var', binding, expression));
             }

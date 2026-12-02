@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESClass, ESConstructor, ESFunction, ESModule, ESVariable } from '../../src/model';
+import { ESClass, ESConstructor, ESFunction, ESGeneratorFunction, ESModule, ESVariable } from '../../src/model';
 import { Reflector } from '../../src/dynamic';
 
 import { CLASSES, FUNCTIONS, OBJECTS, MODULES, VALUES } from './fixtures';
@@ -30,9 +30,43 @@ describe('dynamic/Reflector', () =>
             expect(functions).toHaveLength(1);
             expect(functions[0].identifier).toBe('requiredFunction');
 
-            // TODO: Decide if classes should be named after the export key (BUG-15)
+            // Classes are named after their export key, not their own name (Child)
             expect(classes).toHaveLength(1);
-            expect(classes[0].identifier).toBe('Child');
+            expect(classes[0].identifier).toBe('Person');
+        });
+
+        it('should reflect null and undefined members as variables', () =>
+        {
+            const module = reflector.fromModule(MODULES.SPECIAL);
+
+            expect(module.getVariable('nothing')?.initializer?.toString(false)).toBe('null');
+            expect(module.getVariable('missing')?.initializer?.toString(false)).toBe('undefined');
+        });
+
+        it('should reflect async and generator functions as functions', () =>
+        {
+            const module = reflector.fromModule(MODULES.SPECIAL);
+
+            expect(module.getFunction('load')).toBeInstanceOf(ESFunction);
+            expect(module.getFunction('load')?.isAsync).toBeTruthy();
+
+            expect(module.getFunction('numbers')).toBeInstanceOf(ESGeneratorFunction);
+        });
+
+        it('should reflect arrow functions as variables', () =>
+        {
+            const module = reflector.fromModule(MODULES.SPECIAL);
+
+            expect(module.getVariable('sum')).toBeInstanceOf(ESVariable);
+        });
+
+        it('should name members after their export key', () =>
+        {
+            const module = reflector.fromModule(MODULES.SPECIAL);
+
+            expect(module.getFunction('load')?.identifier).toBe('load'); // Own name: asyncFunction
+            expect(module.getFunction('numbers')?.identifier).toBe('numbers'); // Own name: generatorFunction
+            expect(module.getClass('Base')?.identifier).toBe('Base'); // Own name: Parent
         });
 
         it('should get the inherited class members when inherit is enabled', () =>
@@ -52,8 +86,6 @@ describe('dynamic/Reflector', () =>
             expect(module).toBeInstanceOf(ESModule);
             expect(module.statements).toHaveLength(0);
         });
-
-        // TODO: Add tests for null, undefined and async function members once BUG-15 is fixed
     });
 
     describe('.fromClass(clazz, inherit)', () =>
