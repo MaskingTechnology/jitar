@@ -1606,7 +1606,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for function-valued fields followed by a terminator once BUG-10 is fixed
             // TODO: Add tests for private generator methods and generator method toString once BUG-11 is fixed
             // TODO: Add tests for static initialization blocks once BUG-12 is fixed
             // TODO: Add tests for unclosed class bodies once BUG-16 is fixed
@@ -1651,6 +1650,29 @@ describe('static/Parser', () =>
                 expect(clazz.methods).toHaveLength(1);
                 expect(code).toEqual('class Name{handle=()=>{return 1;};other(){return 2;}}');
                 expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should parse function valued fields followed by a terminator', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.TERMINATED_FUNCTION_FIELDS);
+                const code = clazz.toString();
+
+                expect(clazz.members).toHaveLength(3);
+                expect(clazz.fields.map(field => field.identifier)).toEqual(['handle', 'process']);
+                expect(clazz.methods.map(method => method.identifier)).toEqual(['other']);
+
+                expect(code).toEqual('class Name{handle=()=>{return 1;};process=function(){return 2;};other(){return 3;}}');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should skip stray terminators in a class body', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.STRAY_TERMINATORS);
+
+                expect(clazz.members).toHaveLength(2);
+                expect(clazz.fields.map(field => field.identifier)).toEqual(['field']);
+                expect(clazz.methods.map(method => method.identifier)).toEqual(['method']);
+                expect(clazz.toString()).toEqual('class Name{field=1;method(){}}');
             });
 
             it('should parse methods named after modifier keywords', () =>

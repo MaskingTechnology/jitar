@@ -54,6 +54,8 @@ export const CLASSES =
     MODIFIER_NAMED_FIELDS: 'class Name { get = 1; set; static = 2; async }',
     OBJECT_FIELD: 'class Name { options = {}; count = 1; }',
     ARROW_FUNCTION_FIELD: 'class Name { handle = () => { return 1; }\n other() { return 2; } }',
+    TERMINATED_FUNCTION_FIELDS: 'class Name { handle = () => { return 1; }; process = function() { return 2; }; other() { return 3; } }',
+    STRAY_TERMINATORS: 'class Name { ; field = 1;; method() {}; }',
     MISSING_BODY: 'class Name;',
     EXTENDS_MISSING_BODY: 'class Name extends Parent;',
     CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',

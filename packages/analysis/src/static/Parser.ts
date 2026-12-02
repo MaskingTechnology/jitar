@@ -921,6 +921,15 @@ export default class Parser
                 break;
             }
 
+            if (token.hasValue(Divider.TERMINATOR))
+            {
+                // Terminators are valid class elements without meaning (e.g. after a function valued field)
+
+                token = tokenList.step(); // Read away the terminator
+
+                continue;
+            }
+
             const member = this.#parseClassMember(tokenList);
 
             members.push(member);
