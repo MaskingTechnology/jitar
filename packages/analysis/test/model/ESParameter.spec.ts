@@ -1,6 +1,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ESParameter } from '../../src/model';
+
 import { PARAMETERS } from './fixtures';
 
 const initializedParameter = PARAMETERS.INITIALIZED;
@@ -9,7 +11,13 @@ describe('model/ESParameter', () =>
 {
     describe('.clone()', () =>
     {
-        // TODO: Add tests for the type of the clone once BUG-17 is fixed
+        it('should clone into a parameter', () =>
+        {
+            const clone = initializedParameter.clone();
+
+            expect(clone).toBeInstanceOf(ESParameter);
+            expect(clone).toStrictEqual(initializedParameter);
+        });
 
         it('should clone the parameter with its binding and initializer', () =>
         {

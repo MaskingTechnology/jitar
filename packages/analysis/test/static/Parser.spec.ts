@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement,
+    ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement, ESParameter,
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
     ESClass, ESGeneratorMethod, ESConstructor, ESField, ESMethod, ESStaticBlock,
@@ -1268,6 +1268,28 @@ describe('static/Parser', () =>
     {
         describe('.parseFunction(code)', () =>
         {
+            it('should create parameters for function parameters', () =>
+            {
+                const funktion = parser.parseFunction(FUNCTIONS.DESTRUCTURING_REST_PARAMETERS);
+
+                expect(funktion.parameters).toHaveLength(2);
+                funktion.parameters.forEach(parameter => expect(parameter).toBeInstanceOf(ESParameter));
+
+                // Destructured elements are binding elements, not parameters
+                const destructured = funktion.parameters[0].binding as ESObjectBinding;
+                expect(destructured.elements[0]).toBeInstanceOf(ESBindingElement);
+                expect(destructured.elements[0]).not.toBeInstanceOf(ESParameter);
+            });
+
+            it('should create parameters for arrow function parameters', () =>
+            {
+                const grouped = parser.parseStatement(VALUES.ARROW_FUNCTION) as ESArrowFunction;
+                const single = parser.parseStatement('a => a') as ESArrowFunction;
+
+                grouped.parameters.forEach(parameter => expect(parameter).toBeInstanceOf(ESParameter));
+                expect(single.parameters[0]).toBeInstanceOf(ESParameter);
+            });
+
             it('should parse a simple function declaration', () =>
             {
                 const funktion = parser.parseFunction(FUNCTIONS.DECLARATION);
@@ -1768,6 +1790,15 @@ describe('static/Parser', () =>
 
                 expect(code).toEqual('class Name{*gen(){yield 1;}static *staticGen(){yield 2;}*#privateGen(){yield 3;}static async *#all(){yield 4;}}');
                 expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should create parameters for constructor, method and setter parameters', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.PARAMETERS);
+
+                expect(clazz.construct?.parameters[0]).toBeInstanceOf(ESParameter);
+                clazz.methods[0].parameters.forEach(parameter => expect(parameter).toBeInstanceOf(ESParameter));
+                expect(clazz.setters[0].parameter).toBeInstanceOf(ESParameter);
             });
 
             it('should parse a static initialization block', () =>

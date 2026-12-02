@@ -58,6 +58,7 @@ export const CLASSES =
     STRAY_TERMINATORS: 'class Name { ; field = 1;; method() {}; }',
     GENERATOR_METHODS: 'class Name { *gen() { yield 1; } static *staticGen() { yield 2; } *#privateGen() { yield 3; } static async *#all() { yield 4; } }',
     STATIC_BLOCK: 'class Name { static count; static { Name.count = 0; } static() {} }',
+    PARAMETERS: 'class Name { constructor(a) {} method(b, { c }) {} set value(d) {} }',
     MISSING_BODY: 'class Name;',
     TRUNCATED_KEYWORD: 'class',
     TRUNCATED_NAME: 'class Name',

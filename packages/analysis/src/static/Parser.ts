@@ -744,6 +744,14 @@ export default class Parser
         return elements;
     }
 
+    #parseParameters(tokenList: TokenList): ESParameter[]
+    {
+        // Parameters are binding elements in a group: (a, b = 1, { c }, ...d)
+
+        return this.#parseBindingElements(tokenList, Group.CLOSE)
+            .map(element => new ESParameter(element.binding, element.initializer));
+    }
+
     #parseIdentifierBinding(tokenList: TokenList): ESBinding
     {
         let token = tokenList.current;
@@ -834,7 +842,7 @@ export default class Parser
             tokenList.step(); // Read away the function identifier
         }
 
-        const parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+        const parameters = this.#parseParameters(tokenList);
 
         token = tokenList.current;
 
@@ -860,12 +868,12 @@ export default class Parser
 
         if (token.hasValue(Group.OPEN))
         {
-            parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+            parameters = this.#parseParameters(tokenList);
         }
         else
         {
             const binding = this.#parseIdentifierBinding(tokenList);
-            const parameter = new ESBindingElement(binding, undefined);
+            const parameter = new ESParameter(binding, undefined);
 
             parameters = [parameter];
         }
@@ -1075,7 +1083,7 @@ export default class Parser
     {
         tokenList.step(); // Read away the constructor keyword
         
-        const parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+        const parameters = this.#parseParameters(tokenList);
 
         const token = tokenList.current;
 
@@ -1106,7 +1114,7 @@ export default class Parser
 
         tokenList.step(); // Read away the identifier
 
-        const parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+        const parameters = this.#parseParameters(tokenList);
 
         if (parameters.length !== 0)
         {
@@ -1142,7 +1150,7 @@ export default class Parser
 
         tokenList.step(); // Read away the identifier
         
-        const parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+        const parameters = this.#parseParameters(tokenList);
 
         token = tokenList.current;
 
@@ -1169,7 +1177,7 @@ export default class Parser
 
         tokenList.step(); // Read away the identifier
 
-        const parameters = this.#parseBindingElements(tokenList, Group.CLOSE);
+        const parameters = this.#parseParameters(tokenList);
 
         token = tokenList.current;
 
