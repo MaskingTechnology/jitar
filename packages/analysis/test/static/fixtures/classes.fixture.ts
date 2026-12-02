@@ -50,6 +50,8 @@ export const CLASSES =
 
     static async *generator3() { yield 1; }
 }`,
+    MODIFIER_NAMED_METHODS: 'class Name { get(key) { return key; } set(key, value) {} static() {} async() {} static get() {} async set() {} }',
+    MODIFIER_NAMED_FIELDS: 'class Name { get = 1; set; static = 2; async }',
     MISSING_BODY: 'class Name;',
     EXTENDS_MISSING_BODY: 'class Name extends Parent;',
     CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',

@@ -914,6 +914,11 @@ export default class Parser
             {
                 visibility = 'private';
             }
+            else if (this.#isClassModifier(token) && this.#isClassMemberName(tokenList))
+            {
+                // Modifier keywords can also be used as member names (e.g. get(key), set(key, value))
+                break;
+            }
             else if (token.hasValue(Keyword.STATIC))
             {
                 location = 'static';
@@ -953,6 +958,25 @@ export default class Parser
         return nextToken.hasValue(Group.OPEN)
             ? this.#parseMethod(tokenList, visibility, location, isAsync, false)
             : this.#parseField(tokenList, visibility, location);
+    }
+
+    #isClassModifier(token: Token): boolean
+    {
+        return token.hasValue(Keyword.STATIC)
+            || token.hasValue(Keyword.ASYNC)
+            || token.hasValue(Keyword.GET)
+            || token.hasValue(Keyword.SET);
+    }
+
+    #isClassMemberName(tokenList: TokenList): boolean
+    {
+        const next = tokenList.next;
+
+        return next === undefined
+            || next.hasValue(Group.OPEN)
+            || next.hasValue(Operator.ASSIGN)
+            || next.hasValue(Divider.TERMINATOR)
+            || next.hasValue(Scope.CLOSE);
     }
 
     #parseConstructor(tokenList: TokenList): ESConstructor

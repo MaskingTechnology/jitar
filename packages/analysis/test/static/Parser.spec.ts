@@ -1515,7 +1515,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for methods and fields named get, set, static or async once BUG-02 is fixed
             // TODO: Add tests for fields with object or function initializers (toString) once BUG-03 is fixed
             // TODO: Add tests for function-valued fields followed by a terminator once BUG-10 is fixed
             // TODO: Add tests for private generator methods and generator method toString once BUG-11 is fixed
@@ -1541,6 +1540,62 @@ describe('static/Parser', () =>
                 expect(clazz.parent).toEqual('Parent');
                 expect(clazz.members).toHaveLength(0);
                 expect(clazz.toString()).toEqual('class Name extends Parent{}');
+            });
+
+            it('should parse methods named after modifier keywords', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.MODIFIER_NAMED_METHODS);
+                const methods = clazz.methods;
+
+                expect(clazz.members).toHaveLength(6);
+                expect(clazz.getters).toHaveLength(0);
+                expect(clazz.setters).toHaveLength(0);
+                expect(methods).toHaveLength(6);
+
+                expect(methods[0].identifier).toEqual('get');
+                expect(methods[0].location).toEqual('instance');
+                expect(methods[0].parameters).toHaveLength(1);
+
+                expect(methods[1].identifier).toEqual('set');
+                expect(methods[1].parameters).toHaveLength(2);
+
+                expect(methods[2].identifier).toEqual('static');
+                expect(methods[2].location).toEqual('instance');
+
+                expect(methods[3].identifier).toEqual('async');
+                expect(methods[3].isAsync).toBeFalsy();
+
+                expect(methods[4].identifier).toEqual('get');
+                expect(methods[4].location).toEqual('static');
+
+                expect(methods[5].identifier).toEqual('set');
+                expect(methods[5].isAsync).toBeTruthy();
+
+                expect(clazz.toString()).toEqual('class Name{get(key){return key;}set(key,value){}static(){}async(){}static get(){}async set(){}}');
+            });
+
+            it('should parse fields named after modifier keywords', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.MODIFIER_NAMED_FIELDS);
+                const fields = clazz.fields;
+
+                expect(clazz.members).toHaveLength(4);
+                expect(fields).toHaveLength(4);
+
+                expect(fields[0].identifier).toEqual('get');
+                expect(fields[0].initializer?.toString(false)).toEqual('1');
+
+                expect(fields[1].identifier).toEqual('set');
+                expect(fields[1].initializer).toBeUndefined();
+
+                expect(fields[2].identifier).toEqual('static');
+                expect(fields[2].location).toEqual('instance');
+                expect(fields[2].initializer?.toString(false)).toEqual('2');
+
+                expect(fields[3].identifier).toEqual('async');
+                expect(fields[3].initializer).toBeUndefined();
+
+                expect(clazz.toString()).toEqual('class Name{get=1;set;static=2;async;}');
             });
 
             it('should parse class members', () =>
