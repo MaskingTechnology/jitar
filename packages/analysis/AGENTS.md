@@ -195,11 +195,11 @@ How the model relates to the ECMAScript specification and ESTree.
 ### Decisions
 
 - **A module outline, not an AST**: The model describes the structure of a module (imports, exports, declarations, class elements, parameters) as far as Jitar needs it. Function bodies, expressions and initializers are kept as opaque code (`ESBlock`, `ESExpression`), not as syntax trees. The model is normalized for Jitar: anonymous and value default exports get a generated declaration plus an `export {name as default}`, so the original export form is not preserved. Do not grow the model into a full AST; if Jitar needs to analyze code inside bodies, replace the parser with an existing one and keep this model as a projection on top of it.
-- **Opaque code is sliced from the source (ARC-01)**: Bodies, expressions and initializers are taken from the original source by token positions, not regenerated from tokens. They keep their exact meaning, formatting and comments; only the module structure (imports, exports, declarations, signatures) is regenerated. Round-trip tests (`static/Parser` → `Round trips`) compile the regenerated code and check its behavior.
+- **Opaque code is sliced from the source**: Bodies, expressions and initializers are taken from the original source by token positions, not regenerated from tokens. They keep their exact meaning, formatting and comments; only the module structure (imports, exports, declarations, signatures) is regenerated. Round-trip tests (`static/Parser` → `Round trips`) compile the regenerated code and check its behavior.
 - **Structure before names**: Variants are explicit types instead of flags or magic strings (bindings are a union with a `kind`, import and export specifiers have a `kind`, rest is its own binding), so consumers can't miss a case without the compiler noticing.
 - **Same model for parsing and reflection**: Both static parsing and runtime reflection produce the same `ES*` model classes, so consumers can treat both results uniformly.
 - **Two complementary approaches**: Static parsing (`Parser`) works on source code; runtime reflection (`Reflector`) works on loaded objects.
-- **Full model exported (ARC-02)**: The model classes are part of the results callers receive, so they are all exported, also the ones no other package uses yet. Lexing and token internals stay internal.
+- **Full model exported**: The model classes are part of the results callers receive, so they are all exported, also the ones no other package uses yet. Lexing and token internals stay internal.
 - **No dependencies**: The package is self-contained.
 
 ## Coding Conventions
