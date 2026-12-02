@@ -28,4 +28,5 @@ export { default as ESParameter } from './ESParameter';
 export { default as ESPropertyBinding } from './ESPropertyBinding';
 export { default as ESSetter } from './ESSetter';
 export { default as ESStatement } from './ESStatement';
+export { default as ESStaticBlock } from './ESStaticBlock';
 export { default as ESVariable } from './ESVariable';

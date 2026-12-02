@@ -57,6 +57,7 @@ export const CLASSES =
     TERMINATED_FUNCTION_FIELDS: 'class Name { handle = () => { return 1; }; process = function() { return 2; }; other() { return 3; } }',
     STRAY_TERMINATORS: 'class Name { ; field = 1;; method() {}; }',
     GENERATOR_METHODS: 'class Name { *gen() { yield 1; } static *staticGen() { yield 2; } *#privateGen() { yield 3; } static async *#all() { yield 4; } }',
+    STATIC_BLOCK: 'class Name { static count; static { Name.count = 0; } static() {} }',
     MISSING_BODY: 'class Name;',
     EXTENDS_MISSING_BODY: 'class Name extends Parent;',
     CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',

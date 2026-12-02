@@ -5,7 +5,7 @@ import {
     ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement,
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
-    ESClass, ESGeneratorMethod, ESConstructor,
+    ESClass, ESGeneratorMethod, ESConstructor, ESField, ESMethod, ESStaticBlock,
     ESImport, ESExport,
     ESVariable
 } from '../../src/model';
@@ -1606,7 +1606,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for static initialization blocks once BUG-12 is fixed
             // TODO: Add tests for unclosed class bodies once BUG-16 is fixed
 
             it('should parse a simple class declaration', () =>
@@ -1690,6 +1689,25 @@ describe('static/Parser', () =>
                 expect(all.isAsync).toBeTruthy();
 
                 expect(code).toEqual('class Name{*gen(){yield 1;}static *staticGen(){yield 2;}*#privateGen(){yield 3;}static async *#all(){yield 4;}}');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should parse a static initialization block', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.STATIC_BLOCK);
+                const [field, block, method] = clazz.members;
+                const code = clazz.toString();
+
+                expect(clazz.members).toHaveLength(3);
+                expect(field).toBeInstanceOf(ESField);
+                expect(block).toBeInstanceOf(ESStaticBlock);
+                expect(method).toBeInstanceOf(ESMethod);
+
+                expect(clazz.staticBlocks).toEqual([block]);
+                expect((block as ESStaticBlock).body.code).toEqual('{Name.count=0;}');
+                expect(method.identifier).toEqual('static');
+
+                expect(code).toEqual('class Name{static count;static {Name.count=0;}static(){}}');
                 expect(() => new Function(code)).not.toThrow();
             });
 

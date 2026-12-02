@@ -5,6 +5,7 @@ import ESGetter from './ESGetter';
 import ESSetter from './ESSetter';
 import ESMethod from './ESMethod';
 import ESField from './ESField';
+import ESStaticBlock from './ESStaticBlock';
 import ESDeclaration from './ESDeclaration';
 
 export type ESReadableClassMember = ESField | ESGetter;
@@ -32,6 +33,8 @@ export default class ESClass extends ESDeclaration
     get setters() { return this.members.filter(member => member instanceof ESSetter); }
 
     get methods() { return this.members.filter(member => member instanceof ESMethod); }
+
+    get staticBlocks() { return this.members.filter(member => member instanceof ESStaticBlock); }
 
     get publicFields() { return this.fields.filter(member => member.visibility === 'public' ); }
 

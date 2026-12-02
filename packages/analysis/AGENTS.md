@@ -32,6 +32,7 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `ESGeneratorMethod` | class | Class generator method |
 | `ESGetter` | class | Class getter |
 | `ESSetter` | class | Class setter |
+| `ESStaticBlock` | class | Class static initialization block |
 | `ESBinding` | abstract class | Base class for bindings |
 | `ESIdentifierBinding` | class | Identifier binding |
 | `ESArrayBinding` | class | Array destructuring binding |
@@ -58,7 +59,7 @@ This package has no dependencies (neither monorepo nor external).
 ```
 src/
 ├── index.ts                    ← Main entry point — re-exports from model, dynamic, static
-├── model/                      ← ECMAScript-based model classes (27 classes)
+├── model/                      ← ECMAScript-based model classes (28 classes)
 │   ├── ESModule.ts             ← Module-level container with statements
 │   ├── ESClass.ts              ← Class model with members (fields, methods, getters, setters)
 │   ├── ESClassMember.ts        ← Abstract base for class members
@@ -146,7 +147,8 @@ ESClassMember (abstract)
 ├── ESMethod
 │   └── ESGeneratorMethod
 ├── ESGetter
-└── ESSetter
+├── ESSetter
+└── ESStaticBlock
 ```
 
 ### Decisions

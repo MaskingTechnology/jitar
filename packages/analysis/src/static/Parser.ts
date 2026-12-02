@@ -4,7 +4,7 @@ import {
     ESBinding, ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement,
     ESBlock, ESExpression, ESVariable,
     ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter,
-    ESClass, ESClassMember, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter,
+    ESClass, ESClassMember, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,
     ESModule, ESModuleMember, ESExport, ESImport, ESStatement
 } from '../model';
 
@@ -959,6 +959,10 @@ export default class Parser
                 // Modifier keywords can also be used as member names (e.g. get(key), set(key, value))
                 break;
             }
+            else if (token.hasValue(Keyword.STATIC) && tokenList.next?.hasValue(Scope.OPEN))
+            {
+                return this.#parseStaticBlock(tokenList);
+            }
             else if (token.hasValue(Keyword.STATIC))
             {
                 location = 'static';
@@ -1024,6 +1028,15 @@ export default class Parser
             || next.hasValue(Operator.ASSIGN)
             || next.hasValue(Divider.TERMINATOR)
             || next.hasValue(Scope.CLOSE);
+    }
+
+    #parseStaticBlock(tokenList: TokenList): ESStaticBlock
+    {
+        tokenList.step(); // Read away the static keyword
+
+        const body = this.#parseBlock(tokenList);
+
+        return new ESStaticBlock(body);
     }
 
     #parseConstructor(tokenList: TokenList): ESConstructor

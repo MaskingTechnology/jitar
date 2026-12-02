@@ -21,4 +21,5 @@ export * from './objectBindings.fixture';
 export * from './parameters.fixture';
 export * from './propertyBindings.fixture';
 export * from './setters.fixture';
+export * from './staticBlocks.fixture';
 export * from './variables.fixture';
