@@ -1917,7 +1917,20 @@ describe('static/Parser', () =>
     {
         describe('.parse(code)', () =>
         {
-            // TODO: Add tests for nested template literals containing quotes once BUG-08 is fixed
+            it('should parse a module with a nested template literal containing a quote', () =>
+            {
+                const module = parser.parse(MODULES.NESTED_TEMPLATE);
+                const [first, second] = module.variables;
+
+                expect(module.statements).toHaveLength(2);
+                expect(module.variables).toHaveLength(2);
+
+                expect(first.identifier).toEqual('s');
+                expect(first.initializer?.toString(false)).toEqual('`${a ? `it\'s` : \'b\'}`');
+
+                expect(second.identifier).toEqual('t');
+                expect(module.getDeclaration('t')).toBe(second);
+            });
 
             it('should parse an empty module', () =>
             {

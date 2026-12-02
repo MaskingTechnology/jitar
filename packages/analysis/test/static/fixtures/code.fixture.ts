@@ -22,5 +22,6 @@ export const CODE =
     REGEX_RESULT: 'return /[\\"][\'"]/g;',
     REGEX_ARGUMENT: 'doSomething(/[\\"][\'"]/g)',
     MINIFIED: 'return`foo`;identifier1=identifier2',
-    NEWLINES: 'a b\nc // comment\nd /* multi\nline */ e /* inline */ f\r\ng'
+    NESTED_TEMPLATES: '`${a ? `it\'s` : \'b\'}` + `x${ { a: \'}\' }.a }y${`${1}`}`',
+    NEWLINES:'a b\nc // comment\nd /* multi\nline */ e /* inline */ f\r\ng'
 };

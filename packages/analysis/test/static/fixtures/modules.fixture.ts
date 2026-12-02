@@ -66,6 +66,11 @@ const peter = new Person(name, 42)
 
 export { name, peter }
 `,
+    NESTED_TEMPLATE:
+`
+const s = \`\${a ? \`it's\` : 'b'}\`;
+const t = 1;
+`,
     SIDE_EFFECT_IMPORT:
 `
 import './account.js';

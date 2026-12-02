@@ -10,16 +10,17 @@ import { isEmpty, isNothing } from './definitions/Empty';
 import { Group, isGroup } from './definitions/Group';
 import { isKeyword } from './definitions/Keyword';
 import { List, isList } from './definitions/List';
-import { isLiteral } from './definitions/Literal';
+import { Literal, isLiteral } from './definitions/Literal';
 import { isNumber, isHexadecimal, isBinary } from './definitions/Number';
 import { isOperator, Operator } from './definitions/Operator';
 import { isIndicator } from './definitions/Indicator';
 import { Punctuation } from './definitions/Punctuation';
-import { isScope } from './definitions/Scope';
+import { Scope, isScope } from './definitions/Scope';
 import { TokenType } from './definitions/TokenType';
 import { Whitespace, isWhitespace } from './definitions/Whitespace';
 
 const ESCAPE_CHAR = '\\';
+const SUBSTITUTION_START = '${';
 
 export default class Lexer
 {
@@ -396,6 +397,14 @@ export default class Lexer
                 {
                     escaped = true;
                 }
+                else if (identifier === Literal.BACKTICK && char + charList.next === SUBSTITUTION_START)
+                {
+                    value += this.#readSubstitution(charList);
+
+                    charList.step(); // Read away the substitution end
+
+                    continue;
+                }
             }
             else
             {
@@ -403,6 +412,53 @@ export default class Lexer
             }
 
             value += char;
+
+            charList.step();
+        }
+
+        return value;
+    }
+
+    #readSubstitution(charList: CharList): string
+    {
+        // Substitutions in template literals can contain any expression,
+        // including braces, quotes and nested template literals.
+        // The substitution ends at the matching closing brace.
+
+        let value = SUBSTITUTION_START;
+        let depth = 1;
+
+        charList.step(2); // Read away the substitution start
+
+        while (charList.notAtEnd())
+        {
+            const char = charList.current;
+
+            if (isLiteral(char))
+            {
+                value += this.#readLiteral(charList);
+            }
+            else if (char === Scope.OPEN)
+            {
+                depth++;
+
+                value += char;
+            }
+            else if (char === Scope.CLOSE)
+            {
+                depth--;
+
+                value += char;
+
+                if (depth === 0)
+                {
+                    break;
+                }
+            }
+            else
+            {
+                value += char;
+            }
 
             charList.step();
         }

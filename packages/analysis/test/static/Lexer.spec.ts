@@ -440,6 +440,20 @@ describe('static/Lexer', () =>
             expect(tokens.get(6).followsNewline).toBe(true); // g (carriage return and newline)
         });
 
-        // TODO: Add tests for nested template literals once BUG-08 is fixed
+        it('should tokenize template literals with nested substitutions', () =>
+        {
+            const tokens = lexer.tokenize(CODE.NESTED_TEMPLATES);
+
+            expect(tokens.size).toBe(3);
+
+            expect(tokens.get(0).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(0).value).toBe('`${a ? `it\'s` : \'b\'}`');
+
+            expect(tokens.get(1).type).toBe(TokenType.OPERATOR);
+            expect(tokens.get(1).value).toBe(Operator.ADD);
+
+            expect(tokens.get(2).type).toBe(TokenType.LITERAL);
+            expect(tokens.get(2).value).toBe('`x${ { a: \'}\' }.a }y${`${1}`}`');
+        });
     });
 });
