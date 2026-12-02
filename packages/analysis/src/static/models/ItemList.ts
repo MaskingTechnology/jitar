@@ -6,11 +6,12 @@ export default class ItemList<T>
 
     constructor(items: T[])
     {
-        this.#items = items;
+        // Copied, because the list is changed by inserting items
+        this.#items = [...items];
         this.#position = 0;
     }
 
-    get items() { return this.#items; }
+    get items() { return [...this.#items]; }
 
     get position() { return this.#position; }
 

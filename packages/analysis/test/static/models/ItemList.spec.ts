@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ITEM_LISTS } from './fixtures';
+import { ITEMS, ITEM_LISTS } from './fixtures';
 
 describe('static/models/ItemList', () =>
 {
@@ -131,8 +131,31 @@ describe('static/models/ItemList', () =>
         });
     });
 
+    describe('.items', () =>
+    {
+        it('should give a copy of the items', () =>
+        {
+            const list = ITEM_LISTS.ITEMS;
+
+            list.items.push('x');
+
+            expect(list.items).toEqual(['a', 'b', 'c']);
+            expect(list.size).toBe(3);
+        });
+    });
+
     describe('.insert(...items)', () =>
     {
+        it('should not change the items it was created with', () =>
+        {
+            const list = ITEM_LISTS.INSERT_SOURCE;
+
+            list.insert('x');
+
+            expect(ITEMS.INSERT_SOURCE).toEqual(['a', 'b', 'c']);
+            expect(list.items).toEqual(['x', 'a', 'b', 'c']);
+        });
+
         it('should insert the items at the current position', () =>
         {
             const list = ITEM_LISTS.INSERT;
