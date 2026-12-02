@@ -51,7 +51,7 @@ export default class Parser
 
     parseStatement(code: string): ESStatement
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'a statement');
         const statement = this.#parseNext(tokenList);
 
         if (statement === undefined)
@@ -64,7 +64,7 @@ export default class Parser
 
     parseImport(code: string): ESImport
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'an import definition');
         const declaration = this.#parseKeyword(tokenList);
 
         if ((declaration instanceof ESImport) === false)
@@ -77,7 +77,7 @@ export default class Parser
 
     parseExport(code: string): ESExport
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'an export definition');
         const declaration = this.#parseKeyword(tokenList);
 
         if ((declaration instanceof ESExport) === false)
@@ -90,7 +90,7 @@ export default class Parser
 
     parseVariable(code: string): ESVariable
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'a variable definition');
         const declaration = this.#parseKeyword(tokenList);
 
         if ((declaration instanceof ESVariable) === false)
@@ -103,7 +103,7 @@ export default class Parser
 
     parseFunction(code: string): ESFunction
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'a function definition');
         const declaration = this.#parseKeyword(tokenList);
 
         if ((declaration instanceof ESFunction) === false)
@@ -116,7 +116,7 @@ export default class Parser
 
     parseClass(code: string): ESClass
     {
-        const tokenList = this.#lexer.tokenize(code);
+        const tokenList = this.#tokenize(code, 'a class definition');
         const declaration = this.#parseKeyword(tokenList);
 
         if ((declaration instanceof ESClass) === false)
@@ -897,6 +897,8 @@ export default class Parser
 
     #parseClass(tokenList: TokenList): ESClass
     {
+        this.#expectNotAtEnd(tokenList, Scope.OPEN);
+
         let token = tokenList.current;
 
         let identifier: string | undefined = undefined;
@@ -907,15 +909,21 @@ export default class Parser
             identifier = token.value;
 
             token = tokenList.step(); // Read away the class identifier
+
+            this.#expectNotAtEnd(tokenList, Scope.OPEN);
         }
 
         if (token.hasValue(Keyword.EXTENDS))
         {
             token = tokenList.step(); // Read away the extends keyword
 
+            this.#expectNotAtEnd(tokenList, 'a parent class');
+
             parent = token.value;
 
             token = tokenList.step(); // Read away the extends name
+
+            this.#expectNotAtEnd(tokenList, Scope.OPEN);
         }
 
         if (token.hasValue(Scope.OPEN) === false)
@@ -934,8 +942,10 @@ export default class Parser
 
         const members = [];
 
-        while (tokenList.notAtEnd())
+        while (true)
         {
+            this.#expectNotAtEnd(tokenList, Scope.CLOSE); // The code ended before the class was closed
+
             if (token.hasValue(Scope.CLOSE))
             {
                 tokenList.step(); // Read away the scope close
@@ -1309,6 +1319,34 @@ export default class Parser
         tokenList.stepBack(end - start);
 
         return token;
+    }
+
+    #tokenize(code: string, expected: string): TokenList
+    {
+        const tokenList = this.#lexer.tokenize(code);
+
+        if (tokenList.size === 0)
+        {
+            throw new UnexpectedParseResult(expected);
+        }
+
+        return tokenList;
+    }
+
+    #expectNotAtEnd(tokenList: TokenList, expected: string): void
+    {
+        if (tokenList.eol)
+        {
+            throw new ExpectedToken(expected, this.#getEndPosition(tokenList));
+        }
+    }
+
+    #getEndPosition(tokenList: TokenList): number
+    {
+        // Based on the length, because the end of the last token isn't reliable (BUG-22)
+        const last = tokenList.get(tokenList.size - 1);
+
+        return last !== undefined ? last.start + last.value.length : 0;
     }
 
     #atEndOfExpression(token: Token): boolean

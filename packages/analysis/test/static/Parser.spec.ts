@@ -27,7 +27,31 @@ describe('static/Parser', () =>
     {
         describe('.parseStatement(code)', () =>
         {
-            // TODO: Add tests for empty and truncated input once BUG-16 is fixed
+            it('should throw an unexpected parse result error for empty input', () =>
+            {
+                const runs =
+                [
+                    { run: () => parser.parseStatement(''), expected: 'a statement' },
+                    { run: () => parser.parseImport(''), expected: 'an import definition' },
+                    { run: () => parser.parseExport(''), expected: 'an export definition' },
+                    { run: () => parser.parseVariable(''), expected: 'a variable definition' },
+                    { run: () => parser.parseFunction(''), expected: 'a function definition' },
+                    { run: () => parser.parseClass(''), expected: 'a class definition' }
+                ];
+
+                for (const { run, expected } of runs)
+                {
+                    expect(run).toThrow(UnexpectedParseResult);
+                    expect(run).toThrow(new UnexpectedParseResult(expected));
+                }
+            });
+
+            it('should throw an unexpected parse result error for whitespace and comments only', () =>
+            {
+                const run = () => parser.parseStatement('  // comment\n');
+
+                expect(run).toThrow(new UnexpectedParseResult('a statement'));
+            });
 
             it('should parse delete expressions', () =>
             {
@@ -1661,7 +1685,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for unclosed class bodies once BUG-16 is fixed
 
             it('should parse a simple class declaration', () =>
             {
@@ -2008,6 +2031,38 @@ describe('static/Parser', () =>
                 const run = () => parser.parseClass(CLASSES.MISSING_BODY);
 
                 expect(run).toThrow(new ExpectedToken('{', 10));
+            });
+
+            it('should throw an expected token error when the code ends before the class body', () =>
+            {
+                const keywordRun = () => parser.parseClass(CLASSES.TRUNCATED_KEYWORD);
+                const nameRun = () => parser.parseClass(CLASSES.TRUNCATED_NAME);
+
+                expect(keywordRun).toThrow(ExpectedToken);
+                expect(keywordRun).toThrow(new ExpectedToken('{', 5));
+
+                expect(nameRun).toThrow(ExpectedToken);
+                expect(nameRun).toThrow(new ExpectedToken('{', 10));
+            });
+
+            it('should throw an expected token error when the code ends before the parent class', () =>
+            {
+                const run = () => parser.parseClass(CLASSES.TRUNCATED_EXTENDS);
+
+                expect(run).toThrow(ExpectedToken);
+                expect(run).toThrow(new ExpectedToken('a parent class', 18));
+            });
+
+            it('should throw an expected token error when the class body is not closed', () =>
+            {
+                const emptyRun = () => parser.parseClass(CLASSES.UNCLOSED_BODY);
+                const membersRun = () => parser.parseClass(CLASSES.UNCLOSED_MEMBERS);
+
+                expect(emptyRun).toThrow(ExpectedToken);
+                expect(emptyRun).toThrow(new ExpectedToken('}', 12));
+
+                expect(membersRun).toThrow(ExpectedToken);
+                expect(membersRun).toThrow(new ExpectedToken('}', 35));
             });
 
             it('should throw an expected token error when the class body is missing after the parent class', () =>
