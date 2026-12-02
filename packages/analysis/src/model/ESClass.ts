@@ -1,12 +1,12 @@
 
-import type ESClassElement from './ESClassElement';
 import ESConstructor from './ESConstructor';
-import ESGetter from './ESGetter';
-import ESSetter from './ESSetter';
-import ESMethod from './ESMethod';
 import ESField from './ESField';
-import ESStaticBlock from './ESStaticBlock';
+import ESGetter from './ESGetter';
+import ESMethod from './ESMethod';
+import ESSetter from './ESSetter';
 import ESStatement from './ESStatement';
+import ESStaticBlock from './ESStaticBlock';
+import type ESClassElement from './ESClassElement';
 
 export default class ESClass extends ESStatement
 {

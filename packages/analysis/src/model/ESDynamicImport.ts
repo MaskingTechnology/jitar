@@ -1,6 +1,6 @@
 
-import type ESExpression from './ESExpression';
 import ESImport from './ESImport';
+import type ESExpression from './ESExpression';
 
 export default class ESDynamicImport extends ESImport
 {

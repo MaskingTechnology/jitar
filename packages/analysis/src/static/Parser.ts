@@ -1,6 +1,6 @@
 
+import { ESClass, ESExport, ESFunction, ESImport, ESModule, ESVariable } from '../model';
 import type { ESStatement } from '../model';
-import { ESModule, ESImport, ESExport, ESVariable, ESFunction, ESClass } from '../model';
 
 import UnexpectedParseResult from './errors/UnexpectedParseResult';
 

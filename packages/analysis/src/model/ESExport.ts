@@ -1,8 +1,8 @@
 
 import ExportKinds from './definitions/ExportKinds';
 
-import type ESExportSpecifier from './ESExportSpecifier';
 import ESStatement from './ESStatement';
+import type ESExportSpecifier from './ESExportSpecifier';
 
 export default class ESExport extends ESStatement
 {

@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESBindingIdentifier, VariableKinds } from '../model';
+import { ESBindingIdentifier, ESClass, ESClassElement, ESConstructor, ESExpression, ESField, ESFunction, ESGetter, ESMethod, ESModule, ESSetter, ESVariable, VariableKinds } from '../model';
 import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';

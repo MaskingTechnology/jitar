@@ -1,5 +1,5 @@
 
-import { ESBlock, ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter } from '../../model';
+import { ESArrowFunction, ESBlock, ESFunction, ESGeneratorFunction, ESParameter } from '../../model';
 
 import Groups from '../definitions/Groups';
 import Indicators from '../definitions/Indicators';

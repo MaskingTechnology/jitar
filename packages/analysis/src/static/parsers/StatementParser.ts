@@ -1,6 +1,6 @@
 
-import type { ESStatement } from '../../model';
 import { VariableKinds } from '../../model';
+import type { ESStatement } from '../../model';
 
 import { isDivider } from '../definitions/Dividers';
 import Groups from '../definitions/Groups';

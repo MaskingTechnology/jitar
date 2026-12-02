@@ -1,7 +1,7 @@
 
+import ESClassElement from './ESClassElement';
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import ESClassElement from './ESClassElement';
 
 export default class ESMethod extends ESClassElement
 {

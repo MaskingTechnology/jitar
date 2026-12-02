@@ -1,9 +1,9 @@
 
 import type { VariableKind } from './definitions/VariableKinds';
 
+import ESStatement from './ESStatement';
 import type ESBindingPattern from './ESBindingPattern';
 import type ESInitializer from './ESInitializer';
-import ESStatement from './ESStatement';
 
 export type Initializer = ESInitializer | undefined;
 

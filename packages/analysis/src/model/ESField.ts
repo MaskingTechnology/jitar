@@ -1,6 +1,6 @@
 
-import type ESInitializer from './ESInitializer';
 import ESClassElement from './ESClassElement';
+import type ESInitializer from './ESInitializer';
 
 export default class ESField extends ESClassElement
 {

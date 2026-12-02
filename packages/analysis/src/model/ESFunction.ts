@@ -1,7 +1,7 @@
 
+import ESStatement from './ESStatement';
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import ESStatement from './ESStatement';
 
 export default class ESFunction extends ESStatement
 {

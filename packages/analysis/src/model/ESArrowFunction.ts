@@ -1,7 +1,7 @@
 
+import ESFunction from './ESFunction';
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import ESFunction from './ESFunction';
 
 export default class ESArrowFunction extends ESFunction
 {

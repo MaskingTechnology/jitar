@@ -1,9 +1,9 @@
 
-import type { ESBindingPattern, ESInitializer, ObjectBindingProperty, RestArgument } from '../../model';
 import {
-    ESBindingIdentifier, ESArrayBindingPattern, ESObjectBindingPattern, ESBindingProperty, ESBindingRest, ESBindingElement,
-    ESExpression, ESFunction, ESClass, ESParameter
+    ESArrayBindingPattern, ESBindingElement, ESBindingIdentifier, ESBindingProperty, ESBindingRest, ESClass,
+    ESExpression, ESFunction, ESObjectBindingPattern, ESParameter
 } from '../../model';
+import type { ESBindingPattern, ESInitializer, ObjectBindingProperty, RestArgument } from '../../model';
 
 import Dividers from '../definitions/Dividers';
 import Groups from '../definitions/Groups';

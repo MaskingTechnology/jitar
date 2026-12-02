@@ -1,6 +1,6 @@
 
+import { ESDynamicImport, ESImport, ESImportSpecifier, ImportKinds } from '../../model';
 import type { ESExpression } from '../../model';
-import { ESImport, ESImportSpecifier, ESDynamicImport, ImportKinds } from '../../model';
 
 import Dividers from '../definitions/Dividers';
 import Groups from '../definitions/Groups';

@@ -1,11 +1,11 @@
 
+import { ESClass, ESConstructor, ESField, ESGeneratorMethod, ESGetter, ESMethod, ESSetter, ESStaticBlock } from '../../model';
 import type { ESBlock, ESClassElement } from '../../model';
-import { ESClass, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock } from '../../model';
 
 import Dividers from '../definitions/Dividers';
 import Groups from '../definitions/Groups';
-import Keywords from '../definitions/Keywords';
 import Indicators from '../definitions/Indicators';
+import Keywords from '../definitions/Keywords';
 import Operators from '../definitions/Operators';
 import Scopes from '../definitions/Scopes';
 

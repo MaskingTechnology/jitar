@@ -1,12 +1,12 @@
 
-import ESExport from './ESExport';
-import ESImport from './ESImport';
-import ESExpression from './ESExpression';
-import type ESDeclaration from './ESDeclaration';
 import ESArrowFunction from './ESArrowFunction';
 import ESClass from './ESClass';
+import ESExport from './ESExport';
+import ESExpression from './ESExpression';
 import ESFunction from './ESFunction';
+import ESImport from './ESImport';
 import ESVariable from './ESVariable';
+import type ESDeclaration from './ESDeclaration';
 import type ESStatement from './ESStatement';
 
 function isDeclaration(statement: ESStatement): statement is ESDeclaration

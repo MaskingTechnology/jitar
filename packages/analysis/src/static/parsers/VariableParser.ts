@@ -1,6 +1,6 @@
 
-import type { VariableKind } from '../../model';
 import { ESVariable } from '../../model';
+import type { VariableKind } from '../../model';
 
 import Dividers from '../definitions/Dividers';
 import TokenTypes from '../definitions/TokenTypes';

@@ -1,6 +1,6 @@
 
-import type ESBlock from './ESBlock';
 import ESClassElement from './ESClassElement';
+import type ESBlock from './ESBlock';
 
 export default class ESGetter extends ESClassElement
 {

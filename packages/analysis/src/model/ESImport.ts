@@ -1,8 +1,8 @@
 
 import ImportKinds from './definitions/ImportKinds';
 
-import type ESImportSpecifier from './ESImportSpecifier';
 import ESStatement from './ESStatement';
+import type ESImportSpecifier from './ESImportSpecifier';
 
 export default class ESImport extends ESStatement
 {

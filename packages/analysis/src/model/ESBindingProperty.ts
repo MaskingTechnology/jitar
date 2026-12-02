@@ -1,6 +1,6 @@
 
-import type ESBindingElement from './ESBindingElement';
 import ESBindingIdentifier from './ESBindingIdentifier';
+import type ESBindingElement from './ESBindingElement';
 
 export default class ESBindingProperty
 {

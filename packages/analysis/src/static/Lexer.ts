@@ -1,23 +1,23 @@
 
-import CharList from './models/CharList';
-import Token from './models/Token';
-import TokenList from './models/TokenList';
-
 import { isBoolean } from './definitions/Booleans';
 import Comments, { isComment } from './definitions/Comments';
 import { isDivider } from './definitions/Dividers';
 import { isEmpty, isNothing } from './definitions/Empties';
 import Groups, { isGroup } from './definitions/Groups';
+import { isIndicator } from './definitions/Indicators';
 import { isKeyword } from './definitions/Keywords';
 import Lists, { isList } from './definitions/Lists';
 import Literals, { isLiteral } from './definitions/Literals';
-import { isNumber, isHexadecimal, isBinary } from './definitions/Numbers';
+import { isBinary, isHexadecimal, isNumber } from './definitions/Numbers';
 import Operators, { isOperator } from './definitions/Operators';
-import { isIndicator } from './definitions/Indicators';
 import Punctuations from './definitions/Punctuations';
 import Scopes, { isScope } from './definitions/Scopes';
 import TokenTypes, { type TokenType } from './definitions/TokenTypes';
 import Whitespaces, { isWhitespace } from './definitions/Whitespaces';
+
+import CharList from './models/CharList';
+import Token from './models/Token';
+import TokenList from './models/TokenList';
 
 const ESCAPE_CHAR = '\\';
 const SUBSTITUTION_START = '${';

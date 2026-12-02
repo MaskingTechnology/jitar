@@ -15,5 +15,5 @@ export { default as Scopes, type Scope, isScope } from './definitions/Scopes';
 export { default as TokenTypes, type TokenType } from './definitions/TokenTypes';
 export { default as Whitespaces, type Whitespace, isWhitespace, isNewLine } from './definitions/Whitespaces';
 
-export { default as Lexer} from './Lexer';
+export { default as Lexer } from './Lexer';
 export { default as Parser } from './Parser';
