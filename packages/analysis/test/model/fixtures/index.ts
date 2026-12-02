@@ -5,6 +5,7 @@ export * from './bindingElements.fixture';
 export * from './blocks.fixture';
 export * from './classes.fixture';
 export * from './constructors.fixture';
+export * from './dynamicImports.fixture';
 export * from './exports.fixture';
 export * from './expressions.fixture';
 export * from './fields.fixture';

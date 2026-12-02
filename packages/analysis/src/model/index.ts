@@ -11,6 +11,7 @@ export { default as ESClass } from './ESClass';
 export { default as ESClassMember } from './ESClassMember';
 export { default as ESConstructor } from './ESConstructor';
 export { default as ESDeclaration } from './ESDeclaration';
+export { default as ESDynamicImport } from './ESDynamicImport';
 export { default as ESExport } from './ESExport';
 export { default as ESExpression } from './ESExpression';
 export { default as ESField } from './ESField';

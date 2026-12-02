@@ -91,6 +91,8 @@ const accountImport = 'import {getBalance} from \'./account.js\';';
 
 const sideEffectImport = 'import \'./account.js\';';
 
+const dynamicImport = 'import(\'./account.js\').then(account=>account.getBalance());';
+
 const classImport = 'import {Statement} from \'./account.js\';';
 
 const mixedImportUnsegmented = 'import {getBalance,deposit,Statement} from \'./account.js\';';
@@ -137,6 +139,7 @@ export const OUTPUTS =
     RE_EXPORT_ALL_AUDIT: reExportAllAudit,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,
+    DYNAMIC_IMPORT: dynamicImport,
     CLASS_IMPORT: classImport,
     MIXED_IMPORT_UNSEGMENTED: mixedImportUnsegmented,
     MIXED_IMPORT_COMMON: mixedImportCommon,

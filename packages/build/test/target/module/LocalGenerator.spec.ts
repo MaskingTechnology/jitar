@@ -69,6 +69,13 @@ describe('target/module/LocalGenerator', () =>
                 expect(code).toBe(OUTPUTS.SIDE_EFFECT_IMPORT);
             });
 
+            it('should rewrite a dynamic import of a segmented module to the common module and keep its chain', () =>
+            {
+                const code = LOCAL_GENERATORS.DYNAMIC_IMPORT.generate();
+
+                expect(code).toBe(OUTPUTS.DYNAMIC_IMPORT);
+            });
+
             it('should keep imports of an unsegmented module to the common module', () =>
             {
                 const code = LOCAL_GENERATORS.MIXED_IMPORT_UNSEGMENTED.generate();

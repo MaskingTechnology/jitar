@@ -6,7 +6,7 @@ import {
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
     ESClass, ESGeneratorMethod, ESConstructor, ESField, ESMethod, ESStaticBlock,
-    ESImport, ESExport,
+    ESImport, ESDynamicImport, ESExport,
     ESVariable
 } from '../../src/model';
 
@@ -252,7 +252,23 @@ describe('static/Parser', () =>
     {
         describe('.parseImport(code)', () =>
         {
-            // TODO: Add tests for chaining a dynamic import (e.g. import('module').then(...)), it currently throws an UnexpectedToken error
+            it('should parse a chained dynamic import', () =>
+            {
+                const imported = parser.parseImport(IMPORTS.IMPORT_DYNAMIC_CHAINED) as ESDynamicImport;
+
+                expect(imported).toBeInstanceOf(ESDynamicImport);
+                expect(imported.members).toHaveLength(0);
+                expect(imported.from).toEqual('module');
+                expect(imported.chain?.toString(false)).toEqual('.then(a=>a)');
+                expect(imported.toString()).toEqual('import(\'module\').then(a=>a);');
+            });
+
+            it('should throw an unexpected parse result error for a dynamic import with a computed source', () =>
+            {
+                const run = () => parser.parseImport(IMPORTS.IMPORT_DYNAMIC_COMPUTED);
+
+                expect(run).toThrow(new UnexpectedParseResult('an import definition'));
+            });
 
             it('should parse loading a module', () =>
             {
@@ -369,11 +385,15 @@ describe('static/Parser', () =>
 
             it('should parse importing modules dynamically', () =>
             {
-                const imported = parser.parseImport(IMPORTS.IMPORT_DYNAMIC);
+                const imported = parser.parseImport(IMPORTS.IMPORT_DYNAMIC) as ESDynamicImport;
 
-                expect(imported).toBeInstanceOf(ESImport);
+                expect(imported).toBeInstanceOf(ESDynamicImport);
                 expect(imported.members).toHaveLength(0);
                 expect(imported.from).toEqual('module');
+                expect(imported.chain).toBeUndefined();
+
+                // Stays dynamic, a static side effect import (import 'module') would load at a different moment
+                expect(imported.toString()).toEqual('import(\'module\');');
             });
 
             it('should throw an unexpected parse result error when the code does not contain an import', () =>
@@ -402,6 +422,53 @@ describe('static/Parser', () =>
                 const run = () => parser.parseImport(IMPORTS.MISSING_AS_ALL);
 
                 expect(run).toThrow(new ExpectedKeyword('as', 15));
+            });
+        });
+
+        describe('.parse(code)', () =>
+        {
+            it('should parse a chained dynamic import as a dynamic import', () =>
+            {
+                const module = parser.parse(IMPORTS.IMPORT_DYNAMIC_CHAINED);
+                const code = module.toString();
+
+                expect(module.statements).toHaveLength(1);
+                expect(module.imports).toHaveLength(1);
+                expect(module.imports[0]).toBeInstanceOf(ESDynamicImport);
+
+                expect(code).toEqual('import(\'module\').then(a=>a);');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should parse a dynamic import chained on the next line as a dynamic import', () =>
+            {
+                const module = parser.parse(IMPORTS.IMPORT_DYNAMIC_CHAINED_NEWLINE);
+
+                expect(module.statements).toHaveLength(1);
+                expect(module.imports[0]).toBeInstanceOf(ESDynamicImport);
+                expect(module.toString()).toEqual('import(\'module\').then(a=>a);');
+            });
+
+            it('should parse a dynamic import followed by a statement on the next line', () =>
+            {
+                const module = parser.parse(IMPORTS.IMPORT_DYNAMIC_NEWLINE);
+                const [imported, variable] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(imported).toBeInstanceOf(ESDynamicImport);
+                expect((imported as ESDynamicImport).from).toEqual('module');
+                expect((imported as ESDynamicImport).chain).toBeUndefined();
+                expect(variable).toBeInstanceOf(ESVariable);
+            });
+
+            it('should parse a dynamic import with a computed source as an expression', () =>
+            {
+                const module = parser.parse(IMPORTS.IMPORT_DYNAMIC_COMPUTED);
+
+                expect(module.statements).toHaveLength(1);
+                expect(module.imports).toHaveLength(0);
+                expect(module.expressions).toHaveLength(1);
+                expect(module.toString()).toEqual('import(path).then(a=>a);');
             });
         });
     });

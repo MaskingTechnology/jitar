@@ -80,6 +80,10 @@ const sideEffectImportCode = `
 import './account.js';
 `;
 
+const dynamicImportCode = `
+import('../domain/account.js').then(account => account.getBalance());
+`;
+
 const classImportCode = `
 import { Statement } from './account.js';
 `;
@@ -114,6 +118,7 @@ const namespaceSegmentedExportModule = new Module(FILENAMES.NAMESPACE_SEGMENTED_
 const reExportAllModule = new Module(FILENAMES.RE_EXPORT_ALL, parser.parse(reExportAllCode));
 const resourceImportModule = new Module(FILENAMES.RESOURCE_IMPORT, parser.parse(resourceImportCode));
 const sideEffectImportModule = new Module(FILENAMES.SIDE_EFFECT_IMPORT, parser.parse(sideEffectImportCode));
+const dynamicImportModule = new Module(FILENAMES.DYNAMIC_IMPORT, parser.parse(dynamicImportCode));
 const classImportModule = new Module(FILENAMES.CLASS_IMPORT, parser.parse(classImportCode));
 const mixedImportModule = new Module(FILENAMES.MIXED_IMPORT, parser.parse(mixedImportCode));
 const aliasImportModule = new Module(FILENAMES.ALIAS_IMPORT, parser.parse(aliasImportCode));
@@ -136,6 +141,7 @@ export const MODULES =
     RE_EXPORT_ALL: reExportAllModule,
     RESOURCE_IMPORT: resourceImportModule,
     SIDE_EFFECT_IMPORT: sideEffectImportModule,
+    DYNAMIC_IMPORT: dynamicImportModule,
     CLASS_IMPORT: classImportModule,
     MIXED_IMPORT: mixedImportModule,
     ALIAS_IMPORT: aliasImportModule,

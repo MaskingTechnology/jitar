@@ -20,7 +20,8 @@ const reExportAllAuditGenerator = new LocalGenerator(MODULES.RE_EXPORT_ALL, RESO
 const resourceImportGenerator =new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK);
 const resourceImportBankGenerator = new LocalGenerator(MODULES.RESOURCE_IMPORT, RESOURCES.ACCOUNT, SEGMENTATIONS.BANK, SEGMENTS.BANK);
 const sideEffectImportGenerator = new LocalGenerator(MODULES.SIDE_EFFECT_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
-const classImportGenerator = new LocalGenerator(MODULES.CLASS_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const dynamicImportGenerator = new LocalGenerator(MODULES.DYNAMIC_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
+const classImportGenerator =new LocalGenerator(MODULES.CLASS_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK);
 const mixedImportUnsegmentedGenerator = new LocalGenerator(MODULES.MIXED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.NONE);
 const mixedImportCommonGenerator = new LocalGenerator(MODULES.MIXED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK_AUDIT);
 const mixedImportBankGenerator = new LocalGenerator(MODULES.MIXED_IMPORT, RESOURCES.NONE, SEGMENTATIONS.BANK_AUDIT, SEGMENTS.BANK);
@@ -45,6 +46,7 @@ export const LOCAL_GENERATORS =
     RESOURCE_IMPORT: resourceImportGenerator,
     RESOURCE_IMPORT_BANK: resourceImportBankGenerator,
     SIDE_EFFECT_IMPORT: sideEffectImportGenerator,
+    DYNAMIC_IMPORT: dynamicImportGenerator,
     CLASS_IMPORT: classImportGenerator,
     MIXED_IMPORT_UNSEGMENTED: mixedImportUnsegmentedGenerator,
     MIXED_IMPORT_COMMON: mixedImportCommonGenerator,

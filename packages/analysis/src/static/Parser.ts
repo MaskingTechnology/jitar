@@ -5,7 +5,7 @@ import {
     ESBlock, ESExpression, ESVariable,
     ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter,
     ESClass, ESClassMember, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,
-    ESModule, ESModuleMember, ESExport, ESImport, ESStatement
+    ESModule, ESModuleMember, ESExport, ESImport, ESDynamicImport, ESStatement
 } from '../model';
 
 import { Divider, isDivider } from './definitions/Divider';
@@ -259,6 +259,16 @@ export default class Parser
         switch (token.value)
         {
             case Keyword.IMPORT:
+
+                if (tokenList.current.hasValue(Group.OPEN) && this.#hasLiteralSource(tokenList) === false)
+                {
+                    // Dynamic imports with a computed source (e.g. import(path)) are expressions
+
+                    tokenList.stepBack(); // Step back to the import keyword
+
+                    return this.#parseExpression(tokenList);
+                }
+
                 return this.#parseImport(tokenList);
 
             case Keyword.EXPORT:
@@ -303,13 +313,7 @@ export default class Parser
         }
         else if (token.hasValue(Group.OPEN))
         {
-            token = tokenList.step(); // Read away the open group
-
-            const from = this.#parseFrom(token.value);
-
-            tokenList.step(2); // Read away the from value and scope close
-
-            return new ESImport(members, from);
+            return this.#parseDynamicImport(tokenList);
         }
 
         if (token.hasValue(Scope.OPEN) === false)
@@ -1339,6 +1343,60 @@ export default class Parser
         }
 
         return tokenList;
+    }
+
+    #parseDynamicImport(tokenList: TokenList): ESDynamicImport
+    {
+        const token = tokenList.step(); // Read away the open group
+
+        const from = this.#parseFrom(token.value);
+
+        const next = tokenList.step(2); // Read away the source and the close group
+
+        if (this.#continuesStatement(next) === false)
+        {
+            return new ESDynamicImport(from);
+        }
+
+        // The result of the import is used (e.g. import('x').then(...))
+        const chain = this.#parseExpression(tokenList);
+
+        return new ESDynamicImport(from, chain);
+    }
+
+    #hasLiteralSource(tokenList: TokenList): boolean
+    {
+        // Checks for a single literal between the group open and close: ('module')
+        // Template literals with substitutions are computed, so they don't count.
+
+        const source = tokenList.next;
+        const close = tokenList.get(tokenList.position + 2);
+
+        return source !== undefined
+            && source.isType(TokenType.LITERAL)
+            && source.value.includes('${') === false
+            && close !== undefined
+            && close.hasValue(Group.CLOSE);
+    }
+
+    #continuesStatement(next: Token | undefined): boolean
+    {
+        if (next === undefined
+         || next.hasValue(Divider.TERMINATOR)
+         || next.hasValue(Scope.CLOSE))
+        {
+            return false;
+        }
+
+        if (next.followsNewline)
+        {
+            // A new line only continues the statement with an operator (e.g. .then), call or index
+            return next.isType(TokenType.OPERATOR)
+                || next.hasValue(Group.OPEN)
+                || next.hasValue(List.OPEN);
+        }
+
+        return true;
     }
 
     #expectNotAtEnd(tokenList: TokenList, expected: string): void

@@ -42,6 +42,7 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `ESBlock` | class | Block statement |
 | `ESExpression` | class | Expression model (reconstructible code) |
 | `ESImport` | class | Import statement |
+| `ESDynamicImport` | class | Dynamic import statement (`import(...)`), with the code that uses its result |
 | `ESExport` | class | Export statement |
 | `ESModule` | class | Module-level container with statements |
 | `ESModuleMember` | class | Imported / exported member with identifier and optional alias |
@@ -59,7 +60,7 @@ This package has no dependencies (neither monorepo nor external).
 ```
 src/
 ├── index.ts                    ← Main entry point — re-exports from model, dynamic, static
-├── model/                      ← ECMAScript-based model classes (28 classes)
+├── model/                      ← ECMAScript-based model classes (29 classes)
 │   ├── ESModule.ts             ← Module-level container with statements
 │   ├── ESClass.ts              ← Class model with members (fields, methods, getters, setters)
 │   ├── ESClassMember.ts        ← Abstract base for class members
@@ -122,6 +123,7 @@ ESStatement (abstract)
 │   └── ESClass
 ├── ESExpression
 ├── ESImport
+│   └── ESDynamicImport
 ├── ESExport
 └── ESBlock
 ```
