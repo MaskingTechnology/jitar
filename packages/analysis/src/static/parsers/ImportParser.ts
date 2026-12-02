@@ -1,0 +1,158 @@
+
+import type { ESExpression } from '../../model';
+import { ESImport, ESImportSpecifier, ESDynamicImport } from '../../model';
+
+import { Divider } from '../definitions/Divider';
+import { Group } from '../definitions/Group';
+import { List } from '../definitions/List';
+import { Operator } from '../definitions/Operator';
+import { Scope } from '../definitions/Scope';
+import { TokenType } from '../definitions/TokenType';
+
+import type Token from '../models/Token';
+import type TokenList from '../models/TokenList';
+
+import type ParserContext from './ParserContext';
+
+const DEFAULT_IDENTIFIER = 'default';
+
+export default class ImportParser
+{
+    readonly #context: ParserContext;
+
+    constructor(context: ParserContext)
+    {
+        this.#context = context;
+    }
+
+    parse(tokenList: TokenList): ESImport | ESExpression
+    {
+        // Starts after the import keyword
+
+        const token = tokenList.current;
+
+        if (token.isType(TokenType.LITERAL))
+        {
+            // Side effect import (import 'module')
+
+            const from = this.#context.specifiers.parseFrom(token.value);
+
+            tokenList.step(); // Read away the source
+
+            return new ESImport([], from);
+        }
+        else if (token.hasValue(Group.OPEN))
+        {
+            if (this.#hasLiteralSource(tokenList) === false)
+            {
+                // Dynamic imports with a computed source (e.g. import(path)) are expressions
+
+                tokenList.stepBack(); // Step back to the import keyword
+
+                return this.#context.code.parseExpression(tokenList);
+            }
+
+            return this.#parseDynamicImport(tokenList);
+        }
+
+        return this.#parseStaticImport(tokenList);
+    }
+
+    #parseStaticImport(tokenList: TokenList): ESImport
+    {
+        const specifierParser = this.#context.specifiers;
+        const specifiers: ESImportSpecifier[] = [];
+
+        let token = tokenList.current;
+
+        if (token.hasValue(Scope.OPEN) === false && token.hasValue(Operator.MULTIPLY) === false)
+        {
+            // Default import (import name from 'module'), optionally followed by other imports
+
+            specifiers.push(new ESImportSpecifier('default', DEFAULT_IDENTIFIER, token.value));
+
+            token = tokenList.step(); // Read away the local name
+        }
+
+        if (token.hasValue(Divider.SEPARATOR))
+        {
+            token = tokenList.step(); // Read away the separator
+        }
+
+        if (token.hasValue(Operator.MULTIPLY))
+        {
+            // Namespace import, possibly after the default import (import name, * as all from 'module')
+
+            const local = specifierParser.parseNamespaceName(tokenList);
+
+            specifiers.push(new ESImportSpecifier('namespace', undefined, local));
+
+            token = tokenList.current;
+        }
+
+        if (token.hasValue(Scope.OPEN))
+        {
+            const named = specifierParser.parseList(tokenList, (imported, local) => new ESImportSpecifier('named', imported, local));
+
+            specifiers.push(...named);
+        }
+
+        const from = specifierParser.parseSource(tokenList);
+
+        return new ESImport(specifiers, from);
+    }
+
+    #parseDynamicImport(tokenList: TokenList): ESDynamicImport
+    {
+        const token = tokenList.step(); // Read away the open group
+
+        const from = this.#context.specifiers.parseFrom(token.value);
+
+        const next = tokenList.step(2); // Read away the source and the close group
+
+        if (this.#continuesStatement(next) === false)
+        {
+            return new ESDynamicImport(from);
+        }
+
+        // The result of the import is used (e.g. import('x').then(...))
+        const chain = this.#context.code.parseExpression(tokenList);
+
+        return new ESDynamicImport(from, chain);
+    }
+
+    #hasLiteralSource(tokenList: TokenList): boolean
+    {
+        // Checks for a single literal between the group open and close: ('module')
+        // Template literals with substitutions are computed, so they don't count.
+
+        const source = tokenList.next;
+        const close = tokenList.get(tokenList.position + 2);
+
+        return source !== undefined
+            && source.isType(TokenType.LITERAL)
+            && source.value.includes('${') === false
+            && close !== undefined
+            && close.hasValue(Group.CLOSE);
+    }
+
+    #continuesStatement(next: Token | undefined): boolean
+    {
+        if (next === undefined
+         || next.hasValue(Divider.TERMINATOR)
+         || next.hasValue(Scope.CLOSE))
+        {
+            return false;
+        }
+
+        if (next.followsNewline)
+        {
+            // A new line only continues the statement with an operator (e.g. .then), call or index
+            return next.isType(TokenType.OPERATOR)
+                || next.hasValue(Group.OPEN)
+                || next.hasValue(List.OPEN);
+        }
+
+        return true;
+    }
+}

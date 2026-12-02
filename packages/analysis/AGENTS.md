@@ -52,7 +52,7 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `Reflector` | class | Reflects on runtime objects to create models |
 | `Parser` | class | Parses JavaScript code into models |
 
-`Lexer`, `ClassMerger`, the token definitions, the token models, the error classes, and the type aliases `VariableKind`, `ImportKind`, `ExportKind`, `ObjectBindingProperty` and `RestArgument` are exported from the sub-folder index files only and are **not** part of the public package API.
+`Lexer`, the parsers in `static/parsers`, `TokenClassifier`, `ClassMerger`, the token definitions, the token models, the error classes, and the type aliases `VariableKind`, `ImportKind`, `ExportKind`, `ObjectBindingProperty` and `RestArgument` are exported from the sub-folder index files only and are **not** part of the public package API.
 
 ## Dependencies
 
@@ -75,11 +75,24 @@ src/
 │   ├── ClassMerger.ts          ← Merge class hierarchies for inheritance
 │   └── index.ts
 └── static/                     ← Static code analysis tools
-    ├── Parser.ts               ← Parse JavaScript code into models
+    ├── Parser.ts               ← Public parse API (facade over the parsers)
     ├── Lexer.ts                ← Tokenize code into tokens
+    ├── parsers/                ← Parsers per grammar area (internal)
+    │   ├── ParserContext.ts    ← Creates the parsers and gives them access to each other
+    │   ├── StatementParser.ts  ← Statement dispatch (parseAll, parseNext, parseKeyword)
+    │   ├── VariableParser.ts   ← var / let / const declarations
+    │   ├── BindingParser.ts    ← Binding patterns, initializers and parameters
+    │   ├── FunctionParser.ts   ← Functions, generators and arrow functions
+    │   ├── ClassParser.ts      ← Classes and class elements
+    │   ├── ImportParser.ts     ← Static and dynamic imports
+    │   ├── ExportParser.ts     ← Exports, including default export normalization
+    │   ├── SpecifierParser.ts  ← Specifier lists and sources, shared by imports and exports
+    │   └── CodeParser.ts       ← Opaque code (blocks and expressions)
+    ├── utils/
+    │   └── TokenClassifier.ts  ← Token predicates shared by the parsers (identifier, value, end of expression)
     ├── definitions/            ← Token definitions (keywords, dividers, operators, etc.)
     ├── errors/                 ← Custom error classes (ExpectedToken, etc.)
-    ├── models/                 ← Token, TokenList (with the source), CharList, ItemList
+    ├── models/                 ← Token, TokenList (with the source and collection navigation), CharList, ItemList
     └── index.ts
 ```
 
@@ -100,6 +113,9 @@ src/
    - `Parser.parseFunction(code: string): ESFunction` (including arrow functions)
    - `Parser.parseImport/Export/Variable/Statement(code: string): ...`
    - Bodies, expressions and initializers are sliced from the source (`TokenList.slice(first, last)`)
+   - `Parser` is a facade; the parsing is split per grammar area in `static/parsers`. The grammar is recursive (a class field can be initialized with a class), so the parsers don't depend on each other directly: `ParserContext` creates them all and every parser receives the context, using it only while parsing
+   - Each keyword parser starts after its keyword (the `StatementParser` reads the keyword away)
+   - Read ahead with `ItemList.peek(read)` instead of counting steps with `stepBack`; it restores the position, also when reading fails, and keeps inserted tokens
 
 3. **Reflector (Reflection)** — Reflects on runtime objects to create models
    - `Reflector.fromModule(module: object, inherit = false): ESModule`
@@ -214,6 +230,8 @@ How the model relates to the ECMAScript specification and ESTree.
 
 #### Static Analysis Classes
 - `Lexer`, `Parser` — core analysis tools
+- `<Area>Parser` (e.g. `ClassParser`, `BindingParser`) — internal parsers per grammar area, with `ParserContext` to connect them
+- `TokenClassifier` — token predicates shared by the parsers
 - `Token`, `TokenList`, `CharList`, `ItemList` — data structures
 - Definition types: `Keyword`, `Divider`, `Operator`, `List`, `Group`, `Scope`, `Punctuation`, `Literal`, `Boolean`, `Number`, `Whitespace`, `Comment`, `Empty`, `Indicator`, `TokenType`
 

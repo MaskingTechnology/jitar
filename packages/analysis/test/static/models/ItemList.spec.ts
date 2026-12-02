@@ -145,4 +145,46 @@ describe('static/models/ItemList', () =>
             expect(list.size).toBe(5);
         });
     });
+
+    describe('.peek(read)', () =>
+    {
+        it('should return the read result and restore the position', () =>
+        {
+            const list = ITEM_LISTS.PEEK;
+
+            const result = list.peek(() => list.step(2));
+
+            expect(result).toBe('c');
+            expect(list.position).toBe(0);
+        });
+
+        it('should restore the position when reading fails', () =>
+        {
+            const list = ITEM_LISTS.PEEK_FAILURE;
+
+            const read = () => list.peek(() =>
+            {
+                list.step(2);
+
+                throw new Error('failed');
+            });
+
+            expect(read).toThrow('failed');
+            expect(list.position).toBe(0);
+        });
+
+        it('should keep the items inserted while reading', () =>
+        {
+            const list = ITEM_LISTS.PEEK_INSERT;
+
+            list.peek(() =>
+            {
+                list.step();
+                list.insert('x');
+            });
+
+            expect(list.items).toEqual(['a', 'x', 'b', 'c']);
+            expect(list.position).toBe(0);
+        });
+    });
 });

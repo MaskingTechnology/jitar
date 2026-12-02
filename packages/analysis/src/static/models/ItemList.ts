@@ -57,4 +57,21 @@ export default class ItemList<T>
     {
         this.#items.splice(this.#position, 0, ...item);
     }
+
+    peek<R>(read: () => R): R
+    {
+        // Reads ahead and returns to the current position afterwards, also when reading fails.
+        // Inserted items are kept.
+
+        const position = this.#position;
+
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            this.#position = position;
+        }
+    }
 }

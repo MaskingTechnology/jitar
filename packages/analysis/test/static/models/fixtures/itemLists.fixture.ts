@@ -12,5 +12,8 @@ export const ITEM_LISTS =
     STEP_BACK: new ItemList(['a', 'b', 'c']),
     STEP_BACK_AMOUNT: new ItemList(['a', 'b', 'c']),
     END: new ItemList(['a', 'b', 'c']),
-    INSERT: new ItemList(['a', 'b', 'c'])
+    INSERT: new ItemList(['a', 'b', 'c']),
+    PEEK: new ItemList(['a', 'b', 'c']),
+    PEEK_FAILURE: new ItemList(['a', 'b', 'c']),
+    PEEK_INSERT: new ItemList(['a', 'b', 'c'])
 };
