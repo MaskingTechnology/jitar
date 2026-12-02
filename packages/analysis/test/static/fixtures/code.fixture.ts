@@ -21,5 +21,6 @@ export const CODE =
     REGEX_OBJECT: '{ test: /[\\"][\'"]/g }',
     REGEX_RESULT: 'return /[\\"][\'"]/g;',
     REGEX_ARGUMENT: 'doSomething(/[\\"][\'"]/g)',
-    MINIFIED: 'return`foo`;identifier1=identifier2'
+    MINIFIED: 'return`foo`;identifier1=identifier2',
+    NEWLINES: 'a b\nc // comment\nd /* multi\nline */ e /* inline */ f\r\ng'
 };

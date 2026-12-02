@@ -5,13 +5,15 @@ export default class Token
     readonly #value: string;
     readonly #start: number;
     readonly #end: number;
+    readonly #followsNewline: boolean;
 
-    constructor(type: string, value: string, start: number, end: number)
+    constructor(type: string, value: string, start: number, end: number, followsNewline = false)
     {
         this.#type = type;
         this.#value = value;
         this.#start = start;
         this.#end = end;
+        this.#followsNewline = followsNewline;
     }
 
     get type() { return this.#type; }
@@ -21,6 +23,8 @@ export default class Token
     get start() { return this.#start; }
 
     get end() { return this.#end; }
+
+    get followsNewline() { return this.#followsNewline; }
 
     isType(type: string): boolean
     {

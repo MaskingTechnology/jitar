@@ -425,6 +425,21 @@ describe('static/Lexer', () =>
             expect(tokens.get(5).value).toBe('identifier2');
         });
 
+        it('should mark tokens that follow a newline', () =>
+        {
+            const tokens = lexer.tokenize(CODE.NEWLINES);
+
+            expect(tokens.size).toBe(7);
+
+            expect(tokens.get(0).followsNewline).toBe(false); // a
+            expect(tokens.get(1).followsNewline).toBe(false); // b (space)
+            expect(tokens.get(2).followsNewline).toBe(true); // c (newline)
+            expect(tokens.get(3).followsNewline).toBe(true); // d (single line comment)
+            expect(tokens.get(4).followsNewline).toBe(true); // e (multi line comment)
+            expect(tokens.get(5).followsNewline).toBe(false); // f (inline comment)
+            expect(tokens.get(6).followsNewline).toBe(true); // g (carriage return and newline)
+        });
+
         // TODO: Add tests for nested template literals once BUG-08 is fixed
     });
 });

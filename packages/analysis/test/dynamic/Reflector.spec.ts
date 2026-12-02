@@ -254,7 +254,7 @@ describe('dynamic/Reflector', () =>
             expect(model).toBeInstanceOf(ESFunction);
             expect(model.identifier).toBe('optionalFunction');
             expect(model.isAsync).toBe(false);
-            expect(model.body.toString()).toBe('{return a+b+c;}');
+            expect(model.body.toString()).toBe('{\nreturn a+b+c;\n}');
 
             expect(parameters).toHaveLength(3);
 

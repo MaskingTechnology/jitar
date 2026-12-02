@@ -13,6 +13,8 @@ const classIdentifier = new Token(TokenType.IDENTIFIER, 'Person', 0, 5);
 const deleteIdentifier = new Token(TokenType.IDENTIFIER, 'delete', 0, 5);
 const voidIdentifier = new Token(TokenType.IDENTIFIER, 'void', 0, 3);
 const zeroNumber = new Token(TokenType.NUMBER, '0', 0, 0);
+const returnNewlineKeyword = new Token(TokenType.KEYWORD, 'return', 0, 5, true);
+const nameNewlineIdentifier = new Token(TokenType.IDENTIFIER, 'name', 0, 3, true);
 
 const trueBoolean = new Token(TokenType.BOOLEAN, 'true', 0, 3);
 const nullNothing = new Token(TokenType.NOTHING, 'null', 0, 3);
@@ -56,6 +58,17 @@ export const TOKENS =
 
     // void 0
     IDENTIFIER_BEFORE_NUMBER: [voidIdentifier, zeroNumber],
+
+    // const name = 42
+    // return name
+    NEWLINE_BETWEEN_STATEMENTS: [constKeyword, nameIdentifier, assignOperator, fortyTwoNumber, returnNewlineKeyword, nameIdentifier],
+
+    // return
+    // name
+    NEWLINE_AFTER_KEYWORD: [returnKeyword, nameNewlineIdentifier],
+
+    // (newline) name
+    NEWLINE_AT_START: [nameNewlineIdentifier],
 
     // name
     SINGLE: [nameIdentifier],

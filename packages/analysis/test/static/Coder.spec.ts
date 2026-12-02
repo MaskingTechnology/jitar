@@ -112,6 +112,28 @@ describe('static/Coder', () =>
             expect(numberCode).toBe('void 0');
         });
 
+        it('should keep newlines between statements', () =>
+        {
+            const code = CODERS.NEWLINE_BETWEEN_STATEMENTS.generate();
+
+            expect(code).toBe('const name=42\nreturn name');
+        });
+
+        it('should keep a newline after a keyword', () =>
+        {
+            const code = CODERS.NEWLINE_AFTER_KEYWORD.generate();
+
+            // The newline after return must stay, otherwise the meaning of the code changes
+            expect(code).toBe('return \nname');
+        });
+
+        it('should not start with a newline', () =>
+        {
+            const code = CODERS.NEWLINE_AT_START.generate();
+
+            expect(code).toBe('name');
+        });
+
         // TODO: Add tests for operator-number and regex-keyword spacing once BUG-07 is fixed
     });
 });

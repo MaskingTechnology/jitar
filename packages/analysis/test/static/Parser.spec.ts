@@ -1735,7 +1735,7 @@ describe('static/Parser', () =>
                 expect(construct?.parameters).toHaveLength(2);
                 expect(construct?.parameters[0].toString()).toEqual('field1');
                 expect(construct?.parameters[1].toString()).toEqual('...field2');
-                expect(construct?.body.toString()).toEqual('{this.#field1=field1;this.field2=field2;}');
+                expect(construct?.body.toString()).toEqual('{\nthis.#field1=field1;\nthis.field2=field2;\n}');
 
                 expect(methods).toHaveLength(8);
 
@@ -1927,8 +1927,6 @@ describe('static/Parser', () =>
 
             it('should parse a module with unterminated statements', () =>
             {
-                // TODO: Add a toString() round-trip assertion once BUG-06 is fixed
-
                 const module = parser.parse(MODULES.UNTERMINATED);
 
                 expect(module.statements).toHaveLength(10);
@@ -1938,6 +1936,7 @@ describe('static/Parser', () =>
                 expect(module.variables).toHaveLength(2);
                 expect(module.functions).toHaveLength(1);
                 expect(module.classes).toHaveLength(1);
+                expect(module.toString()).toEqual(MODULES_STRINGS.UNTERMINATED);
             });
 
             it('should parse a module with a side effect import', () =>

@@ -35,13 +35,24 @@ export default class Coder
             const current = this.#tokens[index];
             const next = this.#tokens[index + 1] ?? NO_TOKEN;
             
-            const prefix = this.#needsSpacingBefore(previous, current) ? ' ' : '';
+            const prefix = this.#getPrefix(index, previous, current);
             const postfix = this.#needsSpacingAfter(current, next) ? ' ' : '';
 
             code += `${prefix}${current.value}${postfix}`;
         }
 
         return code;
+    }
+
+    #getPrefix(index: number, previous: Token, current: Token): string
+    {
+        if (index > 0 && current.followsNewline)
+        {
+            // Keep the newline, because code without semicolons depends on it
+            return '\n';
+        }
+
+        return this.#needsSpacingBefore(previous, current) ? ' ' : '';
     }
 
     #needsSpacingBefore(previous: Token, current: Token): boolean

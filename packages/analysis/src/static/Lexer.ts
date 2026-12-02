@@ -29,6 +29,7 @@ export default class Lexer
         const tokens: Token[] = [];
 
         let last: Token | undefined = undefined;
+        let followsNewline = false;
 
         while (charList.notAtEnd())
         {
@@ -40,12 +41,19 @@ export default class Lexer
             }
             else if (token.isType(TokenType.WHITESPACE) || token.isType(TokenType.COMMENT))
             {
+                // Newlines are needed to keep the meaning of code without semicolons
+                followsNewline = followsNewline || this.#containsNewline(token);
+
                 charList.step(); // Skip the token
 
                 continue;
             }
 
-            tokens.push(token);
+            tokens.push(followsNewline
+                ? new Token(token.type, token.value, token.start, token.end, true)
+                : token);
+
+            followsNewline = false;
 
             if (this.#isCodeToken(token))
             {
@@ -59,6 +67,18 @@ export default class Lexer
         }
 
         return new TokenList(tokens);
+    }
+
+    #containsNewline(token: Token): boolean
+    {
+        if (token.isType(TokenType.COMMENT) && token.value.startsWith(Comment.SINGLE))
+        {
+            // Single line comments end with a newline, which is read as part of the comment
+            return true;
+        }
+
+        return token.value.includes(Whitespace.NEWLINE)
+            || token.value.includes(Whitespace.CARRIAGE_RETURN);
     }
 
     #isCodeToken(token: Token): boolean
