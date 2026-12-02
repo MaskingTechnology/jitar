@@ -14,7 +14,7 @@ describe('model/ESClass', () =>
 {
     describe('.construct', () =>
     {
-        it('should find the constructor member', () =>
+        it('should find the constructor element', () =>
         {
             const construct = personClass.construct;
 
@@ -32,22 +32,22 @@ describe('model/ESClass', () =>
 
     describe('.fields', () =>
     {
-        it('should filter field members', () =>
+        it('should filter field elements', () =>
         {
             const fields = personClass.fields;
 
             expect(fields).toHaveLength(4);
             expect(fields[0]).toBeInstanceOf(ESField);
-            expect(fields[0].identifier).toEqual('name');
+            expect(fields[0].key).toEqual('name');
             expect(fields[1]).toBeInstanceOf(ESField);
-            expect(fields[1].identifier).toEqual('age');
+            expect(fields[1].key).toEqual('age');
             expect(fields[2]).toBeInstanceOf(ESField);
-            expect(fields[2].identifier).toEqual('length');
+            expect(fields[2].key).toEqual('length');
             expect(fields[3]).toBeInstanceOf(ESField);
-            expect(fields[3].identifier).toEqual('secret');
+            expect(fields[3].key).toEqual('secret');
         });
 
-        it('should return no fields for a class without members', () =>
+        it('should return no fields for a class without elements', () =>
         {
             const fields = anonymousClass.fields;
 
@@ -57,185 +57,185 @@ describe('model/ESClass', () =>
 
     describe('.getters', () =>
     {
-        it('should filter getter members', () =>
+        it('should filter getter elements', () =>
         {
             const getters = personClass.getters;
 
             expect(getters).toHaveLength(2);
             expect(getters[0]).toBeInstanceOf(ESGetter);
-            expect(getters[0].identifier).toEqual('name');
+            expect(getters[0].key).toEqual('name');
             expect(getters[1]).toBeInstanceOf(ESGetter);
-            expect(getters[1].identifier).toEqual('age');
+            expect(getters[1].key).toEqual('age');
         });
     });
 
     describe('.setters', () =>
     {
-        it('should filter setter members', () =>
+        it('should filter setter elements', () =>
         {
             const setters = personClass.setters;
 
             expect(setters).toHaveLength(1);
             expect(setters[0]).toBeInstanceOf(ESSetter);
-            expect(setters[0].identifier).toEqual('age');
+            expect(setters[0].key).toEqual('age');
         });
     });
 
     describe('.methods', () =>
     {
-        it('should filter method members, including generator methods', () =>
+        it('should filter method elements, including generator methods', () =>
         {
             const methods = personClass.methods;
 
             expect(methods).toHaveLength(3);
             expect(methods[0]).toBeInstanceOf(ESMethod);
-            expect(methods[0].identifier).toEqual('secretStuff');
+            expect(methods[0].key).toEqual('secretStuff');
             expect(methods[1]).toBeInstanceOf(ESMethod);
-            expect(methods[1].identifier).toEqual('toString');
+            expect(methods[1].key).toEqual('toString');
             expect(methods[2]).toBeInstanceOf(ESGeneratorMethod);
-            expect(methods[2].identifier).toEqual('createJohn');
+            expect(methods[2].key).toEqual('createJohn');
         });
     });
 
     describe('.publicFields', () =>
     {
-        it('should filter public field members', () =>
+        it('should filter public field elements', () =>
         {
             const fields = personClass.publicFields;
 
             expect(fields).toHaveLength(1);
             expect(fields[0]).toBeInstanceOf(ESField);
-            expect(fields[0].identifier).toEqual('length');
+            expect(fields[0].key).toEqual('length');
         });
     });
 
     describe('.publicGetters', () =>
     {
-        it('should filter public getter members', () =>
+        it('should filter public getter elements', () =>
         {
             const getters = personClass.publicGetters;
 
             expect(getters).toHaveLength(2);
-            expect(getters[0].identifier).toEqual('name');
-            expect(getters[1].identifier).toEqual('age');
+            expect(getters[0].key).toEqual('name');
+            expect(getters[1].key).toEqual('age');
         });
     });
 
     describe('.publicSetters', () =>
     {
-        it('should filter public setter members', () =>
+        it('should filter public setter elements', () =>
         {
             const setters = personClass.publicSetters;
 
             expect(setters).toHaveLength(1);
-            expect(setters[0].identifier).toEqual('age');
+            expect(setters[0].key).toEqual('age');
         });
     });
 
     describe('.publicMethods', () =>
     {
-        it('should filter public method members', () =>
+        it('should filter public method elements', () =>
         {
             const methods = personClass.publicMethods;
 
             expect(methods).toHaveLength(2);
-            expect(methods[0].identifier).toEqual('toString');
-            expect(methods[1].identifier).toEqual('createJohn');
+            expect(methods[0].key).toEqual('toString');
+            expect(methods[1].key).toEqual('createJohn');
         });
     });
 
     describe('.readable', () =>
     {
-        it('should not return static members', () =>
+        it('should not return static elements', () =>
         {
             const readable = staticMembersClass.readable;
 
-            expect(readable.map(member => member.identifier)).toEqual(['label', 'title']);
+            expect(readable.map(member => member.key)).toEqual(['label', 'title']);
             readable.forEach(member => expect(member.isStatic).toBe(false));
         });
 
-        it('should return all readable members', () =>
+        it('should return all readable elements', () =>
         {
             const readable = personClass.readable;
 
             expect(readable).toHaveLength(3);
             expect(readable[0]).toBeInstanceOf(ESField);
-            expect(readable[0].identifier).toEqual('length');
+            expect(readable[0].key).toEqual('length');
             expect(readable[1]).toBeInstanceOf(ESGetter);
-            expect(readable[1].identifier).toEqual('name');
+            expect(readable[1].key).toEqual('name');
             expect(readable[2]).toBeInstanceOf(ESGetter);
-            expect(readable[2].identifier).toEqual('age');
+            expect(readable[2].key).toEqual('age');
         });
     });
 
     describe('.writable', () =>
     {
-        it('should not return static members', () =>
+        it('should not return static elements', () =>
         {
             const writable = staticMembersClass.writable;
 
-            expect(writable.map(member => member.identifier)).toEqual(['label', 'title']);
+            expect(writable.map(member => member.key)).toEqual(['label', 'title']);
             writable.forEach(member => expect(member.isStatic).toBe(false));
         });
 
-        it('should return all writable members', () =>
+        it('should return all writable elements', () =>
         {
             const writable = personClass.writable;
 
             expect(writable).toHaveLength(2);
             expect(writable[0]).toBeInstanceOf(ESField);
-            expect(writable[0].identifier).toEqual('length');
+            expect(writable[0].key).toEqual('length');
             expect(writable[1]).toBeInstanceOf(ESSetter);
-            expect(writable[1].identifier).toEqual('age');
+            expect(writable[1].key).toEqual('age');
         });
     });
 
-    describe('.getMember(identifier)', () =>
+    describe('.getElement(key)', () =>
     {
-        it('should get a member by its identifier', () =>
+        it('should get an element by its key', () =>
         {
-            const member = personClass.getMember('toString');
+            const member = personClass.getElement('toString');
 
             expect(member).toBeInstanceOf(ESMethod);
-            expect(member?.identifier).toEqual('toString');
+            expect(member?.key).toEqual('toString');
         });
 
-        it('should not get a non-existing member', () =>
+        it('should not get a non-existing element', () =>
         {
-            const member = personClass.getMember('nonExisting');
+            const member = personClass.getElement('nonExisting');
 
             expect(member).toBeUndefined();
         });
     });
 
-    describe('.hasMember(identifier)', () =>
+    describe('.hasElement(key)', () =>
     {
-        it('should have an existing member', () =>
+        it('should have an existing element', () =>
         {
-            const result = personClass.hasMember('age');
+            const result = personClass.hasElement('age');
 
             expect(result).toBeTruthy();
         });
 
-        it('should not have a non-existing member', () =>
+        it('should not have a non-existing element', () =>
         {
-            const result = personClass.hasMember('nonExisting');
+            const result = personClass.hasElement('nonExisting');
 
             expect(result).toBeFalsy();
         });
     });
 
-    describe('.getField(identifier)', () =>
+    describe('.getField(key)', () =>
     {
-        it('should get a field by its identifier', () =>
+        it('should get a field by its key', () =>
         {
             const field = personClass.getField('name');
 
             expect(field).toBeInstanceOf(ESField);
-            expect(field?.identifier).toEqual('name');
+            expect(field?.key).toEqual('name');
         });
 
-        it('should not get a member that is not a field', () =>
+        it('should not get a element that is not a field', () =>
         {
             const field = personClass.getField('toString');
 
@@ -243,7 +243,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.hasField(identifier)', () =>
+    describe('.hasField(key)', () =>
     {
         it('should have an existing field', () =>
         {
@@ -260,17 +260,17 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.getGetter(identifier)', () =>
+    describe('.getGetter(key)', () =>
     {
-        it('should get a getter by its identifier', () =>
+        it('should get a getter by its key', () =>
         {
             const getter = personClass.getGetter('name');
 
             expect(getter).toBeInstanceOf(ESGetter);
-            expect(getter?.identifier).toEqual('name');
+            expect(getter?.key).toEqual('name');
         });
 
-        it('should not get a member that is not a getter', () =>
+        it('should not get a element that is not a getter', () =>
         {
             const getter = personClass.getGetter('length');
 
@@ -278,7 +278,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.hasGetter(identifier)', () =>
+    describe('.hasGetter(key)', () =>
     {
         it('should have an existing getter', () =>
         {
@@ -295,17 +295,17 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.getSetter(identifier)', () =>
+    describe('.getSetter(key)', () =>
     {
-        it('should get a setter by its identifier', () =>
+        it('should get a setter by its key', () =>
         {
             const setter = personClass.getSetter('age');
 
             expect(setter).toBeInstanceOf(ESSetter);
-            expect(setter?.identifier).toEqual('age');
+            expect(setter?.key).toEqual('age');
         });
 
-        it('should not get a member that is not a setter', () =>
+        it('should not get a element that is not a setter', () =>
         {
             const setter = personClass.getSetter('name');
 
@@ -313,7 +313,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.hasSetter(identifier)', () =>
+    describe('.hasSetter(key)', () =>
     {
         it('should have an existing setter', () =>
         {
@@ -330,17 +330,17 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.getMethod(identifier)', () =>
+    describe('.getMethod(key)', () =>
     {
-        it('should get a method by its identifier', () =>
+        it('should get a method by its key', () =>
         {
             const method = personClass.getMethod('secretStuff');
 
             expect(method).toBeInstanceOf(ESMethod);
-            expect(method?.identifier).toEqual('secretStuff');
+            expect(method?.key).toEqual('secretStuff');
         });
 
-        it('should not get a member that is not a method', () =>
+        it('should not get a element that is not a method', () =>
         {
             const method = personClass.getMethod('length');
 
@@ -348,7 +348,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.hasMethod(identifier)', () =>
+    describe('.hasMethod(key)', () =>
     {
         it('should have an existing method', () =>
         {
@@ -365,7 +365,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.canRead(identifier)', () =>
+    describe('.canRead(key)', () =>
     {
         it('should not read a static field or getter', () =>
         {
@@ -395,7 +395,7 @@ describe('model/ESClass', () =>
         });
     });
 
-    describe('.canWrite(identifier)', () =>
+    describe('.canWrite(key)', () =>
     {
         it('should not write a static field or setter', () =>
         {
@@ -427,16 +427,16 @@ describe('model/ESClass', () =>
 
     describe('.clone()', () =>
     {
-        it('should clone the class with its members', () =>
+        it('should clone the class with its elements', () =>
         {
             const clone = personClass.clone();
 
             expect(clone).toBeInstanceOf(ESClass);
             expect(clone).not.toBe(personClass);
             expect(clone).toEqual(personClass);
-            expect(clone.members).not.toBe(personClass.members);
-            expect(clone.members[0]).not.toBe(personClass.members[0]);
-            expect(clone.members[10]).toBeInstanceOf(ESGeneratorMethod);
+            expect(clone.elements).not.toBe(personClass.elements);
+            expect(clone.elements[0]).not.toBe(personClass.elements[0]);
+            expect(clone.elements[10]).toBeInstanceOf(ESGeneratorMethod);
         });
 
         it('should clone the class with its parent', () =>
@@ -450,7 +450,7 @@ describe('model/ESClass', () =>
 
     describe('.toString()', () =>
     {
-        it('should separate a field with an initializer ending with } from the next member', () =>
+        it('should separate a field with an initializer ending with } from the next element', () =>
         {
             const clazz = new ESClass('Name', undefined, [FIELDS.OBJECT, FIELDS.PUBLIC]);
 
@@ -459,14 +459,14 @@ describe('model/ESClass', () =>
             expect(result).toBe('class Name{options={};name;}');
         });
 
-        it('should print a class with a parent and members', () =>
+        it('should print a class with a parent and elements', () =>
         {
             const result = customerClass.toString();
 
             expect(result).toBe('class Customer extends Person{length;greet(){}}');
         });
 
-        it('should print an anonymous class without members', () =>
+        it('should print an anonymous class without elements', () =>
         {
             const result = anonymousClass.toString();
 

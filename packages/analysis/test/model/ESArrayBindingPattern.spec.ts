@@ -1,15 +1,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESArrayBinding, ESObjectBinding } from '../../src/model';
+import { ESArrayBindingPattern, ESObjectBindingPattern } from '../../src/model';
 
-import { ARRAY_BINDINGS } from './fixtures';
+import { ARRAY_BINDING_PATTERNS } from './fixtures';
 
-const emptyBinding = ARRAY_BINDINGS.EMPTY;
-const elementsBinding = ARRAY_BINDINGS.ELEMENTS;
-const nestedBinding = ARRAY_BINDINGS.NESTED;
+const emptyBinding = ARRAY_BINDING_PATTERNS.EMPTY;
+const elementsBinding = ARRAY_BINDING_PATTERNS.ELEMENTS;
+const nestedBinding = ARRAY_BINDING_PATTERNS.NESTED;
 
-describe('model/ESArrayBinding', () =>
+describe('model/ESArrayBindingPattern', () =>
 {
     describe('.identifiers', () =>
     {
@@ -31,7 +31,7 @@ describe('model/ESArrayBinding', () =>
         {
             const clone = elementsBinding.clone();
 
-            expect(clone).toBeInstanceOf(ESArrayBinding);
+            expect(clone).toBeInstanceOf(ESArrayBindingPattern);
             expect(clone).not.toBe(elementsBinding);
             expect(clone).toStrictEqual(elementsBinding);
             expect(clone.elements).not.toBe(elementsBinding.elements);
@@ -43,7 +43,7 @@ describe('model/ESArrayBinding', () =>
             const clone = nestedBinding.clone();
 
             expect(clone).toStrictEqual(nestedBinding);
-            expect(clone.elements[0].binding).toBeInstanceOf(ESObjectBinding);
+            expect(clone.elements[0].binding).toBeInstanceOf(ESObjectBindingPattern);
             expect(clone.elements[0].binding).not.toBe(nestedBinding.elements[0].binding);
         });
     });

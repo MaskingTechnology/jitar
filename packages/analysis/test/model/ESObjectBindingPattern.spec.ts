@@ -1,14 +1,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESObjectBinding } from '../../src/model';
+import { ESObjectBindingPattern } from '../../src/model';
 
-import { OBJECT_BINDINGS } from './fixtures';
+import { OBJECT_BINDING_PATTERNS } from './fixtures';
 
-const emptyBinding = OBJECT_BINDINGS.EMPTY;
-const propertiesBinding = OBJECT_BINDINGS.PROPERTIES;
+const emptyBinding = OBJECT_BINDING_PATTERNS.EMPTY;
+const propertiesBinding = OBJECT_BINDING_PATTERNS.PROPERTIES;
 
-describe('model/ESObjectBinding', () =>
+describe('model/ESObjectBindingPattern', () =>
 {
     describe('.kind', () =>
     {
@@ -37,7 +37,7 @@ describe('model/ESObjectBinding', () =>
         {
             const clone = propertiesBinding.clone();
 
-            expect(clone).toBeInstanceOf(ESObjectBinding);
+            expect(clone).toBeInstanceOf(ESObjectBindingPattern);
             expect(clone).not.toBe(propertiesBinding);
             expect(clone).toStrictEqual(propertiesBinding);
             expect(clone.properties).not.toBe(propertiesBinding.properties);

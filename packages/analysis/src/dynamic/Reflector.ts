@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESIdentifierBinding } from '../model';
+import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESBindingIdentifier } from '../model';
 import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';
@@ -38,7 +38,7 @@ export default class Reflector
             {
                 // Values, arrow functions and objects are reflected as variables with their code as value
 
-                const binding = new ESIdentifierBinding(key);
+                const binding = new ESBindingIdentifier(key);
                 const expression = new ESExpression(String(member));
 
                 members.push(new ESVariable('var', binding, expression));
@@ -132,12 +132,12 @@ export default class Reflector
     #reflectClassDynamic(clazz: Function): ESClass
     {
         const instance = this.createInstance(clazz);
-        const members = this.#getClassMembers(clazz, instance);
+        const elements = this.#getClassElements(clazz, instance);
 
-        return new ESClass(clazz.name, undefined, members);
+        return new ESClass(clazz.name, undefined, elements);
     }
 
-    #getClassMembers(clazz: Function, instance: object): ESClassElement[]
+    #getClassElements(clazz: Function, instance: object): ESClassElement[]
     {
         const fields = this.#getClassFields(instance);
         const methods = this.#getClassMethods(clazz);

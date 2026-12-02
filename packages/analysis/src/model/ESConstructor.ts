@@ -29,6 +29,6 @@ export default class ESConstructor extends ESClassElement
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 
-        return `${this.identifier}(${parameters.join(',')}) ${body}`;
+        return `${this.key}(${parameters.join(',')}) ${body}`;
     }
 }

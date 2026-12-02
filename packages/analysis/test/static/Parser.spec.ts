@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESBindingProperty, ESRestBinding, ESBindingElement, ESParameter,
+    ESBindingIdentifier, ESArrayBindingPattern, ESObjectBindingPattern, ESBindingProperty, ESBindingRest, ESBindingElement, ESParameter,
     ESExpression,
     ESFunction, ESArrowFunction, ESGeneratorFunction,
     ESClass, ESGeneratorMethod, ESConstructor, ESField, ESMethod, ESStaticBlock,
@@ -1082,7 +1082,7 @@ describe('static/Parser', () =>
 
                 expect(variable).toBeInstanceOf(ESVariable);
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('let');
                 expect(variable.initializer).toBeUndefined();
             });
@@ -1092,7 +1092,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.CONST);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`'const'`);
@@ -1104,7 +1104,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.LET);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('let');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`'let'`);
@@ -1115,7 +1115,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.VAR);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('var');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`'var'`);
@@ -1126,7 +1126,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.EXPRESSION);
 
                 expect(variable.identifiers).toEqual(['number']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('new Number(Math.ceil(Math.random()) + 10).toString()');
@@ -1137,7 +1137,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.ARRAY);
 
                 expect(variable.identifiers).toEqual(['array']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`[ 'value1', 'value2' ]`);
@@ -1148,7 +1148,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.OBJECT);
 
                 expect(variable.identifiers).toEqual(['object']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`{ key1: 'value1', key2: 'value2' }`);
@@ -1159,7 +1159,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.REGEX);
 
                 expect(variable.identifiers).toEqual(['regex']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('/regex/g');
@@ -1171,22 +1171,22 @@ describe('static/Parser', () =>
 
                 expect(variable.identifiers).toEqual(['value1', 'value2']);
                 expect(variable.binding.toString()).toEqual('[value1,value2=true]');
-                expect(variable.binding).toBeInstanceOf(ESArrayBinding);
+                expect(variable.binding).toBeInstanceOf(ESArrayBindingPattern);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('array');
 
-                const binding = variable.binding as ESArrayBinding;
+                const binding = variable.binding as ESArrayBindingPattern;
                 const [firstElement, secondElement] = binding.elements;
                 expect(binding.elements).toHaveLength(2);
 
                 expect(firstElement).toBeInstanceOf(ESBindingElement);
-                expect(firstElement.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(firstElement.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(firstElement.binding.toString()).toEqual('value1');
                 expect(firstElement.initializer).toBeUndefined();
 
                 expect(secondElement).toBeInstanceOf(ESBindingElement);
-                expect(secondElement.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondElement.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondElement.binding.toString()).toEqual('value2');
                 expect(secondElement.initializer).toBeInstanceOf(ESExpression);
                 expect(secondElement.initializer?.toString(false)).toEqual('true');
@@ -1198,24 +1198,24 @@ describe('static/Parser', () =>
 
                 expect(variable.identifiers).toEqual(['key1', 'key2']);
                 expect(variable.binding.toString()).toEqual('{key1,key2=false}');
-                expect(variable.binding).toBeInstanceOf(ESObjectBinding);
+                expect(variable.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('object');
 
-                const binding = variable.binding as ESObjectBinding;
+                const binding = variable.binding as ESObjectBindingPattern;
                 const [firstProperty, secondProperty] = binding.properties as ESBindingProperty[];
                 expect(binding.properties).toHaveLength(2);
 
                 expect(firstProperty).toBeInstanceOf(ESBindingProperty);
                 expect(firstProperty.key).toEqual('key1');
                 expect(firstProperty.isShorthand).toBe(true);
-                expect(firstProperty.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(firstProperty.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(firstProperty.value.initializer).toBeUndefined();
 
                 expect(secondProperty).toBeInstanceOf(ESBindingProperty);
                 expect(secondProperty.key).toEqual('key2');
-                expect(secondProperty.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondProperty.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondProperty.value.binding.toString()).toEqual('key2');
                 expect(secondProperty.value.initializer).toBeInstanceOf(ESExpression);
                 expect(secondProperty.value.initializer?.toString(false)).toEqual('false');
@@ -1227,12 +1227,12 @@ describe('static/Parser', () =>
 
                 expect(variable.identifiers).toEqual(['key1', 'alias']);
                 expect(variable.binding.toString()).toEqual('{key1,key2:alias}');
-                expect(variable.binding).toBeInstanceOf(ESObjectBinding);
+                expect(variable.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('object');
 
-                const binding = variable.binding as ESObjectBinding;
+                const binding = variable.binding as ESObjectBindingPattern;
                 const [firstProperty, secondProperty] = binding.properties as ESBindingProperty[];
                 expect(binding.properties).toHaveLength(2);
 
@@ -1243,7 +1243,7 @@ describe('static/Parser', () =>
                 expect(secondProperty).toBeInstanceOf(ESBindingProperty);
                 expect(secondProperty.key).toEqual('key2');
                 expect(secondProperty.isShorthand).toBe(false);
-                expect(secondProperty.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondProperty.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondProperty.value.binding.toString()).toEqual('alias');
                 expect(secondProperty.value.initializer).toBeUndefined();
                 expect(binding.identifiers).toEqual(['key1', 'alias']);
@@ -1255,16 +1255,16 @@ describe('static/Parser', () =>
 
                 expect(variable.identifiers).toEqual(['key2']);
                 expect(variable.binding.toString()).toEqual('{key1:{key2}}');
-                expect(variable.binding).toBeInstanceOf(ESObjectBinding);
+                expect(variable.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(variable.kind).toEqual('const');
 
-                const binding = variable.binding as ESObjectBinding;
+                const binding = variable.binding as ESObjectBindingPattern;
                 const firstProperty = binding.properties[0] as ESBindingProperty;
                 expect(binding.properties).toHaveLength(1);
 
                 expect(firstProperty).toBeInstanceOf(ESBindingProperty);
                 expect(firstProperty.key).toEqual('key1');
-                expect(firstProperty.value.binding).toBeInstanceOf(ESObjectBinding);
+                expect(firstProperty.value.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(firstProperty.toString()).toEqual('key1:{key2}');
                 expect(firstProperty.value.initializer).toBeUndefined();
             });
@@ -1275,18 +1275,18 @@ describe('static/Parser', () =>
 
                 expect(variable.identifiers).toEqual(['alias', 'rest', 'others']);
                 expect(variable.binding.toString()).toEqual('{key1:{key2:alias,...rest},...others}');
-                expect(variable.binding).toBeInstanceOf(ESObjectBinding);
+                expect(variable.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(variable.kind).toEqual('const');
 
-                const binding = variable.binding as ESObjectBinding;
+                const binding = variable.binding as ESObjectBindingPattern;
                 const [firstProperty, secondProperty] = binding.properties;
                 expect(binding.properties).toHaveLength(2);
 
                 expect(firstProperty).toBeInstanceOf(ESBindingProperty);
                 expect(firstProperty.toString()).toEqual('key1:{key2:alias,...rest}');
 
-                expect(secondProperty).toBeInstanceOf(ESRestBinding);
-                expect((secondProperty as ESRestBinding).argument).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondProperty).toBeInstanceOf(ESBindingRest);
+                expect((secondProperty as ESBindingRest).argument).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondProperty.toString()).toEqual('...others');
                 expect(binding.identifiers).toEqual(['alias', 'rest', 'others']);
             });
@@ -1295,11 +1295,11 @@ describe('static/Parser', () =>
             {
                 const variable = parser.parseVariable('const [a, ...[b, c]] = array;');
 
-                const binding = variable.binding as ESArrayBinding;
-                const rest = binding.elements[1].binding as ESRestBinding;
+                const binding = variable.binding as ESArrayBindingPattern;
+                const rest = binding.elements[1].binding as ESBindingRest;
 
-                expect(rest).toBeInstanceOf(ESRestBinding);
-                expect(rest.argument).toBeInstanceOf(ESArrayBinding);
+                expect(rest).toBeInstanceOf(ESBindingRest);
+                expect(rest.argument).toBeInstanceOf(ESArrayBindingPattern);
                 expect(binding.identifiers).toEqual(['a', 'b', 'c']);
                 expect(variable.toString()).toEqual('const [a,...[b,c]]=array;');
             });
@@ -1337,7 +1337,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.KEYWORD_AS_NAME);
 
                 expect(variable.identifiers).toEqual(['as']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual(`'value'`);
@@ -1348,7 +1348,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(VARIABLES.KEYWORD_AS_VALUE);
 
                 expect(variable.identifiers).toEqual(['alias']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESExpression);
                 expect(variable.initializer?.toString(false)).toEqual('as');
@@ -1386,18 +1386,18 @@ describe('static/Parser', () =>
                 expect(module.variables).toHaveLength(3);
 
                 expect(name1.identifiers).toEqual(['name1']);
-                expect(name1.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(name1.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(name1.kind).toEqual('let');
                 expect(name1.initializer).toBeInstanceOf(ESExpression);
                 expect(name1.initializer?.toString(false)).toEqual('(1 + 2) * 3');
 
                 expect(name2.identifiers).toEqual(['name2']);
-                expect(name2.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(name2.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(name2.kind).toEqual('let');
                 expect(name2.initializer).toBeUndefined();
 
                 expect(name3.identifiers).toEqual(['name3']);
-                expect(name3.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(name3.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(name3.kind).toEqual('let');
                 expect(name3.initializer).toBeInstanceOf(ESExpression);
                 expect(name3.initializer?.toString(false)).toEqual(`'foo'`);
@@ -1419,7 +1419,7 @@ describe('static/Parser', () =>
                 funktion.parameters.forEach(parameter => expect(parameter).toBeInstanceOf(ESParameter));
 
                 // Destructured properties hold binding elements, not parameters
-                const destructured = funktion.parameters[0].binding as ESObjectBinding;
+                const destructured = funktion.parameters[0].binding as ESObjectBindingPattern;
                 const property = destructured.properties[0] as ESBindingProperty;
                 expect(property.value).toBeInstanceOf(ESBindingElement);
                 expect(property.value).not.toBeInstanceOf(ESParameter);
@@ -1489,11 +1489,11 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(2);
 
-                expect(first.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(first.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(first.binding.toString()).toEqual('param1');
                 expect(first.initializer).toBeUndefined();
 
-                expect(second.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(second.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(second.binding.toString()).toEqual('param2');
                 expect(second.initializer).toBeUndefined();
 
@@ -1511,12 +1511,12 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(2);
 
-                expect(first.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(first.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(first.binding.toString()).toEqual('param1');
                 expect(first.initializer).toBeInstanceOf(ESExpression);
                 expect(first.initializer?.toString(false)).toEqual(`'value1'`);
 
-                expect(second.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(second.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(second.binding.toString()).toEqual('param2');
                 expect(second.initializer).toBeInstanceOf(ESExpression);
                 expect(second.initializer?.toString(false)).toEqual('true');
@@ -1533,8 +1533,8 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(1);
 
-                expect(first.binding).toBeInstanceOf(ESRestBinding);
-                expect((first.binding as ESRestBinding).argument).toBeInstanceOf(ESIdentifierBinding);
+                expect(first.binding).toBeInstanceOf(ESBindingRest);
+                expect((first.binding as ESBindingRest).argument).toBeInstanceOf(ESBindingIdentifier);
                 expect(first.binding.toString()).toEqual('...param1');
                 expect(first.initializer).toBeUndefined();
             });
@@ -1550,35 +1550,35 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(2);
 
-                expect(firstParameter.binding).toBeInstanceOf(ESObjectBinding);
+                expect(firstParameter.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(firstParameter.initializer).toBeUndefined();
 
-                const firstBinding = firstParameter.binding as ESObjectBinding;
+                const firstBinding = firstParameter.binding as ESObjectBindingPattern;
                 const [firstMember, secondMember] = firstBinding.properties as ESBindingProperty[];
                 expect(firstBinding.properties).toHaveLength(2);
                 expect(firstBinding.toString()).toEqual('{param1,param2}');
 
-                expect(firstMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(firstMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(firstMember.value.binding.toString()).toEqual('param1');
                 expect(firstMember.value.initializer).toBeUndefined();
 
-                expect(secondMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondMember.value.binding.toString()).toEqual('param2');
                 expect(secondMember.value.initializer).toBeUndefined();
 
-                expect(secondParameter.binding).toBeInstanceOf(ESArrayBinding);
+                expect(secondParameter.binding).toBeInstanceOf(ESArrayBindingPattern);
                 expect(secondParameter.initializer).toBeUndefined();
 
-                const secondBinding = secondParameter.binding as ESArrayBinding;
+                const secondBinding = secondParameter.binding as ESArrayBindingPattern;
                 const [thirdMember, fourthMember] = secondBinding.elements;
                 expect(secondBinding.elements).toHaveLength(2);
                 expect(secondBinding.toString()).toEqual('[param3,param4]');
 
-                expect(thirdMember.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(thirdMember.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(thirdMember.binding.toString()).toEqual('param3');
                 expect(thirdMember.initializer).toBeUndefined();
 
-                expect(fourthMember.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(fourthMember.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(fourthMember.binding.toString()).toEqual('param4');
                 expect(fourthMember.initializer).toBeUndefined();
             });
@@ -1594,35 +1594,35 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(2);
 
-                expect(firstParameter.binding).toBeInstanceOf(ESObjectBinding);
+                expect(firstParameter.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(firstParameter.initializer).toBeUndefined();
 
-                const firstBinding = firstParameter.binding as ESObjectBinding;
+                const firstBinding = firstParameter.binding as ESObjectBindingPattern;
                 const [firstMember, secondMember] = firstBinding.properties as ESBindingProperty[];
                 expect(firstBinding.properties).toHaveLength(2);
                 expect(firstBinding.toString()).toEqual(`{param1='value1',param2=true}`);
 
-                expect(firstMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(firstMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(firstMember.value.binding.toString()).toEqual('param1');
                 expect(firstMember.value.initializer).toBeInstanceOf(ESExpression);
 
-                expect(secondMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondMember.value.binding.toString()).toEqual('param2');
                 expect(secondMember.value.initializer).toBeInstanceOf(ESExpression);
 
-                expect(secondParameter.binding).toBeInstanceOf(ESArrayBinding);
+                expect(secondParameter.binding).toBeInstanceOf(ESArrayBindingPattern);
                 expect(secondParameter.initializer).toBeUndefined();
 
-                const secondBinding = secondParameter.binding as ESArrayBinding;
+                const secondBinding = secondParameter.binding as ESArrayBindingPattern;
                 const [thirdMember, fourthMember] = secondBinding.elements;
                 expect(secondBinding.elements).toHaveLength(2);
                 expect(secondBinding.toString()).toEqual(`[param3='value3',param4=true]`);
 
-                expect(thirdMember.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(thirdMember.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(thirdMember.binding.toString()).toEqual('param3');
                 expect(thirdMember.initializer).toBeInstanceOf(ESExpression);
 
-                expect(fourthMember.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(fourthMember.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(fourthMember.binding.toString()).toEqual('param4');
                 expect(fourthMember.initializer).toBeInstanceOf(ESExpression);
             });
@@ -1638,35 +1638,35 @@ describe('static/Parser', () =>
                 expect(funktion.body.toString()).toEqual('{}');
                 expect(parameters).toHaveLength(2);
 
-                expect(firstParameter.binding).toBeInstanceOf(ESObjectBinding);
+                expect(firstParameter.binding).toBeInstanceOf(ESObjectBindingPattern);
                 expect(firstParameter.initializer).toBeUndefined();
 
-                const firstBinding = firstParameter.binding as ESObjectBinding;
+                const firstBinding = firstParameter.binding as ESObjectBindingPattern;
                 const [firstMember, secondMember] = firstBinding.properties as ESBindingProperty[];
                 expect(firstBinding.properties).toHaveLength(2);
                 expect(firstBinding.toString()).toEqual('{param1,param2}');
 
-                expect(firstMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(firstMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(firstMember.value.binding.toString()).toEqual('param1');
                 expect(firstMember.value.initializer).toBeUndefined();
 
-                expect(secondMember.value.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(secondMember.value.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(secondMember.value.binding.toString()).toEqual('param2');
                 expect(secondMember.value.initializer).toBeUndefined();
 
-                expect(secondParameter.binding).toBeInstanceOf(ESArrayBinding);
+                expect(secondParameter.binding).toBeInstanceOf(ESArrayBindingPattern);
                 expect(secondParameter.initializer).toBeUndefined();
 
-                const secondBinding = secondParameter.binding as ESArrayBinding;
+                const secondBinding = secondParameter.binding as ESArrayBindingPattern;
                 const [thirdMember, fourthMember] = secondBinding.elements;
                 expect(secondBinding.elements).toHaveLength(2);
                 expect(secondBinding.toString()).toEqual('[param3,...param4]');
 
-                expect(thirdMember.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(thirdMember.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(thirdMember.binding.toString()).toEqual('param3');
                 expect(thirdMember.initializer).toBeUndefined();
 
-                expect(fourthMember.binding).toBeInstanceOf(ESRestBinding);
+                expect(fourthMember.binding).toBeInstanceOf(ESBindingRest);
                 expect(fourthMember.binding.toString()).toEqual('...param4');
                 expect(fourthMember.initializer).toBeUndefined();
             });
@@ -1748,7 +1748,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.EXPRESSION);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESFunction);
 
@@ -1764,7 +1764,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ASYNC_EXPRESSION);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESFunction);
 
@@ -1780,7 +1780,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ARROW);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
 
@@ -1796,7 +1796,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ARROW_EXPRESSION);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
 
@@ -1812,7 +1812,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ARROW_ARGUMENT);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
 
@@ -1828,7 +1828,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ASYNC_ARROW);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
 
@@ -1844,7 +1844,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.EXPRESSION_GENERATOR);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESGeneratorFunction);
 
@@ -1860,7 +1860,7 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(FUNCTIONS.ASYNC_EXPRESSION_GENERATOR);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESGeneratorFunction);
 
@@ -1885,7 +1885,7 @@ describe('static/Parser', () =>
                 expect(clazz).toBeInstanceOf(ESClass);
                 expect(clazz.identifier).toEqual('Name');
                 expect(clazz.superClass).toBeUndefined();
-                expect(clazz.members).toHaveLength(0);
+                expect(clazz.elements).toHaveLength(0);
                 expect(clazz.toString()).toEqual('class Name{}');
             });
 
@@ -1895,7 +1895,7 @@ describe('static/Parser', () =>
 
                 expect(clazz.identifier).toEqual('Name');
                 expect(clazz.superClass).toEqual('Parent');
-                expect(clazz.members).toHaveLength(0);
+                expect(clazz.elements).toHaveLength(0);
                 expect(clazz.toString()).toEqual('class Name extends Parent{}');
             });
 
@@ -1925,9 +1925,9 @@ describe('static/Parser', () =>
                 const clazz = parser.parseClass(CLASSES.TERMINATED_FUNCTION_FIELDS);
                 const code = clazz.toString();
 
-                expect(clazz.members).toHaveLength(3);
-                expect(clazz.fields.map(field => field.identifier)).toEqual(['handle', 'process']);
-                expect(clazz.methods.map(method => method.identifier)).toEqual(['other']);
+                expect(clazz.elements).toHaveLength(3);
+                expect(clazz.fields.map(field => field.key)).toEqual(['handle', 'process']);
+                expect(clazz.methods.map(method => method.key)).toEqual(['other']);
 
                 expect(code).toEqual('class Name{handle=()=>{ return 1; };process=function(){ return 2; };other(){ return 3; }}');
                 expect(() => new Function(code)).not.toThrow();
@@ -1936,24 +1936,24 @@ describe('static/Parser', () =>
             it('should parse static, private and async generator methods', () =>
             {
                 const clazz = parser.parseClass(CLASSES.GENERATOR_METHODS);
-                const [gen, staticGen, privateGen, all] = clazz.members as ESGeneratorMethod[];
+                const [gen, staticGen, privateGen, all] = clazz.elements as ESGeneratorMethod[];
                 const code = clazz.toString();
 
-                expect(clazz.members).toHaveLength(4);
-                clazz.members.forEach(member => expect(member).toBeInstanceOf(ESGeneratorMethod));
+                expect(clazz.elements).toHaveLength(4);
+                clazz.elements.forEach(member => expect(member).toBeInstanceOf(ESGeneratorMethod));
 
-                expect(gen.identifier).toEqual('gen');
+                expect(gen.key).toEqual('gen');
                 expect(gen.isPrivate).toBe(false);
                 expect(gen.isStatic).toBe(false);
 
-                expect(staticGen.identifier).toEqual('staticGen');
+                expect(staticGen.key).toEqual('staticGen');
                 expect(staticGen.isStatic).toBe(true);
 
-                expect(privateGen.identifier).toEqual('privateGen');
+                expect(privateGen.key).toEqual('privateGen');
                 expect(privateGen.isPrivate).toBe(true);
                 expect(privateGen.isStatic).toBe(false);
 
-                expect(all.identifier).toEqual('all');
+                expect(all.key).toEqual('all');
                 expect(all.isPrivate).toBe(true);
                 expect(all.isStatic).toBe(true);
                 expect(all.isAsync).toBeTruthy();
@@ -1974,17 +1974,17 @@ describe('static/Parser', () =>
             it('should parse a static initialization block', () =>
             {
                 const clazz = parser.parseClass(CLASSES.STATIC_BLOCK);
-                const [field, block, method] = clazz.members;
+                const [field, block, method] = clazz.elements;
                 const code = clazz.toString();
 
-                expect(clazz.members).toHaveLength(3);
+                expect(clazz.elements).toHaveLength(3);
                 expect(field).toBeInstanceOf(ESField);
                 expect(block).toBeInstanceOf(ESStaticBlock);
                 expect(method).toBeInstanceOf(ESMethod);
 
                 expect(clazz.staticBlocks).toEqual([block]);
                 expect((block as ESStaticBlock).body.code).toEqual('{ Name.count = 0; }');
-                expect(method.identifier).toEqual('static');
+                expect(method.key).toEqual('static');
 
                 expect(code).toEqual('class Name{static count;static { Name.count = 0; }static(){}}');
                 expect(() => new Function(code)).not.toThrow();
@@ -1994,9 +1994,9 @@ describe('static/Parser', () =>
             {
                 const clazz = parser.parseClass(CLASSES.STRAY_TERMINATORS);
 
-                expect(clazz.members).toHaveLength(2);
-                expect(clazz.fields.map(field => field.identifier)).toEqual(['field']);
-                expect(clazz.methods.map(method => method.identifier)).toEqual(['method']);
+                expect(clazz.elements).toHaveLength(2);
+                expect(clazz.fields.map(field => field.key)).toEqual(['field']);
+                expect(clazz.methods.map(method => method.key)).toEqual(['method']);
                 expect(clazz.toString()).toEqual('class Name{field=1;method(){}}');
             });
 
@@ -2005,28 +2005,28 @@ describe('static/Parser', () =>
                 const clazz = parser.parseClass(CLASSES.MODIFIER_NAMED_METHODS);
                 const methods = clazz.methods;
 
-                expect(clazz.members).toHaveLength(6);
+                expect(clazz.elements).toHaveLength(6);
                 expect(clazz.getters).toHaveLength(0);
                 expect(clazz.setters).toHaveLength(0);
                 expect(methods).toHaveLength(6);
 
-                expect(methods[0].identifier).toEqual('get');
+                expect(methods[0].key).toEqual('get');
                 expect(methods[0].isStatic).toBe(false);
                 expect(methods[0].parameters).toHaveLength(1);
 
-                expect(methods[1].identifier).toEqual('set');
+                expect(methods[1].key).toEqual('set');
                 expect(methods[1].parameters).toHaveLength(2);
 
-                expect(methods[2].identifier).toEqual('static');
+                expect(methods[2].key).toEqual('static');
                 expect(methods[2].isStatic).toBe(false);
 
-                expect(methods[3].identifier).toEqual('async');
+                expect(methods[3].key).toEqual('async');
                 expect(methods[3].isAsync).toBeFalsy();
 
-                expect(methods[4].identifier).toEqual('get');
+                expect(methods[4].key).toEqual('get');
                 expect(methods[4].isStatic).toBe(true);
 
-                expect(methods[5].identifier).toEqual('set');
+                expect(methods[5].key).toEqual('set');
                 expect(methods[5].isAsync).toBeTruthy();
 
                 expect(clazz.toString()).toEqual('class Name{get(key){ return key; }set(key,value){}static(){}async(){}static get(){}async set(){}}');
@@ -2037,20 +2037,20 @@ describe('static/Parser', () =>
                 const clazz = parser.parseClass(CLASSES.MODIFIER_NAMED_FIELDS);
                 const fields = clazz.fields;
 
-                expect(clazz.members).toHaveLength(4);
+                expect(clazz.elements).toHaveLength(4);
                 expect(fields).toHaveLength(4);
 
-                expect(fields[0].identifier).toEqual('get');
+                expect(fields[0].key).toEqual('get');
                 expect(fields[0].initializer?.toString(false)).toEqual('1');
 
-                expect(fields[1].identifier).toEqual('set');
+                expect(fields[1].key).toEqual('set');
                 expect(fields[1].initializer).toBeUndefined();
 
-                expect(fields[2].identifier).toEqual('static');
+                expect(fields[2].key).toEqual('static');
                 expect(fields[2].isStatic).toBe(false);
                 expect(fields[2].initializer?.toString(false)).toEqual('2');
 
-                expect(fields[3].identifier).toEqual('async');
+                expect(fields[3].key).toEqual('async');
                 expect(fields[3].initializer).toBeUndefined();
 
                 expect(clazz.toString()).toEqual('class Name{get=1;set;static=2;async;}');
@@ -2059,7 +2059,7 @@ describe('static/Parser', () =>
             it('should parse class members', () =>
             {
                 const clazz = parser.parseClass(CLASSES.MEMBERS);
-                const members = clazz.members;
+                const members = clazz.elements;
                 const fields = clazz.fields;
                 const getters = clazz.getters;
                 const setters = clazz.setters;
@@ -2072,76 +2072,76 @@ describe('static/Parser', () =>
 
                 expect(fields).toHaveLength(4);
 
-                expect(fields[0].identifier).toEqual('field1');
+                expect(fields[0].key).toEqual('field1');
                 expect(fields[0].isPrivate).toBe(true);
                 expect(fields[0].isStatic).toBe(false);
                 expect(fields[0].initializer?.toString(false)).toEqual(`'value1'`);
 
-                expect(fields[1].identifier).toEqual('field2');
+                expect(fields[1].key).toEqual('field2');
                 expect(fields[1].isPrivate).toBe(false);
                 expect(fields[1].isStatic).toBe(false);
                 expect(fields[1].initializer).toBeUndefined();
 
-                expect(fields[2].identifier).toEqual('field3');
+                expect(fields[2].key).toEqual('field3');
                 expect(fields[2].isPrivate).toBe(true);
                 expect(fields[2].isStatic).toBe(true);
                 expect(fields[2].initializer?.toString(false)).toEqual('"value3"');
 
-                expect(fields[3].identifier).toEqual('field4');
+                expect(fields[3].key).toEqual('field4');
                 expect(fields[3].isPrivate).toBe(false);
                 expect(fields[3].isStatic).toBe(true);
                 expect(fields[3].initializer).toBeUndefined();
 
                 expect(getters).toHaveLength(4);
 
-                expect(getters[0].identifier).toEqual('getter1');
+                expect(getters[0].key).toEqual('getter1');
                 expect(getters[0].isPrivate).toBe(true);
                 expect(getters[0].isStatic).toBe(false);
                 expect(getters[0].body.code).toEqual('{ return this.#field1; }');
 
-                expect(getters[1].identifier).toEqual('getter2');
+                expect(getters[1].key).toEqual('getter2');
                 expect(getters[1].isPrivate).toBe(false);
                 expect(getters[1].isStatic).toBe(false);
                 expect(getters[1].body.code).toEqual('{ return this.field2; }');
 
-                expect(getters[2].identifier).toEqual('getter3');
+                expect(getters[2].key).toEqual('getter3');
                 expect(getters[2].isPrivate).toBe(true);
                 expect(getters[2].isStatic).toBe(true);
                 expect(getters[2].body.code).toEqual('{ return this.#field3; }');
 
-                expect(getters[3].identifier).toEqual('getter4');
+                expect(getters[3].key).toEqual('getter4');
                 expect(getters[3].isPrivate).toBe(false);
                 expect(getters[3].isStatic).toBe(true);
                 expect(getters[3].body.code).toEqual('{ return this.field4; }');
 
                 expect(setters).toHaveLength(4);
 
-                expect(setters[0].identifier).toEqual('setter1');
+                expect(setters[0].key).toEqual('setter1');
                 expect(setters[0].isPrivate).toBe(true);
                 expect(setters[0].isStatic).toBe(false);
                 expect(setters[0].parameter.binding.toString()).toEqual('value');
                 expect(setters[0].body.code).toEqual('{ this.#field1 = value; }');
 
-                expect(setters[1].identifier).toEqual('setter2');
+                expect(setters[1].key).toEqual('setter2');
                 expect(setters[1].isPrivate).toBe(false);
                 expect(setters[1].isStatic).toBe(false);
                 expect(setters[1].parameter.binding.toString()).toEqual('value');
                 expect(setters[1].body.code).toEqual('{ this.field2 = value; }');
 
-                expect(setters[2].identifier).toEqual('setter3');
+                expect(setters[2].key).toEqual('setter3');
                 expect(setters[2].isPrivate).toBe(true);
                 expect(setters[2].isStatic).toBe(true);
                 expect(setters[2].parameter.binding.toString()).toEqual('value');
                 expect(setters[2].body.code).toEqual('{ this.#field3 = value; }');
 
-                expect(setters[3].identifier).toEqual('setter4');
+                expect(setters[3].key).toEqual('setter4');
                 expect(setters[3].isPrivate).toBe(false);
                 expect(setters[3].isStatic).toBe(true);
                 expect(setters[3].parameter.binding.toString()).toEqual('value');
                 expect(setters[3].body.code).toEqual('{ this.field4 = value; }');
 
                 expect(construct).toBeInstanceOf(ESConstructor);
-                expect(construct?.identifier).toEqual('constructor');
+                expect(construct?.key).toEqual('constructor');
                 expect(construct?.isPrivate).toBe(false);
                 expect(construct?.isStatic).toBe(false);
                 expect(construct?.parameters).toHaveLength(2);
@@ -2151,35 +2151,35 @@ describe('static/Parser', () =>
 
                 expect(methods).toHaveLength(8);
 
-                expect(methods[0].identifier).toEqual('method1');
+                expect(methods[0].key).toEqual('method1');
                 expect(methods[0].isPrivate).toBe(false);
                 expect(methods[0].isStatic).toBe(false);
                 expect(methods[0].isAsync).toBeFalsy();
                 expect(methods[0].parameters).toHaveLength(0);
                 expect(methods[0].body.toString()).toEqual('{ return this.#field1; }');
 
-                expect(methods[1].identifier).toEqual('method2');
+                expect(methods[1].key).toEqual('method2');
                 expect(methods[1].isPrivate).toBe(false);
                 expect(methods[1].isStatic).toBe(false);
                 expect(methods[1].isAsync).toBeTruthy();
                 expect(methods[1].parameters).toHaveLength(0);
                 expect(methods[1].body.toString()).toEqual('{ return this.field2; }');
 
-                expect(methods[2].identifier).toEqual('method3');
+                expect(methods[2].key).toEqual('method3');
                 expect(methods[2].isPrivate).toBe(false);
                 expect(methods[2].isStatic).toBe(true);
                 expect(methods[2].isAsync).toBeFalsy();
                 expect(methods[2].parameters).toHaveLength(0);
                 expect(methods[2].body.toString()).toEqual('{ return this.#field3; }');
 
-                expect(methods[3].identifier).toEqual('method4');
+                expect(methods[3].key).toEqual('method4');
                 expect(methods[3].isPrivate).toBe(false);
                 expect(methods[3].isStatic).toBe(true);
                 expect(methods[3].isAsync).toBeTruthy();
                 expect(methods[3].parameters).toHaveLength(0);
                 expect(methods[3].body.toString()).toEqual('{ return this.field4; }');
 
-                expect(methods[4].identifier).toEqual('method5');
+                expect(methods[4].key).toEqual('method5');
                 expect(methods[4].isPrivate).toBe(true);
                 expect(methods[4].isStatic).toBe(false);
                 expect(methods[4].isAsync).toBeFalsy();
@@ -2189,7 +2189,7 @@ describe('static/Parser', () =>
                 expect(methods[4].body.toString()).toEqual('{ return a + b; }');
 
                 expect(methods[5]).toBeInstanceOf(ESGeneratorMethod);
-                expect(methods[5].identifier).toEqual('generator1');
+                expect(methods[5].key).toEqual('generator1');
                 expect(methods[5].isPrivate).toBe(false);
                 expect(methods[5].isStatic).toBe(false);
                 expect(methods[5].isAsync).toBeFalsy();
@@ -2197,7 +2197,7 @@ describe('static/Parser', () =>
                 expect(methods[5].body.toString()).toEqual('{ yield 1; }');
 
                 expect(methods[6]).toBeInstanceOf(ESGeneratorMethod);
-                expect(methods[6].identifier).toEqual('generator2');
+                expect(methods[6].key).toEqual('generator2');
                 expect(methods[6].isPrivate).toBe(false);
                 expect(methods[6].isStatic).toBe(false);
                 expect(methods[6].isAsync).toBeTruthy();
@@ -2205,7 +2205,7 @@ describe('static/Parser', () =>
                 expect(methods[6].body.toString()).toEqual('{ yield 1; }');
 
                 expect(methods[7]).toBeInstanceOf(ESGeneratorMethod);
-                expect(methods[7].identifier).toEqual('generator3');
+                expect(methods[7].key).toEqual('generator3');
                 expect(methods[7].isPrivate).toBe(false);
                 expect(methods[7].isStatic).toBe(true);
                 expect(methods[7].isAsync).toBeTruthy();
@@ -2330,14 +2330,14 @@ describe('static/Parser', () =>
                 const variable = parser.parseVariable(CLASSES.EXPRESSION);
 
                 expect(variable.identifiers).toEqual(['name']);
-                expect(variable.binding).toBeInstanceOf(ESIdentifierBinding);
+                expect(variable.binding).toBeInstanceOf(ESBindingIdentifier);
                 expect(variable.kind).toEqual('const');
                 expect(variable.initializer).toBeInstanceOf(ESClass);
 
                 const clazz = variable.initializer as ESClass;
                 expect(clazz.identifier).toBeUndefined();
                 expect(clazz.superClass).toBeUndefined();
-                expect(clazz.members).toHaveLength(0);
+                expect(clazz.elements).toHaveLength(0);
             });
         });
     });

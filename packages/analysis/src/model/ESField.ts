@@ -6,9 +6,9 @@ export default class ESField extends ESClassElement
 {
     initializer: ESInitializer | undefined;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, initializer: ESInitializer | undefined)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, initializer: ESInitializer | undefined)
     {
-        super(identifier, isStatic, isPrivate);
+        super(key, isStatic, isPrivate);
 
         this.initializer = initializer;
     }
@@ -17,7 +17,7 @@ export default class ESField extends ESClassElement
     {
         const initializer = this.initializer?.clone();
 
-        return new ESField(this.identifier, this.isStatic, this.isPrivate, initializer);
+        return new ESField(this.key, this.isStatic, this.isPrivate, initializer);
     }
 
     toString(): string
@@ -27,6 +27,6 @@ export default class ESField extends ESClassElement
         const initializer = this.initializer !== undefined ? `=${this.initializer.toString(false)}` : '';
 
         // Always terminate, because initializers ending with '}' (objects, functions) don't terminate themselves
-        return `${prefix}${hash}${this.identifier}${initializer};`;
+        return `${prefix}${hash}${this.key}${initializer};`;
     }
 }

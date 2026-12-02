@@ -1,11 +1,11 @@
 
 import type ESBindingElement from './ESBindingElement';
 
-export default class ESArrayBinding
+export default class ESArrayBindingPattern
 {
     readonly kind = 'array';
 
-    // A rest element is the last element, with an ESRestBinding as its binding
+    // A rest element is the last element, with an ESBindingRest as its binding
     elements: ESBindingElement[];
 
     constructor(elements: ESBindingElement[])
@@ -15,11 +15,11 @@ export default class ESArrayBinding
 
     get identifiers(): string[] { return this.elements.flatMap(element => element.binding.identifiers); }
 
-    clone(): ESArrayBinding
+    clone(): ESArrayBindingPattern
     {
         const elements = this.elements.map(element => element.clone());
 
-        return new ESArrayBinding(elements);
+        return new ESArrayBindingPattern(elements);
     }
 
     toString(): string

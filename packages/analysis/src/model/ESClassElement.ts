@@ -1,7 +1,7 @@
 
 export default abstract class ESClassElement
 {
-    identifier: string;
+    key: string;
 
     // Static elements belong to the class itself, the others to its instances
     isStatic: boolean;
@@ -9,16 +9,16 @@ export default abstract class ESClassElement
     // Private elements have a private name (#name), which is only accessible within the class
     isPrivate: boolean;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean)
     {
-        this.identifier = identifier;
+        this.key = key;
         this.isStatic = isStatic;
         this.isPrivate = isPrivate;
     }
 
-    is(identifier: string): boolean
+    is(key: string): boolean
     {
-        return this.identifier === identifier;
+        return this.key === key;
     }
 
     abstract clone(): ESClassElement;

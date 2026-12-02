@@ -6,9 +6,9 @@ export default class ESGetter extends ESClassElement
 {
     body: ESBlock;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, body: ESBlock)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, body: ESBlock)
     {
-        super(identifier, isStatic, isPrivate);
+        super(key, isStatic, isPrivate);
 
         this.body = body;
     }
@@ -17,7 +17,7 @@ export default class ESGetter extends ESClassElement
     {
         const body = this.body.clone();
 
-        return new ESGetter(this.identifier, this.isStatic, this.isPrivate, body);
+        return new ESGetter(this.key, this.isStatic, this.isPrivate, body);
     }
 
     toString(): string
@@ -26,6 +26,6 @@ export default class ESGetter extends ESClassElement
         const hash = this.isPrivate ? '#' : '';
         const body = this.body.toString();
 
-        return `${prefix}get ${hash}${this.identifier}()${body}`;
+        return `${prefix}get ${hash}${this.key}()${body}`;
     }
 }

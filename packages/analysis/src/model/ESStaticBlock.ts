@@ -8,7 +8,7 @@ export default class ESStaticBlock extends ESClassElement
 
     constructor(body: ESBlock)
     {
-        // Static blocks have no name, the empty identifier can't collide with other members
+        // Static blocks have no name, the empty key can't collide with other elements
         super('', true, false);
 
         this.body = body;

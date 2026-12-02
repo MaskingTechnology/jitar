@@ -1,10 +1,10 @@
 
 import type ESBindingProperty from './ESBindingProperty';
-import type ESRestBinding from './ESRestBinding';
+import type ESBindingRest from './ESBindingRest';
 
-export type ObjectBindingProperty = ESBindingProperty | ESRestBinding;
+export type ObjectBindingProperty = ESBindingProperty | ESBindingRest;
 
-export default class ESObjectBinding
+export default class ESObjectBindingPattern
 {
     readonly kind = 'object';
 
@@ -18,11 +18,11 @@ export default class ESObjectBinding
 
     get identifiers(): string[] { return this.properties.flatMap(property => property.identifiers); }
 
-    clone(): ESObjectBinding
+    clone(): ESObjectBindingPattern
     {
         const properties = this.properties.map(property => property.clone());
 
-        return new ESObjectBinding(properties);
+        return new ESObjectBindingPattern(properties);
     }
 
     toString(): string

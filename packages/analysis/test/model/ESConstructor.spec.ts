@@ -10,13 +10,13 @@ const parametersConstructor = CONSTRUCTORS.PARAMETERS;
 
 describe('model/ESConstructor', () =>
 {
-    describe('.identifier', () =>
+    describe('.key', () =>
     {
-        it('should be a public instance member named constructor', () =>
+        it('should be a public instance element named constructor', () =>
         {
-            const identifier = emptyConstructor.identifier;
+            const key = emptyConstructor.key;
 
-            expect(identifier).toBe('constructor');
+            expect(key).toBe('constructor');
             expect(emptyConstructor.isPrivate).toBe(false);
             expect(emptyConstructor.isStatic).toBe(false);
         });

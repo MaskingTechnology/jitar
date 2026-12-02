@@ -1,17 +1,19 @@
 
 export type { Kind as VariableKind } from './ESVariable';
-export type { ObjectBindingProperty } from './ESObjectBinding';
-export type { RestArgument } from './ESRestBinding';
+export type { ObjectBindingProperty } from './ESObjectBindingPattern';
+export type { RestArgument } from './ESBindingRest';
 export type { default as ESBindingPattern } from './ESBindingPattern';
 export type { default as ESDeclaration } from './ESDeclaration';
 export type { default as ESInitializer } from './ESInitializer';
 export type { ImportKind } from './ESImportSpecifier';
 export type { ExportKind } from './ESExportSpecifier';
 
-export { default as ESArrayBinding } from './ESArrayBinding';
+export { default as ESArrayBindingPattern } from './ESArrayBindingPattern';
 export { default as ESArrowFunction } from './ESArrowFunction';
 export { default as ESBindingElement } from './ESBindingElement';
+export { default as ESBindingIdentifier } from './ESBindingIdentifier';
 export { default as ESBindingProperty } from './ESBindingProperty';
+export { default as ESBindingRest } from './ESBindingRest';
 export { default as ESBlock } from './ESBlock';
 export { default as ESClass } from './ESClass';
 export { default as ESClassElement } from './ESClassElement';
@@ -25,14 +27,12 @@ export { default as ESFunction } from './ESFunction';
 export { default as ESGeneratorFunction } from './ESGeneratorFunction';
 export { default as ESGeneratorMethod } from './ESGeneratorMethod';
 export { default as ESGetter } from './ESGetter';
-export { default as ESIdentifierBinding } from './ESIdentifierBinding';
 export { default as ESImport } from './ESImport';
 export { default as ESImportSpecifier } from './ESImportSpecifier';
 export { default as ESMethod } from './ESMethod';
 export { default as ESModule } from './ESModule';
-export { default as ESObjectBinding } from './ESObjectBinding';
+export { default as ESObjectBindingPattern } from './ESObjectBindingPattern';
 export { default as ESParameter } from './ESParameter';
-export { default as ESRestBinding } from './ESRestBinding';
 export { default as ESSetter } from './ESSetter';
 export { default as ESStatement } from './ESStatement';
 export { default as ESStaticBlock } from './ESStaticBlock';

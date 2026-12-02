@@ -1,5 +1,5 @@
 
-export default class ESIdentifierBinding
+export default class ESBindingIdentifier
 {
     readonly kind = 'identifier';
 
@@ -13,9 +13,9 @@ export default class ESIdentifierBinding
     // The names of all variables declared by the binding
     get identifiers() { return [this.identifier]; }
 
-    clone(): ESIdentifierBinding
+    clone(): ESBindingIdentifier
     {
-        return new ESIdentifierBinding(this.identifier);
+        return new ESBindingIdentifier(this.identifier);
     }
 
     toString(): string

@@ -1,13 +1,13 @@
 
-import { ESExpression, ESIdentifierBinding, ESObjectBinding, ESParameter, ESRestBinding } from '../../../src/model';
+import { ESExpression, ESBindingIdentifier, ESObjectBindingPattern, ESParameter, ESBindingRest } from '../../../src/model';
 
 import { BINDING_PROPERTIES } from './bindingProperties.fixture';
 
-const plainParameter = new ESParameter(new ESIdentifierBinding('a'), undefined);
-const initializedParameter = new ESParameter(new ESIdentifierBinding('b'), new ESExpression('1'));
-const destructuredParameter = new ESParameter(new ESObjectBinding([BINDING_PROPERTIES.SHORTHAND]), undefined);
-const restParameter = new ESParameter(new ESRestBinding(new ESIdentifierBinding('rest')), undefined);
-const valueParameter = new ESParameter(new ESIdentifierBinding('value'), undefined);
+const plainParameter = new ESParameter(new ESBindingIdentifier('a'), undefined);
+const initializedParameter = new ESParameter(new ESBindingIdentifier('b'), new ESExpression('1'));
+const destructuredParameter = new ESParameter(new ESObjectBindingPattern([BINDING_PROPERTIES.SHORTHAND]), undefined);
+const restParameter = new ESParameter(new ESBindingRest(new ESBindingIdentifier('rest')), undefined);
+const valueParameter = new ESParameter(new ESBindingIdentifier('value'), undefined);
 
 export const PARAMETERS =
 {

@@ -1,6 +1,6 @@
 
-import { ESArrayBinding, ESArrowFunction, ESBindingElement, ESBindingProperty, ESObjectBinding, ESRestBinding } from '../../../src/model';
-import { ESImport, ESImportSpecifier, ESExportSpecifier, ESVariable, ESIdentifierBinding, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
+import { ESArrayBindingPattern, ESArrowFunction, ESBindingElement, ESBindingProperty, ESObjectBindingPattern, ESBindingRest } from '../../../src/model';
+import { ESImport, ESImportSpecifier, ESExportSpecifier, ESVariable, ESBindingIdentifier, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
 
 function exportSpecifier(local: string, exported = local): ESExportSpecifier
 {
@@ -10,11 +10,11 @@ function exportSpecifier(local: string, exported = local): ESExportSpecifier
 const generalStatements =
 [
     new ESImport([new ESImportSpecifier('default', 'default', 'Person')], './Person.js'),
-    new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
-    new ESVariable('const', new ESIdentifierBinding('bas'), new ESExpression('new Person("Bas")')),
+    new ESVariable('const', new ESBindingIdentifier('peter'), new ESExpression('new Person("Peter")')),
+    new ESVariable('const', new ESBindingIdentifier('bas'), new ESExpression('new Person("Bas")')),
     new ESFunction('createJohn', [], new ESBlock('{ return new Person("John"); }')),
-    new ESFunction('sum', [new ESParameter(new ESIdentifierBinding('a'), undefined), new ESParameter(new ESIdentifierBinding('b'), undefined)], new ESBlock('{ return a + b; }')),
-    new ESGeneratorFunction('generateNumbers', [new ESParameter(new ESIdentifierBinding('count'), undefined)], new ESBlock('{ for (let i = 0; i < count; i++) yield i; }')),
+    new ESFunction('sum', [new ESParameter(new ESBindingIdentifier('a'), undefined), new ESParameter(new ESBindingIdentifier('b'), undefined)], new ESBlock('{ return a + b; }')),
+    new ESGeneratorFunction('generateNumbers', [new ESParameter(new ESBindingIdentifier('count'), undefined)], new ESBlock('{ for (let i = 0; i < count; i++) yield i; }')),
     new ESClass('Customer', 'Person', []),
     new ESClass('Order', undefined, []),
     new ESExpression('console.log(peter)'),
@@ -29,7 +29,7 @@ const generalStatements =
 const smallStatements =
 [
     new ESImport([new ESImportSpecifier('default', 'default', 'Person')], './Person.js'),
-    new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
+    new ESVariable('const', new ESBindingIdentifier('peter'), new ESExpression('new Person("Peter")')),
     new ESExpression('console.log(peter)'),
     new ESExport([exportSpecifier('peter')], undefined)
 ];
@@ -39,16 +39,16 @@ const smallStatements =
 // export { a, renamed, d, x, rest };
 const destructuringStatements =
 [
-    new ESVariable('const', new ESObjectBinding([
-        new ESBindingProperty('a', new ESBindingElement(new ESIdentifierBinding('a'), undefined)),
-        new ESBindingProperty('b', new ESBindingElement(new ESIdentifierBinding('renamed'), undefined)),
-        new ESBindingProperty('c', new ESBindingElement(new ESObjectBinding([
-            new ESBindingProperty('d', new ESBindingElement(new ESIdentifierBinding('d'), undefined))
+    new ESVariable('const', new ESObjectBindingPattern([
+        new ESBindingProperty('a', new ESBindingElement(new ESBindingIdentifier('a'), undefined)),
+        new ESBindingProperty('b', new ESBindingElement(new ESBindingIdentifier('renamed'), undefined)),
+        new ESBindingProperty('c', new ESBindingElement(new ESObjectBindingPattern([
+            new ESBindingProperty('d', new ESBindingElement(new ESBindingIdentifier('d'), undefined))
         ]), undefined))
     ]), new ESExpression('obj')),
-    new ESVariable('const', new ESArrayBinding([
-        new ESBindingElement(new ESIdentifierBinding('x'), undefined),
-        new ESBindingElement(new ESRestBinding(new ESIdentifierBinding('rest')), undefined)
+    new ESVariable('const', new ESArrayBindingPattern([
+        new ESBindingElement(new ESBindingIdentifier('x'), undefined),
+        new ESBindingElement(new ESBindingRest(new ESBindingIdentifier('rest')), undefined)
     ]), new ESExpression('arr')),
     new ESExport([
         exportSpecifier('a'),
@@ -65,8 +65,8 @@ const destructuringStatements =
 // export { b };
 const reExportStatements =
 [
-    new ESVariable('const', new ESIdentifierBinding('a'), new ESExpression('1')),
-    new ESVariable('const', new ESIdentifierBinding('b'), new ESExpression('2')),
+    new ESVariable('const', new ESBindingIdentifier('a'), new ESExpression('1')),
+    new ESVariable('const', new ESBindingIdentifier('b'), new ESExpression('2')),
     new ESExport([exportSpecifier('a')], './other.js'),
     new ESExport([exportSpecifier('b')], undefined)
 ];

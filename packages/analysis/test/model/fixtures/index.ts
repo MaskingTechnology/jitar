@@ -1,8 +1,10 @@
 
-export * from './arrayBindings.fixture';
+export * from './arrayBindingPatterns.fixture';
 export * from './arrowFunctions.fixture';
 export * from './bindingElements.fixture';
+export * from './bindingIdentifiers.fixture';
 export * from './bindingProperties.fixture';
+export * from './bindingRests.fixture';
 export * from './blocks.fixture';
 export * from './classes.fixture';
 export * from './constructors.fixture';
@@ -15,14 +17,12 @@ export * from './functions.fixture';
 export * from './generatorFunctions.fixture';
 export * from './generatorMethods.fixture';
 export * from './getters.fixture';
-export * from './identifierBindings.fixture';
 export * from './imports.fixture';
 export * from './importSpecifiers.fixture';
 export * from './methods.fixture';
 export * from './modules.fixture';
-export * from './objectBindings.fixture';
+export * from './objectBindingPatterns.fixture';
 export * from './parameters.fixture';
-export * from './restBindings.fixture';
 export * from './setters.fixture';
 export * from './staticBlocks.fixture';
 export * from './variables.fixture';

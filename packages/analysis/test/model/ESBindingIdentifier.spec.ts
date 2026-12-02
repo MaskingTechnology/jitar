@@ -1,13 +1,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESIdentifierBinding } from '../../src/model';
+import { ESBindingIdentifier } from '../../src/model';
 
-import { IDENTIFIER_BINDINGS } from './fixtures';
+import { BINDING_IDENTIFIERS } from './fixtures';
 
-const plainBinding = IDENTIFIER_BINDINGS.PLAIN;
+const plainBinding = BINDING_IDENTIFIERS.PLAIN;
 
-describe('model/ESIdentifierBinding', () =>
+describe('model/ESBindingIdentifier', () =>
 {
     describe('.kind', () =>
     {
@@ -31,7 +31,7 @@ describe('model/ESIdentifierBinding', () =>
         {
             const clone = plainBinding.clone();
 
-            expect(clone).toBeInstanceOf(ESIdentifierBinding);
+            expect(clone).toBeInstanceOf(ESBindingIdentifier);
             expect(clone).not.toBe(plainBinding);
             expect(clone).toStrictEqual(plainBinding);
         });

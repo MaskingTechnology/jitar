@@ -10,11 +10,11 @@ const initializingStaticBlock = STATIC_BLOCKS.INITIALIZING;
 
 describe('model/ESStaticBlock', () =>
 {
-    describe('.identifier', () =>
+    describe('.key', () =>
     {
-        it('should be a public static member without a name', () =>
+        it('should be a public static element without a name', () =>
         {
-            expect(emptyStaticBlock.identifier).toBe('');
+            expect(emptyStaticBlock.key).toBe('');
             expect(emptyStaticBlock.isPrivate).toBe(false);
             expect(emptyStaticBlock.isStatic).toBe(true);
         });

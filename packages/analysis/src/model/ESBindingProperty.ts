@@ -1,6 +1,6 @@
 
 import type ESBindingElement from './ESBindingElement';
-import ESIdentifierBinding from './ESIdentifierBinding';
+import ESBindingIdentifier from './ESBindingIdentifier';
 
 export default class ESBindingProperty
 {
@@ -23,7 +23,7 @@ export default class ESBindingProperty
     {
         const binding = this.value.binding;
 
-        return binding instanceof ESIdentifierBinding && binding.identifier === this.key;
+        return binding instanceof ESBindingIdentifier && binding.identifier === this.key;
     }
 
     clone(): ESBindingProperty

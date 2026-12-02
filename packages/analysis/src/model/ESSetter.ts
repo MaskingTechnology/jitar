@@ -8,9 +8,9 @@ export default class ESSetter extends ESClassElement
     parameter: ESParameter;
     body: ESBlock;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, parameter: ESParameter, body: ESBlock)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, parameter: ESParameter, body: ESBlock)
     {
-        super(identifier, isStatic, isPrivate);
+        super(key, isStatic, isPrivate);
 
         this.parameter = parameter;
         this.body = body;
@@ -21,7 +21,7 @@ export default class ESSetter extends ESClassElement
         const parameter = this.parameter.clone();
         const body = this.body.clone();
 
-        return new ESSetter(this.identifier, this.isStatic, this.isPrivate, parameter, body);
+        return new ESSetter(this.key, this.isStatic, this.isPrivate, parameter, body);
     }
 
     toString(): string
@@ -31,6 +31,6 @@ export default class ESSetter extends ESClassElement
         const parameter = this.parameter.toString();
         const body = this.body.toString();
 
-        return `${prefix}set ${hash}${this.identifier}(${parameter})${body}`;
+        return `${prefix}set ${hash}${this.key}(${parameter})${body}`;
     }
 }

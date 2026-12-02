@@ -1,14 +1,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESArrayBinding, ESRestBinding } from '../../src/model';
+import { ESArrayBindingPattern, ESBindingRest } from '../../src/model';
 
-import { REST_BINDINGS } from './fixtures';
+import { BINDING_RESTS } from './fixtures';
 
-const identifierBinding = REST_BINDINGS.IDENTIFIER;
-const patternBinding = REST_BINDINGS.PATTERN;
+const identifierBinding = BINDING_RESTS.IDENTIFIER;
+const patternBinding = BINDING_RESTS.PATTERN;
 
-describe('model/ESRestBinding', () =>
+describe('model/ESBindingRest', () =>
 {
     describe('.kind', () =>
     {
@@ -37,10 +37,10 @@ describe('model/ESRestBinding', () =>
         {
             const clone = patternBinding.clone();
 
-            expect(clone).toBeInstanceOf(ESRestBinding);
+            expect(clone).toBeInstanceOf(ESBindingRest);
             expect(clone).not.toBe(patternBinding);
             expect(clone).toStrictEqual(patternBinding);
-            expect(clone.argument).toBeInstanceOf(ESArrayBinding);
+            expect(clone.argument).toBeInstanceOf(ESArrayBindingPattern);
             expect(clone.argument).not.toBe(patternBinding.argument);
         });
     });

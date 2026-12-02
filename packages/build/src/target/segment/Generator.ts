@@ -1,5 +1,5 @@
 
-import { ESModule, ESFunction, ESIdentifierBinding, ESBindingProperty, ESImport, ESImportSpecifier, ESVariable, ESExport, ESExportSpecifier, ESExpression, type ESBindingElement, type ESBindingPattern, type ESObjectBinding } from '@jitar/analysis';
+import { ESModule, ESFunction, ESBindingIdentifier, ESBindingProperty, ESImport, ESImportSpecifier, ESVariable, ESExport, ESExportSpecifier, ESExpression, type ESBindingElement, type ESBindingPattern, type ESObjectBindingPattern } from '@jitar/analysis';
 import { VersionParser } from '@jitar/execution';
 
 import type { Segment, SegmentMember } from '../../source';
@@ -138,7 +138,7 @@ export default class Generator
         const code = lines.join('\n');
 
         const initializer = new ESExpression(code);
-        const binding = new ESIdentifierBinding('segment');
+        const binding = new ESBindingIdentifier('segment');
 
         return new ESVariable('const', binding, initializer);
     }
@@ -164,7 +164,7 @@ export default class Generator
         return elements.map(element => this.#createParameter(element.binding, undefined, element.initializer !== undefined));
     }
 
-    #extractProperties(properties: ESObjectBinding['properties']): string[]
+    #extractProperties(properties: ESObjectBindingPattern['properties']): string[]
     {
         // Object properties are identified by their key, not by the variable their value is bound to (e.g. { name: label }).
 

@@ -12,7 +12,7 @@ describe('dynamic/Reflector', () =>
 {
     describe('.fromModule(module, inherit)', () =>
     {
-        it('should get all members from a module', () =>
+        it('should get all elements from a module', () =>
         {
             const module = reflector.fromModule(MODULES.MIXED, false);
             const variables = module.variables;
@@ -35,7 +35,7 @@ describe('dynamic/Reflector', () =>
             expect(classes[0].identifier).toBe('Person');
         });
 
-        it('should reflect null and undefined members as variables', () =>
+        it('should reflect null and undefined elements as variables', () =>
         {
             const module = reflector.fromModule(MODULES.SPECIAL);
 
@@ -60,7 +60,7 @@ describe('dynamic/Reflector', () =>
             expect(module.getVariable('sum')).toBeInstanceOf(ESVariable);
         });
 
-        it('should name members after their export key', () =>
+        it('should name elements after their export key', () =>
         {
             const module = reflector.fromModule(MODULES.SPECIAL);
 
@@ -69,14 +69,14 @@ describe('dynamic/Reflector', () =>
             expect(module.getClass('Base')?.identifier).toBe('Base'); // Own name: Parent
         });
 
-        it('should get the inherited class members when inherit is enabled', () =>
+        it('should get the inherited class elements when inherit is enabled', () =>
         {
             const module = reflector.fromModule(MODULES.MIXED, true);
             const classes = module.classes;
 
             expect(classes).toHaveLength(1);
             expect(classes[0].superClass).toBe('Parent');
-            expect(classes[0].members).toHaveLength(11);
+            expect(classes[0].elements).toHaveLength(11);
         });
 
         it('should get an empty module from an empty object', () =>
@@ -90,7 +90,7 @@ describe('dynamic/Reflector', () =>
 
     describe('.fromClass(clazz, inherit)', () =>
     {
-        it('should get class reflection model without parent members from a class', () =>
+        it('should get class reflection model without parent elements from a class', () =>
         {
             const model = reflector.fromClass(CLASSES.CHILD, false);
             const fields = model.fields;
@@ -101,29 +101,29 @@ describe('dynamic/Reflector', () =>
             expect(model).toBeInstanceOf(ESClass);
             expect(model.identifier).toBe('Child');
             expect(model.superClass).toBe('Parent');
-            expect(model.members).toHaveLength(9);
+            expect(model.elements).toHaveLength(9);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
             expect(model.construct?.parameters).toHaveLength(4);
 
             expect(fields).toHaveLength(4);
-            expect(fields[0].identifier).toBe('firstName');
-            expect(fields[1].identifier).toBe('lastName');
-            expect(fields[2].identifier).toBe('age');
-            expect(fields[3].identifier).toBe('state');
+            expect(fields[0].key).toBe('firstName');
+            expect(fields[1].key).toBe('lastName');
+            expect(fields[2].key).toBe('age');
+            expect(fields[3].key).toBe('state');
 
             expect(getters).toHaveLength(2);
-            expect(getters[0].identifier).toBe('fullName');
-            expect(getters[1].identifier).toBe('age');
+            expect(getters[0].key).toBe('fullName');
+            expect(getters[1].key).toBe('age');
 
             expect(setters).toHaveLength(1);
-            expect(setters[0].identifier).toBe('state');
+            expect(setters[0].key).toBe('state');
 
             expect(methods).toHaveLength(1);
-            expect(methods[0].identifier).toBe('toString');
+            expect(methods[0].key).toBe('toString');
         });
 
-        it('should get class reflection model with parent members from a class', () =>
+        it('should get class reflection model with parent elements from a class', () =>
         {
             const model = reflector.fromClass(CLASSES.CHILD, true);
             const fields = model.fields;
@@ -134,28 +134,28 @@ describe('dynamic/Reflector', () =>
             expect(model).toBeInstanceOf(ESClass);
             expect(model.identifier).toBe('Child');
             expect(model.superClass).toBe('Parent');
-            expect(model.members).toHaveLength(11);
+            expect(model.elements).toHaveLength(11);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
             expect(model.construct?.parameters).toHaveLength(4);
 
             expect(fields).toHaveLength(5);
-            expect(fields[0].identifier).toBe('id');
-            expect(fields[1].identifier).toBe('firstName');
-            expect(fields[2].identifier).toBe('lastName');
-            expect(fields[3].identifier).toBe('age');
-            expect(fields[4].identifier).toBe('state');
+            expect(fields[0].key).toBe('id');
+            expect(fields[1].key).toBe('firstName');
+            expect(fields[2].key).toBe('lastName');
+            expect(fields[3].key).toBe('age');
+            expect(fields[4].key).toBe('state');
 
             expect(getters).toHaveLength(2);
-            expect(getters[0].identifier).toBe('fullName');
-            expect(getters[1].identifier).toBe('age');
+            expect(getters[0].key).toBe('fullName');
+            expect(getters[1].key).toBe('age');
 
             expect(setters).toHaveLength(1);
-            expect(setters[0].identifier).toBe('state');
+            expect(setters[0].key).toBe('state');
 
             expect(methods).toHaveLength(2);
-            expect(methods[0].identifier).toBe('speak');
-            expect(methods[1].identifier).toBe('toString');
+            expect(methods[0].key).toBe('speak');
+            expect(methods[1].key).toBe('toString');
         });
 
         it('should get class reflection model from a class without parent', () =>
@@ -164,7 +164,7 @@ describe('dynamic/Reflector', () =>
 
             expect(model.identifier).toBe('Parent');
             expect(model.superClass).toBeUndefined();
-            expect(model.members).toHaveLength(3);
+            expect(model.elements).toHaveLength(3);
         });
 
         it('should get class reflection model from a function based class', () =>
@@ -174,14 +174,14 @@ describe('dynamic/Reflector', () =>
             const methods = model.methods;
 
             expect(model.identifier).toBe('Error');
-            expect(model.members).toHaveLength(3);
+            expect(model.elements).toHaveLength(3);
             expect(model.construct).toBeInstanceOf(ESConstructor);
 
             expect(fields).toHaveLength(1);
-            expect(fields[0].identifier).toBe('stack');
+            expect(fields[0].key).toBe('stack');
 
             expect(methods).toHaveLength(1);
-            expect(methods[0].identifier).toBe('toString');
+            expect(methods[0].key).toBe('toString');
         });
 
         it('should get class reflection model from a class with function based parent class', () =>
@@ -193,20 +193,20 @@ describe('dynamic/Reflector', () =>
 
             expect(model.identifier).toBe('CustomError');
             expect(model.superClass).toBe('Error');
-            expect(model.members).toHaveLength(5);
+            expect(model.elements).toHaveLength(5);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
             expect(model.construct?.parameters).toHaveLength(2);
 
             expect(fields).toHaveLength(2);
-            expect(fields[0].identifier).toBe('stack');
-            expect(fields[1].identifier).toBe('additional');
+            expect(fields[0].key).toBe('stack');
+            expect(fields[1].key).toBe('additional');
 
             expect(getters).toHaveLength(1);
-            expect(getters[0].identifier).toBe('additional');
+            expect(getters[0].key).toBe('additional');
 
             expect(methods).toHaveLength(1);
-            expect(methods[0].identifier).toBe('toString');
+            expect(methods[0].key).toBe('toString');
         });
 
         it('should get the constructor, accessors and methods of a function based class', () =>
@@ -219,12 +219,12 @@ describe('dynamic/Reflector', () =>
             expect(model.construct?.parameters).toHaveLength(1);
             expect(model.construct?.parameters[0].toString()).toBe('name');
 
-            expect(model.fields.map(field => field.identifier)).toEqual(['name']);
-            expect(model.getters.map(getter => getter.identifier)).toEqual(['upper', 'lower']);
-            expect(model.setters.map(setter => setter.identifier)).toEqual(['upper']);
+            expect(model.fields.map(field => field.key)).toEqual(['name']);
+            expect(model.getters.map(getter => getter.key)).toEqual(['upper', 'lower']);
+            expect(model.setters.map(setter => setter.key)).toEqual(['upper']);
             expect(model.setters[0].parameter.toString()).toBe('value');
 
-            expect(model.methods.map(method => method.identifier)).toEqual(['greet', 'load']);
+            expect(model.methods.map(method => method.key)).toEqual(['greet', 'load']);
             expect(model.methods[0].isAsync).toBeFalsy();
             expect(model.methods[1].isAsync).toBeTruthy();
         });
@@ -257,21 +257,21 @@ describe('dynamic/Reflector', () =>
 
     describe('.fromObject(object, inherit)', () =>
     {
-        it('should get class reflection model without parent members from an object', () =>
+        it('should get class reflection model without parent elements from an object', () =>
         {
             const model = reflector.fromObject(OBJECTS.CLASS, false);
 
             expect(model).toBeInstanceOf(ESClass);
             expect(model.identifier).toBe('Child');
-            expect(model.members).toHaveLength(9);
+            expect(model.elements).toHaveLength(9);
         });
 
-        it('should get class reflection model with parent members from an object by default', () =>
+        it('should get class reflection model with parent elements from an object by default', () =>
         {
             const model = reflector.fromObject(OBJECTS.CLASS);
 
             expect(model.identifier).toBe('Child');
-            expect(model.members).toHaveLength(11);
+            expect(model.elements).toHaveLength(11);
         });
 
         it('should get class reflection model from a function based class object', () =>
@@ -279,7 +279,7 @@ describe('dynamic/Reflector', () =>
             const model = reflector.fromObject(OBJECTS.ERROR, true);
 
             expect(model.identifier).toBe('Error');
-            expect(model.members).toHaveLength(3);
+            expect(model.elements).toHaveLength(3);
         });
 
         it('should get class reflection model from a class object with function based parent class', () =>
@@ -287,7 +287,7 @@ describe('dynamic/Reflector', () =>
             const model = reflector.fromObject(OBJECTS.CUSTOM_ERROR, true);
 
             expect(model.identifier).toBe('CustomError');
-            expect(model.members).toHaveLength(5);
+            expect(model.elements).toHaveLength(5);
         });
     });
 

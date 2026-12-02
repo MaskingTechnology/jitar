@@ -1,11 +1,11 @@
 
-import type ESArrayBinding from './ESArrayBinding';
-import type ESIdentifierBinding from './ESIdentifierBinding';
-import type ESObjectBinding from './ESObjectBinding';
-import type ESRestBinding from './ESRestBinding';
+import type ESArrayBindingPattern from './ESArrayBindingPattern';
+import type ESBindingIdentifier from './ESBindingIdentifier';
+import type ESObjectBindingPattern from './ESObjectBindingPattern';
+import type ESBindingRest from './ESBindingRest';
 
 // Everything a value can be bound to. The union is discriminated by 'kind', so consumers
 // can switch over it and the compiler reports a binding kind they don't handle.
-type ESBindingPattern = ESIdentifierBinding | ESArrayBinding | ESObjectBinding | ESRestBinding;
+type ESBindingPattern = ESBindingIdentifier | ESArrayBindingPattern | ESObjectBindingPattern | ESBindingRest;
 
 export type { ESBindingPattern as default };

@@ -25,8 +25,8 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `ESArrowFunction` | class | Arrow function (always an expression) |
 | `ESGeneratorFunction` | class | Generator function |
 | `ESParameter` | class | Function parameter (binding element) |
-| `ESClass` | class | Class declaration or expression with its elements |
-| `ESClassElement` | abstract class | Base class for class elements |
+| `ESClass` | class | Class declaration or expression with its `elements` |
+| `ESClassElement` | abstract class | Base class for class elements, named by their `key` |
 | `ESField` | class | Class field |
 | `ESConstructor` | class | Class constructor |
 | `ESMethod` | class | Class method |
@@ -34,12 +34,12 @@ All exports come from `src/index.ts` (single entry point `./dist/index.js`).
 | `ESGetter` | class | Class getter |
 | `ESSetter` | class | Class setter |
 | `ESStaticBlock` | class | Class static initialization block |
-| `ESBindingPattern` | type | `ESIdentifierBinding \| ESArrayBinding \| ESObjectBinding \| ESRestBinding`, discriminated by `kind` |
-| `ESIdentifierBinding` | class | Binding to a single name |
-| `ESArrayBinding` | class | Array destructuring (`[a, b = 1, ...rest]`) |
-| `ESObjectBinding` | class | Object destructuring (`{ a, b: c, ...rest }`) |
+| `ESBindingPattern` | type | `ESBindingIdentifier \| ESArrayBindingPattern \| ESObjectBindingPattern \| ESBindingRest`, discriminated by `kind` |
+| `ESBindingIdentifier` | class | Binding to a single name |
+| `ESArrayBindingPattern` | class | Array destructuring (`[a, b = 1, ...rest]`) |
+| `ESObjectBindingPattern` | class | Object destructuring (`{ a, b: c, ...rest }`) |
 | `ESBindingProperty` | class | Property of an object binding: a `key` and the `value` element it's bound to |
-| `ESRestBinding` | class | Rest element or property (`...rest`, `...[a, b]`) |
+| `ESBindingRest` | class | Rest element or property (`...rest`, `...[a, b]`) |
 | `ESBindingElement` | class | Binding with optional initializer (base of `ESParameter`) |
 | `ESBlock` | class | Block (function or class element body), opaque code |
 | `ESExpression` | class | Expression, opaque code |
@@ -133,15 +133,15 @@ Bindings form the discriminated union `ESBindingPattern` (switch on `kind`):
 
 ```
 ESBindingPattern
-├── ESIdentifierBinding   kind 'identifier'
-├── ESArrayBinding        kind 'array'    elements: ESBindingElement[]
-├── ESObjectBinding       kind 'object'   properties: (ESBindingProperty | ESRestBinding)[]
-└── ESRestBinding         kind 'rest'     argument: identifier, array or object binding
+├── ESBindingIdentifier      kind 'identifier'
+├── ESArrayBindingPattern    kind 'array'    elements: ESBindingElement[]
+├── ESObjectBindingPattern   kind 'object'   properties: (ESBindingProperty | ESBindingRest)[]
+└── ESBindingRest            kind 'rest'     argument: identifier, array or object binding
 ```
 
-`ESBindingElement` holds a binding and an optional initializer; `ESParameter` extends it. `ESBindingProperty` holds a `key` and the `ESBindingElement` its value is bound to. A rest element of an array or parameter list is an `ESBindingElement` with an `ESRestBinding`.
+`ESBindingElement` holds a binding and an optional initializer; `ESParameter` extends it. `ESBindingProperty` holds a `key` and the `ESBindingElement` its value is bound to. A rest element of an array or parameter list is an `ESBindingElement` with an `ESBindingRest`.
 
-Class elements extend `ESClassElement` (abstract), with `identifier`, `isStatic` and `isPrivate`:
+`ESClass.elements` holds the class elements. They extend `ESClassElement` (abstract), with `key`, `isStatic` and `isPrivate`:
 
 ```
 ESClassElement (abstract)
@@ -174,13 +174,13 @@ How the model relates to the ECMAScript specification and ESTree.
 | `ESParameter` | FormalParameter | |
 | `ESBindingElement` | BindingElement | |
 | `ESBindingPattern` | BindingPattern (ESTree Pattern) | Includes identifiers and rest elements, as in ESTree |
-| `ESIdentifierBinding` | BindingIdentifier | |
-| `ESArrayBinding` | ArrayBindingPattern | Holes (`[, b]`) are not modeled |
-| `ESObjectBinding` | ObjectBindingPattern | |
+| `ESBindingIdentifier` | BindingIdentifier | |
+| `ESArrayBindingPattern` | ArrayBindingPattern | Holes (`[, b]`) are not modeled |
+| `ESObjectBindingPattern` | ObjectBindingPattern | |
 | `ESBindingProperty` | BindingProperty | `key`, `value` |
-| `ESRestBinding` | BindingRestElement / BindingRestProperty | `argument` |
-| `ESClass` | ClassDeclaration / ClassExpression | `superClass` (ClassHeritage) |
-| `ESClassElement` | ClassElement | `isStatic`, `isPrivate` (PrivateIdentifier) |
+| `ESBindingRest` | BindingRestElement / BindingRestProperty | `argument`; one model for both, as ESTree `RestElement` |
+| `ESClass` | ClassDeclaration / ClassExpression | `superClass` (ClassHeritage), `elements` (ClassElementList) |
+| `ESClassElement` | ClassElement | `key` (ClassElementName, ESTree `key`), `isStatic`, `isPrivate` (PrivateIdentifier) |
 | `ESField` | FieldDefinition | Deliberate: common TypeScript and developer term |
 | `ESConstructor`, `ESMethod`, `ESGeneratorMethod`, `ESGetter`, `ESSetter` | MethodDefinition | Split per kind |
 | `ESStaticBlock` | ClassStaticBlock | |
@@ -209,7 +209,7 @@ How the model relates to the ECMAScript specification and ESTree.
 #### Model Classes
 - All model classes and types start with the `ES` prefix (e.g., `ESModule`, `ESClass`, `ESBindingPattern`)
 - Abstract base classes also use the `ES` prefix (e.g., `ESStatement`, `ESClassElement`)
-- Use spec / ESTree names for properties where the concept is the same (`kind`, `superClass`, `imported`, `local`, `exported`, `key`, `value`, `argument`); see the [Glossary](#glossary)
+- Use spec / ESTree names for properties where the concept is the same (`kind`, `elements`, `superClass`, `imported`, `local`, `exported`, `key`, `value`, `argument`); see the [Glossary](#glossary)
 - Use `export default class` for the class definition, and `export type { X as default }` for union types
 
 #### Static Analysis Classes
@@ -279,9 +279,9 @@ export default class ESField extends ESClassElement
 {
     initializer: ESInitializer | undefined;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, initializer: ESInitializer | undefined)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, initializer: ESInitializer | undefined)
     {
-        super(identifier, isStatic, isPrivate);
+        super(key, isStatic, isPrivate);
         
         this.initializer = initializer;
     }
@@ -290,7 +290,7 @@ export default class ESField extends ESClassElement
     {
         const initializer = this.initializer?.clone();
 
-        return new ESField(this.identifier, this.isStatic, this.isPrivate, initializer);
+        return new ESField(this.key, this.isStatic, this.isPrivate, initializer);
     }
 
     toString(): string
@@ -300,7 +300,7 @@ export default class ESField extends ESClassElement
         const initializer = this.initializer !== undefined ? `=${this.initializer.toString(false)}` : '';
 
         // Always terminate, because initializers ending with '}' (objects, functions) don't terminate themselves
-        return `${prefix}${hash}${this.identifier}${initializer};`;
+        return `${prefix}${hash}${this.key}${initializer};`;
     }
 }
 ```
@@ -319,7 +319,7 @@ The static analysis tools throw custom error classes:
 
 The parser has the following known limitations:
 
-1. **Computed member names** — Class members with a computed name (e.g., `*[Symbol.iterator]()`, `[key]() {}`) are not supported. Named members (static, async, private, generator) are supported.
+1. **Computed element names** — Class elements with a computed name (e.g., `*[Symbol.iterator]()`, `[key]() {}`) are not supported. Named elements (static, async, private, generator) are supported.
 
 2. **Computed property destructuring** — Destructuring with a computed key (e.g., `const { [key]: value } = obj`) is not supported. String and number keys are kept as written, including quotes.
 

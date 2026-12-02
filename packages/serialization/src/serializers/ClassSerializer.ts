@@ -1,5 +1,5 @@
 
-import { ESClass, ESIdentifierBinding, ESRestBinding, Reflector, type ESBindingPattern } from '@jitar/analysis';
+import { ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingPattern } from '@jitar/analysis';
 
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';
@@ -75,9 +75,9 @@ export default class ClassSerializer extends ValueSerializer
         // A rest parameter is named after its identifier. A destructured parameter
         // has no single name, so it can't be matched with a readable member.
 
-        const target = binding instanceof ESRestBinding ? binding.argument : binding;
+        const target = binding instanceof ESBindingRest ? binding.argument : binding;
 
-        return target instanceof ESIdentifierBinding ? target.identifier : undefined;
+        return target instanceof ESBindingIdentifier ? target.identifier : undefined;
     }
 
     async #serializeConstructor(model: ESClass, includeNames: (string | undefined)[], object: object): Promise<SerializableObject>
@@ -106,7 +106,7 @@ export default class ClassSerializer extends ValueSerializer
 
         for (const property of model.writable)
         {
-            const name = property.identifier!;
+            const name = property.key;
 
             if (excludeNames.includes(name) || model.canRead(name) === false)
             {

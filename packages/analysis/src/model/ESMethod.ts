@@ -9,9 +9,9 @@ export default class ESMethod extends ESClassElement
     body: ESBlock;
     isAsync: boolean;
 
-    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, parameters: ESParameter[], body: ESBlock, isAsync = false)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, parameters: ESParameter[], body: ESBlock, isAsync = false)
     {
-        super(identifier, isStatic, isPrivate);
+        super(key, isStatic, isPrivate);
 
         this.parameters = parameters;
         this.body = body;
@@ -23,7 +23,7 @@ export default class ESMethod extends ESClassElement
         const parameters = this.parameters.map(parameter => parameter.clone());
         const body = this.body.clone();
 
-        return new ESMethod(this.identifier, this.isStatic, this.isPrivate, parameters, body, this.isAsync);
+        return new ESMethod(this.key, this.isStatic, this.isPrivate, parameters, body, this.isAsync);
     }
 
     toString(): string
@@ -34,6 +34,6 @@ export default class ESMethod extends ESClassElement
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 
-        return `${prefix}${async}${hash}${this.identifier}(${parameters.join(',')})${body}`;
+        return `${prefix}${async}${hash}${this.key}(${parameters.join(',')})${body}`;
     }
 }

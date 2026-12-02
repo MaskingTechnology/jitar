@@ -36,9 +36,9 @@ describe('dynamic/ClassMerger', () =>
             const fields = merged.fields;
 
             expect(fields).toHaveLength(3);
-            expect(fields[0]).toBe(CLASS_MODELS.PARENT.getMember('id'));
-            expect(fields[1]).toBe(CLASS_MODELS.CHILD.getMember('name'));
-            expect(fields[2]).toBe(CLASS_MODELS.CHILD.getMember('age'));
+            expect(fields[0]).toBe(CLASS_MODELS.PARENT.getElement('id'));
+            expect(fields[1]).toBe(CLASS_MODELS.CHILD.getElement('name'));
+            expect(fields[2]).toBe(CLASS_MODELS.CHILD.getElement('age'));
         });
 
         it('should merge the methods with the model methods overriding the parent methods', () =>
@@ -48,8 +48,8 @@ describe('dynamic/ClassMerger', () =>
 
             expect(methods).toHaveLength(2);
             expect(methods[0]).toBe(CLASS_MODELS.CHILD.methods[0]);
-            expect(methods[0].identifier).toBe('speak');
-            expect(methods[1].identifier).toBe('walk');
+            expect(methods[0].key).toBe('speak');
+            expect(methods[1].key).toBe('walk');
         });
 
         it('should merge the getters and setters separately', () =>
@@ -69,8 +69,8 @@ describe('dynamic/ClassMerger', () =>
         {
             merger.merge(CLASS_MODELS.CHILD, CLASS_MODELS.PARENT);
 
-            expect(CLASS_MODELS.CHILD.members).toHaveLength(6);
-            expect(CLASS_MODELS.PARENT.members).toHaveLength(6);
+            expect(CLASS_MODELS.CHILD.elements).toHaveLength(6);
+            expect(CLASS_MODELS.PARENT.elements).toHaveLength(6);
         });
 
         it('should inherit the constructor of the parent when the model has none', () =>

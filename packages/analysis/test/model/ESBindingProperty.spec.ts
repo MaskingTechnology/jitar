@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ESBindingProperty, ESObjectBinding } from '../../src/model';
+import { ESBindingProperty, ESObjectBindingPattern } from '../../src/model';
 
 import { BINDING_PROPERTIES } from './fixtures';
 
@@ -59,7 +59,7 @@ describe('model/ESBindingProperty', () =>
             const clone = nestedProperty.clone();
 
             expect(clone).toStrictEqual(nestedProperty);
-            expect(clone.value.binding).toBeInstanceOf(ESObjectBinding);
+            expect(clone.value.binding).toBeInstanceOf(ESObjectBindingPattern);
             expect(clone.value.binding).not.toBe(nestedProperty.value.binding);
         });
     });

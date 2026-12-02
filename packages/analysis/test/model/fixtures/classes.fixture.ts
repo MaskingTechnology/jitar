@@ -1,5 +1,5 @@
 
-import { ESClass, ESConstructor, ESBlock, ESParameter, ESIdentifierBinding, ESExpression, ESField, ESMethod, ESGeneratorMethod, ESGetter, ESSetter } from '../../../src/model';
+import { ESClass, ESConstructor, ESBlock, ESParameter, ESBindingIdentifier, ESExpression, ESField, ESMethod, ESGeneratorMethod, ESGetter, ESSetter } from '../../../src/model';
 
 const personMembers =
 [
@@ -7,10 +7,10 @@ const personMembers =
     new ESField('age', false, true, undefined),
     new ESField('length', false, false, undefined),
     new ESField('secret', false, true, undefined),
-    new ESConstructor([new ESParameter(new ESIdentifierBinding('age'), undefined)], new ESBlock('{ this.#age = age; }')),
+    new ESConstructor([new ESParameter(new ESBindingIdentifier('age'), undefined)], new ESBlock('{ this.#age = age; }')),
     new ESGetter('name', false, false, new ESBlock('{ return this.#name; }')),
     new ESGetter('age', false, false, new ESBlock('{ return this.#age; }')),
-    new ESSetter('age', false, false, new ESParameter(new ESIdentifierBinding('age'), undefined), new ESBlock('{ this.#age = age; }')),
+    new ESSetter('age', false, false, new ESParameter(new ESBindingIdentifier('age'), undefined), new ESBlock('{ this.#age = age; }')),
     new ESMethod('secretStuff', false, true, [], new ESBlock('{ }')),
     new ESMethod('toString', false, false, [], new ESBlock('{ return `${this.#name} (${this.#age})` }')),
     new ESGeneratorMethod('createJohn', false, false, [], new ESBlock('{ }'))
@@ -29,8 +29,8 @@ const staticMembers =
     new ESField('label', false, false, undefined),
     new ESGetter('total', true, false, new ESBlock('{ return 0; }')),
     new ESGetter('title', false, false, new ESBlock('{ return ""; }')),
-    new ESSetter('total', true, false, new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }')),
-    new ESSetter('title', false, false, new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }'))
+    new ESSetter('total', true, false, new ESParameter(new ESBindingIdentifier('value'), undefined), new ESBlock('{ }')),
+    new ESSetter('title', false, false, new ESParameter(new ESBindingIdentifier('value'), undefined), new ESBlock('{ }'))
 ];
 
 const personClass = new ESClass('Person', undefined, personMembers);

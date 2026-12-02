@@ -1,11 +1,11 @@
 
-import { ESBindingElement, ESExpression, ESIdentifierBinding } from '../../../src/model';
+import { ESBindingElement, ESExpression, ESBindingIdentifier } from '../../../src/model';
 
-import { REST_BINDINGS } from './restBindings.fixture';
+import { BINDING_RESTS } from './bindingRests.fixture';
 
-const plainBindingElement = new ESBindingElement(new ESIdentifierBinding('a'), undefined);
-const initializedBindingElement = new ESBindingElement(new ESIdentifierBinding('b'), new ESExpression('2'));
-const restBindingElement = new ESBindingElement(REST_BINDINGS.IDENTIFIER, undefined);
+const plainBindingElement = new ESBindingElement(new ESBindingIdentifier('a'), undefined);
+const initializedBindingElement = new ESBindingElement(new ESBindingIdentifier('b'), new ESExpression('2'));
+const restBindingElement = new ESBindingElement(BINDING_RESTS.IDENTIFIER, undefined);
 
 export const BINDING_ELEMENTS =
 {

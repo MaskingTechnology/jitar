@@ -15,16 +15,16 @@ const arrowFunctionField = FIELDS.ARROW_FUNCTION;
 
 describe('model/ESField', () =>
 {
-    describe('.is(identifier)', () =>
+    describe('.is(key)', () =>
     {
-        it('should match its own identifier', () =>
+        it('should match its own key', () =>
         {
             const result = publicField.is('name');
 
             expect(result).toBeTruthy();
         });
 
-        it('should not match another identifier', () =>
+        it('should not match another key', () =>
         {
             const result = publicField.is('other');
 

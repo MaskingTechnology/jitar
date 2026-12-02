@@ -8,7 +8,7 @@ export default class ESGeneratorMethod extends ESMethod
         const parameters = this.parameters.map(parameter => parameter.clone());
         const body = this.body.clone();
 
-        return new ESGeneratorMethod(this.identifier, this.isStatic, this.isPrivate, parameters, body, this.isAsync);
+        return new ESGeneratorMethod(this.key, this.isStatic, this.isPrivate, parameters, body, this.isAsync);
     }
 
     toString(): string
@@ -19,6 +19,6 @@ export default class ESGeneratorMethod extends ESMethod
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 
-        return `${prefix}${async}*${hash}${this.identifier}(${parameters.join(',')})${body}`;
+        return `${prefix}${async}*${hash}${this.key}(${parameters.join(',')})${body}`;
     }
 }

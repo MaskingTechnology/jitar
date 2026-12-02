@@ -2,7 +2,7 @@
 export type { ESBindingPattern, ESDeclaration, ESInitializer } from './model';
 
 export {
-    ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESBindingProperty, ESRestBinding, ESBindingElement,
+    ESBindingIdentifier, ESArrayBindingPattern, ESObjectBindingPattern, ESBindingProperty, ESBindingRest, ESBindingElement,
     ESBlock, ESExpression, ESVariable,
     ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter,
     ESClass, ESClassElement, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,

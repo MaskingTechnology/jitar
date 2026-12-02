@@ -1,20 +1,20 @@
 
-import { ESBindingElement, ESBindingProperty, ESExpression, ESIdentifierBinding, ESObjectBinding } from '../../../src/model';
+import { ESBindingElement, ESBindingProperty, ESExpression, ESBindingIdentifier, ESObjectBindingPattern } from '../../../src/model';
 
 // name
-const shorthandBindingProperty = new ESBindingProperty('name', new ESBindingElement(new ESIdentifierBinding('name'), undefined));
+const shorthandBindingProperty = new ESBindingProperty('name', new ESBindingElement(new ESBindingIdentifier('name'), undefined));
 
 // name='Peter'
-const initializedShorthandBindingProperty = new ESBindingProperty('name', new ESBindingElement(new ESIdentifierBinding('name'), new ESExpression('\'Peter\'')));
+const initializedShorthandBindingProperty = new ESBindingProperty('name', new ESBindingElement(new ESBindingIdentifier('name'), new ESExpression('\'Peter\'')));
 
 // age:years
-const renamedBindingProperty = new ESBindingProperty('age', new ESBindingElement(new ESIdentifierBinding('years'), undefined));
+const renamedBindingProperty = new ESBindingProperty('age', new ESBindingElement(new ESBindingIdentifier('years'), undefined));
 
 // age:years=42
-const initializedRenamedBindingProperty = new ESBindingProperty('age', new ESBindingElement(new ESIdentifierBinding('years'), new ESExpression('42')));
+const initializedRenamedBindingProperty = new ESBindingProperty('age', new ESBindingElement(new ESBindingIdentifier('years'), new ESExpression('42')));
 
 // address:{city}
-const cityBinding = new ESObjectBinding([new ESBindingProperty('city', new ESBindingElement(new ESIdentifierBinding('city'), undefined))]);
+const cityBinding = new ESObjectBindingPattern([new ESBindingProperty('city', new ESBindingElement(new ESBindingIdentifier('city'), undefined))]);
 const nestedBindingProperty = new ESBindingProperty('address', new ESBindingElement(cityBinding, undefined));
 
 export const BINDING_PROPERTIES =

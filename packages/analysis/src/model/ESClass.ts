@@ -19,15 +19,15 @@ export default class ESClass extends ESStatement
     // The name of the extended class (class Name extends SuperClass)
     superClass: string | undefined;
 
-    members: ESClassElement[];
+    elements: ESClassElement[];
 
-    constructor(identifier: string | undefined, superClass: string | undefined, members: ESClassElement[])
+    constructor(identifier: string | undefined, superClass: string | undefined, elements: ESClassElement[])
     {
         super();
 
         this.identifier = identifier;
         this.superClass = superClass;
-        this.members = members;
+        this.elements = elements;
     }
 
     // The names declared by the class, the same for all declarations (see ESVariable)
@@ -38,111 +38,111 @@ export default class ESClass extends ESStatement
         return this.identifier === identifier;
     }
 
-    get construct() { return this.members.find(member => member instanceof ESConstructor); }
+    get construct() { return this.elements.find(element => element instanceof ESConstructor); }
 
-    get fields() { return this.members.filter(member => member instanceof ESField); }
+    get fields() { return this.elements.filter(element => element instanceof ESField); }
 
-    get getters() { return this.members.filter(member => member instanceof ESGetter); }
+    get getters() { return this.elements.filter(element => element instanceof ESGetter); }
 
-    get setters() { return this.members.filter(member => member instanceof ESSetter); }
+    get setters() { return this.elements.filter(element => element instanceof ESSetter); }
 
-    get methods() { return this.members.filter(member => member instanceof ESMethod); }
+    get methods() { return this.elements.filter(element => element instanceof ESMethod); }
 
-    get staticBlocks() { return this.members.filter(member => member instanceof ESStaticBlock); }
+    get staticBlocks() { return this.elements.filter(element => element instanceof ESStaticBlock); }
 
-    get publicFields() { return this.fields.filter(member => member.isPrivate === false); }
+    get publicFields() { return this.fields.filter(element => element.isPrivate === false); }
 
-    get publicGetters() { return this.getters.filter(member => member.isPrivate === false); }
+    get publicGetters() { return this.getters.filter(element => element.isPrivate === false); }
 
-    get publicSetters() { return this.setters.filter(member => member.isPrivate === false); }
+    get publicSetters() { return this.setters.filter(element => element.isPrivate === false); }
 
-    get publicMethods() { return this.methods.filter(member => member.isPrivate === false); }
+    get publicMethods() { return this.methods.filter(element => element.isPrivate === false); }
 
-    // Readable and writable describe instances, static members belong to the class itself
+    // Readable and writable describe instances, static elements belong to the class itself
 
     get readable(): ESReadableClassElement[]
     {
-        return [...this.publicFields, ...this.publicGetters].filter(member => member.isStatic === false);
+        return [...this.publicFields, ...this.publicGetters].filter(element => element.isStatic === false);
     }
 
     get writable(): ESWritableClassElement[]
     {
-        return [...this.publicFields, ...this.publicSetters].filter(member => member.isStatic === false);
+        return [...this.publicFields, ...this.publicSetters].filter(element => element.isStatic === false);
     }
 
-    getMember(identifier: string): ESClassElement | undefined
+    getElement(key: string): ESClassElement | undefined
     {
-        return this.members.find(member => member.is(identifier));
+        return this.elements.find(element => element.is(key));
     }
 
-    hasMember(identifier: string): boolean
+    hasElement(key: string): boolean
     {
-        return this.members.some(member => member.is(identifier));
+        return this.elements.some(element => element.is(key));
     }
 
-    getField(identifier: string): ESField | undefined
+    getField(key: string): ESField | undefined
     {
-        return this.fields.find(member => member.is(identifier));
+        return this.fields.find(element => element.is(key));
     }
 
-    hasField(identifier: string): boolean
+    hasField(key: string): boolean
     {
-        return this.fields.some(member => member.is(identifier));
+        return this.fields.some(element => element.is(key));
     }
 
-    getGetter(identifier: string): ESGetter | undefined
+    getGetter(key: string): ESGetter | undefined
     {
-        return this.getters.find(member => member.is(identifier));
+        return this.getters.find(element => element.is(key));
     }
 
-    hasGetter(identifier: string): boolean
+    hasGetter(key: string): boolean
     {
-        return this.getters.some(member => member.is(identifier));
+        return this.getters.some(element => element.is(key));
     }
 
-    getSetter(identifier: string): ESSetter | undefined
+    getSetter(key: string): ESSetter | undefined
     {
-        return this.setters.find(member => member.is(identifier));
+        return this.setters.find(element => element.is(key));
     }
 
-    hasSetter(identifier: string): boolean
+    hasSetter(key: string): boolean
     {
-        return this.setters.some(member => member.is(identifier));
+        return this.setters.some(element => element.is(key));
     }
 
-    getMethod(identifier: string): ESMethod | undefined
+    getMethod(key: string): ESMethod | undefined
     {
-        return this.methods.find(member => member.is(identifier));
+        return this.methods.find(element => element.is(key));
     }
 
-    hasMethod(identifier: string): boolean
+    hasMethod(key: string): boolean
     {
-        return this.methods.some(member => member.is(identifier));
+        return this.methods.some(element => element.is(key));
     }
 
-    canRead(identifier: string): boolean
+    canRead(key: string): boolean
     {
-        return this.readable.some(member => member.is(identifier));
+        return this.readable.some(element => element.is(key));
     }
 
-    canWrite(identifier: string): boolean
+    canWrite(key: string): boolean
     {
-        return this.writable.some(member => member.is(identifier));
+        return this.writable.some(element => element.is(key));
     }
 
     clone(): ESClass
     {
-        const members = this.members.map(member => member.clone());
+        const elements = this.elements.map(element => element.clone());
 
-        return new ESClass(this.identifier, this.superClass, members);
+        return new ESClass(this.identifier, this.superClass, elements);
     }
 
     toString(): string
     {
         const identifier = this.identifier ?? '';
         const infix = this.superClass !== undefined ? ` extends ${this.superClass}` : '';
-        const members = this.members.map(member => member.toString());
+        const elements = this.elements.map(element => element.toString());
 
-        return `class ${identifier}${infix}{${members.join('')}}`;
+        return `class ${identifier}${infix}{${elements.join('')}}`;
     }
 }
