@@ -1515,7 +1515,6 @@ describe('static/Parser', () =>
     {
         describe('.parseClass(code)', () =>
         {
-            // TODO: Add tests for fields with object or function initializers (toString) once BUG-03 is fixed
             // TODO: Add tests for function-valued fields followed by a terminator once BUG-10 is fixed
             // TODO: Add tests for private generator methods and generator method toString once BUG-11 is fixed
             // TODO: Add tests for static initialization blocks once BUG-12 is fixed
@@ -1540,6 +1539,27 @@ describe('static/Parser', () =>
                 expect(clazz.parent).toEqual('Parent');
                 expect(clazz.members).toHaveLength(0);
                 expect(clazz.toString()).toEqual('class Name extends Parent{}');
+            });
+
+            it('should regenerate valid code for a field with an object initializer', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.OBJECT_FIELD);
+                const code = clazz.toString();
+
+                expect(clazz.fields).toHaveLength(2);
+                expect(code).toEqual('class Name{options={};count=1;}');
+                expect(() => new Function(code)).not.toThrow();
+            });
+
+            it('should regenerate valid code for a field with an arrow function initializer', () =>
+            {
+                const clazz = parser.parseClass(CLASSES.ARROW_FUNCTION_FIELD);
+                const code = clazz.toString();
+
+                expect(clazz.fields).toHaveLength(1);
+                expect(clazz.methods).toHaveLength(1);
+                expect(code).toEqual('class Name{handle=()=>{return 1;};other(){return 2;}}');
+                expect(() => new Function(code)).not.toThrow();
             });
 
             it('should parse methods named after modifier keywords', () =>

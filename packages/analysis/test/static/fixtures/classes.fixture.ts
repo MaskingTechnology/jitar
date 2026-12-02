@@ -52,6 +52,8 @@ export const CLASSES =
 }`,
     MODIFIER_NAMED_METHODS: 'class Name { get(key) { return key; } set(key, value) {} static() {} async() {} static get() {} async set() {} }',
     MODIFIER_NAMED_FIELDS: 'class Name { get = 1; set; static = 2; async }',
+    OBJECT_FIELD: 'class Name { options = {}; count = 1; }',
+    ARROW_FUNCTION_FIELD: 'class Name { handle = () => { return 1; }\n other() { return 2; } }',
     MISSING_BODY: 'class Name;',
     EXTENDS_MISSING_BODY: 'class Name extends Parent;',
     CONSTRUCTOR_MISSING_BODY: 'class Name { constructor(); }',

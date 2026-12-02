@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ESClass, ESField, ESConstructor, ESMethod, ESGeneratorMethod, ESGetter, ESSetter } from '../../src/model';
 
-import { CLASSES } from './fixtures';
+import { CLASSES, FIELDS } from './fixtures';
 
 const personClass = CLASSES.PERSON;
 const customerClass = CLASSES.CUSTOMER;
@@ -429,7 +429,14 @@ describe('model/ESClass', () =>
 
     describe('.toString()', () =>
     {
-        // TODO: Add tests for fields with an initializer ending with '}' once BUG-03 is fixed
+        it('should separate a field with an initializer ending with } from the next member', () =>
+        {
+            const clazz = new ESClass('Name', undefined, [FIELDS.OBJECT, FIELDS.PUBLIC]);
+
+            const result = clazz.toString();
+
+            expect(result).toBe('class Name{options={};name;}');
+        });
 
         it('should print a class with a parent and members', () =>
         {

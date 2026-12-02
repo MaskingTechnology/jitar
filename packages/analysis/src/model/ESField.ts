@@ -25,8 +25,9 @@ export default class ESField extends ESClassMember
     {
         const location = this.location === 'static' ? 'static ' : '';
         const visibility = this.visibility === 'private' ? '#' : '';
-        const initializer = this.initializer !== undefined ? `=${this.initializer.toString(true)}` : ';';
+        const initializer = this.initializer !== undefined ? `=${this.initializer.toString(false)}` : '';
 
-        return `${location}${visibility}${this.identifier}${initializer}`;
+        // Always terminate, because initializers ending with '}' (objects, functions) don't terminate themselves
+        return `${location}${visibility}${this.identifier}${initializer};`;
     }
 }

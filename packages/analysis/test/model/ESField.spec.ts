@@ -10,6 +10,8 @@ const privateField = FIELDS.PRIVATE;
 const staticField = FIELDS.STATIC;
 const privateStaticField = FIELDS.PRIVATE_STATIC;
 const initializedField = FIELDS.INITIALIZED;
+const objectField = FIELDS.OBJECT;
+const arrowFunctionField = FIELDS.ARROW_FUNCTION;
 
 describe('model/ESField', () =>
 {
@@ -53,8 +55,6 @@ describe('model/ESField', () =>
 
     describe('.toString()', () =>
     {
-        // TODO: Add tests for initializers ending with '}' (objects, arrow functions) once BUG-03 is fixed
-
         it('should print a public field without initializer', () =>
         {
             const result = publicField.toString();
@@ -88,6 +88,20 @@ describe('model/ESField', () =>
             const result = initializedField.toString();
 
             expect(result).toBe('name="Peter";');
+        });
+
+        it('should terminate a field with an object initializer', () =>
+        {
+            const result = objectField.toString();
+
+            expect(result).toBe('options={};');
+        });
+
+        it('should terminate a field with an arrow function initializer', () =>
+        {
+            const result = arrowFunctionField.toString();
+
+            expect(result).toBe('handle=()=>{return 1;};');
         });
     });
 });
