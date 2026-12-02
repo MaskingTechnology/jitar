@@ -621,6 +621,98 @@ describe('static/Parser', () =>
                 expect(module.toString()).toEqual('export {name as default};\nasync function name(){}');
             });
 
+            it('should parse exporting a default arrow function', () =>
+            {
+                const identifier = '$_EXPORT_15_15';
+
+                const module = parser.parse(EXPORTS.EXPORT_DEFAULT_ARROW_FUNCTION);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                const member = (exported as ESExport).members[0];
+                expect(member.identifier).toEqual(identifier);
+                expect(member.alias).toEqual('default');
+
+                const variable = declaration as ESVariable;
+                expect(variable.type).toEqual('const');
+                expect(variable.identifier).toEqual(identifier);
+                expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
+
+                expect(module.toString()).toEqual(`export {${identifier} as default};\nconst ${identifier}=()=>1;`);
+            });
+
+            it('should parse exporting a default arrow function with a body', () =>
+            {
+                const identifier = '$_EXPORT_15_15';
+
+                const module = parser.parse(EXPORTS.EXPORT_DEFAULT_ARROW_FUNCTION_BODY);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                const member = (exported as ESExport).members[0];
+                expect(member.identifier).toEqual(identifier);
+                expect(member.alias).toEqual('default');
+
+                const variable = declaration as ESVariable;
+                expect(variable.type).toEqual('const');
+                expect(variable.identifier).toEqual(identifier);
+                expect(variable.initializer).toBeInstanceOf(ESArrowFunction);
+
+                expect(module.toString()).toEqual(`export {${identifier} as default};\nconst ${identifier}=(a)=>{return a;};`);
+            });
+
+            it('should parse exporting a default object', () =>
+            {
+                const identifier = '$_EXPORT_15_15';
+
+                const module = parser.parse(EXPORTS.EXPORT_DEFAULT_OBJECT);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                const member = (exported as ESExport).members[0];
+                expect(member.identifier).toEqual(identifier);
+                expect(member.alias).toEqual('default');
+
+                const variable = declaration as ESVariable;
+                expect(variable.type).toEqual('const');
+                expect(variable.identifier).toEqual(identifier);
+                expect(variable.initializer).toBeInstanceOf(ESExpression);
+
+                expect(module.toString()).toEqual(`export {${identifier} as default};\nconst ${identifier}={a:1};`);
+            });
+
+            it('should parse exporting a default array', () =>
+            {
+                const identifier = '$_EXPORT_15_15';
+
+                const module = parser.parse(EXPORTS.EXPORT_DEFAULT_ARRAY);
+                const [exported, declaration] = module.statements;
+
+                expect(module.statements).toHaveLength(2);
+                expect(exported).toBeInstanceOf(ESExport);
+                expect(declaration).toBeInstanceOf(ESVariable);
+
+                const member = (exported as ESExport).members[0];
+                expect(member.identifier).toEqual(identifier);
+                expect(member.alias).toEqual('default');
+
+                const variable = declaration as ESVariable;
+                expect(variable.type).toEqual('const');
+                expect(variable.identifier).toEqual(identifier);
+                expect(variable.initializer).toBeInstanceOf(ESExpression);
+
+                expect(module.toString()).toEqual(`export {${identifier} as default};\nconst ${identifier}=[1,2];`);
+            });
+
             it('should parse exporting a default class', () =>
             {
                 const identifier = '$_EXPORT_21_21';

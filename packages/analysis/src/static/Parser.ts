@@ -526,6 +526,14 @@ export default class Parser
             return true;
         }
 
+        if (current.hasValue(Group.OPEN)
+         || current.hasValue(Scope.OPEN)
+         || current.hasValue(List.OPEN))
+        {
+            // Arrow functions, grouped expressions, objects and arrays
+            return true;
+        }
+
         const next = tokenList.next;
         
         return this.#isIdentifier(current) && next?.hasValue(Group.OPEN); // function call
