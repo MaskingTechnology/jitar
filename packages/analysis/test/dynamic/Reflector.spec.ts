@@ -229,6 +229,14 @@ describe('dynamic/Reflector', () =>
             expect(model.methods[1].isAsync).toBeTruthy();
         });
 
+        it('should construct a function based class and throw its constructor error', () =>
+        {
+            // Reflection executes the constructor without arguments (see SEC-01)
+            const reflect = () => reflector.fromClass(CLASSES.GUARDED, false);
+
+            expect(reflect).toThrow('An id is required');
+        });
+
         it('should inherit the parent constructor for a class without constructor', () =>
         {
             const model = reflector.fromClass(CLASSES.INHERITING, true);

@@ -123,7 +123,7 @@ src/
    - `Reflector.fromObject(object: object, inherit = true): ESClass`
    - `Reflector.fromFunction(function: Function): ESFunction`
    - Helpers used by `@jitar/serialization`: `getClass`, `getParentClass`, `isClass`, `isClassObject`, `isFunction`, `isFunctionObject`, `createInstance`
-   - Function-based classes are reflected by constructing an instance without arguments (see SEC-01 in `REVIEW_RESULTS.md`)
+   - Function-based classes are reflected by constructing an instance without arguments
 
 #### Model Hierarchy
 

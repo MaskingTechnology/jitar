@@ -92,6 +92,17 @@ Legacy.prototype.greet = function () { return `Hello ${this.name}`; };
 
 Legacy.prototype.load = async function () { return this.name; };
 
+// Function based class whose constructor requires an argument
+function Guarded(this: { id: number }, id: number)
+{
+    if (id === undefined)
+    {
+        throw new Error('An id is required');
+    }
+
+    this.id = id;
+}
+
 // Class without a constructor, so it can be created without arguments
 class Empty
 {
@@ -104,6 +115,7 @@ export const CLASSES =
     CHILD: Child,
     CUSTOM_ERROR: CustomError,
     LEGACY: Legacy,
+    GUARDED: Guarded,
     INHERITING: Inheriting,
     INHERITING_DEEP: InheritingDeep,
     EMPTY: Empty

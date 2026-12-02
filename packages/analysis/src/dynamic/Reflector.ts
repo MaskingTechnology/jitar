@@ -131,6 +131,10 @@ export default class Reflector
 
     #reflectClassDynamic(clazz: Function): ESClass
     {
+        // The fields of a function based class only exist on its instances, so reflection constructs one
+        // without arguments. This executes the constructor: it can have side effects and throws whatever
+        // the constructor throws. Callers must only reflect classes they trust.
+
         const instance = this.createInstance(clazz);
         const elements = this.#getClassElements(clazz, instance);
 
