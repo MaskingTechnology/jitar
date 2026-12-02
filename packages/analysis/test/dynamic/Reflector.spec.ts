@@ -143,15 +143,13 @@ describe('dynamic/Reflector', () =>
 
             expect(model.identifier).toBe('Error');
             expect(model.members).toHaveLength(3);
-            expect(model.construct).toBeUndefined();
+            expect(model.construct).toBeInstanceOf(ESConstructor);
 
             expect(fields).toHaveLength(1);
             expect(fields[0].identifier).toBe('stack');
 
-            // TODO: The constructor should not be a method (BUG-14)
-            expect(methods).toHaveLength(2);
-            expect(methods[0].identifier).toBe('Error');
-            expect(methods[1].identifier).toBe('toString');
+            expect(methods).toHaveLength(1);
+            expect(methods[0].identifier).toBe('toString');
         });
 
         it('should get class reflection model from a class with function based parent class', () =>
@@ -163,7 +161,7 @@ describe('dynamic/Reflector', () =>
 
             expect(model.identifier).toBe('CustomError');
             expect(model.parent).toBe('Error');
-            expect(model.members).toHaveLength(6);
+            expect(model.members).toHaveLength(5);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
             expect(model.construct?.parameters).toHaveLength(2);
@@ -175,13 +173,30 @@ describe('dynamic/Reflector', () =>
             expect(getters).toHaveLength(1);
             expect(getters[0].identifier).toBe('additional');
 
-            // TODO: The constructor should not be a method (BUG-14)
-            expect(methods).toHaveLength(2);
-            expect(methods[0].identifier).toBe('Error');
-            expect(methods[1].identifier).toBe('toString');
+            expect(methods).toHaveLength(1);
+            expect(methods[0].identifier).toBe('toString');
         });
 
-        // TODO: Add tests for function based classes with a constructor, getters and setters once BUG-14 is fixed
+        it('should get the constructor, accessors and methods of a function based class', () =>
+        {
+            const model = reflector.fromClass(CLASSES.LEGACY, false);
+
+            expect(model.identifier).toBe('Legacy');
+
+            expect(model.construct).toBeInstanceOf(ESConstructor);
+            expect(model.construct?.parameters).toHaveLength(1);
+            expect(model.construct?.parameters[0].toString()).toBe('name');
+
+            expect(model.fields.map(field => field.identifier)).toEqual(['name']);
+            expect(model.getters.map(getter => getter.identifier)).toEqual(['upper', 'lower']);
+            expect(model.setters.map(setter => setter.identifier)).toEqual(['upper']);
+            expect(model.setters[0].parameter.toString()).toBe('value');
+
+            expect(model.methods.map(method => method.identifier)).toEqual(['greet', 'load']);
+            expect(model.methods[0].isAsync).toBeFalsy();
+            expect(model.methods[1].isAsync).toBeTruthy();
+        });
+
         it('should inherit the parent constructor for a class without constructor', () =>
         {
             const model = reflector.fromClass(CLASSES.INHERITING, true);
@@ -240,7 +255,7 @@ describe('dynamic/Reflector', () =>
             const model = reflector.fromObject(OBJECTS.CUSTOM_ERROR, true);
 
             expect(model.identifier).toBe('CustomError');
-            expect(model.members).toHaveLength(6);
+            expect(model.members).toHaveLength(5);
         });
     });
 

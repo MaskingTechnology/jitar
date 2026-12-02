@@ -4,6 +4,8 @@ import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';
 
+const REFLECTED_MEMBER_NAME = 'member';
+
 export default class Reflector
 {
     readonly #parser = new Parser();
@@ -161,40 +163,58 @@ export default class Reflector
 
     #getClassMethods(clazz: Function): (ESConstructor | ESGetter | ESSetter | ESMethod )[]
     {
-        const functionDescriptions = Object.getOwnPropertyDescriptors(clazz.prototype);
+        const descriptions = Object.getOwnPropertyDescriptors(clazz.prototype);
 
         const models = [];
 
-        for (const functionName in functionDescriptions)
+        for (const [name, description] of Object.entries(descriptions))
         {
-            const description = functionDescriptions[functionName];
-            const method = description.value;
-
-            if (method instanceof Function === false)
+            if (name === 'constructor')
             {
+                // The constructor of a function based class is the class function itself
+                const model = this.#reflectMember(clazz);
+
+                models.push(new ESConstructor(model.parameters, model.body));
+
                 continue;
             }
 
-            const model = this.fromFunction(method);
+            if (description.get !== undefined)
+            {
+                const model = this.#reflectMember(description.get);
 
-            if (model.identifier === 'constructor')
-            {
-                models.push(new ESConstructor(model.parameters, model.body));
+                models.push(new ESGetter(name, 'public', 'instance', model.body));
             }
-            else if (description.get !== undefined)
+
+            if (description.set !== undefined)
             {
-                models.push(new ESGetter(model.identifier!, 'public', 'instance', model.body));
+                const model = this.#reflectMember(description.set);
+
+                models.push(new ESSetter(name, 'public', 'instance', model.parameters[0], model.body));
             }
-            else if (description.set !== undefined)
+
+            if (description.value instanceof Function)
             {
-                models.push(new ESSetter(model.identifier!, 'public', 'instance', model.parameters[0], model.body));
-            }
-            else
-            {
-                models.push(new ESMethod(model.identifier!, 'public', 'instance', model.parameters, model.body, model.isAsync));
+                const model = this.#reflectMember(description.value);
+
+                models.push(new ESMethod(name, 'public', 'instance', model.parameters, model.body, model.isAsync));
             }
         }
 
         return models;
+    }
+
+    #reflectMember(member: Function): ESFunction
+    {
+        // Member functions can have different shapes, depending on how they are defined.
+        // For example: 'function () {}', 'function Name() {}', 'get name() {}', 'async name() {}'.
+        // They are normalized to a function declaration with a neutral name before parsing,
+        // because member names can be keywords (e.g. constructor). The caller provides the real name.
+
+        const code = member.toString();
+        const prefix = code.startsWith('async') ? 'async function' : 'function';
+        const signature = code.slice(code.indexOf('('));
+
+        return this.#parser.parseFunction(`${prefix} ${REFLECTED_MEMBER_NAME}${signature}`);
     }
 }

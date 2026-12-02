@@ -75,6 +75,23 @@ class InheritingDeep extends Inheriting
     }
 }
 
+// Function based class with accessors and methods defined in different shapes
+function Legacy(this: { name: string }, name: string)
+{
+    this.name = name;
+}
+
+Object.defineProperty(Legacy.prototype, 'upper', {
+    get: function () { return this.name?.toUpperCase(); },
+    set: function (value: string) { this.name = value; }
+});
+
+Object.defineProperty(Legacy.prototype, 'lower', Object.getOwnPropertyDescriptor({ get lower() { return 'lower'; } }, 'lower')!);
+
+Legacy.prototype.greet = function () { return `Hello ${this.name}`; };
+
+Legacy.prototype.load = async function () { return this.name; };
+
 // Class without a constructor, so it can be created without arguments
 class Empty
 {
@@ -86,6 +103,7 @@ export const CLASSES =
     PARENT: Parent,
     CHILD: Child,
     CUSTOM_ERROR: CustomError,
+    LEGACY: Legacy,
     INHERITING: Inheriting,
     INHERITING_DEEP: InheritingDeep,
     EMPTY: Empty
