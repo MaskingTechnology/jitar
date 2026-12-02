@@ -14,13 +14,21 @@ const destructuredVariable = VARIABLES.DESTRUCTURED;
 
 describe('model/ESVariable', () =>
 {
-    describe('.identifier', () =>
+    describe('.identifiers', () =>
     {
         it('should take the identifier from its binding', () =>
         {
-            const identifier = constVariable.identifier;
+            const identifiers = constVariable.identifiers;
 
-            expect(identifier).toEqual('name');
+            expect(identifiers).toEqual(['name']);
+        });
+
+        it('should take all identifiers declared by a destructuring binding', () =>
+        {
+            const identifiers = destructuredVariable.identifiers;
+
+            expect(identifiers.length).toBeGreaterThan(1);
+            expect(identifiers).toEqual(destructuredVariable.binding.identifiers);
         });
     });
 

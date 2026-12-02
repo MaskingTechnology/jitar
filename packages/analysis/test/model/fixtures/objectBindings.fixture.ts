@@ -1,14 +1,15 @@
 
 import { ESObjectBinding } from '../../../src/model';
 
-import { BINDING_ELEMENTS } from './bindingElements.fixture';
+import { BINDING_PROPERTIES } from './bindingProperties.fixture';
+import { REST_BINDINGS } from './restBindings.fixture';
 
 const emptyObjectBinding = new ESObjectBinding([]);
 
 const propertiesObjectBinding = new ESObjectBinding([
-    BINDING_ELEMENTS.PROPERTY,
-    BINDING_ELEMENTS.INITIALIZED_PROPERTY,
-    BINDING_ELEMENTS.REST
+    BINDING_PROPERTIES.SHORTHAND,
+    BINDING_PROPERTIES.INITIALIZED_RENAMED,
+    REST_BINDINGS.IDENTIFIER
 ]);
 
 export const OBJECT_BINDINGS =

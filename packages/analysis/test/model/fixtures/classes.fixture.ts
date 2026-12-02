@@ -3,34 +3,34 @@ import { ESClass, ESConstructor, ESBlock, ESParameter, ESIdentifierBinding, ESEx
 
 const personMembers =
 [
-    new ESField('name', 'private', 'instance', new ESExpression('"Peter"')),
-    new ESField('age', 'private', 'instance', undefined),
-    new ESField('length', 'public', 'instance', undefined),
-    new ESField('secret', 'private', 'instance', undefined),
+    new ESField('name', false, true, new ESExpression('"Peter"')),
+    new ESField('age', false, true, undefined),
+    new ESField('length', false, false, undefined),
+    new ESField('secret', false, true, undefined),
     new ESConstructor([new ESParameter(new ESIdentifierBinding('age'), undefined)], new ESBlock('{ this.#age = age; }')),
-    new ESGetter('name', 'public', 'instance', new ESBlock('{ return this.#name; }')),
-    new ESGetter('age', 'public', 'instance', new ESBlock('{ return this.#age; }')),
-    new ESSetter('age', 'public', 'instance', new ESParameter(new ESIdentifierBinding('age'), undefined), new ESBlock('{ this.#age = age; }')),
-    new ESMethod('secretStuff', 'private', 'instance', [], new ESBlock('{ }')),
-    new ESMethod('toString', 'public', 'instance', [], new ESBlock('{ return `${this.#name} (${this.#age})` }')),
-    new ESGeneratorMethod('createJohn', 'public', 'instance', [], new ESBlock('{ }'))
+    new ESGetter('name', false, false, new ESBlock('{ return this.#name; }')),
+    new ESGetter('age', false, false, new ESBlock('{ return this.#age; }')),
+    new ESSetter('age', false, false, new ESParameter(new ESIdentifierBinding('age'), undefined), new ESBlock('{ this.#age = age; }')),
+    new ESMethod('secretStuff', false, true, [], new ESBlock('{ }')),
+    new ESMethod('toString', false, false, [], new ESBlock('{ return `${this.#name} (${this.#age})` }')),
+    new ESGeneratorMethod('createJohn', false, false, [], new ESBlock('{ }'))
 ];
 
 const customerMembers =
 [
-    new ESField('length', 'public', 'instance', undefined),
-    new ESMethod('greet', 'public', 'instance', [], new ESBlock('{}'))
+    new ESField('length', false, false, undefined),
+    new ESMethod('greet', false, false, [], new ESBlock('{}'))
 ];
 
 // Static and instance versions of a public field, getter and setter
 const staticMembers =
 [
-    new ESField('count', 'public', 'static', new ESExpression('0')),
-    new ESField('label', 'public', 'instance', undefined),
-    new ESGetter('total', 'public', 'static', new ESBlock('{ return 0; }')),
-    new ESGetter('title', 'public', 'instance', new ESBlock('{ return ""; }')),
-    new ESSetter('total', 'public', 'static', new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }')),
-    new ESSetter('title', 'public', 'instance', new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }'))
+    new ESField('count', true, false, new ESExpression('0')),
+    new ESField('label', false, false, undefined),
+    new ESGetter('total', true, false, new ESBlock('{ return 0; }')),
+    new ESGetter('title', false, false, new ESBlock('{ return ""; }')),
+    new ESSetter('total', true, false, new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }')),
+    new ESSetter('title', false, false, new ESParameter(new ESIdentifierBinding('value'), undefined), new ESBlock('{ }'))
 ];
 
 const personClass = new ESClass('Person', undefined, personMembers);

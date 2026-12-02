@@ -19,7 +19,7 @@ describe('dynamic/ClassMerger', () =>
             expect(merged).toBeInstanceOf(ESClass);
             expect(merged).not.toBe(CLASS_MODELS.CHILD);
             expect(merged.identifier).toBe('Child');
-            expect(merged.parent).toBe('Parent');
+            expect(merged.superClass).toBe('Parent');
         });
 
         it('should keep the constructor of the model', () =>

@@ -4,11 +4,11 @@ import { ESBlock, ESGeneratorMethod } from '../../../src/model';
 import { BLOCKS } from './blocks.fixture';
 import { PARAMETERS } from './parameters.fixture';
 
-const publicGeneratorMethod = new ESGeneratorMethod('numbers', 'public', 'instance', [PARAMETERS.PLAIN], new ESBlock('{ yield a; }'));
-const asyncGeneratorMethod = new ESGeneratorMethod('numbers', 'public', 'instance', [], BLOCKS.EMPTY, true);
-const staticGeneratorMethod = new ESGeneratorMethod('numbers', 'public', 'static', [], BLOCKS.EMPTY);
-const privateGeneratorMethod = new ESGeneratorMethod('numbers', 'private', 'instance', [], BLOCKS.EMPTY);
-const staticPrivateAsyncGeneratorMethod = new ESGeneratorMethod('numbers', 'private', 'static', [], BLOCKS.EMPTY, true);
+const publicGeneratorMethod = new ESGeneratorMethod('numbers', false, false, [PARAMETERS.PLAIN], new ESBlock('{ yield a; }'));
+const asyncGeneratorMethod = new ESGeneratorMethod('numbers', false, false, [], BLOCKS.EMPTY, true);
+const staticGeneratorMethod = new ESGeneratorMethod('numbers', true, false, [], BLOCKS.EMPTY);
+const privateGeneratorMethod = new ESGeneratorMethod('numbers', false, true, [], BLOCKS.EMPTY);
+const staticPrivateAsyncGeneratorMethod = new ESGeneratorMethod('numbers', true, true, [], BLOCKS.EMPTY, true);
 
 export const GENERATOR_METHODS =
 {

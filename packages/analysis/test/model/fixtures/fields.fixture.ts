@@ -1,13 +1,13 @@
 
 import { ESArrowFunction, ESBlock, ESExpression, ESField } from '../../../src/model';
 
-const publicField = new ESField('name', 'public', 'instance', undefined);
-const objectField = new ESField('options', 'public', 'instance', new ESExpression('{}'));
-const arrowFunctionField = new ESField('handle', 'public', 'instance', new ESArrowFunction([], new ESBlock('{return 1;}')));
-const privateField = new ESField('secret', 'private', 'instance', undefined);
-const staticField = new ESField('count', 'public', 'static', new ESExpression('0'));
-const privateStaticField = new ESField('instances', 'private', 'static', new ESExpression('[]'));
-const initializedField = new ESField('name', 'public', 'instance', new ESExpression('"Peter"'));
+const publicField = new ESField('name', false, false, undefined);
+const objectField = new ESField('options', false, false, new ESExpression('{}'));
+const arrowFunctionField = new ESField('handle', false, false, new ESArrowFunction([], new ESBlock('{return 1;}')));
+const privateField = new ESField('secret', false, true, undefined);
+const staticField = new ESField('count', true, false, new ESExpression('0'));
+const privateStaticField = new ESField('instances', true, true, new ESExpression('[]'));
+const initializedField = new ESField('name', false, false, new ESExpression('"Peter"'));
 
 export const FIELDS =
 {

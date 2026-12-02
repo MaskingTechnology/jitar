@@ -1,10 +1,15 @@
 
-import { ESArrayBinding, ESBindingElement, ESObjectBinding, ESPropertyBinding } from '../../../src/model';
-import { ESImport, ESModuleMember, ESVariable, ESIdentifierBinding, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
+import { ESArrayBinding, ESArrowFunction, ESBindingElement, ESBindingProperty, ESObjectBinding, ESRestBinding } from '../../../src/model';
+import { ESImport, ESImportSpecifier, ESExportSpecifier, ESVariable, ESIdentifierBinding, ESExpression, ESFunction, ESGeneratorFunction, ESParameter, ESBlock, ESClass, ESExport, ESModule } from '../../../src/model';
+
+function exportSpecifier(local: string, exported = local): ESExportSpecifier
+{
+    return new ESExportSpecifier('named', local, exported);
+}
 
 const generalStatements =
 [
-    new ESImport([new ESModuleMember('default', 'Person')], './Person.js'),
+    new ESImport([new ESImportSpecifier('default', 'default', 'Person')], './Person.js'),
     new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
     new ESVariable('const', new ESIdentifierBinding('bas'), new ESExpression('new Person("Bas")')),
     new ESFunction('createJohn', [], new ESBlock('{ return new Person("John"); }')),
@@ -14,19 +19,19 @@ const generalStatements =
     new ESClass('Order', undefined, []),
     new ESExpression('console.log(peter)'),
     new ESExport([
-        new ESModuleMember('sum', 'default'),
-        new ESModuleMember('peter'),
-        new ESModuleMember('Customer'),
-        new ESModuleMember('generateNumbers')
+        exportSpecifier('sum', 'default'),
+        exportSpecifier('peter'),
+        exportSpecifier('Customer'),
+        exportSpecifier('generateNumbers')
     ], undefined)
 ];
 
 const smallStatements =
 [
-    new ESImport([new ESModuleMember('default', 'Person')], './Person.js'),
+    new ESImport([new ESImportSpecifier('default', 'default', 'Person')], './Person.js'),
     new ESVariable('const', new ESIdentifierBinding('peter'), new ESExpression('new Person("Peter")')),
     new ESExpression('console.log(peter)'),
-    new ESExport([new ESModuleMember('peter')], undefined)
+    new ESExport([exportSpecifier('peter')], undefined)
 ];
 
 // const { a, b: renamed, c: { d } } = obj;
@@ -35,20 +40,22 @@ const smallStatements =
 const destructuringStatements =
 [
     new ESVariable('const', new ESObjectBinding([
-        new ESBindingElement(new ESIdentifierBinding('a'), undefined),
-        new ESBindingElement(new ESPropertyBinding('b', 'renamed'), undefined),
-        new ESBindingElement(new ESPropertyBinding('c', '{d}', new ESObjectBinding([new ESBindingElement(new ESIdentifierBinding('d'), undefined)])), undefined)
+        new ESBindingProperty('a', new ESBindingElement(new ESIdentifierBinding('a'), undefined)),
+        new ESBindingProperty('b', new ESBindingElement(new ESIdentifierBinding('renamed'), undefined)),
+        new ESBindingProperty('c', new ESBindingElement(new ESObjectBinding([
+            new ESBindingProperty('d', new ESBindingElement(new ESIdentifierBinding('d'), undefined))
+        ]), undefined))
     ]), new ESExpression('obj')),
     new ESVariable('const', new ESArrayBinding([
         new ESBindingElement(new ESIdentifierBinding('x'), undefined),
-        new ESBindingElement(new ESIdentifierBinding('rest', true), undefined)
+        new ESBindingElement(new ESRestBinding(new ESIdentifierBinding('rest')), undefined)
     ]), new ESExpression('arr')),
     new ESExport([
-        new ESModuleMember('a'),
-        new ESModuleMember('renamed'),
-        new ESModuleMember('d'),
-        new ESModuleMember('x'),
-        new ESModuleMember('rest')
+        exportSpecifier('a'),
+        exportSpecifier('renamed'),
+        exportSpecifier('d'),
+        exportSpecifier('x'),
+        exportSpecifier('rest')
     ], undefined)
 ];
 
@@ -60,16 +67,27 @@ const reExportStatements =
 [
     new ESVariable('const', new ESIdentifierBinding('a'), new ESExpression('1')),
     new ESVariable('const', new ESIdentifierBinding('b'), new ESExpression('2')),
-    new ESExport([new ESModuleMember('a')], './other.js'),
-    new ESExport([new ESModuleMember('b')], undefined)
+    new ESExport([exportSpecifier('a')], './other.js'),
+    new ESExport([exportSpecifier('b')], undefined)
 ];
 
 const unresolvedExportStatements =
 [
-    new ESExport([new ESModuleMember('missing')], undefined)
+    new ESExport([exportSpecifier('missing')], undefined)
+];
+
+// () => 1;
+// (function () {});
+// (class {});
+const expressionStatements =
+[
+    new ESArrowFunction([], new ESBlock('1')),
+    new ESFunction(undefined, [], new ESBlock('{}')),
+    new ESClass(undefined, undefined, [])
 ];
 
 const generalModule = new ESModule(generalStatements);
+const expressionsModule = new ESModule(expressionStatements);
 const smallModule = new ESModule(smallStatements);
 const destructuringModule = new ESModule(destructuringStatements);
 const reExportModule = new ESModule(reExportStatements);
@@ -79,6 +97,7 @@ const emptyModule = new ESModule([]);
 export const MODULES =
 {
     GENERAL: generalModule,
+    EXPRESSIONS: expressionsModule, // Contains functions and classes that are expressions, not declarations
     SMALL: smallModule,
     DESTRUCTURING: destructuringModule, // Exports variables declared by destructuring
     RE_EXPORT: reExportModule, // Re-exports a member with the same name as a local declaration

@@ -1,11 +1,11 @@
 
-import type { ClassVisibility, ClassLocation, VariableType } from '../model';
+import type { VariableKind, ESBindingPattern, ESInitializer, ObjectBindingProperty, RestArgument } from '../model';
 import {
-    ESBinding, ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement,
+    ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESBindingProperty, ESRestBinding, ESBindingElement,
     ESBlock, ESExpression, ESVariable,
     ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter,
-    ESClass, ESClassMember, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,
-    ESModule, ESModuleMember, ESExport, ESImport, ESDynamicImport, ESStatement
+    ESClass, ESClassElement, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,
+    ESModule, ESImport, ESImportSpecifier, ESDynamicImport, ESExport, ESExportSpecifier, ESStatement
 } from '../model';
 
 import { Divider, isDivider } from './definitions/Divider';
@@ -27,7 +27,6 @@ import Token from './models/Token';
 import TokenList from './models/TokenList';
 
 import Lexer from './Lexer';
-import Coder from './Coder';
 
 const DEFAULT_IDENTIFIER = 'default';
 const EXPORTED_PREFIX = '$_EXPORT';
@@ -301,7 +300,7 @@ export default class Parser
 
     #parseImport(tokenList: TokenList): ESImport
     {
-        const members: ESModuleMember[] = [];
+        const specifiers: ESImportSpecifier[] = [];
 
         let token = tokenList.current;
 
@@ -311,31 +310,20 @@ export default class Parser
 
             tokenList.step(); // Read away the source
 
-            return new ESImport(members, from);
+            return new ESImport(specifiers, from);
         }
         else if (token.hasValue(Group.OPEN))
         {
             return this.#parseDynamicImport(tokenList);
         }
 
-        if (token.hasValue(Scope.OPEN) === false)
+        if (token.hasValue(Scope.OPEN) === false && token.hasValue(Operator.MULTIPLY) === false)
         {
-            // Keep the * indicator, otherwise use the default identifier
-            const identifier = token.hasValue(Operator.MULTIPLY) ? Operator.MULTIPLY : DEFAULT_IDENTIFIER;
+            // Default import (import name from 'module'), optionally followed by other imports
 
-            let alias = token.value;
+            specifiers.push(new ESImportSpecifier('default', DEFAULT_IDENTIFIER, token.value));
 
-            token = tokenList.step(); // Read away the identifier
-
-            if (token.hasValue(Keyword.AS))
-            {
-                token = tokenList.step(); // Read away the AS keyword
-                alias = token.value;
-
-                token = tokenList.step(); // Read away the alias identifier
-            }
-
-            members.push(new ESModuleMember(identifier, alias));
+            token = tokenList.step(); // Read away the local name
         }
 
         if (token.hasValue(Divider.SEPARATOR))
@@ -345,20 +333,20 @@ export default class Parser
 
         if (token.hasValue(Operator.MULTIPLY))
         {
-            // Namespace import after the default member (import name, * as all from 'module')
+            // Namespace import, possibly after the default import (import name, * as all from 'module')
 
-            const member = this.#parseNamespaceMember(tokenList);
+            const local = this.#parseNamespaceName(tokenList);
 
-            members.push(member);
+            specifiers.push(new ESImportSpecifier('namespace', undefined, local));
 
             token = tokenList.current;
         }
 
         if (token.hasValue(Scope.OPEN))
         {
-            const parsedMembers = this.#parseModuleMembers(tokenList);
+            const named = this.#parseSpecifierList(tokenList, (imported, local) => new ESImportSpecifier('named', imported, local));
 
-            members.push(...parsedMembers);
+            specifiers.push(...named);
 
             token = tokenList.current;
         }
@@ -374,7 +362,7 @@ export default class Parser
 
         tokenList.step(); // Read away the source
 
-        return new ESImport(members, from);
+        return new ESImport(specifiers, from);
     }
 
     #parseExport(tokenList: TokenList): ESExport
@@ -403,14 +391,14 @@ export default class Parser
         // Covers both 'export * from' and 'export * as name from'
 
         let token = tokenList.step(); // Read away the * operator
-        let alias: string | undefined = undefined;
+        let exported: string | undefined = undefined;
 
         if (token.hasValue(Keyword.AS))
         {
             token = tokenList.step(); // Read away the AS keyword
-            alias = token.value;
+            exported = token.value;
 
-            token = tokenList.step(); // Read away the alias
+            token = tokenList.step(); // Read away the exported name
         }
 
         if (token.hasValue(Keyword.FROM) === false)
@@ -424,12 +412,12 @@ export default class Parser
 
         tokenList.step(); // Read away the source
 
-        const member = new ESModuleMember(Operator.MULTIPLY, alias);
+        const specifier = new ESExportSpecifier('namespace', undefined, exported);
 
-        return new ESExport([member], from);
+        return new ESExport([specifier], from);
     }
 
-    #parseNamespaceMember(tokenList: TokenList): ESModuleMember
+    #parseNamespaceName(tokenList: TokenList): string
     {
         let token = tokenList.step(); // Read away the * operator
 
@@ -440,11 +428,11 @@ export default class Parser
 
         token = tokenList.step(); // Read away the AS keyword
 
-        const alias = token.value;
+        const name = token.value;
 
-        tokenList.step(); // Read away the alias
+        tokenList.step(); // Read away the name
 
-        return new ESModuleMember(Operator.MULTIPLY, alias);
+        return name;
     }
 
     #parseSingleExport(tokenList: TokenList, isDefault: boolean): ESExport
@@ -497,13 +485,12 @@ export default class Parser
             // Variable declarations export the identifiers of all their declarators,
             // including multiple declarators (let a, b) and destructuring (const { a, b } = obj)
 
-            const alias = isDefault ? DEFAULT_IDENTIFIER : undefined;
-            const members = this.#peekVariableIdentifiers(tokenList)
-                .map(identifier => new ESModuleMember(identifier, alias));
+            const specifiers = this.#peekVariableIdentifiers(tokenList)
+                .map(identifier => new ESExportSpecifier('named', identifier, isDefault ? DEFAULT_IDENTIFIER : identifier));
 
             tokenList.stepBack(stepSize); // Step back to the original position
 
-            return new ESExport(members, undefined);
+            return new ESExport(specifiers, undefined);
         }
 
         if (isFunctionOrClass
@@ -521,7 +508,7 @@ export default class Parser
         }
 
         const identifier = this.#isIdentifier(token) ? token.value : '';
-        const alias = isDefault ? DEFAULT_IDENTIFIER : undefined;
+        const exported = isDefault ? DEFAULT_IDENTIFIER : identifier;
 
         let from: string | undefined = undefined;
 
@@ -540,9 +527,9 @@ export default class Parser
             tokenList.stepBack(stepSize); // Step back to the original position
         }
 
-        const member = new ESModuleMember(identifier, alias);
+        const specifier = new ESExportSpecifier('named', identifier, exported);
 
-        return new ESExport([member], from);
+        return new ESExport([specifier], from);
     }
 
     #peekVariableIdentifiers(tokenList: TokenList): string[]
@@ -600,7 +587,7 @@ export default class Parser
 
     #parseMultiExport(tokenList: TokenList): ESExport
     {
-        const members = this.#parseModuleMembers(tokenList);
+        const specifiers = this.#parseSpecifierList(tokenList, (local, exported) => new ESExportSpecifier('named', local, exported));
 
         let from: string | undefined = undefined;
         let token = tokenList.current;
@@ -613,7 +600,7 @@ export default class Parser
 
         tokenList.step(); // Read away the source
 
-        return new ESExport(members, from);
+        return new ESExport(specifiers, from);
     }
 
     #parseFrom(from: string): string
@@ -621,9 +608,11 @@ export default class Parser
         return from.slice(1, -1);
     }
 
-    #parseModuleMembers(tokenList: TokenList): ESModuleMember[]
+    #parseSpecifierList<T>(tokenList: TokenList, createSpecifier: (name: string, alias: string) => T): T[]
     {
-        const members = [];
+        // Parses { name, name as alias }. Without an alias, the name is used for both.
+
+        const specifiers = [];
 
         let token = tokenList.step(); // Read away the scope open
 
@@ -643,47 +632,51 @@ export default class Parser
                 continue;
             }
 
-            const member = this.#parseModuleMember(tokenList);
+            const name = token.value;
+            let alias = name;
 
-            members.push(member);
+            if (tokenList.next.hasValue(Keyword.AS))
+            {
+                token = tokenList.step(2); // Read away the name and the AS keyword
+                alias = token.value;
+            }
+
+            specifiers.push(createSpecifier(name, alias));
 
             token = tokenList.step();
         }
 
-        return members;
+        return specifiers;
     }
 
-    #parseModuleMember(tokenList: TokenList): ESModuleMember
-    {
-        let token = tokenList.current;
-
-        const identifier = token.value;
-        let alias: string | undefined = undefined;
-
-        if (tokenList.next.hasValue(Keyword.AS))
-        {
-            token = tokenList.step(2); // Read away the AS keyword
-            alias = token.value;
-        }
-
-        return new ESModuleMember(identifier, alias);
-    }
-
-    #parseVariable(tokenList: TokenList, type: VariableType): ESVariable
+    #parseVariable(tokenList: TokenList, kind: VariableKind): ESVariable
     {
         const binding = this.#parseBinding(tokenList);
         const initializer = this.#parseInitializer(tokenList);
 
         if (tokenList.notAtEnd() && tokenList.current.hasValue(Divider.SEPARATOR))
         {
+            // Every declarator becomes its own declaration of the same kind (let a, b => let a; let b)
             tokenList.step(); // Read away the comma
-            tokenList.insert(new Token(TokenType.KEYWORD, type, 0, 0));
+            tokenList.insert(new Token(TokenType.KEYWORD, kind, 0, 0));
         }
 
-        return new ESVariable(type, binding, initializer);
+        return new ESVariable(kind, binding, initializer);
     }
 
-    #parseBinding(tokenList: TokenList): ESBinding
+    #parseBinding(tokenList: TokenList): ESBindingPattern
+    {
+        const token = tokenList.current;
+
+        if (token.hasValue(Operator.SPREAD))
+        {
+            return this.#parseRestBinding(tokenList);
+        }
+
+        return this.#parseBindingTarget(tokenList);
+    }
+
+    #parseBindingTarget(tokenList: TokenList): RestArgument
     {
         const token = tokenList.current;
 
@@ -699,6 +692,15 @@ export default class Parser
         return this.#parseIdentifierBinding(tokenList);
     }
 
+    #parseRestBinding(tokenList: TokenList): ESRestBinding
+    {
+        tokenList.step(); // Read away the spread operator
+
+        const argument = this.#parseBindingTarget(tokenList);
+
+        return new ESRestBinding(argument);
+    }
+
     #parseArrayBinding(tokenList: TokenList): ESArrayBinding
     {
         const elements = this.#parseBindingElements(tokenList, List.CLOSE);
@@ -708,14 +710,62 @@ export default class Parser
 
     #parseObjectBinding(tokenList: TokenList): ESObjectBinding
     {
-        const elements = this.#parseBindingElements(tokenList, Scope.CLOSE);
+        const properties = this.#parseBindingList(tokenList, Scope.CLOSE, () => this.#parseObjectBindingProperty(tokenList));
 
-        return new ESObjectBinding(elements);
+        return new ESObjectBinding(properties);
+    }
+
+    #parseObjectBindingProperty(tokenList: TokenList): ObjectBindingProperty
+    {
+        let token = tokenList.current;
+
+        if (token.hasValue(Operator.SPREAD))
+        {
+            return this.#parseRestBinding(tokenList);
+        }
+
+        const key = token.value;
+
+        token = tokenList.step(); // Read away the key
+
+        if (token.hasValue(Divider.SCOPE) === false)
+        {
+            // Shorthand property (e.g. { name } or { name = 'value' })
+
+            const binding = new ESIdentifierBinding(key);
+            const initializer = this.#parseInitializer(tokenList);
+
+            return new ESBindingProperty(key, new ESBindingElement(binding, initializer));
+        }
+
+        token = tokenList.step(); // Read away the colon
+
+        if (token.hasValue(Scope.OPEN) === false && token.hasValue(List.OPEN) === false && this.#isIdentifier(token) === false)
+        {
+            throw new ExpectedToken('an identifier', token.start);
+        }
+
+        // Renamed (e.g. { name: label }) or nested (e.g. { address: { city } }) property
+        const binding = this.#parseBindingTarget(tokenList);
+        const initializer = this.#parseInitializer(tokenList);
+
+        return new ESBindingProperty(key, new ESBindingElement(binding, initializer));
     }
 
     #parseBindingElements(tokenList: TokenList, closeId: string): ESBindingElement[]
     {
-        const elements = [];
+        return this.#parseBindingList(tokenList, closeId, () =>
+        {
+            const binding = this.#parseBinding(tokenList);
+            const initializer = this.#parseInitializer(tokenList);
+
+            return new ESBindingElement(binding, initializer);
+        });
+    }
+
+    #parseBindingList<T>(tokenList: TokenList, closeId: string, parseItem: () => T): T[]
+    {
+        const items: T[] = [];
 
         tokenList.step(); // Read away the group open
 
@@ -725,7 +775,7 @@ export default class Parser
 
             if (token.hasValue(closeId))
             {
-                // End of the element list
+                // End of the list
 
                 tokenList.step(); // Read away the group close
 
@@ -733,21 +783,17 @@ export default class Parser
             }
             else if (token.hasValue(Divider.SEPARATOR))
             {
-                // End of element
+                // End of an item
 
                 tokenList.step(); // Read away the separator
 
                 continue;
             }
 
-            const binding = this.#parseBinding(tokenList);
-            const initializer = this.#parseInitializer(tokenList);
-
-            const element = new ESBindingElement(binding, initializer);
-            elements.push(element);
+            items.push(parseItem());
         }
 
-        return elements;
+        return items;
     }
 
     #parseParameters(tokenList: TokenList): ESParameter[]
@@ -758,60 +804,18 @@ export default class Parser
             .map(element => new ESParameter(element.binding, element.initializer));
     }
 
-    #parseIdentifierBinding(tokenList: TokenList): ESBinding
-    {
-        let token = tokenList.current;
-        let isRest = false;
-
-        if (token.hasValue(Operator.SPREAD))
-        {
-            isRest = true;
-            token = tokenList.step();
-        }
-
-        const property = token.value;
-
-        tokenList.step(); // Read away the identifier
-
-        const nextToken = tokenList.current;
-
-        if (nextToken.hasValue(Divider.SCOPE))
-        {
-            return this.#parsePropertyBinding(tokenList, property);
-        }
-
-        return new ESIdentifierBinding(property, isRest);
-    }
-
-    #parsePropertyBinding(tokenList: TokenList, property: string): ESPropertyBinding
-    {
-        tokenList.step(); // Read away the colon
-
-        const identifierToken = tokenList.current;
-
-        // Check if the value is a nested destructuring (object or array)
-        if (identifierToken.hasValue(Scope.OPEN) || identifierToken.hasValue(List.OPEN))
-        {
-            const nestedBinding = this.#parseBinding(tokenList);
-
-            return new ESPropertyBinding(property, nestedBinding.toString(), nestedBinding);
-        }
-
-        if (this.#isIdentifier(identifierToken) === false)
-        {
-            throw new ExpectedToken('an identifier', identifierToken.start);
-        }
-
-        const identifier = identifierToken.value;
-
-        tokenList.step(); // Read away the identifier
-
-        return new ESPropertyBinding(property, identifier);
-    }
-
-    #parseInitializer(tokenList: TokenList): ESStatement | undefined
+    #parseIdentifierBinding(tokenList: TokenList): ESIdentifierBinding
     {
         const token = tokenList.current;
+
+        tokenList.step(); // Read away the identifier
+
+        return new ESIdentifierBinding(token.value);
+    }
+
+    #parseInitializer(tokenList: TokenList): ESInitializer | undefined
+    {
+        let token = tokenList.current;
 
         if (token.hasValue(Operator.ASSIGN) === false)
         {
@@ -823,9 +827,25 @@ export default class Parser
             return undefined;
         }
 
-        tokenList.step(); // Read away the assignment operator
+        token = tokenList.step(); // Read away the assignment operator
 
-        return this.#parseNext(tokenList, false);
+        if (token.hasValue(Keyword.IMPORT))
+        {
+            // A dynamic import as a value is an expression, only import statements are module dependencies
+            return this.#parseExpression(tokenList);
+        }
+
+        const value = this.#parseNext(tokenList, false);
+
+        if (value === undefined
+         || value instanceof ESExpression
+         || value instanceof ESFunction
+         || value instanceof ESClass)
+        {
+            return value;
+        }
+
+        throw new UnexpectedParseResult('an initializer');
     }
 
     #parseFunction(tokenList: TokenList, isAsync: boolean): ESFunction
@@ -916,7 +936,7 @@ export default class Parser
         let token = tokenList.current;
 
         let identifier: string | undefined = undefined;
-        let parent: string | undefined = undefined;
+        let superClass: string | undefined = undefined;
 
         if (this.#isIdentifier(token))
         {
@@ -931,9 +951,9 @@ export default class Parser
         {
             token = tokenList.step(); // Read away the extends keyword
 
-            this.#expectNotAtEnd(tokenList, 'a parent class');
+            this.#expectNotAtEnd(tokenList, 'a superclass');
 
-            parent = token.value;
+            superClass = token.value;
 
             token = tokenList.step(); // Read away the extends name
 
@@ -947,10 +967,10 @@ export default class Parser
 
         const members = this.#parseClassMembers(tokenList);
 
-        return new ESClass(identifier, parent, members);
+        return new ESClass(identifier, superClass, members);
     }
 
-    #parseClassMembers(tokenList: TokenList): ESClassMember[]
+    #parseClassMembers(tokenList: TokenList): ESClassElement[]
     {
         let token = tokenList.step(); // Read away the scope open
 
@@ -986,19 +1006,19 @@ export default class Parser
         return members;
     }
 
-    #parseClassMember(tokenList: TokenList): ESClassMember
+    #parseClassMember(tokenList: TokenList): ESClassElement
     {
         let token = tokenList.current;
 
-        let visibility: ClassVisibility = 'public';
-        let location: ClassLocation = 'instance';
+        let isStatic = false;
+        let isPrivate = false;
         let isAsync = false;
 
         while (tokenList.notAtEnd())
         {
             if (token.hasValue(Indicator.PRIVATE))
             {
-                visibility = 'private';
+                isPrivate = true;
             }
             else if (this.#isClassModifier(token) && this.#isClassMemberName(tokenList))
             {
@@ -1011,7 +1031,7 @@ export default class Parser
             }
             else if (token.hasValue(Keyword.STATIC))
             {
-                location = 'static';
+                isStatic = true;
             }
             else if (token.hasValue(Keyword.ASYNC))
             {
@@ -1023,11 +1043,11 @@ export default class Parser
             }
             else if (token.hasValue(Keyword.GET))
             {
-                return this.#parseGetter(tokenList, location);
+                return this.#parseGetter(tokenList, isStatic);
             }
             else if (token.hasValue(Keyword.SET))
             {
-                return this.#parseSetter(tokenList, location);
+                return this.#parseSetter(tokenList, isStatic);
             }
             else if (token.hasValue(Indicator.GENERATOR))
             {
@@ -1035,12 +1055,12 @@ export default class Parser
 
                 if (token.hasValue(Indicator.PRIVATE))
                 {
-                    visibility = 'private';
+                    isPrivate = true;
 
                     tokenList.step(); // Read away the private indicator
                 }
 
-                return this.#parseMethod(tokenList, visibility, location, isAsync, true);
+                return this.#parseMethod(tokenList, isStatic, isPrivate, isAsync, true);
             }
             else
             {
@@ -1053,8 +1073,8 @@ export default class Parser
         const nextToken = tokenList.next;
 
         return nextToken.hasValue(Group.OPEN)
-            ? this.#parseMethod(tokenList, visibility, location, isAsync, false)
-            : this.#parseField(tokenList, visibility, location);
+            ? this.#parseMethod(tokenList, isStatic, isPrivate, isAsync, false)
+            : this.#parseField(tokenList, isStatic, isPrivate);
     }
 
     #isClassModifier(token: Token): boolean
@@ -1103,15 +1123,15 @@ export default class Parser
         return new ESConstructor(parameters, body);
     }
 
-    #parseGetter(tokenList: TokenList, location: ClassLocation): ESGetter
+    #parseGetter(tokenList: TokenList, isStatic: boolean): ESGetter
     {
-        let visibility: ClassVisibility = 'public';
+        let isPrivate = false;
 
         let token = tokenList.step(); // Read away the get keyword
-        
+
         if (token.hasValue(Indicator.PRIVATE))
         {
-            visibility = 'private';
+            isPrivate = true;
 
             token = tokenList.step(); // Read away the private indicator
         }
@@ -1136,18 +1156,18 @@ export default class Parser
 
         const body = this.#parseBlock(tokenList);
 
-        return new ESGetter(identifier, visibility, location, body);
+        return new ESGetter(identifier, isStatic, isPrivate, body);
     }
 
-    #parseSetter(tokenList: TokenList, location: ClassLocation): ESSetter
+    #parseSetter(tokenList: TokenList, isStatic: boolean): ESSetter
     {
-        let visibility: ClassVisibility = 'public';
+        let isPrivate = false;
 
         let token = tokenList.step(); // Read away the set keyword
-        
+
         if (token.hasValue(Indicator.PRIVATE))
         {
-            visibility = 'private';
+            isPrivate = true;
 
             token = tokenList.step(); // Read away the private indicator
         }
@@ -1172,10 +1192,10 @@ export default class Parser
 
         const body = this.#parseBlock(tokenList);
 
-        return new ESSetter(identifier, visibility, location, parameters[0], body);
+        return new ESSetter(identifier, isStatic, isPrivate, parameters[0], body);
     }
 
-    #parseMethod(tokenList: TokenList, visibility: ClassVisibility, location: ClassLocation, isAsync: boolean, isGenerator: boolean): ESMethod
+    #parseMethod(tokenList: TokenList, isStatic: boolean, isPrivate: boolean, isAsync: boolean, isGenerator: boolean): ESMethod
     {
         let token = tokenList.current;
         
@@ -1196,13 +1216,13 @@ export default class Parser
 
         if (isGenerator)
         {
-            return new ESGeneratorMethod(identifier, visibility, location, parameters, body, isAsync);
+            return new ESGeneratorMethod(identifier, isStatic, isPrivate, parameters, body, isAsync);
         }
 
-        return new ESMethod(identifier, visibility, location, parameters, body, isAsync);
+        return new ESMethod(identifier, isStatic, isPrivate, parameters, body, isAsync);
     }
 
-    #parseField(tokenList: TokenList, visibility: ClassVisibility, location: ClassLocation): ESField
+    #parseField(tokenList: TokenList, isStatic: boolean, isPrivate: boolean): ESField
     {
         const token = tokenList.current;
 
@@ -1212,56 +1232,43 @@ export default class Parser
 
         const initializer = this.#parseInitializer(tokenList);
 
-        return new ESField(identifier, visibility, location, initializer);
+        return new ESField(identifier, isStatic, isPrivate, initializer);
     }
 
     #parseBlock(tokenList: TokenList): ESBlock
     {
-        const coder = this.#parseCollectionToCode(tokenList, Scope.OPEN, Scope.CLOSE);
-        
-        const code = coder.generate();
+        const first = tokenList.current;
+        const last = this.#skipCollection(tokenList, Scope.OPEN, Scope.CLOSE);
+
+        // Opaque code is taken from the source as is, so it keeps its exact meaning, formatting and comments
+        const code = tokenList.slice(first, last);
 
         return new ESBlock(code);
     }
 
     #parseExpression(tokenList: TokenList): ESExpression
     {
-        const coder = new Coder();
+        const first = tokenList.current;
 
-        let token = tokenList.current;
+        let last = first;
+        let token = first;
 
         while (tokenList.notAtEnd())
         {
-            if (token.hasValue(List.OPEN))
+            const collection = this.#getCollection(token);
+
+            if (collection !== undefined)
             {
-                const array = this.#parseCollectionToCode(tokenList, List.OPEN, List.CLOSE);
-
-                coder.merge(array);
-
-                token = tokenList.current;
-            }
-            else if (token.hasValue(Group.OPEN))
-            {
-                const group = this.#parseCollectionToCode(tokenList, Group.OPEN, Group.CLOSE);
-
-                coder.merge(group);
-
-                token = tokenList.current;
-            }
-            else if (token.hasValue(Scope.OPEN))
-            {
-                const scope = this.#parseCollectionToCode(tokenList, Scope.OPEN, Scope.CLOSE);
-
-                coder.merge(scope);
-
-                token = tokenList.current;
+                last = this.#skipCollection(tokenList, collection.openId, collection.closeId);
             }
             else
             {
-                coder.append(token);
+                last = token;
 
-                token = tokenList.step();
+                tokenList.step();
             }
+
+            token = tokenList.current;
 
             if (token === undefined)
             {
@@ -1279,53 +1286,68 @@ export default class Parser
             }
         }
 
-        const code = coder.generate();
+        const code = tokenList.slice(first, last);
 
         return new ESExpression(code);
     }
 
-    #parseCollectionToCode(tokenList: TokenList, openId: string, closeId: string): Coder
+    #getCollection(token: Token): { openId: string, closeId: string } | undefined
     {
-        let token = tokenList.current;
+        if (token.hasValue(List.OPEN))
+        {
+            return { openId: List.OPEN, closeId: List.CLOSE };
+        }
+        else if (token.hasValue(Group.OPEN))
+        {
+            return { openId: Group.OPEN, closeId: Group.CLOSE };
+        }
+        else if (token.hasValue(Scope.OPEN))
+        {
+            return { openId: Scope.OPEN, closeId: Scope.CLOSE };
+        }
 
-        const coder = new Coder([token]);
+        return undefined;
+    }
 
-        token = tokenList.step(); // Read away the open
+    #skipCollection(tokenList: TokenList, openId: string, closeId: string): Token
+    {
+        // Reads away the collection including its nested collections of the same kind,
+        // and returns its last token (the close, or the last token when the code ends early).
+
+        let last = tokenList.current;
+        let depth = 0;
 
         while (tokenList.notAtEnd())
         {
+            const token = tokenList.current;
+
+            last = token;
+
+            tokenList.step();
+
             if (token.hasValue(openId))
             {
-                const collection = this.#parseCollectionToCode(tokenList, openId, closeId);
-
-                coder.merge(collection);
-                
-                token = tokenList.current;
-
-                continue;
+                depth++;
             }
             else if (token.hasValue(closeId))
             {
-                tokenList.step(); // Read away the close
+                depth--;
 
-                coder.append(token);
-
-                return coder;
+                if (depth === 0)
+                {
+                    break;
+                }
             }
-
-            coder.append(token);
-            
-            token = tokenList.step();
         }
 
-        return coder;
+        return last;
     }
 
     #peekAfterCollection(tokenList: TokenList, openId: string, closeId: string): Token | undefined
     {
         const start = tokenList.position;
 
-        this.#parseCollectionToCode(tokenList, openId, closeId);
+        this.#skipCollection(tokenList, openId, closeId);
 
         const token = tokenList.current;
         const end = tokenList.position;

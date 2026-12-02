@@ -1,70 +1,59 @@
 
-import type ESModuleMember from './ESModuleMember.js';
-import ESStatement from './ESStatement.js';
-
-const NAMESPACE_IDENTIFIER = '*';
-const DEFAULT_IDENTIFIER = 'default';
+import type ESImportSpecifier from './ESImportSpecifier';
+import ESStatement from './ESStatement';
 
 export default class ESImport extends ESStatement
 {
-    members: ESModuleMember[];
+    specifiers: ESImportSpecifier[];
     from: string;
 
-    constructor(members: ESModuleMember[], from: string)
+    constructor(specifiers: ESImportSpecifier[], from: string)
     {
         super();
-        
-        this.members = members;
+
+        this.specifiers = specifiers;
         this.from = from;
     }
 
-    hasMember(identifier: string): boolean
+    // Specifiers are found by the name they are bound to in the importing module
+    hasSpecifier(local: string): boolean
     {
-        return this.members.some(member => member.is(identifier));
+        return this.specifiers.some(specifier => specifier.local === local);
     }
 
-    getMember(identifier: string): ESModuleMember | undefined
+    getSpecifier(local: string): ESImportSpecifier | undefined
     {
-        return this.members.find(member => member.is(identifier));
+        return this.specifiers.find(specifier => specifier.local === local);
     }
 
     clone(): ESImport
     {
-        const members = this.members.map(member => member.clone());
+        const specifiers = this.specifiers.map(specifier => specifier.clone());
 
-        return new ESImport(members, this.from);
+        return new ESImport(specifiers, this.from);
     }
 
     toString(): string
     {
-        if (this.members.length === 0)
+        if (this.specifiers.length === 0)
         {
             return `import '${this.from}';`;
         }
 
-        const namespace = this.members.find(member => member.identifier === NAMESPACE_IDENTIFIER);
+        // The default import comes first, and can be combined with either a namespace import
+        // or a list of named imports (import name, * as all from 'module' / import name, {a} from 'module').
 
-        if (namespace !== undefined)
+        const defaults = this.specifiers.filter(specifier => specifier.kind === 'default');
+        const namespaces = this.specifiers.filter(specifier => specifier.kind === 'namespace');
+        const named = this.specifiers.filter(specifier => specifier.kind === 'named');
+
+        const clauses = [...defaults, ...namespaces].map(specifier => specifier.toString());
+
+        if (named.length > 0)
         {
-            return this.#toNamespaceString(namespace);
+            clauses.push(`{${named.map(specifier => specifier.toString()).join(',')}}`);
         }
 
-        const members = this.members.map(member => member.toString());
-
-        return `import {${members.join(',')}} from '${this.from}';`;
-    }
-
-    #toNamespaceString(namespace: ESModuleMember): string
-    {
-        // A namespace import can't be placed within braces, and can only be
-        // combined with a default import (import name, * as all from 'module').
-
-        const defaultMember = this.members.find(member => member.identifier === DEFAULT_IDENTIFIER);
-
-        const members = defaultMember !== undefined
-            ? [defaultMember.alias, `* as ${namespace.alias}`]
-            : [`* as ${namespace.alias}`];
-
-        return `import ${members.join(',')} from '${this.from}';`;
+        return `import ${clauses.join(',')} from '${this.from}';`;
     }
 }

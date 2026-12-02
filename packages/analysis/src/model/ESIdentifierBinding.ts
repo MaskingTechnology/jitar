@@ -1,30 +1,25 @@
 
-import ESBinding from './ESBinding';
-
-export default class ESIdentifierBinding extends ESBinding
+export default class ESIdentifierBinding
 {
+    readonly kind = 'identifier';
+
     identifier: string;
-    isRest: boolean;
 
-    constructor(identifier: string, isRest = false)
+    constructor(identifier: string)
     {
-        super();
-
         this.identifier = identifier;
-        this.isRest = isRest;
     }
 
+    // The names of all variables declared by the binding
     get identifiers() { return [this.identifier]; }
 
     clone(): ESIdentifierBinding
     {
-        return new ESIdentifierBinding(this.identifier, this.isRest);
+        return new ESIdentifierBinding(this.identifier);
     }
 
     toString(): string
     {
-        const prefix = this.isRest ? '...' : '';
-
-        return `${prefix}${this.identifier}`;
+        return this.identifier;
     }
 }

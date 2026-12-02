@@ -1,30 +1,32 @@
 
-import type ESBinding from './ESBinding';
-import type ESStatement from './ESStatement';
-import ESDeclaration from './ESDeclaration';
+import type ESBindingPattern from './ESBindingPattern';
+import type ESInitializer from './ESInitializer';
+import ESStatement from './ESStatement';
 
-export type Type = 'const' | 'let' | 'var';
-export type Initializer = ESStatement | undefined;
+export type Kind = 'const' | 'let' | 'var';
+export type Initializer = ESInitializer | undefined;
 
-export default class ESVariable extends ESDeclaration
+export default class ESVariable extends ESStatement
 {
-    type: Type;
-    binding: ESBinding;
+    kind: Kind;
+    binding: ESBindingPattern;
     initializer: Initializer;
 
-    constructor(type: Type, binding: ESBinding, initializer: Initializer)
+    constructor(kind: Kind, binding: ESBindingPattern, initializer: Initializer)
     {
-        super(binding.toString());
-        
-        this.type = type;
+        super();
+
+        this.kind = kind;
         this.binding = binding;
         this.initializer = initializer;
     }
 
+    // The names of all declared variables. Destructuring declares multiple variables (e.g. const { a, b } = obj)
+    get identifiers(): string[] { return this.binding.identifiers; }
+
     is(identifier: string): boolean
     {
-        // Destructuring declarations declare multiple variables (e.g. const { a, b } = obj)
-        return this.binding.identifiers.includes(identifier);
+        return this.identifiers.includes(identifier);
     }
 
     clone(): ESVariable
@@ -32,14 +34,15 @@ export default class ESVariable extends ESDeclaration
         const binding = this.binding.clone();
         const initializer = this.initializer?.clone();
 
-        return new ESVariable(this.type, binding, initializer);
+        return new ESVariable(this.kind, binding, initializer);
     }
 
     toString(): string
     {
+        const binding = this.binding.toString();
         const initializer = this.initializer !== undefined ? `=${this.initializer.toString(true)}` : '';
         const terminator = initializer.endsWith(';') ? '' : ';';
 
-        return `${this.type} ${this.identifier}${initializer}${terminator}`;
+        return `${this.kind} ${binding}${initializer}${terminator}`;
     }
 }

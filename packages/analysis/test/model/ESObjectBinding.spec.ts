@@ -10,9 +10,17 @@ const propertiesBinding = OBJECT_BINDINGS.PROPERTIES;
 
 describe('model/ESObjectBinding', () =>
 {
+    describe('.kind', () =>
+    {
+        it('should be object', () =>
+        {
+            expect(emptyBinding.kind).toBe('object');
+        });
+    });
+
     describe('.identifiers', () =>
     {
-        it('should declare the identifiers of all its elements', () =>
+        it('should declare the identifiers of all its properties', () =>
         {
             expect(propertiesBinding.identifiers).toEqual(['name', 'years', 'rest']);
         });
@@ -25,16 +33,16 @@ describe('model/ESObjectBinding', () =>
 
     describe('.clone()', () =>
     {
-        it('should clone the binding with its elements', () =>
+        it('should clone the binding with its properties', () =>
         {
             const clone = propertiesBinding.clone();
 
             expect(clone).toBeInstanceOf(ESObjectBinding);
             expect(clone).not.toBe(propertiesBinding);
             expect(clone).toStrictEqual(propertiesBinding);
-            expect(clone.elements).not.toBe(propertiesBinding.elements);
-            expect(clone.elements[1]).not.toBe(propertiesBinding.elements[1]);
-            expect(clone.elements[1].binding).not.toBe(propertiesBinding.elements[1].binding);
+            expect(clone.properties).not.toBe(propertiesBinding.properties);
+            expect(clone.properties[1]).not.toBe(propertiesBinding.properties[1]);
+            expect(clone.properties[2]).not.toBe(propertiesBinding.properties[2]);
         });
     });
 
@@ -47,7 +55,7 @@ describe('model/ESObjectBinding', () =>
             expect(result).toBe('{}');
         });
 
-        it('should print a binding with plain, renamed and rest properties', () =>
+        it('should print a binding with shorthand, renamed and rest properties', () =>
         {
             const result = propertiesBinding.toString();
 

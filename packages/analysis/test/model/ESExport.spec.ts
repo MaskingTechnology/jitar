@@ -9,62 +9,56 @@ const namedExport = EXPORTS.NAMED;
 const defaultExport = EXPORTS.DEFAULT;
 const reExport = EXPORTS.RE_EXPORT;
 const namespaceExport = EXPORTS.NAMESPACE;
-const aliasedNamespaceExport = EXPORTS.ALIASED_NAMESPACE;
+const namedNamespaceExport = EXPORTS.NAMED_NAMESPACE;
 
 describe('model/ESExport', () =>
 {
-    describe('.hasMember(identifier)', () =>
+    describe('.hasSpecifier(exported)', () =>
     {
-        it('should have a member by its identifier', () =>
+        it('should have a specifier by its exported name', () =>
         {
-            const result = namedExport.hasMember('a');
-
-            expect(result).toBeTruthy();
+            expect(namedExport.hasSpecifier('a')).toBeTruthy();
+            expect(defaultExport.hasSpecifier('default')).toBeTruthy();
+            expect(namedNamespaceExport.hasSpecifier('all')).toBeTruthy();
         });
 
-        it('should have an aliased member by its alias', () =>
+        it('should not have a renamed specifier by its local name', () =>
         {
-            const result = defaultExport.hasMember('default');
-
-            expect(result).toBeTruthy();
-        });
-
-        it('should not have an aliased member by its identifier', () =>
-        {
-            const result = defaultExport.hasMember('sum');
+            const result = defaultExport.hasSpecifier('sum');
 
             expect(result).toBeFalsy();
         });
     });
 
-    describe('.getMember(identifier)', () =>
+    describe('.getSpecifier(exported)', () =>
     {
-        it('should get a member by its alias', () =>
+        it('should get a renamed specifier by its exported name', () =>
         {
-            const member = namedExport.getMember('c');
+            const specifier = namedExport.getSpecifier('c');
 
-            expect(member?.identifier).toBe('b');
-            expect(member?.alias).toBe('c');
+            expect(specifier?.kind).toBe('named');
+            expect(specifier?.local).toBe('b');
+            expect(specifier?.exported).toBe('c');
         });
 
-        it('should not get a non-existing member', () =>
+        it('should not get a non-existing specifier', () =>
         {
-            const member = namedExport.getMember('nonExisting');
+            const specifier = namedExport.getSpecifier('nonExisting');
 
-            expect(member).toBeUndefined();
+            expect(specifier).toBeUndefined();
         });
     });
 
     describe('.clone()', () =>
     {
-        it('should clone the export with its members', () =>
+        it('should clone the export with its specifiers', () =>
         {
             const clone = namedExport.clone();
 
             expect(clone).toBeInstanceOf(ESExport);
             expect(clone).not.toBe(namedExport);
             expect(clone).toStrictEqual(namedExport);
-            expect(clone.members[0]).not.toBe(namedExport.members[0]);
+            expect(clone.specifiers[0]).not.toBe(namedExport.specifiers[0]);
         });
 
         it('should clone the source of a re-export', () =>
@@ -77,14 +71,14 @@ describe('model/ESExport', () =>
 
     describe('.toString()', () =>
     {
-        it('should print named and aliased members', () =>
+        it('should print named and renamed specifiers', () =>
         {
             const result = namedExport.toString();
 
             expect(result).toBe('export {a,b as c};');
         });
 
-        it('should print a default export as an aliased member', () =>
+        it('should print a default export as a renamed specifier', () =>
         {
             const result = defaultExport.toString();
 
@@ -105,9 +99,9 @@ describe('model/ESExport', () =>
             expect(result).toBe('export * from \'./module.js\';');
         });
 
-        it('should print an aliased namespace re-export', () =>
+        it('should print a named namespace re-export', () =>
         {
-            const result = aliasedNamespaceExport.toString();
+            const result = namedNamespaceExport.toString();
 
             expect(result).toBe('export * as all from \'./module.js\';');
         });

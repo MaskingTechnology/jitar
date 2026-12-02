@@ -10,12 +10,12 @@ const chainedDynamicImport = DYNAMIC_IMPORTS.CHAINED;
 
 describe('model/ESDynamicImport', () =>
 {
-    describe('.members', () =>
+    describe('.specifiers', () =>
     {
-        it('should be an import without members', () =>
+        it('should be an import without specifiers', () =>
         {
             expect(plainDynamicImport).toBeInstanceOf(ESImport);
-            expect(plainDynamicImport.members).toHaveLength(0);
+            expect(plainDynamicImport.specifiers).toHaveLength(0);
         });
     });
 

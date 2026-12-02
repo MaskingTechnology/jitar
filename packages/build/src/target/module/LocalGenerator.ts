@@ -1,7 +1,7 @@
 
-import { ESExport, ESModuleMember, type ESImport, type ESModule } from '@jitar/analysis';
+import { ESExport, ESExportSpecifier, ESImport, ESImportSpecifier, type ESModule } from '@jitar/analysis';
 
-import { Keywords, Values } from '../../definitions';
+import { Keywords } from '../../definitions';
 import type { Module, Segmentation, Segment, ResourcesList } from '../../source';
 import { FileHelper } from '../../utils';
 
@@ -9,6 +9,7 @@ import RewriteItemNotFound from './errors/RewriteItemNotFound';
 import SegmentedNamespaceNotSupported from './errors/SegmentedNamespaceNotSupported';
 
 type ModuleImportKeys = { segmentKeys: string[], remoteKeys: string[], commonKeys: string[] };
+type Specifier = ESImportSpecifier | ESExportSpecifier;
 
 export default class LocalGenerator
 {
@@ -102,12 +103,12 @@ export default class LocalGenerator
 
     #rewriteToApplication<T extends (ESImport | ESExport)>(item: T, targetModuleFilename: string): T[]
     {
-        if (item.members.length === 0)
+        if (item.specifiers.length === 0)
         {
             return [this.#rewriteToCommon(targetModuleFilename, item, [])];
         }
 
-        if (this.#hasNamespaceMember(item))
+        if (this.#hasNamespaceSpecifier(item))
         {
             return this.#rewriteNamespace(item, targetModuleFilename);
         }
@@ -134,17 +135,20 @@ export default class LocalGenerator
         return rewrites;
     }
 
-    #hasNamespaceMember(item: ESImport | ESExport): boolean
+    #hasNamespaceSpecifier(item: ESImport | ESExport): boolean
     {
-        return item.members.some(member => member.identifier === Values.ASTERISK);
+        const specifiers: Specifier[] = item.specifiers;
+
+        return specifiers.some(specifier => specifier.kind === 'namespace');
     }
 
     #isReExportAll(item: ESImport | ESExport): boolean
     {
+        // export * from 'module'
         return item instanceof ESExport
-            && item.members.length === 1
-            && item.members[0].identifier === Values.ASTERISK
-            && item.members[0].alias === undefined;
+            && item.specifiers.length === 1
+            && item.specifiers[0].kind === 'namespace'
+            && item.specifiers[0].exported === undefined;
     }
 
     #rewriteNamespace<T extends (ESImport | ESExport)>(item: T, targetModuleFilename: string): T[]
@@ -182,9 +186,9 @@ export default class LocalGenerator
             return [clone];
         }
 
-        const remoteMembers = exportedRemoteKeys.map(key => new ESModuleMember(key));
+        const remoteSpecifiers = exportedRemoteKeys.map(key => new ESExportSpecifier('named', key, key));
         const remoteFrom = this.#rewriteApplicationFrom(targetModuleFilename, 'remote');
-        const remoteExport = new ESExport(remoteMembers, remoteFrom) as T;
+        const remoteExport = new ESExport(remoteSpecifiers, remoteFrom) as T;
 
         return [clone, remoteExport];
     }
@@ -194,11 +198,32 @@ export default class LocalGenerator
         const moduleSegmentKeys = this.#getSegmentImplementationImportKeys(targetModuleFilename, this.#segment);
         const moduleRemoteKeys = this.#getRemoteImplementationImportKeys(targetModuleFilename, moduleSegmentKeys);
 
-        const segmentKeys = this.#filterMemberKeys(item, moduleSegmentKeys);
-        const remoteKeys = this.#filterMemberKeys(item, moduleRemoteKeys);
-        const commonKeys = this.#extractUnsegmentedImportKeys(item, [...segmentKeys, ...remoteKeys]);
+        const itemKeys = this.#getItemKeys(item);
+
+        const segmentKeys = itemKeys.filter(key => moduleSegmentKeys.includes(key));
+        const remoteKeys = itemKeys.filter(key => moduleRemoteKeys.includes(key));
+        const commonKeys = itemKeys.filter(key => segmentKeys.includes(key) === false && remoteKeys.includes(key) === false);
 
         return { segmentKeys, remoteKeys, commonKeys };
+    }
+
+    #getItemKeys(item: ESImport | ESExport): string[]
+    {
+        const specifiers: Specifier[] = item.specifiers;
+
+        return specifiers
+            .map(specifier => this.#getImportKey(specifier))
+            .filter(key => key !== undefined);
+    }
+
+    #getImportKey(specifier: Specifier): string | undefined
+    {
+        // The import key is the name of the member in the target module. For an import that's the imported name,
+        // for a re-export the local name. Namespace specifiers refer to all members, so they have no key.
+
+        return specifier instanceof ESImportSpecifier
+            ? specifier.imported
+            : specifier.local;
     }
 
     #getSegmentImplementationImportKeys(targetModuleFilename: string, segment?: Segment): string[]
@@ -229,64 +254,52 @@ export default class LocalGenerator
         return uniqueKeys.filter(key => segmentKeys.includes(key) === false);
     }
 
-    #filterMemberKeys(item: ESImport | ESExport, keys: string[]): string[]
+    #rewriteToSegment<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: T, keys: string[]): T
     {
-        return item.members
-            .filter(member => keys.includes(member.identifier))
-            .map(member => member.identifier);
+        const from = this.#rewriteApplicationFrom(targetModuleFilename, this.#segment?.name);
+
+        return this.#cloneWithSpecifiers(item, from, keys);
     }
 
-    #extractUnsegmentedImportKeys(item: ESImport | ESExport, segmentedKeys: string[]): string[]
+    #rewriteToRemote<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: T, keys: string[]): T
     {
-        return item.members
-            .filter(member => segmentedKeys.includes(member.identifier) === false)
-            .map(member => member.identifier);
+        const from = this.#rewriteApplicationFrom(targetModuleFilename, 'remote');
+
+        return this.#cloneWithSpecifiers(item, from, keys);
     }
 
-    #rewriteToSegment<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: ESImport | ESExport, keys: string[]): T
+    #rewriteToCommon<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: T, keys: string[]): T
+    {
+        const from = this.#rewriteApplicationFrom(targetModuleFilename);
+
+        return this.#cloneWithSpecifiers(item, from, keys);
+    }
+
+    #cloneWithSpecifiers<T extends (ESImport | ESExport)>(item: T, from: string, keys: string[]): T
     {
         const clone = item.clone() as T;
-        clone.from = this.#rewriteApplicationFrom(targetModuleFilename, this.#segment?.name);
-        clone.members = this.#filterMembers(item.members, keys);
+        clone.from = from;
 
-        return clone;
-    }
-
-    #rewriteToRemote<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: ESImport | ESExport, keys: string[]): T
-    {
-        const clone = item.clone() as T;
-        clone.from = this.#rewriteApplicationFrom(targetModuleFilename, 'remote');
-        clone.members = this.#filterMembers(item.members, keys);
-
-        return clone;
-    }
-
-    #rewriteToCommon<T extends (ESImport | ESExport)>(targetModuleFilename: string, item: ESImport | ESExport, keys: string[]): T
-    {
-        const clone = item.clone() as T;
-        clone.from = this.#rewriteApplicationFrom(targetModuleFilename);
-        clone.members = this.#filterMembers(item.members, keys);
-
-        return clone;
-    }
-
-    #filterMembers(members: ESModuleMember[], keys: string[]): ESModuleMember[]
-    {
-        const filtered = [];
-        
-        for (const key of keys)
+        if (clone instanceof ESImport)
         {
-            const member = members.find(member => member.identifier === key);
-
-            if (member === undefined)
-            {
-                continue;
-            }
-
-            filtered.push(member);
+            clone.specifiers = this.#filterSpecifiers(clone.specifiers, keys);
+        }
+        else
+        {
+            clone.specifiers = this.#filterSpecifiers(clone.specifiers, keys);
         }
 
-        return filtered;
+        return clone;
+    }
+
+    #filterSpecifiers<S extends Specifier>(specifiers: S[], keys: string[]): S[]
+    {
+        return specifiers.filter(specifier =>
+        {
+            const key = this.#getImportKey(specifier);
+
+            return key !== undefined && keys.includes(key);
+        });
     }
 
     #rewriteApplicationFrom(filename: string, scope?: string): string

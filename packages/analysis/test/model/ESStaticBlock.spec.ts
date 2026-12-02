@@ -15,8 +15,8 @@ describe('model/ESStaticBlock', () =>
         it('should be a public static member without a name', () =>
         {
             expect(emptyStaticBlock.identifier).toBe('');
-            expect(emptyStaticBlock.visibility).toBe('public');
-            expect(emptyStaticBlock.location).toBe('static');
+            expect(emptyStaticBlock.isPrivate).toBe(false);
+            expect(emptyStaticBlock.isStatic).toBe(true);
         });
     });
 

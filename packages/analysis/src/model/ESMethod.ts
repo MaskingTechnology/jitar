@@ -1,18 +1,17 @@
 
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import type { Visibility, Location } from './ESClassMember';
-import ESClassMember from './ESClassMember';
+import ESClassElement from './ESClassElement';
 
-export default class ESMethod extends ESClassMember
+export default class ESMethod extends ESClassElement
 {
     parameters: ESParameter[];
     body: ESBlock;
     isAsync: boolean;
 
-    constructor(identifier: string, visibility: Visibility, location: Location, parameters: ESParameter[], body: ESBlock, isAsync = false)
+    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, parameters: ESParameter[], body: ESBlock, isAsync = false)
     {
-        super(identifier, visibility, location);
+        super(identifier, isStatic, isPrivate);
 
         this.parameters = parameters;
         this.body = body;
@@ -24,17 +23,17 @@ export default class ESMethod extends ESClassMember
         const parameters = this.parameters.map(parameter => parameter.clone());
         const body = this.body.clone();
 
-        return new ESMethod(this.identifier, this.visibility, this.location, parameters, body, this.isAsync);
+        return new ESMethod(this.identifier, this.isStatic, this.isPrivate, parameters, body, this.isAsync);
     }
 
     toString(): string
     {
-        const location = this.location === 'static' ? 'static ' : '';
-        const visibility = this.visibility === 'private' ? '#' : '';
-        const prefix = this.isAsync ? 'async ' : '';
+        const prefix = this.isStatic ? 'static ' : '';
+        const hash = this.isPrivate ? '#' : '';
+        const async = this.isAsync ? 'async ' : '';
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 
-        return `${location}${prefix}${visibility}${this.identifier}(${parameters.join(',')})${body}`;
+        return `${prefix}${async}${hash}${this.identifier}(${parameters.join(',')})${body}`;
     }
 }

@@ -9,7 +9,7 @@ export default class ESDynamicImport extends ESImport
 
     constructor(from: string, chain: ESExpression | undefined = undefined)
     {
-        // Dynamic imports load the whole module, so they have no members
+        // Dynamic imports load the whole module, so they have no specifiers
         super([], from);
 
         this.chain = chain;

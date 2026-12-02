@@ -6,6 +6,7 @@ import { ESImport, ESExport, ESExpression, ESClass, ESFunction, ESGeneratorFunct
 import { MODULES } from './fixtures';
 
 const generalModule = MODULES.GENERAL;
+const expressionsModule = MODULES.EXPRESSIONS;
 const smallModule = MODULES.SMALL;
 const destructuringModule = MODULES.DESTRUCTURING;
 const reExportModule = MODULES.RE_EXPORT;
@@ -22,7 +23,7 @@ describe('model/ESModule', () =>
 
             expect(exports).toHaveLength(1);
             expect(exports[0]).toBeInstanceOf(ESExport);
-            expect(exports[0].members).toHaveLength(4);
+            expect(exports[0].specifiers).toHaveLength(4);
         });
     });
 
@@ -34,7 +35,7 @@ describe('model/ESModule', () =>
 
             expect(imports).toHaveLength(1);
             expect(imports[0]).toBeInstanceOf(ESImport);
-            expect(imports[0].members).toHaveLength(1);
+            expect(imports[0].specifiers).toHaveLength(1);
         });
     });
 
@@ -57,7 +58,16 @@ describe('model/ESModule', () =>
             const declarations = generalModule.declarations;
 
             expect(declarations).toHaveLength(7);
-            expect(declarations.map(declaration => declaration.identifier)).toEqual(['peter', 'bas', 'createJohn', 'sum', 'generateNumbers', 'Customer', 'Order']);
+            expect(declarations.flatMap(declaration => declaration.identifiers)).toEqual(['peter', 'bas', 'createJohn', 'sum', 'generateNumbers', 'Customer', 'Order']);
+        });
+
+        it('should not include arrow functions and anonymous functions and classes', () =>
+        {
+            const declarations = expressionsModule.declarations;
+
+            expect(expressionsModule.functions).toHaveLength(2);
+            expect(expressionsModule.classes).toHaveLength(1);
+            expect(declarations).toHaveLength(0);
         });
 
         it('should return no declarations for an empty module', () =>
@@ -76,9 +86,9 @@ describe('model/ESModule', () =>
 
             expect(variables).toHaveLength(2);
             expect(variables[0]).toBeInstanceOf(ESVariable);
-            expect(variables[0].identifier).toEqual('peter');
+            expect(variables[0].identifiers).toEqual(['peter']);
             expect(variables[1]).toBeInstanceOf(ESVariable);
-            expect(variables[1].identifier).toEqual('bas');
+            expect(variables[1].identifiers).toEqual(['bas']);
         });
     });
 
@@ -119,7 +129,7 @@ describe('model/ESModule', () =>
             const exported = reExportModule.exported;
 
             expect(exported).toHaveLength(1);
-            expect(exported[0].identifier).toEqual('b');
+            expect(exported[0].identifiers).toEqual(['b']);
             expect(reExportModule.exportedVariables).toEqual(exported);
         });
 
@@ -137,7 +147,7 @@ describe('model/ESModule', () =>
             const exported = generalModule.exported;
 
             expect(exported).toHaveLength(4);
-            expect(exported.map(declaration => declaration.identifier)).toEqual(['sum', 'peter', 'Customer', 'generateNumbers']);
+            expect(exported.flatMap(declaration => declaration.identifiers)).toEqual(['sum', 'peter', 'Customer', 'generateNumbers']);
         });
 
         it('should skip exported members without a declaration', () =>
@@ -156,7 +166,7 @@ describe('model/ESModule', () =>
 
             expect(variables).toHaveLength(1);
             expect(variables[0]).toBeInstanceOf(ESVariable);
-            expect(variables[0].identifier).toEqual('peter');
+            expect(variables[0].identifiers).toEqual(['peter']);
         });
     });
 
@@ -275,7 +285,7 @@ describe('model/ESModule', () =>
             const declaration = generalModule.getDeclaration('sum');
 
             expect(declaration).toBeInstanceOf(ESFunction);
-            expect(declaration?.identifier).toEqual('sum');
+            expect(declaration?.identifiers).toEqual(['sum']);
         });
 
         it('should not get a non-existing declaration', () =>
@@ -310,7 +320,7 @@ describe('model/ESModule', () =>
             const variable = generalModule.getVariable('bas');
 
             expect(variable).toBeInstanceOf(ESVariable);
-            expect(variable?.identifier).toEqual('bas');
+            expect(variable?.identifiers).toEqual(['bas']);
         });
 
         it('should not get a declaration that is not a variable', () =>
@@ -420,7 +430,7 @@ describe('model/ESModule', () =>
         {
             const result = smallModule.toString();
 
-            expect(result).toBe('import {default as Person} from \'./Person.js\';\nconst peter=new Person("Peter");\nconsole.log(peter);\nexport {peter};');
+            expect(result).toBe('import Person from \'./Person.js\';\nconst peter=new Person("Peter");\nconsole.log(peter);\nexport {peter};');
         });
 
         it('should print an empty module as an empty string', () =>

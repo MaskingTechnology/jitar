@@ -26,12 +26,12 @@ describe('model/ESMethod', () =>
             expect(clone.body).not.toBe(privateMethod.body);
         });
 
-        it('should clone the location and async flag', () =>
+        it('should clone the static, private and async flags', () =>
         {
             const clone = staticAsyncPrivateMethod.clone();
 
-            expect(clone.visibility).toBe('private');
-            expect(clone.location).toBe('static');
+            expect(clone.isPrivate).toBe(true);
+            expect(clone.isStatic).toBe(true);
             expect(clone.isAsync).toBeTruthy();
         });
     });

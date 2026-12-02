@@ -8,63 +8,59 @@ import { IMPORTS } from './fixtures';
 const sideEffectImport = IMPORTS.SIDE_EFFECT;
 const namedImport = IMPORTS.NAMED;
 const defaultImport = IMPORTS.DEFAULT;
+const namedDefaultImport = IMPORTS.NAMED_DEFAULT;
 const namespaceImport = IMPORTS.NAMESPACE;
 const defaultAndNamespaceImport = IMPORTS.DEFAULT_AND_NAMESPACE;
+const defaultAndNamedImport = IMPORTS.DEFAULT_AND_NAMED;
 
 describe('model/ESImport', () =>
 {
-    describe('.hasMember(identifier)', () =>
+    describe('.hasSpecifier(local)', () =>
     {
-        it('should have a member by its identifier', () =>
+        it('should have a specifier by its local name', () =>
         {
-            const result = namedImport.hasMember('a');
-
-            expect(result).toBeTruthy();
+            expect(namedImport.hasSpecifier('a')).toBeTruthy();
+            expect(namedImport.hasSpecifier('c')).toBeTruthy();
+            expect(namespaceImport.hasSpecifier('all')).toBeTruthy();
         });
 
-        it('should have an aliased member by its alias', () =>
+        it('should not have a renamed specifier by its imported name', () =>
         {
-            const result = namedImport.hasMember('c');
-
-            expect(result).toBeTruthy();
-        });
-
-        it('should not have an aliased member by its identifier', () =>
-        {
-            const result = namedImport.hasMember('b');
+            const result = namedImport.hasSpecifier('b');
 
             expect(result).toBeFalsy();
         });
     });
 
-    describe('.getMember(identifier)', () =>
+    describe('.getSpecifier(local)', () =>
     {
-        it('should get a member by its alias', () =>
+        it('should get a default specifier by its local name', () =>
         {
-            const member = defaultImport.getMember('Person');
+            const specifier = defaultImport.getSpecifier('Person');
 
-            expect(member?.identifier).toBe('default');
-            expect(member?.alias).toBe('Person');
+            expect(specifier?.kind).toBe('default');
+            expect(specifier?.imported).toBe('default');
+            expect(specifier?.local).toBe('Person');
         });
 
-        it('should not get a non-existing member', () =>
+        it('should not get a non-existing specifier', () =>
         {
-            const member = namedImport.getMember('nonExisting');
+            const specifier = namedImport.getSpecifier('nonExisting');
 
-            expect(member).toBeUndefined();
+            expect(specifier).toBeUndefined();
         });
     });
 
     describe('.clone()', () =>
     {
-        it('should clone the import with its members', () =>
+        it('should clone the import with its specifiers', () =>
         {
             const clone = namedImport.clone();
 
             expect(clone).toBeInstanceOf(ESImport);
             expect(clone).not.toBe(namedImport);
             expect(clone).toStrictEqual(namedImport);
-            expect(clone.members[0]).not.toBe(namedImport.members[0]);
+            expect(clone.specifiers[0]).not.toBe(namedImport.specifiers[0]);
         });
     });
 
@@ -77,16 +73,23 @@ describe('model/ESImport', () =>
             expect(result).toBe('import \'./polyfill.js\';');
         });
 
-        it('should print named and aliased members', () =>
+        it('should print named and renamed specifiers', () =>
         {
             const result = namedImport.toString();
 
             expect(result).toBe('import {a,b as c} from \'./module.js\';');
         });
 
-        it('should print a default member as an aliased member', () =>
+        it('should print a default import without braces', () =>
         {
             const result = defaultImport.toString();
+
+            expect(result).toBe('import Person from \'./Person.js\';');
+        });
+
+        it('should print a named default import within braces', () =>
+        {
+            const result = namedDefaultImport.toString();
 
             expect(result).toBe('import {default as Person} from \'./Person.js\';');
         });
@@ -103,6 +106,13 @@ describe('model/ESImport', () =>
             const result = defaultAndNamespaceImport.toString();
 
             expect(result).toBe('import Person,* as all from \'./module.js\';');
+        });
+
+        it('should print a default import before named imports', () =>
+        {
+            const result = defaultAndNamedImport.toString();
+
+            expect(result).toBe('import Person,{a} from \'./module.js\';');
         });
     });
 });

@@ -6,6 +6,7 @@ export const FILENAMES =
     REPORT_V2_MODULE: 'domain/reportV2.js',
     FORMAT_MODULE: 'shared/format.js',
     SEARCH_MODULE: 'domain/search.js',
+    RENAME_MODULE: 'domain/rename.js',
 
     ORDER_SEGMENT: 'order.segment.js',
     REPORTING_SEGMENT: 'reporting.segment.js',

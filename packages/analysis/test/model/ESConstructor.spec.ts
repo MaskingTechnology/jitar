@@ -17,8 +17,8 @@ describe('model/ESConstructor', () =>
             const identifier = emptyConstructor.identifier;
 
             expect(identifier).toBe('constructor');
-            expect(emptyConstructor.visibility).toBe('public');
-            expect(emptyConstructor.location).toBe('instance');
+            expect(emptyConstructor.isPrivate).toBe(false);
+            expect(emptyConstructor.isStatic).toBe(false);
         });
     });
 

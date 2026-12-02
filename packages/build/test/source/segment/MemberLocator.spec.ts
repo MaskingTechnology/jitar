@@ -22,7 +22,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.MATH, 'add');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('add');
+                expect(model.identifiers).toEqual(['add']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.MATH, importKey: 'add' }
                 ]);
@@ -33,7 +33,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.GREET, 'default');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('greet');
+                expect(model.identifiers).toEqual(['greet']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.GREET, importKey: 'default' }
                 ]);
@@ -44,7 +44,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.MATH, 'minus');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('subtract');
+                expect(model.identifiers).toEqual(['subtract']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.MATH, importKey: 'minus' }
                 ]);
@@ -55,7 +55,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.MATH, 'Calculator');
 
                 expect(model).toBeInstanceOf(ESClass);
-                expect(model.identifier).toBe('Calculator');
+                expect(model.identifiers).toEqual(['Calculator']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.MATH, importKey: 'Calculator' }
                 ]);
@@ -69,7 +69,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.INDEX, 'greet');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('greet');
+                expect(model.identifiers).toEqual(['greet']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.INDEX, importKey: 'greet' },
                     { filename: FILENAMES.GREET, importKey: 'default' }
@@ -81,7 +81,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.INDEX, 'sum');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('add');
+                expect(model.identifiers).toEqual(['add']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.INDEX, importKey: 'sum' },
                     { filename: FILENAMES.MATH, importKey: 'add' }
@@ -93,7 +93,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.ROOT, 'greet');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('greet');
+                expect(model.identifiers).toEqual(['greet']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.ROOT, importKey: 'greet' },
                     { filename: FILENAMES.INDEX, importKey: 'greet' },
@@ -111,7 +111,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.FACADE, 'greet');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('greet');
+                expect(model.identifiers).toEqual(['greet']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.FACADE, importKey: 'greet' },
                     { filename: FILENAMES.GREET, importKey: 'default' }
@@ -123,7 +123,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.FACADE, 'sum');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('add');
+                expect(model.identifiers).toEqual(['add']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.FACADE, importKey: 'sum' },
                     { filename: FILENAMES.INDEX, importKey: 'sum' },
@@ -136,7 +136,7 @@ describe('source/segment/MemberLocator', () =>
                 const { model, trace } = locator.locate(FILENAMES.ALIASES, 'hello');
 
                 expect(model).toBeInstanceOf(ESFunction);
-                expect(model.identifier).toBe('greet');
+                expect(model.identifiers).toEqual(['greet']);
                 expect(trace).toEqual([
                     { filename: FILENAMES.ALIASES, importKey: 'hello' },
                     { filename: FILENAMES.INDEX, importKey: 'greet' },

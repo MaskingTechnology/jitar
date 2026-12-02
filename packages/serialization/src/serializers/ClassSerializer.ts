@@ -1,5 +1,5 @@
 
-import { ESClass, ESParameter, ESIdentifierBinding, Reflector } from '@jitar/analysis';
+import { ESClass, ESIdentifierBinding, ESRestBinding, Reflector, type ESBindingPattern } from '@jitar/analysis';
 
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';
@@ -62,23 +62,33 @@ export default class ClassSerializer extends ValueSerializer
         return { serialized: true, key, name, args, fields };
     }
 
-    #extractConstructorParameters(model: ESClass): string[]
+    #extractConstructorParameters(model: ESClass): (string | undefined)[]
     {
         const constructor = model.construct;
-        const parameters = (constructor?.parameters ?? []) as ESParameter[];
+        const parameters = constructor?.parameters ?? [];
 
-        return parameters.map(parameter => (parameter.binding as ESIdentifierBinding).identifier);
+        return parameters.map(parameter => this.#getParameterName(parameter.binding));
     }
 
-    async #serializeConstructor(model: ESClass, includeNames: string[], object: object): Promise<SerializableObject>
+    #getParameterName(binding: ESBindingPattern): string | undefined
+    {
+        // A rest parameter is named after its identifier. A destructured parameter
+        // has no single name, so it can't be matched with a readable member.
+
+        const target = binding instanceof ESRestBinding ? binding.argument : binding;
+
+        return target instanceof ESIdentifierBinding ? target.identifier : undefined;
+    }
+
+    async #serializeConstructor(model: ESClass, includeNames: (string | undefined)[], object: object): Promise<SerializableObject>
     {
         const args: SerializableObject = {};
 
         for (const [index, name] of includeNames.entries())
         {
             // Constructor parameters that can't be read make it impossible to fully reconstruct the object.
-            
-            const value = model.canRead(name)
+
+            const value = name !== undefined && model.canRead(name)
                 ? await this.serializeOther((object as SerializableObject)[name])
                 : undefined;
 
@@ -90,7 +100,7 @@ export default class ClassSerializer extends ValueSerializer
         return args;
     }
 
-    async #serializeFields(model: ESClass, excludeNames: string[], object: object): Promise<SerializableObject>
+    async #serializeFields(model: ESClass, excludeNames: (string | undefined)[], object: object): Promise<SerializableObject>
     {
         const fields: SerializableObject = {};
 
@@ -142,7 +152,7 @@ export default class ClassSerializer extends ValueSerializer
     {
         const model = reflector.fromClass(clazz, true);
         const constructor = model.construct;
-        const parameters = (constructor?.parameters ?? []) as ESParameter[];
+        const parameters = constructor?.parameters ?? [];
 
         const values = parameters.map((_, index) =>
         {

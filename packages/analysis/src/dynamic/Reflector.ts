@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassMember, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESIdentifierBinding } from '../model';
+import { ESClass, ESClassElement, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESIdentifierBinding } from '../model';
 import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';
@@ -38,7 +38,7 @@ export default class Reflector
             {
                 // Values, arrow functions and objects are reflected as variables with their code as value
 
-                const binding = new ESIdentifierBinding(key, false);
+                const binding = new ESIdentifierBinding(key);
                 const expression = new ESExpression(String(member));
 
                 members.push(new ESVariable('var', binding, expression));
@@ -137,7 +137,7 @@ export default class Reflector
         return new ESClass(clazz.name, undefined, members);
     }
 
-    #getClassMembers(clazz: Function, instance: object): ESClassMember[]
+    #getClassMembers(clazz: Function, instance: object): ESClassElement[]
     {
         const fields = this.#getClassFields(instance);
         const methods = this.#getClassMethods(clazz);
@@ -156,7 +156,7 @@ export default class Reflector
         {
             const content = values[fieldName];
             const initializer = content !== undefined ? new ESExpression(String(content)) : undefined;
-            const model = new ESField(fieldName, 'public', 'instance', initializer);
+            const model = new ESField(fieldName, false, false, initializer);
 
             models.push(model);
         }
@@ -186,21 +186,21 @@ export default class Reflector
             {
                 const model = this.#reflectMember(description.get);
 
-                models.push(new ESGetter(name, 'public', 'instance', model.body));
+                models.push(new ESGetter(name, false, false, model.body));
             }
 
             if (description.set !== undefined)
             {
                 const model = this.#reflectMember(description.set);
 
-                models.push(new ESSetter(name, 'public', 'instance', model.parameters[0], model.body));
+                models.push(new ESSetter(name, false, false, model.parameters[0], model.body));
             }
 
             if (description.value instanceof Function)
             {
                 const model = this.#reflectMember(description.value);
 
-                models.push(new ESMethod(name, 'public', 'instance', model.parameters, model.body, model.isAsync));
+                models.push(new ESMethod(name, false, false, model.parameters, model.body, model.isAsync));
             }
         }
 

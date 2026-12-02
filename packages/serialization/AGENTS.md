@@ -25,7 +25,7 @@ Built-in serializers, the other error classes, and the serialized types are inte
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/analysis` | `Reflector`, `ESClass`, `ESParameter`, `ESIdentifierBinding` for class reflection in `ClassSerializer`; `Reflector` in `TypedArraySerializer` |
+| `@jitar/analysis` | `Reflector`, `ESClass`, `ESIdentifierBinding`, `ESRestBinding` and the `ESBindingPattern` type for class reflection in `ClassSerializer`; `Reflector` in `TypedArraySerializer` |
 
 ## Package structure
 

@@ -2,6 +2,7 @@
 import { ESArrayBinding, ESBindingElement, ESObjectBinding } from '../../../src/model';
 
 import { BINDING_ELEMENTS } from './bindingElements.fixture';
+import { BINDING_PROPERTIES } from './bindingProperties.fixture';
 
 const emptyArrayBinding = new ESArrayBinding([]);
 
@@ -12,7 +13,7 @@ const elementsArrayBinding = new ESArrayBinding([
 ]);
 
 const nestedArrayBinding = new ESArrayBinding([
-    new ESBindingElement(new ESObjectBinding([BINDING_ELEMENTS.PROPERTY]), undefined),
+    new ESBindingElement(new ESObjectBinding([BINDING_PROPERTIES.SHORTHAND]), undefined),
     BINDING_ELEMENTS.PLAIN
 ]);
 

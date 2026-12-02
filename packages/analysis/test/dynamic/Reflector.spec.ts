@@ -24,8 +24,8 @@ describe('dynamic/Reflector', () =>
 
             expect(variables).toHaveLength(1);
             expect(variables[0]).toBeInstanceOf(ESVariable);
-            expect(variables[0].identifier).toBe('johnDoe');
-            expect(variables[0].type).toBe('var');
+            expect(variables[0].identifiers).toEqual(['johnDoe']);
+            expect(variables[0].kind).toBe('var');
 
             expect(functions).toHaveLength(1);
             expect(functions[0].identifier).toBe('requiredFunction');
@@ -75,7 +75,7 @@ describe('dynamic/Reflector', () =>
             const classes = module.classes;
 
             expect(classes).toHaveLength(1);
-            expect(classes[0].parent).toBe('Parent');
+            expect(classes[0].superClass).toBe('Parent');
             expect(classes[0].members).toHaveLength(11);
         });
 
@@ -100,7 +100,7 @@ describe('dynamic/Reflector', () =>
 
             expect(model).toBeInstanceOf(ESClass);
             expect(model.identifier).toBe('Child');
-            expect(model.parent).toBe('Parent');
+            expect(model.superClass).toBe('Parent');
             expect(model.members).toHaveLength(9);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
@@ -133,7 +133,7 @@ describe('dynamic/Reflector', () =>
 
             expect(model).toBeInstanceOf(ESClass);
             expect(model.identifier).toBe('Child');
-            expect(model.parent).toBe('Parent');
+            expect(model.superClass).toBe('Parent');
             expect(model.members).toHaveLength(11);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
@@ -163,7 +163,7 @@ describe('dynamic/Reflector', () =>
             const model = reflector.fromClass(CLASSES.PARENT, true);
 
             expect(model.identifier).toBe('Parent');
-            expect(model.parent).toBeUndefined();
+            expect(model.superClass).toBeUndefined();
             expect(model.members).toHaveLength(3);
         });
 
@@ -192,7 +192,7 @@ describe('dynamic/Reflector', () =>
             const methods = model.methods;
 
             expect(model.identifier).toBe('CustomError');
-            expect(model.parent).toBe('Error');
+            expect(model.superClass).toBe('Error');
             expect(model.members).toHaveLength(5);
 
             expect(model.construct).toBeInstanceOf(ESConstructor);
@@ -301,7 +301,7 @@ describe('dynamic/Reflector', () =>
             expect(model).toBeInstanceOf(ESFunction);
             expect(model.identifier).toBe('optionalFunction');
             expect(model.isAsync).toBe(false);
-            expect(model.body.toString()).toBe('{\nreturn a+b+c;\n}');
+            expect(model.body.toString()).toBe('{\n\treturn a + b + c;\n}');
 
             expect(parameters).toHaveLength(3);
 
@@ -309,7 +309,7 @@ describe('dynamic/Reflector', () =>
             expect(parameters[0].initializer).toBeUndefined();
 
             expect(parameters[1].binding.toString()).toBe('b');
-            expect(parameters[1].initializer?.toString(false)).toBe('new Child(1,"Jane","Doe",42)');
+            expect(parameters[1].initializer?.toString(false)).toBe('new Child(1, "Jane", "Doe", 42)');
 
             expect(parameters[2].binding.toString()).toBe('c');
             expect(parameters[2].initializer?.toString(false)).toBe('0');

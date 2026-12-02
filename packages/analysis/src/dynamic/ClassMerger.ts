@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassMember } from '../model';
+import { ESClass, ESClassElement } from '../model';
 
 export default class ClassMerger
 {
@@ -18,7 +18,7 @@ export default class ClassMerger
         return new ESClass(model.identifier, parent.identifier, members);
     }
 
-    #mergeMembers<T extends ESClassMember>(model: T[], parent: T[]): T[]
+    #mergeMembers<T extends ESClassElement>(model: T[], parent: T[]): T[]
     {
         const members = new Map<string, T>();
 

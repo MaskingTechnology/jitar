@@ -8,7 +8,6 @@ import { BINDING_ELEMENTS } from './fixtures';
 const plainElement = BINDING_ELEMENTS.PLAIN;
 const initializedElement = BINDING_ELEMENTS.INITIALIZED;
 const restElement = BINDING_ELEMENTS.REST;
-const initializedPropertyElement = BINDING_ELEMENTS.INITIALIZED_PROPERTY;
 
 describe('model/ESBindingElement', () =>
 {
@@ -56,13 +55,6 @@ describe('model/ESBindingElement', () =>
             const result = restElement.toString();
 
             expect(result).toBe('...rest');
-        });
-
-        it('should print a property element with an initializer', () =>
-        {
-            const result = initializedPropertyElement.toString();
-
-            expect(result).toBe('age:years=42');
         });
     });
 });

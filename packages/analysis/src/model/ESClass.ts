@@ -1,27 +1,41 @@
 
-import type ESClassMember from './ESClassMember';
+import type ESClassElement from './ESClassElement';
 import ESConstructor from './ESConstructor';
 import ESGetter from './ESGetter';
 import ESSetter from './ESSetter';
 import ESMethod from './ESMethod';
 import ESField from './ESField';
 import ESStaticBlock from './ESStaticBlock';
-import ESDeclaration from './ESDeclaration';
+import ESStatement from './ESStatement';
 
-export type ESReadableClassMember = ESField | ESGetter;
-export type ESWritableClassMember = ESField | ESSetter;
+export type ESReadableClassElement = ESField | ESGetter;
+export type ESWritableClassElement = ESField | ESSetter;
 
-export default class ESClass extends ESDeclaration
+export default class ESClass extends ESStatement
 {
-    parent: string | undefined;
-    members: ESClassMember[];
+    // Undefined for anonymous class expressions
+    identifier: string | undefined;
 
-    constructor(identifier: string | undefined, parent: string | undefined, members: ESClassMember[])
+    // The name of the extended class (class Name extends SuperClass)
+    superClass: string | undefined;
+
+    members: ESClassElement[];
+
+    constructor(identifier: string | undefined, superClass: string | undefined, members: ESClassElement[])
     {
-        super(identifier);
+        super();
 
-        this.parent = parent;
+        this.identifier = identifier;
+        this.superClass = superClass;
         this.members = members;
+    }
+
+    // The names declared by the class, the same for all declarations (see ESVariable)
+    get identifiers(): string[] { return this.identifier !== undefined ? [this.identifier] : []; }
+
+    is(identifier: string): boolean
+    {
+        return this.identifier === identifier;
     }
 
     get construct() { return this.members.find(member => member instanceof ESConstructor); }
@@ -36,27 +50,27 @@ export default class ESClass extends ESDeclaration
 
     get staticBlocks() { return this.members.filter(member => member instanceof ESStaticBlock); }
 
-    get publicFields() { return this.fields.filter(member => member.visibility === 'public' ); }
+    get publicFields() { return this.fields.filter(member => member.isPrivate === false); }
 
-    get publicGetters() { return this.getters.filter(member => member.visibility === 'public' ); }
+    get publicGetters() { return this.getters.filter(member => member.isPrivate === false); }
 
-    get publicSetters() { return this.setters.filter(member => member.visibility === 'public' ); }
+    get publicSetters() { return this.setters.filter(member => member.isPrivate === false); }
 
-    get publicMethods() { return this.methods.filter(member => member.visibility === 'public' ); }
+    get publicMethods() { return this.methods.filter(member => member.isPrivate === false); }
 
     // Readable and writable describe instances, static members belong to the class itself
 
-    get readable(): ESReadableClassMember[]
+    get readable(): ESReadableClassElement[]
     {
-        return [...this.publicFields, ...this.publicGetters].filter(member => member.location === 'instance');
+        return [...this.publicFields, ...this.publicGetters].filter(member => member.isStatic === false);
     }
 
-    get writable(): ESWritableClassMember[]
+    get writable(): ESWritableClassElement[]
     {
-        return [...this.publicFields, ...this.publicSetters].filter(member => member.location === 'instance');
+        return [...this.publicFields, ...this.publicSetters].filter(member => member.isStatic === false);
     }
 
-    getMember(identifier: string): ESClassMember | undefined
+    getMember(identifier: string): ESClassElement | undefined
     {
         return this.members.find(member => member.is(identifier));
     }
@@ -120,13 +134,13 @@ export default class ESClass extends ESDeclaration
     {
         const members = this.members.map(member => member.clone());
 
-        return new ESClass(this.identifier, this.parent, members);
+        return new ESClass(this.identifier, this.superClass, members);
     }
 
     toString(): string
     {
         const identifier = this.identifier ?? '';
-        const infix = this.parent !== undefined ? ` extends ${this.parent}` : '';
+        const infix = this.superClass !== undefined ? ` extends ${this.superClass}` : '';
         const members = this.members.map(member => member.toString());
 
         return `class ${identifier}${infix}{${members.join('')}}`;

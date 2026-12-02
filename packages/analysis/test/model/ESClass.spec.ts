@@ -151,7 +151,7 @@ describe('model/ESClass', () =>
             const readable = staticMembersClass.readable;
 
             expect(readable.map(member => member.identifier)).toEqual(['label', 'title']);
-            readable.forEach(member => expect(member.location).toBe('instance'));
+            readable.forEach(member => expect(member.isStatic).toBe(false));
         });
 
         it('should return all readable members', () =>
@@ -175,7 +175,7 @@ describe('model/ESClass', () =>
             const writable = staticMembersClass.writable;
 
             expect(writable.map(member => member.identifier)).toEqual(['label', 'title']);
-            writable.forEach(member => expect(member.location).toBe('instance'));
+            writable.forEach(member => expect(member.isStatic).toBe(false));
         });
 
         it('should return all writable members', () =>
@@ -444,7 +444,7 @@ describe('model/ESClass', () =>
             const clone = customerClass.clone();
 
             expect(clone.identifier).toEqual('Customer');
-            expect(clone.parent).toEqual('Person');
+            expect(clone.superClass).toEqual('Person');
         });
     });
 

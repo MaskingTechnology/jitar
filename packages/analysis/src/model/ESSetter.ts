@@ -1,17 +1,16 @@
 
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import type { Visibility, Location } from './ESClassMember';
-import ESClassMember from './ESClassMember';
+import ESClassElement from './ESClassElement';
 
-export default class ESSetter extends ESClassMember
+export default class ESSetter extends ESClassElement
 {
     parameter: ESParameter;
     body: ESBlock;
-    
-    constructor(identifier: string, visibility: Visibility, location: Location, parameter: ESParameter, body: ESBlock)
+
+    constructor(identifier: string, isStatic: boolean, isPrivate: boolean, parameter: ESParameter, body: ESBlock)
     {
-        super(identifier, visibility, location);
+        super(identifier, isStatic, isPrivate);
 
         this.parameter = parameter;
         this.body = body;
@@ -22,16 +21,16 @@ export default class ESSetter extends ESClassMember
         const parameter = this.parameter.clone();
         const body = this.body.clone();
 
-        return new ESSetter(this.identifier, this.visibility, this.location, parameter, body);
+        return new ESSetter(this.identifier, this.isStatic, this.isPrivate, parameter, body);
     }
 
     toString(): string
     {
-        const location = this.location === 'static' ? 'static ' : '';
-        const visibility = this.visibility === 'private' ? '#' : '';
+        const prefix = this.isStatic ? 'static ' : '';
+        const hash = this.isPrivate ? '#' : '';
         const parameter = this.parameter.toString();
         const body = this.body.toString();
 
-        return `${location}set ${visibility}${this.identifier}(${parameter})${body}`;
+        return `${prefix}set ${hash}${this.identifier}(${parameter})${body}`;
     }
 }

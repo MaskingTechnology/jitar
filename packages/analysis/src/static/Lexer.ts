@@ -67,7 +67,7 @@ export default class Lexer
             charList.step();
         }
 
-        return new TokenList(tokens);
+        return new TokenList(tokens, code);
     }
 
     #containsNewline(token: Token): boolean

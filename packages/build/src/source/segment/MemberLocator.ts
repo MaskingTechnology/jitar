@@ -1,5 +1,5 @@
 
-import { ESDeclaration } from '@jitar/analysis';
+import type { ESDeclaration } from '@jitar/analysis';
 
 import { FileHelper } from '../../utils';
 import type { Module, ModuleRepository } from '../module';
@@ -103,27 +103,30 @@ export default class MemberLocator
 
     #getExportInfo(module: Module, importKey: string): ExportInfo | undefined
     {
+        // The import key is the name the module exports the member as
         const exportItem = module.model.getExport(importKey);
-        const exportMember = exportItem?.getMember(importKey);
+        const exportSpecifier = exportItem?.getSpecifier(importKey);
 
-        if (exportMember === undefined)
+        if (exportSpecifier?.local === undefined)
         {
+            // A namespace export (export * as name) doesn't refer to a single member
             return undefined;
         }
 
-        return { from: exportItem?.from, name: exportMember.identifier };
+        return { from: exportItem?.from, name: exportSpecifier.local };
     }
 
-    #getImportInfo(module: Module, importKey: string): ImportInfo | undefined
+    #getImportInfo(module: Module, localName: string): ImportInfo | undefined
     {
-        const importItem = module.model.getImport(importKey);
-        const importMember = importItem?.getMember(importKey);
+        const importItem = module.model.getImport(localName);
+        const importSpecifier = importItem?.getSpecifier(localName);
 
-        if (importItem === undefined || importMember === undefined)
+        if (importItem === undefined || importSpecifier?.imported === undefined)
         {
+            // A namespace import (import * as name) doesn't refer to a single member
             return undefined;
         }
 
-        return { from: importItem.from, name: importMember.identifier };
+        return { from: importItem.from, name: importSpecifier.imported };
     }
 }

@@ -1,31 +1,34 @@
 
-import type ESBindingElement from './ESBindingElement';
-import ESBinding from './ESBinding';
+import type ESBindingProperty from './ESBindingProperty';
+import type ESRestBinding from './ESRestBinding';
 
-export default class ESObjectBinding extends ESBinding
+export type ObjectBindingProperty = ESBindingProperty | ESRestBinding;
+
+export default class ESObjectBinding
 {
-    elements: ESBindingElement[];
+    readonly kind = 'object';
 
-    constructor(elements: ESBindingElement[])
+    // A rest property is the last property
+    properties: ObjectBindingProperty[];
+
+    constructor(properties: ObjectBindingProperty[])
     {
-        super();
-
-        this.elements = elements;
+        this.properties = properties;
     }
 
-    get identifiers() { return this.elements.flatMap(element => element.binding.identifiers); }
+    get identifiers(): string[] { return this.properties.flatMap(property => property.identifiers); }
 
     clone(): ESObjectBinding
     {
-        const elements = this.elements.map(element => element.clone());
+        const properties = this.properties.map(property => property.clone());
 
-        return new ESObjectBinding(elements);
+        return new ESObjectBinding(properties);
     }
 
     toString(): string
     {
-        const elements = this.elements.map(element => element.toString());
+        const properties = this.properties.map(property => property.toString());
 
-        return `{${elements.join(',')}}`;
+        return `{${properties.join(',')}}`;
     }
 }

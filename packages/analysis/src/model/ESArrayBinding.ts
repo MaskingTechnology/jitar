@@ -1,19 +1,19 @@
 
 import type ESBindingElement from './ESBindingElement';
-import ESBinding from './ESBinding';
 
-export default class ESArrayBinding extends ESBinding
+export default class ESArrayBinding
 {
+    readonly kind = 'array';
+
+    // A rest element is the last element, with an ESRestBinding as its binding
     elements: ESBindingElement[];
 
     constructor(elements: ESBindingElement[])
     {
-        super();
-
         this.elements = elements;
     }
 
-    get identifiers() { return this.elements.flatMap(element => element.binding.identifiers); }
+    get identifiers(): string[] { return this.elements.flatMap(element => element.binding.identifiers); }
 
     clone(): ESArrayBinding
     {

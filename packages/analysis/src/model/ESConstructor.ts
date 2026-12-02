@@ -1,16 +1,16 @@
 
 import type ESBlock from './ESBlock';
 import type ESParameter from './ESParameter';
-import ESClassMember from './ESClassMember';
+import ESClassElement from './ESClassElement';
 
-export default class ESConstructor extends ESClassMember
+export default class ESConstructor extends ESClassElement
 {
     parameters: ESParameter[];
     body: ESBlock;
     
     constructor(parameters: ESParameter[], body: ESBlock)
     {
-        super('constructor', 'public', 'instance');
+        super('constructor', false, false);
 
         this.parameters = parameters;
         this.body = body;
