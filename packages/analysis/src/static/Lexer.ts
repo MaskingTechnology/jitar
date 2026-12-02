@@ -246,7 +246,7 @@ export default class Lexer
         // This simplifies the whole parsing process, but is important here.
 
         return isWhitespace(char)
-            || char == Punctuations.DOT
+            || char === Punctuations.DOT
             || this.#isIdentifier(char) === false;
     }
 
@@ -298,7 +298,7 @@ export default class Lexer
             return false;
         }
 
-        if (lastToken?.isType(TokenTypes.NUMBER))
+        if (lastToken?.isType(TokenTypes.NUMBER) === true)
         {
             return false;
         }

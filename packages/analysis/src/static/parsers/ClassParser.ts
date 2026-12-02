@@ -124,7 +124,7 @@ export default class ClassParser
                 // Modifier keywords can also be used as element names (e.g. get(key), set(key, value))
                 break;
             }
-            else if (token.hasValue(Keywords.STATIC) && tokenList.next?.hasValue(Scopes.OPEN))
+            else if (token.hasValue(Keywords.STATIC) && tokenList.next?.hasValue(Scopes.OPEN) === true)
             {
                 return this.#parseStaticBlock(tokenList);
             }

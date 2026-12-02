@@ -58,7 +58,7 @@ export default class StatementParser
         {
             const next = tokenList.next;
 
-            if (next?.hasValue(Operators.ARROW))
+            if (next?.hasValue(Operators.ARROW) === true)
             {
                 return functions.parseArrowFunction(tokenList, isAsync);
             }
@@ -104,7 +104,7 @@ export default class StatementParser
         {
             const next = tokenList.peekAfterCollection(Groups.OPEN, Groups.CLOSE);
 
-            if (next?.hasValue(Operators.ARROW))
+            if (next?.hasValue(Operators.ARROW) === true)
             {
                 return functions.parseArrowFunction(tokenList, isAsync);
             }

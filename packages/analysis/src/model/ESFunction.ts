@@ -40,7 +40,7 @@ export default class ESFunction extends ESStatement
     toString(): string
     {
         const prefix = this.isAsync ? 'async ' : '';
-        const identifier = this.identifier ? ` ${this.identifier}` : '';
+        const identifier = this.identifier !== undefined ? ` ${this.identifier}` : '';
         const parameters = this.parameters.map((parameter) => parameter.toString());
         const body = this.body.toString();
 

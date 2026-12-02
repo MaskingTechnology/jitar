@@ -46,7 +46,7 @@ export default class ESExport extends ESStatement
         }
 
         const specifiers = this.specifiers.map(specifier => specifier.toString());
-        const postfix = this.from ? ` from '${this.from}'` : '';
+        const postfix = this.from !== undefined ? ` from '${this.from}'` : '';
 
         return `export {${specifiers.join(',')}}${postfix};`;
     }

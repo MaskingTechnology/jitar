@@ -79,7 +79,7 @@ export default class ExportParser
         let from: string | undefined = undefined;
         let token = tokenList.current;
 
-        if (token?.hasValue(Keywords.FROM))
+        if (token?.hasValue(Keywords.FROM) === true)
         {
             token = tokenList.step(); // Read away the FROM keyword
             from = specifierParser.parseFrom(token.value);
@@ -180,7 +180,7 @@ export default class ExportParser
 
         token = tokenList.step(); // Read away the name
 
-        if (token?.hasValue(Keywords.FROM))
+        if (token?.hasValue(Keywords.FROM) === true)
         {
             token = tokenList.step(); // Read away the FROM keyword
             from = this.#context.specifiers.parseFrom(token.value);
@@ -211,7 +211,7 @@ export default class ExportParser
 
         const next = tokenList.next;
 
-        return classifier.isIdentifier(current) && next?.hasValue(Groups.OPEN); // function call
+        return classifier.isIdentifier(current) && next?.hasValue(Groups.OPEN) === true; // function call
     }
 
     #createIdentifier(token: Token): string
