@@ -18,10 +18,15 @@ The review covers these areas, in order of importance:
 | Architecture | `ARC` | Does the package fit the Jitar architecture: boundaries, dependencies, public API, lifecycle, patterns? |
 | Coding standards | `STD` | Does the code follow `CODING_STANDARDS.md` and the `implementation` skill? |
 | Tests | `TST` | Is the behavior covered, and do the tests follow the `write-test` skill? |
-| Documentation | `DOC` | Are `AGENTS.md`, `README.md` and `CHANGELOG.md` accurate? |
+| Documentation | `DOC` | Are `AGENTS.md`, `README.md` and the code comments accurate? |
 | Improvements | `IMP` | What would make the code simpler, faster, more robust or easier to use, without being a bug? |
 
-The conventions themselves are defined in [`CODING_STANDARDS.md`](../../../CODING_STANDARDS.md), the [`implementation`](../implementation/SKILL.md) skill and the [`write-test`](../write-test/SKILL.md) skill. This skill does not repeat them. It says what to look for and how to report it. When those documents disagree with each other or with the code base as a whole, report the conflict as a `DOC` finding instead of picking a side.
+The conventions themselves are defined in [`CODING_STANDARDS.md`](../../../CODING_STANDARDS.md), the [`implementation`](../implementation/SKILL.md) skill and the [`write-test`](../write-test/SKILL.md) skill. This skill does not repeat them. It says what to look for and how to report it.
+
+When documents disagree:
+
+- A decision written down in the package's `AGENTS.md` (for example "export the whole model") wins over the general checklists in this skill. Don't report it, unless it causes a real problem; then report that problem with **Needs decision**.
+- When `CODING_STANDARDS.md`, the skills and a package `AGENTS.md` contradict each other on a rule, report the conflict as a `DOC` finding with **Needs decision** instead of picking a side.
 
 ## Ground Rules
 
@@ -29,32 +34,39 @@ The conventions themselves are defined in [`CODING_STANDARDS.md`](../../../CODIN
 - **Evidence over opinion.** Report a finding only after you checked it in the code. Every finding has a location with line numbers. When you are not sure, mark it `Suspected` and say what would confirm it.
 - **Concrete failure scenarios.** For a bug, describe the input or state and the wrong outcome ("calling `run` with `{ '...numbers': [1, 2] }` gives `[[1, 2]]`"), not a vague risk.
 - **One problem per finding.** Group only when the same mistake repeats in several places (list all locations in one finding).
+- **Root cause and symptoms.** When one design choice causes several separate bugs, write one `ARC` (or `IMP`) finding for the cause and one `BUG` finding per symptom. Each symptom names the root-cause finding in its **Suggested fix**, and uses **Depends on** only when the root cause really must be fixed first. That way each symptom can still be fixed and tested on its own.
+- **Deviations that run through the whole package.** When a convention is broken consistently across the package (for example `// Read away the ...` comments in every parse method), report it **once** as a grouped `STD` finding with **Needs decision** and a count of occurrences, with a few example locations. Skip it only when the package `AGENTS.md` documents the deviation as intentional.
 - **No noise.** Don't report what ESLint already enforces and passes, personal taste, or theoretical issues without a realistic scenario. A short report with real findings beats a long one.
-- **Stay in scope.** Problems in other packages that you find along the way go to the [Out of scope](#out-of-scope) section, not into the findings.
+- **Stay in scope.** Findings are about this package's files. Problems in other packages that you find along the way go to the `Out of scope` section of the report, not into the findings.
 
 ## Workflow
 
 ### 1. Prepare
 
-1. Read the package's `AGENTS.md`, `package.json`, `README.md` (when present) and `CHANGELOG.md` (when present).
+1. Read the package's `AGENTS.md`, `package.json` and `README.md` (when present).
 2. Read `CODING_STANDARDS.md` and the `implementation` and `write-test` skills, if they are not already in context.
 3. If `REVIEW_RESULTS.md` already exists, read it. See [Re-reviewing](#re-reviewing).
 4. Record the baseline from the package directory (`packages/<package>`), and keep the output for the report:
-   - `npm run build`
-   - `npm run test` (number of tests, passing / failing)
-   - `npm run test-coverage` when the package has tests (statement and branch coverage, and the least covered files)
+   - `npm run build` (this is also the type check of `src/`)
+   - `npm run test` (number of tests, passing / failing / skipped)
+   - `npm run test-coverage` when the package has tests (statement and branch coverage, and the five least covered files)
    - `npm run lint`
-   - `npx tsc --noEmit -p tsconfig.json`
 
    If a `@jitar/*` dependency is not built, run `npm run build:all` from the repository root first. A failing baseline step is itself a finding (`BUG` for a failing build or test, `STD` for lint).
+5. Decide what the package's **main use case** is, from the Purpose in its `AGENTS.md` and from how other packages call it (for example: "`@jitar/build` regenerates every application module with `model.toString()`"). Write it in the report's Baseline paragraph. Severity depends on it (see [Severity](#severity)).
 
 ### 2. Map the package
 
 1. List every file in `src/` and `test/`. Read **every** source file in full. Don't sample.
 2. Write down for yourself:
-   - the public API (`src/index.ts`) and which other packages use each export (`grep -rn "<Name>" packages/*/src --include=*.ts`);
+   - the public API (`src/index.ts`) and which other packages use each export. Run from the repository root, and quote the glob (zsh fails on an unquoted one):
+
+     ```bash
+     grep -rlw '<Name>' packages/*/src --include='*.ts'
+     ```
+
    - the `@jitar/*` and third-party imports, compared with `package.json`;
-   - whether the package is reachable from `packages/jitar/src/client.ts` (then it must be browser-safe);
+   - which packages depend on this one (`grep -l '"@jitar/<package>"' packages/*/package.json`), and from those, whether the package is reachable from `packages/jitar/src/client.ts`. Follow the chain upwards: the imports in `client.ts` name the packages it uses, and each of those packages' `package.json` names the next ones. If this package is in that chain, the code that the chain uses must be browser-safe;
    - the components with a lifecycle (`start` / `stop`), state or background work;
    - every place where external input enters (requests, files, environment variables, configuration, CLI arguments, module imports).
 
@@ -120,14 +132,16 @@ Check the test suite against the `write-test` skill:
 - [ ] No `vi.fn()` / `vi.mock()`; test doubles are handwritten classes in fixtures
 - [ ] Tests are independent: mutable fixtures are reset, stubbed environment variables are unstubbed, tests don't depend on their order
 - [ ] Tests that test the fixture, a library or nothing at all (assertions that can never fail)
+- [ ] Tests that assert wrong behavior and so lock a bug in. Mention them in the related bug's **Done when** ("update the assertion at `test/...:<line>`"), not in a separate `TST` finding
 - [ ] `TODO` comments in tests, and whether they still apply
 
 #### Documentation
 
 - [ ] `AGENTS.md`: purpose, exports table, "not exported" list, dependencies table, package structure tree and architecture decisions match the code exactly
-- [ ] `README.md` (public packages `jitar` and `@jitar/plugin-*`): matches the current behavior and options
-- [ ] `CHANGELOG.md`: user-visible fixes found in this review will need an entry (mention it in the finding's **Done when**)
+- [ ] `README.md`, when the package has one (public or private): matches the current purpose, behavior and options
 - [ ] Comments that are outdated or explain *what* instead of *why*
+
+Don't ask for `CHANGELOG.md` entries. The root changelog is generated from pull request titles, and package changelogs only point to it.
 
 #### Improvements
 
@@ -146,11 +160,16 @@ Try to prove every `BUG` and `SEC` finding before you report it. See [Verifying 
 
 Write `packages/<package>/REVIEW_RESULTS.md` using the [Report Format](#report-format) exactly. Then:
 
-1. Check that every ID in the Summary table links to a finding, and every finding is in the Summary table.
-2. Check that every location exists and the line numbers are right.
+1. Check that the Summary table and the finding headings list the same IDs. From the package directory, this prints nothing when they match:
+
+   ```bash
+   diff <(grep -oE '^\| \[[A-Z]+-[0-9]+\]' REVIEW_RESULTS.md | grep -oE '[A-Z]+-[0-9]+' | sort) <(grep -oE '^### [A-Z]+-[0-9]+' REVIEW_RESULTS.md | cut -c5- | sort)
+   ```
+
+2. Open each **Location** of the `BUG`, `SEC` and `ARC` findings once more and check that the line numbers point at the code described.
 3. Make sure all temporary verification specs are deleted and `git status` shows no changes other than `REVIEW_RESULTS.md`.
 
-Finish by telling the user where the report is, the number of findings per severity, and the most important findings in two or three lines.
+Finish by telling the user where the report is, the number of findings per severity, and the most important findings in two or three lines. Also mention every **High** or **Critical** item in the `Out of scope` section, because nobody will see it otherwise.
 
 ## Verifying findings
 
@@ -161,19 +180,30 @@ A finding is marked with how sure you are:
 | `Verified` | Reproduced: a throwaway spec or command showed the wrong behavior |
 | `Confirmed` | Not executed, but the code path was traced completely and the outcome is certain |
 | `Suspected` | Likely, but depends on something you could not check. Say what would confirm it |
+| `—` | Not applicable: `STD`, `DOC`, `TST` and `IMP` findings that are plain facts about the code (a missing test, a wrong import order) |
 
-To reproduce a bug, write a temporary spec in the package's `test/` folder named `__review__<Topic>.spec.ts`, run it with `npx vitest run test/__review__<Topic>.spec.ts`, and delete it afterwards. Put the essence of what you observed in the finding's **Evidence**. Never leave these files behind, and never change existing tests or source to verify something.
+The verification is about the problem **in this package**. When the impact on another package was only traced, keep the verification of the local problem and say in **Evidence** that the cross-package impact is traced, not reproduced.
+
+To reproduce a bug:
+
+1. Write a temporary spec in the package's `test/` folder named `__review__<Topic>.spec.ts`. One file with a `describe` per finding is fine.
+2. Write each case as an assertion of the **correct** behavior, so a failing test proves the bug and the failure message shows the actual value. Use `toStrictEqual` / `toBe` with the expected value, not `console.log`. If you do need to log, run with `--disableConsoleIntercept`, or the output is hidden.
+3. For code that generates code, also check that the output is valid. For example, write it to a `.mjs` file in a temporary directory outside the repository and run `node --check <file>`. `new Function(code)` does not accept `import` / `export`.
+4. Run it with `npx vitest run test/__review__<Topic>.spec.ts` from the package directory.
+5. Put the essence of what you observed (input → actual output) in the finding's **Evidence**, then delete the file.
+
+Never leave these files behind, and never change existing tests or source to verify something. A temporary spec may only import from this package and its declared `@jitar/*` dependencies; impact on packages higher up is traced, not run.
 
 ## Severity
 
 | Severity | Use for |
 | --- | --- |
-| **Critical** | Security vulnerability, data loss, a broken build or failing tests, or a crash in the main use case |
-| **High** | Wrong results or crashes in normal use |
+| **Critical** | Security vulnerability, data loss, a broken build or failing tests, or the main use case failing for most input |
+| **High** | Wrong results or crashes in normal use: the main use case fails for common, but not most, input (for example, a common language construct that is regenerated incorrectly) |
 | **Medium** | Wrong results in edge cases, silent failures, unhandled rejections, architecture problems that cause real coupling or bugs |
 | **Low** | Convention violations, clarity, minor performance, robustness, missing tests for behavior that works |
 
-`TST`, `DOC` and `STD` findings are usually **Low**. A missing test for a `BUG` belongs in that bug's **Done when**, not in a separate `TST` finding.
+The severity of a problem found in another package (for the `Out of scope` section) uses the same scale. `TST`, `DOC` and `STD` findings are usually **Low**. A missing test for a `BUG` belongs in that bug's **Done when**, not in a separate `TST` finding.
 
 Add the **Needs decision** flag to a finding when the fix changes public behavior or the public API, or when there are several valid fixes. The maintainer decides before anyone implements it.
 
@@ -202,17 +232,19 @@ The report is in Markdown and always has the sections below, in this order. Keep
 
 **Severity:** **Critical** = security, data loss, broken build or main use case · **High** = wrong results in normal use · **Medium** = wrong results in edge cases, silent failures or structural problems · **Low** = conventions, clarity, performance, robustness, coverage.
 
-**Verification:** **Verified** = reproduced with a throwaway spec · **Confirmed** = code path fully traced · **Suspected** = likely, see the finding for what would confirm it.
+**Verification:** **Verified** = reproduced with a throwaway spec · **Confirmed** = code path fully traced · **Suspected** = likely, see the finding for what would confirm it · **—** = not applicable.
 
 ## Baseline
 
 | Check | Result |
 | --- | --- |
-| Build (`npm run build`) | <✅ passes / ❌ fails> |
-| Type check (`tsc --noEmit`) | <✅ clean / ❌ n errors> |
+| Build and type check (`npm run build`) | <✅ passes / ❌ fails> |
 | Lint (`npm run lint`) | <✅ clean / ❌ n problems> |
 | Tests (`npm run test`) | <n passing, n failing, n skipped> |
 | Coverage (`npm run test-coverage`) | <statements %, branches %, or "not available"> |
+| Least covered files | <up to five files with their statement %, or "—"> |
+
+**Main use case:** <what callers use this package for, and which package calls it.>
 
 <One or two sentences on the overall state of the package: its strongest and weakest areas.>
 
@@ -274,7 +306,7 @@ The report is in Markdown and always has the sections below, in this order. Keep
 
 ## Out of scope
 
-<Problems found in other packages or in shared configuration while reviewing this package, one bullet each with location and a one-line description, so they can be reviewed there. Or "None.">
+<Problems found in other packages or in shared configuration while reviewing this package, so they can be reviewed there, most severe first. One bullet each: "**<severity>** — `packages/<package>/src/<file>.ts:<line>` — <one-line description>". Or "None.">
 
 ## Not reviewed
 
@@ -285,7 +317,7 @@ The report is in Markdown and always has the sections below, in this order. Keep
 
 - IDs are `<PREFIX>-<two digits>`, numbered per area in order of severity (most severe first), and never reused. The heading of a finding is only its ID (`### BUG-01`), so the Summary links stay stable when titles change.
 - The Summary table is sorted by severity first, then by area in the order of the table in the [Overview](#overview), then by ID.
-- Locations are relative to the package root (`src/...`, `test/...`). Locations in other packages use the full path from the repository root (`packages/build/src/...`).
+- **Location** only lists files of this package, relative to the package root (`src/...`, `test/...`). Code in other packages that triggers or suffers from the problem is mentioned in **Evidence**, with the full path from the repository root (`packages/build/src/...`).
 - Optional fields: **Evidence** may be left out for `STD`, `DOC` and simple `IMP` findings; **Depends on** may be left out when there is no dependency. All other fields are required.
 - Separate findings with `---`. Don't add sections, and don't rename or reorder them.
 
