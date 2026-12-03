@@ -29,7 +29,8 @@ export const PATHS =
             JSON_PATTERN: '**/*.json',
             AAA_PATTERN: 'aaa/**/*',
             BACKSLASH_PATTERN: 'aaa\\**\\*',
-            UNKNOWN_PATTERN: '**/*.unknown'
+            UNKNOWN_PATTERN: '**/*.unknown',
+            OUTSIDE_PATTERN: '../**/*.txt'
         },
 
         OUTPUTS:
@@ -45,7 +46,8 @@ export const PATHS =
             DEFAULT_TYPE: 'application/octet-stream',
             TEXT_FILES: ['/jitar/base/location/file1.txt', '/jitar/base/location/aaa/file2.txt', '/jitar/base/location/bbb/file3.txt'],
             TEXT_FILES_WITHOUT_AAA: ['/jitar/base/location/file1.txt', '/jitar/base/location/bbb/file3.txt'],
-            AAA_FILES: ['/jitar/base/location/aaa/file2.txt']
+            AAA_FILES: ['/jitar/base/location/aaa/file2.txt'],
+            INSIDE_FILES: ['/jitar/base/location/file1.txt']
         }
     },
 

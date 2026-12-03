@@ -98,7 +98,7 @@ src/
 
 1. **SourcingManager (Facade)** — Abstract base class that coordinates file and module operations. Implements both `FileReader` and `ModuleImporter` interfaces. Provides `filter()`, `exists()`, `read()`, and `import()` methods, exposes `fileManager` and `importManager` getters, and declares an abstract `fork(location)` that creates a new sourcing manager rooted at a (validated) sub-location. `filter()` accepts multiple patterns and returns locations relative to the root, each location once, even when it matches more than one pattern.
 
-2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading, and CRUD operations (`read`, `write`, `copy`, `delete`, `exists`, `isDirectory`, `filter`, `filterWithIgnores`, `getAbsoluteLocation`, `getRelativeLocation`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
+2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading, and CRUD operations (`read`, `write`, `copy`, `delete`, `exists`, `isDirectory`, `filter`, `filterWithIgnores`, `normalizeLocation`, `getAbsoluteLocation`, `getRelativeLocation`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
 
 3. **ImportManager (Sub-manager)** — Handles module loading via dynamic `import()`. Delegates path resolution to a `ModuleLocator`.
 
@@ -134,7 +134,7 @@ src/
 
 - **Facade over two sub-managers**: Consumers interact with `SourcingManager`; file and module concerns are separated into `FileManager` and `ImportManager`.
 - **Pluggable file system**: `FileManager` holds no I/O logic itself; local vs. remote behavior is injected via a `FileSystem` implementation.
-- **Single validated entry for paths**: Every file system access goes through `FileManager.getAbsoluteLocation()` so paths are always validated (see Path Validation and Security).
+- **Validated paths only**: Every file system access with a filename goes through `FileManager.getAbsoluteLocation()`, so paths are always validated. `filter()` and `filterWithIgnores()` take a pattern instead of a filename, and drop every result outside the root (see Path Validation and Security).
 - **No sensitive paths in errors**: `FileNotFound`, `FileNotRead`, `InvalidLocation` and `ModuleNotLoaded` receive the original filename, never the resolved absolute location. `FileManager.getContent()` throws `FileNotFound(filename)` for a missing file or a directory, and translates a read error of the file system (which contains the absolute location) into `FileNotRead(filename)`. `ImportManager.import()` throws `ModuleNotLoaded(filename, cause)`; the cause (the error of the import, which may contain the absolute location) is kept for logging only.
 - **Remote is a deliberate placeholder**: Remote file/module loading is not supported for security reasons (see Remote File System Placeholder).
 
@@ -181,6 +181,8 @@ src/
 
 If validation fails, `InvalidLocation` is thrown with the original filename (not the absolute path) to avoid exposing sensitive filesystem information.
 
+`FileManager.filter()` (and so `filterWithIgnores()`) uses the same checks 3 and 4 on every result of the file system. A pattern can point outside the root (for example `../**/*.js`), so results outside the root are dropped instead of throwing.
+
 ## Error Classes
 
 | Error Class | Base | When Thrown |
@@ -208,7 +210,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `SourcingManager.spec.ts` | Getters and `filter` (single, multiple, overlapping, no patterns); one wiring test each for the delegating `exists`, `read` and `import` |
 | `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
 | `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
-| `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
+| `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases and patterns that point outside the root |
 | `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `filter` (files only, glob characters in the location), `normalize`, `mimeType` |
 | `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
 | `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |

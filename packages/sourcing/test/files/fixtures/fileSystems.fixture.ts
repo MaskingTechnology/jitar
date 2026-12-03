@@ -19,7 +19,8 @@ const patterns =
 {
     '**/*.txt': ['file1.txt', 'aaa/file2.txt', 'bbb/file3.txt'],
     '**/*.json': ['config.json'],
-    'aaa/**/*': ['aaa/file2.txt']
+    'aaa/**/*': ['aaa/file2.txt'],
+    '../**/*.txt': ['../outside.txt', 'file1.txt'] // Partly outside the root
 };
 
 const mimeTypes =

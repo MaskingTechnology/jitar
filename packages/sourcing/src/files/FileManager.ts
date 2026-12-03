@@ -137,8 +137,11 @@ export default class FileManager implements FileReader
         const normalizedPattern = this.normalizeLocation(pattern);
 
         const filenames = await this.#fileSystem.filter(this.#rootLocation, normalizedPattern);
+        const normalizedFilenames = filenames.map(filename => this.normalizeLocation(filename));
 
-        return filenames.map(filename => this.normalizeLocation(filename));
+        // A pattern can point outside the root (e.g. '../**/*.js'),
+        // so the results outside the root are dropped.
+        return normalizedFilenames.filter(filename => this.#isInsideRoot(filename));
     }
 
     async filterWithIgnores(pattern: string, ignorePatterns: string[]): Promise<string[]>
@@ -158,6 +161,14 @@ export default class FileManager implements FileReader
         // ensures that the error message does not contain sensitive
         // information.
 
+        if (this.#isInsideRoot(location) === false)
+        {
+            throw new InvalidLocation(filename);
+        }
+    }
+
+    #isInsideRoot(location: string): boolean
+    {
         const relativePath = this.#fileSystem.relative(this.#rootLocation, location);
         const normalizedPath = this.normalizeLocation(relativePath);
 
@@ -165,14 +176,16 @@ export default class FileManager implements FileReader
         {
             // Escaping the root
 
-            throw new InvalidLocation(filename);
+            return false;
         }
 
-        if(this.#fileSystem.isAbsolute(normalizedPath))
+        if (this.#fileSystem.isAbsolute(normalizedPath))
         {
             // Different root (e.g. a different drive letter in Windows)
 
-            throw new InvalidLocation(filename);
+            return false;
         }
+
+        return true;
     }
 }

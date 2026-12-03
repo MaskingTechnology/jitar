@@ -306,7 +306,12 @@ describe('files/FileManager', () =>
                 expect(filenames).toHaveLength(0);
             });
 
-            // TODO: Add a test that keeps patterns inside the root (REVIEW_RESULTS.md, SEC-03)
+            it('should not return files outside the root', async () =>
+            {
+                const filenames = await posixFileManager.filter(POSIX.INPUTS.OUTSIDE_PATTERN);
+
+                expect(filenames).toEqual(POSIX.OUTPUTS.INSIDE_FILES);
+            });
         });
 
         describe('.filterWithIgnores(pattern, ignorePatterns)', () =>
