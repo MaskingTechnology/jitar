@@ -17,7 +17,6 @@ export const MODULES =
     OUTPUTS:
     {
         MODULE_NAME: 'module',
-        NESTED_MODULE_NAME: 'nested',
         FAULTY_MODULE_URL: new URL('faulty.js', LOCATIONS.APPLICATION_URL).href,
         FAULTY_MODULE_ERROR: new Error('Faulty module'),
         NON_EXISTING_MODULE_URL: new URL('unknown.js', LOCATIONS.APPLICATION_URL).href,

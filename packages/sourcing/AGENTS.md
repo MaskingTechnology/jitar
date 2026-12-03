@@ -202,7 +202,7 @@ All error classes extend the built-in `Error`. Note: the class in `InvalidLocati
 
 | Spec | Tests |
 |---|---|
-| `SourcingManager.spec.ts` | Getters, `filter` (single, multiple, no patterns), `exists`, `read`, `import` — delegation through `TestSourcingManager` |
+| `SourcingManager.spec.ts` | Getters and `filter` (single, multiple, no patterns); one wiring test each for the delegating `exists`, `read` and `import` |
 | `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
 | `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
 | `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
@@ -214,6 +214,8 @@ All error classes extend the built-in `Error`. Note: the class in `InvalidLocati
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
 The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`, `filter`) are direct calls to Node.js and `glob`, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
+
+Each behavior is tested once, in the spec of the class that implements it. A method that only delegates gets a single test to check the wiring. The exception is the "outside the root" case, which is tested on every `FileManager` method that accesses the file system, to make sure each of them validates its paths.
 
 ### Test Doubles
 

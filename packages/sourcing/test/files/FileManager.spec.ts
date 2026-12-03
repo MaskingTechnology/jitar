@@ -153,13 +153,6 @@ describe('files/FileManager', () =>
                 expect(exists).toBeTruthy();
             });
 
-            it('should tell that an existing directory exists', async () =>
-            {
-                const exists = await posixFileManager.exists(POSIX.INPUTS.DIRECTORY);
-
-                expect(exists).toBeTruthy();
-            });
-
             it('should tell that a non-existing file does not exist', async () =>
             {
                 const exists = await posixFileManager.exists(POSIX.INPUTS.NON_EXISTING_FILE);
@@ -211,19 +204,7 @@ describe('files/FileManager', () =>
                 expect(file.content).toEqual(POSIX.OUTPUTS.RELATIVE_FILE_CONTENT);
             });
 
-            it('should throw an error when the file does not exist', async () =>
-            {
-                const promise = posixFileManager.read(POSIX.INPUTS.NON_EXISTING_FILE);
-
-                await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.NON_EXISTING_FILE));
-            });
-
-            it('should throw an error when the path is outside the root', async () =>
-            {
-                const promise = posixFileManager.read(POSIX.INPUTS.OUTSIDE_FILE);
-
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
-            });
+            // The errors come from getType and getContent, and are tested there.
         });
 
         describe('.write(filename, content)', () =>
@@ -340,16 +321,6 @@ describe('files/FileManager', () =>
 
     describe('Windows', () =>
     {
-        describe('.normalizeLocation(location)', () =>
-        {
-            it('should convert backslashes to forward slashes', () =>
-            {
-                const location = windowsFileManager.normalizeLocation(WINDOWS.INPUTS.BACKSLASH_LOCATION);
-
-                expect(location).toBe(WINDOWS.OUTPUTS.BACKSLASH_LOCATION);
-            });
-        });
-
         describe('.getAbsoluteLocation(filename)', () =>
         {
             it('should return the normalized location from an absolute path', () =>

@@ -49,15 +49,13 @@ export const PATHS =
         INPUTS:
         {
             ABSOLUTE_FILE: 'C:\\jitar\\base\\location\\test.pdf',
-            OTHER_DRIVE_FILE: 'D:\\jitar\\base\\location\\test.pdf',
-            BACKSLASH_LOCATION: 'C:\\jitar\\base\\location'
+            OTHER_DRIVE_FILE: 'D:\\jitar\\base\\location\\test.pdf'
         },
 
         OUTPUTS:
         {
             ABSOLUTE_FILE: 'C:/jitar/base/location/test.pdf',
-            RELATIVE_FILE: 'test.pdf',
-            BACKSLASH_LOCATION: 'C:/jitar/base/location'
+            RELATIVE_FILE: 'test.pdf'
         }
     },
 

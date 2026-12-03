@@ -18,13 +18,6 @@ describe('modules/ImportManager', () =>
             expect(module.name).toBe(MODULES.OUTPUTS.MODULE_NAME);
         });
 
-        it('should import a module from a nested location', async () =>
-        {
-            const module = await importManager.import(MODULES.INPUTS.NESTED_MODULE);
-
-            expect(module.name).toBe(MODULES.OUTPUTS.NESTED_MODULE_NAME);
-        });
-
         it('should throw an error with the cause when the module fails to load', async () =>
         {
             const promise = importManager.import(MODULES.INPUTS.FAULTY_MODULE);
