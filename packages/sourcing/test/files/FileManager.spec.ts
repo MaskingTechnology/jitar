@@ -136,6 +136,13 @@ describe('files/FileManager', () =>
                 await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.NON_EXISTING_FILE));
             });
 
+            it('should throw an error when the location is a directory', async () =>
+            {
+                const promise = posixFileManager.getContent(POSIX.INPUTS.DIRECTORY);
+
+                await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.DIRECTORY));
+            });
+
             it('should throw an error when the path is outside the root', async () =>
             {
                 const promise = posixFileManager.getContent(POSIX.INPUTS.OUTSIDE_FILE);

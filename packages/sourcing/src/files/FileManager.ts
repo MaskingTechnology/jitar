@@ -63,7 +63,7 @@ export default class FileManager implements FileReader
         const location = this.getAbsoluteLocation(filename);
         const exists = await this.#fileSystem.exists(location);
 
-        if (exists === false)
+        if (exists === false || this.#fileSystem.isDirectory(location))
         {
             // Do NOT use the location in the error message,
             // as it may contain sensitive information.

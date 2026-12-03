@@ -55,6 +55,16 @@ describe('files/LocalFileSystem', () =>
         });
     });
 
+    describe('.filter(location, pattern)', () =>
+    {
+        it('should only return files, not directories', async () =>
+        {
+            const locations = await fileSystem.filter(LOCAL.INPUTS.APPLICATION, LOCAL.INPUTS.ALL_PATTERN);
+
+            expect(locations.sort()).toEqual(LOCAL.OUTPUTS.ALL_FILES);
+        });
+    });
+
     describe('.normalize(location)', () =>
     {
         it('should convert backslashes to forward slashes', () =>

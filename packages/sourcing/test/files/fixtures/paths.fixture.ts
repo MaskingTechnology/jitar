@@ -67,6 +67,8 @@ export const PATHS =
             NON_EXISTING_FILE: path.join(LOCATIONS.APPLICATION, 'unknown.txt'),
             DIRECTORY: path.join(LOCATIONS.APPLICATION, 'nested'),
             TEXT_FILE: 'data.txt',
+            APPLICATION: LOCATIONS.APPLICATION,
+            ALL_PATTERN: '**/*',
             UNKNOWN_TYPE_FILE: 'file.unknown',
             BACKSLASH_LOCATION: 'C:\\jitar\\base\\location'
         },
@@ -74,7 +76,13 @@ export const PATHS =
         OUTPUTS:
         {
             TEXT_TYPE: 'text/plain',
-            BACKSLASH_LOCATION: 'C:/jitar/base/location'
+            BACKSLASH_LOCATION: 'C:/jitar/base/location',
+            ALL_FILES: [
+                path.join(LOCATIONS.APPLICATION, 'data.txt'),
+                path.join(LOCATIONS.APPLICATION, 'faulty.js'),
+                path.join(LOCATIONS.APPLICATION, 'module.js'),
+                path.join(LOCATIONS.APPLICATION, 'nested', 'nested.js')
+            ]
         }
     },
 

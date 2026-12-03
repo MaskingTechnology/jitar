@@ -207,7 +207,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
 | `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
 | `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
-| `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `normalize`, `mimeType` |
+| `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `filter` (files only), `normalize`, `mimeType` |
 | `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
 | `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
@@ -216,7 +216,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
-The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`, `filter`) are direct calls to Node.js and `glob`, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
+The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`) are direct calls to Node.js, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
 
 Each behavior is tested once, in the spec of the class that implements it. A method that only delegates gets a single test to check the wiring. The exception is the "outside the root" case, which is tested on every `FileManager` method that accesses the file system, to make sure each of them validates its paths.
 
@@ -282,6 +282,10 @@ const Files =
 - Absolute paths (starting with `/`) are resolved relative to the file manager's root (prefixed with `.`).
 - Other paths are resolved via `getAbsoluteLocation()` against the root as-is.
 - The result is a `file://` URL suitable for dynamic `import()`.
+
+### Files only
+
+The package sources files, not directories. `LocalFileSystem.filter()` passes `nodir: true` to `glob`, so patterns like `assets/**/*` only match files, and `FileManager.getContent()` throws `FileNotFound(filename)` for a directory, the same as for a missing file.
 
 ### Synchronous `isDirectory`
 

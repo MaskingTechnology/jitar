@@ -63,7 +63,7 @@ export default class LocalFileSystem implements FileSystem
 
     filter(location: string, pattern: string): Promise<string[]>
     {
-        return glob(`${location}/${pattern}`, { absolute: true });
+        return glob(`${location}/${pattern}`, { absolute: true, nodir: true });
     }
 
     join(...paths: string[]): string
