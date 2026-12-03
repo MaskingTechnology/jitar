@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { File, FileNotFound, InvalidLocation } from '../../src';
+import FileNotRead from '../../src/files/errors/FileNotRead';
 
 import { FILE_MANAGERS, FILE_SYSTEMS, PATHS } from './fixtures';
 
@@ -141,6 +142,13 @@ describe('files/FileManager', () =>
                 const promise = posixFileManager.getContent(POSIX.INPUTS.DIRECTORY);
 
                 await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.DIRECTORY));
+            });
+
+            it('should throw an error without the location when the file cannot be read', async () =>
+            {
+                const promise = posixFileManager.getContent(POSIX.INPUTS.UNREADABLE_FILE);
+
+                await expect(promise).rejects.toEqual(new FileNotRead(POSIX.INPUTS.UNREADABLE_FILE));
             });
 
             it('should throw an error when the path is outside the root', async () =>

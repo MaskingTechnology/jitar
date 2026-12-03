@@ -7,10 +7,13 @@ const files =
     'file1.txt': 'File 1',
     'aaa/file2.txt': 'File 2',
     'bbb/file3.txt': 'File 3',
-    'config.json': '{}'
+    'config.json': '{}',
+    'secret.txt': 'Secret'
 };
 
 const directories = ['aaa', 'bbb'];
+
+const unreadable = ['secret.txt'];
 
 const patterns =
 {
@@ -25,8 +28,8 @@ const mimeTypes =
     '.json': 'application/json'
 };
 
-const posixConfiguration: TestFileSystemConfiguration = { root: '/jitar/base/location', files, directories, patterns, mimeTypes };
-const windowsConfiguration: TestFileSystemConfiguration = { root: 'C:/jitar/base/location', files, directories, patterns, mimeTypes };
+const posixConfiguration: TestFileSystemConfiguration = { root: '/jitar/base/location', files, directories, unreadable, patterns, mimeTypes };
+const windowsConfiguration: TestFileSystemConfiguration = { root: 'C:/jitar/base/location', files, directories, unreadable, patterns, mimeTypes };
 
 export const FILE_SYSTEMS =
 {

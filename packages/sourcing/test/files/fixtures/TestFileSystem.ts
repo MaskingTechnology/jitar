@@ -8,6 +8,7 @@ export type TestFileSystemConfiguration =
     root: string;
     files: Record<string, string>; // Relative location -> content
     directories: string[]; // Relative locations
+    unreadable: string[]; // Relative locations of files that exist, but cannot be read
     patterns: Record<string, string[]>; // Pattern -> relative locations
     mimeTypes: Record<string, string>; // Extension -> mime type
 };
@@ -101,6 +102,14 @@ export default class TestFileSystem implements FileSystem
         if (content === undefined)
         {
             throw new Error(`Test file system has no file '${location}'`);
+        }
+
+        const relativeLocation = this.relative(this.#configuration.root, location);
+
+        if (this.#configuration.unreadable.includes(relativeLocation))
+        {
+            // Mimics the Node.js error, which contains the absolute location
+            throw new Error(`EACCES: permission denied, open '${location}'`);
         }
 
         return content;

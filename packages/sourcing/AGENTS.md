@@ -34,7 +34,7 @@ All public symbols are exported from `src/index.ts` (single entry point, `./dist
 | `LocalSourcingManager` | class | `SourcingManager` for the local file system |
 | `RemoteSourcingManager` | class | `SourcingManager` for remote locations (placeholder) |
 
-Not exported from the package root (internal only): `LocalFileSystem`, `RemoteFileSystem`, `RemoteFilesNotSupported`, `LocalImportManager`, `RemoteImportManager`, `LocalModuleLocator`, `RemoteModuleLocator`, `ModuleLocator`. Note that `LocalImportManager` and `RemoteImportManager` are re-exported by `src/modules/index.ts` but not by `src/index.ts`.
+Not exported from the package root (internal only): `LocalFileSystem`, `RemoteFileSystem`, `FileNotRead`, `RemoteFilesNotSupported`, `LocalImportManager`, `RemoteImportManager`, `LocalModuleLocator`, `RemoteModuleLocator`, `ModuleLocator`. Note that `LocalImportManager` and `RemoteImportManager` are re-exported by `src/modules/index.ts` but not by `src/index.ts`.
 
 ## Dependencies
 
@@ -42,7 +42,7 @@ Not exported from the package root (internal only): `LocalFileSystem`, `RemoteFi
 |---|---|
 | `glob` (14.0.6) | Glob pattern matching in `LocalFileSystem.filter()` |
 | `mime-types` (3.0.2) | MIME type detection in `LocalFileSystem.mimeType()` |
-| `@jitar/errors` | Base classes for the errors that can reach a caller (`NotFound`, `Forbidden`) |
+| `@jitar/errors` | Base classes for the errors that can reach a caller (`NotFound`, `Forbidden`, `ServerError`) |
 | `@types/mime-types` (dev) | Type definitions for `mime-types` |
 
 Node.js built-ins `node:fs` and `node:path` are used by `LocalFileSystem`.
@@ -66,6 +66,7 @@ src/
 │   │   └── Files.ts            ← Pattern constants (MODULE, RESOURCE, SEGMENT)
 │   ├── errors/
 │   │   ├── FileNotFound.ts     ← Thrown when a file cannot be found
+│   │   ├── FileNotRead.ts      ← Thrown when an existing file cannot be read
 │   │   ├── InvalidLocation.ts  ← Thrown when path escapes the root
 │   │   └── RemoteFilesNotSupported.ts  ← Thrown by remote operations
 │   ├── interfaces/
@@ -134,7 +135,7 @@ src/
 - **Facade over two sub-managers**: Consumers interact with `SourcingManager`; file and module concerns are separated into `FileManager` and `ImportManager`.
 - **Pluggable file system**: `FileManager` holds no I/O logic itself; local vs. remote behavior is injected via a `FileSystem` implementation.
 - **Single validated entry for paths**: Every file system access goes through `FileManager.getAbsoluteLocation()` so paths are always validated (see Path Validation and Security).
-- **No sensitive paths in errors**: `FileNotFound` and `InvalidLocation` receive the original filename, never the resolved absolute location.
+- **No sensitive paths in errors**: `FileNotFound`, `FileNotRead` and `InvalidLocation` receive the original filename, never the resolved absolute location. `FileManager.getContent()` throws `FileNotFound(filename)` for a missing file or a directory, and translates a read error of the file system (which contains the absolute location) into `FileNotRead(filename)`.
 - **Remote is a deliberate placeholder**: Remote file/module loading is not supported for security reasons (see Remote File System Placeholder).
 
 ## Coding Conventions
@@ -184,12 +185,13 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 
 | Error Class | Base | When Thrown |
 |---|---|---|
-| `FileNotFound(filename)` | `NotFound` | A requested file does not exist |
+| `FileNotFound(filename)` | `NotFound` | A requested file does not exist, or is a directory |
+| `FileNotRead(filename)` | `ServerError` | A requested file exists, but cannot be read (for example no permission) |
 | `InvalidLocation(filename)` | `Forbidden` | A path escapes the root location (directory traversal or different drive) |
 | `RemoteFilesNotSupported()` | `Error` | A remote file system I/O operation is attempted |
 | `ModuleNotLoaded(url, cause)` | `Error` | A module cannot be loaded (wraps the underlying error via `cause`) |
 
-`FileNotFound` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
+`FileNotFound`, `FileNotRead` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404, 500 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
 
 ## Testing Conventions
 
@@ -210,6 +212,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `filter` (files only, glob characters in the location), `normalize`, `mimeType` |
 | `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
 | `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |
+| `files/errors/FileNotRead.spec.ts` | Base class (`ServerError`) and message |
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
 | `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
 | `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` for faulty and missing modules |
@@ -222,7 +225,7 @@ Each behavior is tested once, in the spec of the class that implements it. A met
 
 ### Test Doubles
 
-- **TestFileSystem** (`test/files/fixtures/`): In-memory `FileSystem` with configurable files, directories, filter results and MIME types. It works the same on every machine, so POSIX and Windows paths can be tested on any platform. Call `reset()` in a `beforeEach` when a test writes, copies or deletes.
+- **TestFileSystem** (`test/files/fixtures/`): In-memory `FileSystem` with configurable files, directories, unreadable files, filter results and MIME types. Reading an unreadable file rejects with an error that contains the absolute location, like Node.js does. It works the same on every machine, so POSIX and Windows paths can be tested on any platform. Call `reset()` in a `beforeEach` when a test writes, copies or deletes.
 - **TestModuleLocator** (`test/modules/fixtures/`): Resolves filenames against a base URL without validation.
 - **TestSourcingManager** (`test/fixtures/`): Concrete `SourcingManager` with injected sub-managers; `fork` returns itself.
 
@@ -238,7 +241,7 @@ Each behavior is tested once, in the spec of the class that implements it. A met
 | `test/files/fixtures/fileManagers.fixture.ts` | `FILE_MANAGERS`: POSIX and Windows `FileManager` instances |
 | `test/files/fixtures/paths.fixture.ts` | `PATHS`: POSIX, Windows, local and remote inputs and expected outputs |
 | `test/files/fixtures/glob[ch]{ars}/` | Real folder with glob characters in its name, for `LocalFileSystem.filter()` |
-| `test/files/errors/fixtures/errors.fixture.ts` | `ERRORS`: `FileNotFound` and `InvalidLocation` instances and their expected messages |
+| `test/files/errors/fixtures/errors.fixture.ts` | `ERRORS`: `FileNotFound`, `FileNotRead` and `InvalidLocation` instances and their expected messages |
 | `test/files/models/fixtures/files.fixture.ts` | `FILES`: `File` instances with buffer and string content |
 | `test/modules/fixtures/moduleLocators.fixture.ts` | `MODULE_LOCATORS`: `LOCAL`, `REMOTE` and `TEST` locators |
 | `test/modules/fixtures/importManagers.fixture.ts` | `IMPORT_MANAGERS`: `ImportManager` with the `TestModuleLocator` |

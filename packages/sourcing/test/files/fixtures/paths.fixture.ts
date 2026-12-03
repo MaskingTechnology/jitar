@@ -21,6 +21,7 @@ export const PATHS =
             OUTSIDE_FILE: '../test.txt',
             ABSOLUTE_OUTSIDE_FILE: '/jitar/other/test.txt',
             NON_EXISTING_FILE: 'unknown.txt',
+            UNREADABLE_FILE: 'secret.txt',
             NEW_FILE: 'ccc/file4.txt',
             UNKNOWN_TYPE_FILE: 'file.test',
             DIRECTORY: 'aaa',

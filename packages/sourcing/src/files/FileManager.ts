@@ -1,6 +1,7 @@
 
 import InvalidLocation from './errors/InvalidLocation';
 import FileNotFound from './errors/FileNotFound';
+import FileNotRead from './errors/FileNotRead';
 
 import FileReader from './interfaces/FileReader';
 import FileSystem from './interfaces/FileSystem';
@@ -61,16 +62,28 @@ export default class FileManager implements FileReader
     async getContent(filename: string): Promise<Buffer>
     {
         const location = this.getAbsoluteLocation(filename);
-        const exists = await this.#fileSystem.exists(location);
 
-        if (exists === false || this.#fileSystem.isDirectory(location))
+        // Do NOT use the location in the error messages,
+        // as it may contain sensitive information.
+
+        if (await this.#fileSystem.exists(location) === false)
         {
-            // Do NOT use the location in the error message,
-            // as it may contain sensitive information.
             throw new FileNotFound(filename);
         }
 
-        return this.#fileSystem.read(location);
+        if (this.#fileSystem.isDirectory(location))
+        {
+            throw new FileNotFound(filename);
+        }
+
+        try
+        {
+            return await this.#fileSystem.read(location);
+        }
+        catch
+        {
+            throw new FileNotRead(filename);
+        }
     }
 
     async exists(filename: string): Promise<boolean>
