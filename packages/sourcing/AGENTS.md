@@ -213,7 +213,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
 | `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
 | `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` for faulty and missing modules |
-| `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, and specifiers outside the root |
+| `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, escaping of URL characters, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
 The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`) are direct calls to Node.js, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
@@ -281,7 +281,9 @@ const Files =
 
 - Absolute paths (starting with `/`) are resolved relative to the file manager's root (prefixed with `.`).
 - Other paths are resolved via `getAbsoluteLocation()` against the root as-is.
-- The result is a `file://` URL suitable for dynamic `import()`.
+- The result is a `file://` URL suitable for dynamic `import()`, built with `pathToFileURL` so characters with a meaning in a URL (`#`, `?`, `%`, spaces) are escaped.
+
+Vitest's module loader does not decode escaped `file://` URLs, so importing a module from a location with these characters only works in plain Node.js, and is not tested end-to-end. `LocalModuleLocator.spec.ts` tests the escaping itself.
 
 ### Files only
 

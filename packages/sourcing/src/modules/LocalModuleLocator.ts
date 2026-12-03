@@ -1,4 +1,6 @@
 
+import { pathToFileURL } from 'node:url';
+
 import FileManager from '../files/FileManager';
 
 import ModuleLocator from './interfaces/ModuleLocator';
@@ -14,13 +16,14 @@ export default class LocalModuleLocator implements ModuleLocator
 
     locate(filename: string): string
     {
-        // If the specifier is an absolute path, we need to convert it to a path
-        // relative to the cache folder.
-        
+        // Specifiers starting with '/' are relative to the root of the file manager
+        // (the application root), not to the root of the file system.
+
         const location = filename.startsWith('/')
             ? this.#fileManager.getAbsoluteLocation(`.${filename}`)
             : this.#fileManager.getAbsoluteLocation(filename);
 
-        return `file://${location}`;
+        // Characters with a meaning in a URL ('#', '?', '%') must be escaped.
+        return pathToFileURL(location).href;
     }
 }

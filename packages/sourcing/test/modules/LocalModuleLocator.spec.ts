@@ -46,6 +46,17 @@ describe('modules/LocalModuleLocator', () =>
             expect(run).toThrow(new InvalidLocation(MODULES.OUTPUTS.ABSOLUTE_OUTSIDE_MODULE));
         });
 
-        // TODO: Add tests for locations with URL characters like '#', '?' and '%' (REVIEW_RESULTS.md, BUG-03)
+        it('should escape characters with a meaning in a URL', () =>
+        {
+            const hashUrl = moduleLocator.locate(MODULES.INPUTS.HASH_MODULE);
+            const questionMarkUrl = moduleLocator.locate(MODULES.INPUTS.QUESTION_MARK_MODULE);
+            const percentUrl = moduleLocator.locate(MODULES.INPUTS.PERCENT_MODULE);
+            const spaceUrl = moduleLocator.locate(MODULES.INPUTS.SPACE_MODULE);
+
+            expect(hashUrl).toBe(MODULES.OUTPUTS.HASH_MODULE_URL);
+            expect(questionMarkUrl).toBe(MODULES.OUTPUTS.QUESTION_MARK_MODULE_URL);
+            expect(percentUrl).toBe(MODULES.OUTPUTS.PERCENT_MODULE_URL);
+            expect(spaceUrl).toBe(MODULES.OUTPUTS.SPACE_MODULE_URL);
+        });
     });
 });
