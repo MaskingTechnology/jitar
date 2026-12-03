@@ -1,10 +1,6 @@
 
 interface FileSystem
 {
-    copy(source: string, destination: string): Promise<void>;
-
-    delete(location: string): Promise<void>;
-    
     exists(location: string): Promise<boolean>;
 
     filter(location: string, pattern: string): Promise<string[]>;

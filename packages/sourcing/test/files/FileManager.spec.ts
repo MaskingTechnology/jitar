@@ -240,49 +240,6 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.copy(source, destination)', () =>
-        {
-            it('should copy the source file to the destination', async () =>
-            {
-                await posixFileManager.copy(POSIX.INPUTS.RELATIVE_FILE, POSIX.INPUTS.NEW_FILE);
-
-                const content = await posixFileManager.getContent(POSIX.INPUTS.NEW_FILE);
-                expect(content).toEqual(POSIX.OUTPUTS.RELATIVE_FILE_CONTENT);
-            });
-
-            it('should throw an error when the source is outside the root', async () =>
-            {
-                const promise = posixFileManager.copy(POSIX.INPUTS.OUTSIDE_FILE, POSIX.INPUTS.NEW_FILE);
-
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
-            });
-
-            it('should throw an error when the destination is outside the root', async () =>
-            {
-                const promise = posixFileManager.copy(POSIX.INPUTS.RELATIVE_FILE, POSIX.INPUTS.OUTSIDE_FILE);
-
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
-            });
-        });
-
-        describe('.delete(filename)', () =>
-        {
-            it('should delete the file', async () =>
-            {
-                await posixFileManager.delete(POSIX.INPUTS.RELATIVE_FILE);
-
-                const exists = await posixFileManager.exists(POSIX.INPUTS.RELATIVE_FILE);
-                expect(exists).toBeFalsy();
-            });
-
-            it('should throw an error when the path is outside the root', async () =>
-            {
-                const promise = posixFileManager.delete(POSIX.INPUTS.OUTSIDE_FILE);
-
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
-            });
-        });
-
         describe('.filter(pattern)', () =>
         {
             it('should return the absolute locations of the matching files', async () =>

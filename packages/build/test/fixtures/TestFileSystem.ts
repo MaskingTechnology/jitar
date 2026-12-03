@@ -32,16 +32,6 @@ export default class TestFileSystem implements FileSystem
         this.#files.clear();
     }
 
-    async copy(source: string, destination: string): Promise<void>
-    {
-        // Not used by the tests.
-    }
-
-    async delete(location: string): Promise<void>
-    {
-        // Not used by the tests.
-    }
-
     async exists(location: string): Promise<boolean>
     {
         return this.#files.has(this.#makeRelative(location));

@@ -17,26 +17,6 @@ describe('files/RemoteFileSystem', () =>
     // The remote file system is a placeholder that refuses all I/O operations.
     // Only the path helpers are implemented, so a remote file manager can be created.
 
-    describe('.copy(source, destination)', () =>
-    {
-        it('should throw an error because remote files are not supported', () =>
-        {
-            const run = () => fileSystem.copy(REMOTE.INPUTS.FILE, REMOTE.INPUTS.OTHER_FILE);
-
-            expect(run).toThrow(new RemoteFilesNotSupported());
-        });
-    });
-
-    describe('.delete(location)', () =>
-    {
-        it('should throw an error because remote files are not supported', () =>
-        {
-            const run = () => fileSystem.delete(REMOTE.INPUTS.FILE);
-
-            expect(run).toThrow(new RemoteFilesNotSupported());
-        });
-    });
-
     describe('.exists(location)', () =>
     {
         it('should throw an error because remote files are not supported', () =>

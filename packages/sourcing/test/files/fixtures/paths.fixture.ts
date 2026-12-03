@@ -101,7 +101,6 @@ export const PATHS =
         {
             LOCATION: 'http://remote.example.com',
             FILE: 'file.txt',
-            OTHER_FILE: 'other.txt',
             ABSOLUTE_FILE: '/file.txt',
             PATTERN: '**/*.txt',
             CONTENT: 'content',

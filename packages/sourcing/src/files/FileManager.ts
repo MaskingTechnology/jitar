@@ -117,21 +117,6 @@ export default class FileManager implements FileReader
         return this.#fileSystem.write(location, content);
     }
 
-    async copy(source: string, destination: string): Promise<void>
-    {
-        const sourceLocation = this.getAbsoluteLocation(source);
-        const destinationLocation = this.getAbsoluteLocation(destination);
-
-        return this.#fileSystem.copy(sourceLocation, destinationLocation);
-    }
-
-    async delete(filename: string): Promise<void>
-    {
-        const location = this.getAbsoluteLocation(filename);
-
-        return this.#fileSystem.delete(location);
-    }
-
     async filter(pattern: string): Promise<string[]>
     {
         const normalizedPattern = this.normalizeLocation(pattern);

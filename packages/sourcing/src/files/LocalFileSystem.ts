@@ -8,16 +8,6 @@ import type FileSystem from './interfaces/FileSystem';
 
 export default class LocalFileSystem implements FileSystem
 {
-    copy(source: string, destination: string): Promise<void>
-    {
-        return fsp.cp(source, destination, { recursive: true, force: true });
-    }
-
-    delete(location: string): Promise<void>
-    {
-        return fsp.rm(location,  { recursive: true, force: true });
-    }
-
     async exists(location: string): Promise<boolean>
     {
         try
@@ -109,7 +99,7 @@ export default class LocalFileSystem implements FileSystem
     {
         const directory = path.dirname(location);
 
-        fs.mkdirSync(directory, { recursive: true });
+        await fsp.mkdir(directory, { recursive: true });
 
         return fsp.writeFile(location, content);
     }

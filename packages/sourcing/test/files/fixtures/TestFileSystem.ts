@@ -47,23 +47,6 @@ export default class TestFileSystem implements FileSystem
         }
     }
 
-    async copy(source: string, destination: string): Promise<void>
-    {
-        const content = this.#files.get(source);
-
-        if (content === undefined)
-        {
-            throw new Error(`Test file system has no file '${source}'`);
-        }
-
-        this.#files.set(destination, content);
-    }
-
-    async delete(location: string): Promise<void>
-    {
-        this.#files.delete(location);
-    }
-
     async exists(location: string): Promise<boolean>
     {
         return this.#files.has(location) || this.#directories.has(location);

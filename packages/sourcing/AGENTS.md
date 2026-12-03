@@ -20,7 +20,7 @@ All public symbols are exported from `src/index.ts` (single entry point, `./dist
 | `FileSystem` | interface (type-only) | Defines the low-level file system operations used by `FileManager` (needed to construct a `FileManager` with a test double) |
 | `Files` | object | Glob pattern constants (`MODULE_PATTERN`, `RESOURCE_PATTERN`, `SEGMENT_PATTERN`) |
 | `File` | class | File model with `location`, `type`, `content`, and `size` |
-| `FileManager` | class | Base file manager — path validation, MIME types, content reading, CRUD |
+| `FileManager` | class | Base file manager — path validation, MIME types, reading and writing |
 | `LocalFileManager` | class | `FileManager` backed by `LocalFileSystem` |
 | `InvalidLocation` | class (error) | Thrown when a path escapes the root location (exported so callers can catch and assert it) |
 | `FileNotFound` | class (error) | Thrown when a requested file does not exist |
@@ -56,7 +56,7 @@ src/
 ├── RemoteSourcingManager.ts    ← Concrete implementation for remote (placeholder)
 ├── files/                      ← File sourcing subsystem
 │   ├── index.ts                ← Re-exports file-related symbols
-│   ├── FileManager.ts          ← Base file manager — path validation, MIME types, CRUD
+│   ├── FileManager.ts          ← Base file manager — path validation, MIME types, read/write
 │   ├── LocalFileManager.ts     ← Local file system implementation
 │   ├── LocalFileSystem.ts      ← Node.js file system adapter (fs, glob, mime-types)
 │   ├── RemoteFileManager.ts    ← Remote file system (placeholder)
@@ -97,7 +97,7 @@ src/
 
 1. **SourcingManager (Facade)** — Abstract base class that coordinates file and module operations. Implements both `FileReader` and `ModuleImporter` interfaces. Provides `filter()`, `exists()`, `read()`, and `import()` methods, exposes `fileManager` and `importManager` getters, and declares an abstract `fork(location)` that creates a new sourcing manager rooted at a (validated) sub-location. `filter()` accepts multiple patterns and returns locations relative to the root, each location once, even when it matches more than one pattern.
 
-2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading, and CRUD operations (`read`, `write`, `copy`, `delete`, `exists`, `isDirectory`, `filter`, `filterWithIgnores`, `normalizeLocation`, `getAbsoluteLocation`, `getRelativeLocation`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
+2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading and writing (`read`, `write`, `exists`, `isDirectory`, `filter`, `filterWithIgnores`, `normalizeLocation`, `getAbsoluteLocation`, `getRelativeLocation`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
 
 3. **ImportManager (Sub-manager)** — Handles module loading via dynamic `import()`. Delegates path resolution to a `ModuleLocator`.
 
@@ -108,7 +108,7 @@ src/
 | `SourcingManager` | Abstract facade — coordinates file and module operations, provides `filter()`, `exists()`, `read()`, `import()`, `fork()` |
 | `LocalSourcingManager` | Combines `LocalFileManager` + `LocalImportManager` |
 | `RemoteSourcingManager` | Combines `RemoteFileManager` + `RemoteImportManager` |
-| `FileManager` | Base file manager — path validation, MIME types, content reading, CRUD operations |
+| `FileManager` | Base file manager — path validation, MIME types, content reading and writing |
 | `LocalFileManager` | Local file system implementation using Node.js `fs` and `glob` |
 | `LocalFileSystem` | Node.js file system adapter wrapping `fs`, `path`, `glob`, and `mime-types` |
 | `RemoteFileManager` | Remote file system using `RemoteFileSystem` (I/O operations throw `RemoteFilesNotSupported`) |
@@ -125,7 +125,7 @@ src/
 | Interface | Purpose |
 |---|---|
 | `FileReader` | Defines `filter()`, `exists()`, and `read()` for file reading |
-| `FileSystem` | Defines file system operations: `copy`, `delete`, `exists`, `filter`, `isAbsolute`, `isDirectory`, `join`, `read`, `resolve`, `relative`, `normalize`, `mimeType`, `write` |
+| `FileSystem` | Defines file system operations: `exists`, `filter`, `isAbsolute`, `isDirectory`, `join`, `read`, `resolve`, `relative`, `normalize`, `mimeType`, `write` |
 | `ModuleImporter` | Defines `import()` for module loading |
 | `ModuleLocator` | Defines `locate()` for module path resolution |
 
@@ -135,6 +135,7 @@ src/
 - **Pluggable file system**: `FileManager` holds no I/O logic itself; local vs. remote behavior is injected via a `FileSystem` implementation.
 - **Validated paths only**: Every file system access with a filename goes through `FileManager.getAbsoluteLocation()`, so paths are always validated. `filter()` and `filterWithIgnores()` take a pattern instead of a filename, and drop every result outside the root (see Path Validation and Security).
 - **No sensitive paths in errors**: `FileNotFound`, `FileNotRead`, `InvalidLocation` and `ModuleNotLoaded` receive the original filename, never the resolved absolute location. `FileManager.getContent()` throws `FileNotFound(filename)` for a missing file or a directory, and translates a read error of the file system (which contains the absolute location) into `FileNotRead(filename)`. `ImportManager.import()` throws `ModuleNotLoaded(filename, cause)`; the cause (the error of the import, which may contain the absolute location) is kept for logging only.
+- **No copy or delete**: The package reads, filters and writes files, but does not copy or delete them. Nothing used these operations, and a recursive delete of a validated location could remove the whole root (`delete('')`).
 - **Remote is a deliberate placeholder**: Remote file/module loading is not supported for security reasons (see Remote File System Placeholder).
 
 ## Coding Conventions
@@ -220,13 +221,13 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, escaping of URL characters, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
-The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`) are direct calls to Node.js, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
+The I/O methods of `LocalFileSystem` (`read`, `write`) are direct calls to Node.js, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
 
 Each behavior is tested once, in the spec of the class that implements it. A method that only delegates gets a single test to check the wiring. The exception is the "outside the root" case, which is tested on every `FileManager` method that accesses the file system, to make sure each of them validates its paths.
 
 ### Test Doubles
 
-- **TestFileSystem** (`test/files/fixtures/`): In-memory `FileSystem` with configurable files, directories, unreadable files, filter results and MIME types. Reading an unreadable file rejects with an error that contains the absolute location, like Node.js does. It works the same on every machine, so POSIX and Windows paths can be tested on any platform. Call `reset()` in a `beforeEach` when a test writes, copies or deletes.
+- **TestFileSystem** (`test/files/fixtures/`): In-memory `FileSystem` with configurable files, directories, unreadable files, filter results and MIME types. Reading an unreadable file rejects with an error that contains the absolute location, like Node.js does. It works the same on every machine, so POSIX and Windows paths can be tested on any platform. Call `reset()` in a `beforeEach` when a test writes.
 - **TestModuleLocator** (`test/modules/fixtures/`): Resolves filenames against a base URL without validation.
 - **TestSourcingManager** (`test/fixtures/`): Concrete `SourcingManager` with injected sub-managers; `fork` returns itself.
 

@@ -13,16 +13,6 @@ export default class RemoteFileSystem implements FileSystem
     // Methods that refuse a request leave out the parameters of the
     // interface, because they don't use them.
 
-    copy(): Promise<void>
-    {
-        throw new RemoteFilesNotSupported();
-    }
-
-    delete(): Promise<void>
-    {
-        throw new RemoteFilesNotSupported();
-    }
-
     exists(): Promise<boolean>
     {
         throw new RemoteFilesNotSupported();
