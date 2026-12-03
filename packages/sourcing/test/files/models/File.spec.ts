@@ -44,23 +44,4 @@ describe('files/models/File', () =>
             expect(content).toBe(FILES.STRING_CONTENT);
         });
     });
-
-    describe('.size', () =>
-    {
-        it('should return the size of buffer content', () =>
-        {
-            const size = bufferFile.size;
-
-            expect(size).toBe(FILES.BUFFER_SIZE);
-        });
-
-        it('should return the size of string content', () =>
-        {
-            const size = stringFile.size;
-
-            expect(size).toBe(FILES.STRING_SIZE);
-        });
-
-        // TODO: Add a test for multi-byte string content (REVIEW_RESULTS.md, IMP-03)
-    });
 });

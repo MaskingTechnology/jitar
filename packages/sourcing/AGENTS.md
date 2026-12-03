@@ -19,7 +19,7 @@ All public symbols are exported from `src/index.ts` (single entry point, `./dist
 |---|---|---|
 | `FileSystem` | interface (type-only) | Defines the low-level file system operations used by `FileManager` (needed to construct a `FileManager` with a test double) |
 | `Files` | object | Glob pattern constants (`MODULE_PATTERN`, `RESOURCE_PATTERN`, `SEGMENT_PATTERN`) |
-| `File` | class | File model with `location`, `type`, `content`, and `size` |
+| `File` | class | File model with `location`, `type` and `content` |
 | `FileManager` | class | Base file manager — path validation, MIME types, reading and writing |
 | `LocalFileManager` | class | `FileManager` backed by `LocalFileSystem` |
 | `InvalidLocation` | class (error) | Thrown when a path escapes the root location (exported so callers can catch and assert it) |
@@ -72,7 +72,7 @@ src/
 │   │   ├── FileReader.ts       ← Interface for file read operations
 │   │   └── FileSystem.ts       ← Interface for file system operations
 │   └── models/
-│       └── File.ts             ← File model with location, type, content, size
+│       └── File.ts             ← File model with location, type and content
 └── modules/                    ← Module sourcing subsystem
     ├── index.ts                ← Re-exports module-related symbols
     ├── ImportManager.ts        ← Base module importer — dynamic import wrapper
@@ -113,7 +113,7 @@ src/
 | `LocalFileSystem` | Node.js file system adapter wrapping `fs`, `path`, `glob`, and `mime-types` |
 | `RemoteFileManager` | Remote file system using `RemoteFileSystem` (I/O operations throw `RemoteFilesNotSupported`) |
 | `RemoteFileSystem` | Remote file system stub (I/O operations throw `RemoteFilesNotSupported`) |
-| `File` | Model class with `location`, `type`, `content`, and `size` properties |
+| `File` | Model class with `location`, `type` and `content` properties |
 | `ImportManager` | Base module importer — wraps dynamic `import()` with error translation |
 | `LocalImportManager` | Local module import using `LocalModuleLocator` |
 | `LocalModuleLocator` | Resolves filenames to `file://` URLs for local modules |
@@ -216,7 +216,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |
 | `files/errors/FileNotRead.spec.ts` | Base class (`ServerError`) and message |
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
-| `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
+| `files/models/File.spec.ts` | Getters for buffer and string content |
 | `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` (with the given filename and the cause) for faulty and missing modules |
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, escaping of URL characters, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |

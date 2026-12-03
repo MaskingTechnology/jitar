@@ -13,9 +13,7 @@ export const FILES =
     BUFFER_LOCATION: 'data.txt',
     BUFFER_TYPE: 'text/plain',
     BUFFER_CONTENT: bufferContent,
-    BUFFER_SIZE: 11,
 
     STRING: stringFile,
-    STRING_CONTENT: stringContent,
-    STRING_SIZE: 19
+    STRING_CONTENT: stringContent
 };

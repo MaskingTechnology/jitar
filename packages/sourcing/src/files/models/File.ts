@@ -17,6 +17,4 @@ export default class File
     get type() { return this.#type; }
 
     get content() { return this.#content; }
-
-    get size() { return this.#content.length; }
 }
