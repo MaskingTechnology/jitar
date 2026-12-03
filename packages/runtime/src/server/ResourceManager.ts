@@ -16,7 +16,7 @@ export default class ResourceManager
 
     async start(): Promise<void>
     {
-        return this.#runSetupScripts();
+        return this.#runSetUpScripts();
     }
 
     async stop(): Promise<void>
@@ -24,7 +24,7 @@ export default class ResourceManager
         return this.#runTearDownScripts();
     }
 
-    #runSetupScripts(): Promise<void>
+    #runSetUpScripts(): Promise<void>
     {
         return this.#runScripts(this.#setUpScripts);
     }

@@ -1,5 +1,5 @@
 
-export { ERRORS, VALUES, sourcingManager } from '../../fixtures';
+export { ERRORS, SOURCING_MANAGERS, VALUES } from '../../fixtures';
 
 export * from './middlewares.fixture';
 export * from './providers.fixture';

@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LogLevels } from '@jitar/logging';
 import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, RemoteGateway, RemoteRepository } from '@jitar/services';
 
-import UnknownServiceConfigured from '../../src/server/errors/UnknownServiceConfigured';
+import NoServiceConfigured from '../../src/server/errors/NoServiceConfigured';
 import Server from '../../src/server/Server';
 
-import { SERVER_BUILDERS, SERVICE_CONFIGURATIONS, VALUES, sourcingManager } from './fixtures';
+import { SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES } from './fixtures';
 
 const serverBuilder = SERVER_BUILDERS.GENERAL;
 const logLevel = LogLevels.FATAL;
+const sourcingManager = SOURCING_MANAGERS.MEMORY;
 
 beforeEach(() =>
 {
@@ -69,7 +70,7 @@ describe('server/ServerBuilder', () =>
         {
             const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.UNKNOWN, logLevel);
 
-            await expect(promise).rejects.toEqual(new UnknownServiceConfigured());
+            await expect(promise).rejects.toEqual(new NoServiceConfigured());
         });
 
         it('should map the configured segment names to segment files', async () =>

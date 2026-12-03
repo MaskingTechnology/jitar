@@ -1,7 +1,7 @@
 
 import { Request, Response, Runner, StatusCodes } from '@jitar/execution';
 
-import ProcedureRunner from '../../src/ProcedureRunner';
+import RunnerMiddleware from '../../src/RunnerMiddleware';
 
 import { VALUES } from './values.fixture';
 
@@ -14,9 +14,9 @@ class TestRunner implements Runner
     }
 }
 
-export const PROCEDURE_RUNNERS =
+export const RUNNER_MIDDLEWARES =
 {
-    GENERAL: new ProcedureRunner(new TestRunner())
+    GENERAL: new RunnerMiddleware(new TestRunner())
 };
 
 export const NEXT_HANDLERS =

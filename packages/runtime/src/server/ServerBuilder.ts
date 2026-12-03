@@ -12,14 +12,14 @@ import { SourcingManager } from '@jitar/sourcing';
 import ExecutionClassResolver from '../ExecutionClassResolver';
 import jitarSegment from '../jitarSegment';
 
-import UnknownServiceConfigured from './errors/UnknownServiceConfigured';
+import NoServiceConfigured from './errors/NoServiceConfigured';
 import ResourceManager from './ResourceManager';
 import Server from './Server';
 
-export default class RuntimeBuilder
+export default class ServerBuilder
 {
     readonly #sourcingManager: SourcingManager;
-    readonly  #remoteBuilder: RemoteBuilder;
+    readonly #remoteBuilder: RemoteBuilder;
 
     constructor(sourcingManager: SourcingManager, remoteBuilder: RemoteBuilder)
     {
@@ -29,8 +29,8 @@ export default class RuntimeBuilder
 
     async build(configuration: ServiceConfiguration, logLevel?: LogLevel): Promise<Server>
     {
-        const setUp = configuration.setUp;
-        const tearDown = configuration.tearDown;
+        const setUpScripts = configuration.setUp;
+        const tearDownScripts = configuration.tearDown;
         const middleware = configuration.middleware;
         const healthChecks = configuration.healthChecks;
 
@@ -38,25 +38,25 @@ export default class RuntimeBuilder
 
         const healthManager = this.#buildHealthManager(healthChecks);
         const scheduleManager = this.#buildScheduleManager(logger);
-        const proxy = await this.#buildService(configuration, healthManager, scheduleManager);
+        const proxy = await this.#buildLocalProxy(configuration, healthManager, scheduleManager);
 
         const sourcingManager = this.#sourcingManager;
-        const resourceManager = this.#buildResourceManager(setUp, tearDown);
+        const resourceManager = this.#buildResourceManager(setUpScripts, tearDownScripts);
         const middlewareManager = this.#buildMiddlewareManager(middleware);
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
         return new Server({ proxy, sourcingManager, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
     }
 
-    #buildService(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    #buildLocalProxy(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
         if (configuration.gateway !== undefined) return this.#buildGatewayProxy(configuration.url, configuration.gateway, healthManager, scheduleManager);
         if (configuration.worker !== undefined) return this.#buildWorkerProxy(configuration.url, configuration.worker, healthManager, scheduleManager);
         if (configuration.repository !== undefined) return this.#buildRepositoryProxy(configuration.url, configuration.repository, healthManager);
-        if (configuration.proxy !== undefined) return this.#buildProxy(configuration.url, configuration.proxy);
-        if (configuration.standalone !== undefined) return this.#buildStandalone(configuration.url, configuration.standalone, healthManager, scheduleManager);
+        if (configuration.proxy !== undefined) return this.#buildRemoteProxy(configuration.url, configuration.proxy);
+        if (configuration.standalone !== undefined) return this.#buildStandaloneProxy(configuration.url, configuration.standalone, healthManager, scheduleManager);
 
-        throw new UnknownServiceConfigured();
+        throw new NoServiceConfigured();
     }
 
     async #buildGatewayProxy(url: string, configuration: GatewayConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
@@ -131,7 +131,7 @@ export default class RuntimeBuilder
         return new RemoteRepository({ url, remote });
     }
 
-    async #buildProxy(url: string, configuration: ProxyConfiguration): Promise<LocalProxy>
+    async #buildRemoteProxy(url: string, configuration: ProxyConfiguration): Promise<LocalProxy>
     {
         const provider = this.#buildRemoteRepository(configuration.repository);
         const runner = this.#buildRemoteGateway(configuration.gateway);
@@ -139,7 +139,7 @@ export default class RuntimeBuilder
         return new LocalProxy({ url, provider, runner });
     }
 
-    async #buildStandalone(url: string, configuration: StandaloneConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    async #buildStandaloneProxy(url: string, configuration: StandaloneConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
         const provider = await this.#buildLocalRepository(url, configuration, healthManager);
         const runner = this.#buildLocalWorker(url, configuration, healthManager, scheduleManager);
@@ -147,26 +147,26 @@ export default class RuntimeBuilder
         return new LocalProxy({ url, provider, runner });
     }
 
-    #buildResourceManager(setUp: string[] = [], tearDown: string[] = []): ResourceManager
+    #buildResourceManager(setUpScripts: string[] = [], tearDownScripts: string[] = []): ResourceManager
     {
-        const translatedSetUp = setUp.map(filename => this.#assureExtension(filename));
-        const translatedTearDown = tearDown.map(filename => this.#assureExtension(filename));
+        const normalizedSetUpScripts = setUpScripts.map(filename => this.#assureExtension(filename));
+        const normalizedTearDownScripts = tearDownScripts.map(filename => this.#assureExtension(filename));
 
-        return new ResourceManager(this.#sourcingManager, translatedSetUp, translatedTearDown);
+        return new ResourceManager(this.#sourcingManager, normalizedSetUpScripts, normalizedTearDownScripts);
     }
 
     #buildHealthManager(filenames: string[] = []): HealthManager
     {
-        const translatedFilenames = filenames.map(filename => this.#assureExtension(filename));
+        const normalizedFilenames = filenames.map(filename => this.#assureExtension(filename));
 
-        return new HealthManager(this.#sourcingManager, translatedFilenames);
+        return new HealthManager(this.#sourcingManager, normalizedFilenames);
     }
 
     #buildMiddlewareManager(filenames: string[] = []): MiddlewareManager
     {
-        const translatedFilenames = filenames.map(filename => this.#assureExtension(filename));
+        const normalizedFilenames = filenames.map(filename => this.#assureExtension(filename));
 
-        return new MiddlewareManager(this.#sourcingManager, translatedFilenames);
+        return new MiddlewareManager(this.#sourcingManager, normalizedFilenames);
     }
 
     #buildExecutionManager(segmentNames: string[] = []): ExecutionManager

@@ -1,17 +1,16 @@
 
 import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, Teapot, Unauthorized } from '@jitar/errors';
 import type { Response } from '@jitar/execution';
-import { Request, Version, VersionParser } from '@jitar/execution';
+import { Request, StatusCodes, Version, VersionParser } from '@jitar/execution';
 import { Logger } from '@jitar/logging';
 import type { MiddlewareManager } from '@jitar/middleware';
 import { LocalGateway, LocalWorker, LocalProxy, RemoteWorkerBuilder, State, States } from '@jitar/services';
 import type { File, SourcingManager } from '@jitar/sourcing';
 
-import ProcedureRunner from '../ProcedureRunner';
+import RunnerMiddleware from '../RunnerMiddleware';
 import Runtime from '../Runtime';
 
 import ContentTypes from './definitions/ContentTypes';
-import StatusCodes from './definitions/StatusCodes';
 
 import StartingServerFailed from './errors/StartingServerFailed';
 import StoppingServerFailed from './errors/StoppingServerFailed';
@@ -27,12 +26,12 @@ import ResourceManager from './ResourceManager';
 
 type Configuration =
 {
-    proxy: LocalProxy;
-    sourcingManager: SourcingManager;
-    remoteWorkerBuilder: RemoteWorkerBuilder;
-    resourceManager: ResourceManager;
-    middlewareManager: MiddlewareManager;
-    logger: Logger;
+    readonly proxy: LocalProxy;
+    readonly sourcingManager: SourcingManager;
+    readonly remoteWorkerBuilder: RemoteWorkerBuilder;
+    readonly resourceManager: ResourceManager;
+    readonly middlewareManager: MiddlewareManager;
+    readonly logger: Logger;
 };
 
 export default class Server extends Runtime
@@ -125,7 +124,7 @@ export default class Server extends Runtime
 
             this.#logger.debug('Got health status');
 
-            return this.#respondHealthy(healthy);
+            return this.#respondHealthStatus(healthy);
         }
         catch (error: unknown)
         {
@@ -172,7 +171,7 @@ export default class Server extends Runtime
 
             this.#logger.info(`Ran request: ${request.fqn}`);
 
-            return this.#respondResponse(response);
+            return this.#respondRunResult(response);
         }
         catch (error: unknown)
         {
@@ -218,7 +217,7 @@ export default class Server extends Runtime
     {
         try
         {
-            const state = this.#translateState(reportRequest.state);
+            const state = this.#parseState(reportRequest.state);
 
             const gateway = this.#extractLocalGatewayFromProxy();
 
@@ -270,8 +269,8 @@ export default class Server extends Runtime
             this.#middlewareManager.start()
         ]);
 
-        const procedureRunner = new ProcedureRunner(this.#proxy);
-        this.#middlewareManager.addMiddleware(procedureRunner);
+        const runnerMiddleware = new RunnerMiddleware(this.#proxy);
+        this.#middlewareManager.addMiddleware(runnerMiddleware);
     }
 
     async #tearDown(): Promise<void>
@@ -287,7 +286,7 @@ export default class Server extends Runtime
 
     #transformRunRequest(request: RunRequest): Request
     {
-        const fqn = this.#processFqn(request.fqn);
+        const fqn = this.#validateFqn(request.fqn);
         const version = this.#parseVersion(request.version);
         const args = this.#mapArguments(request.args);
         const headers = this.#mapHeaders(request.headers);
@@ -295,7 +294,7 @@ export default class Server extends Runtime
         return new Request(fqn, version, args, headers, request.mode);
     }
 
-    #processFqn(fqn: string): string
+    #validateFqn(fqn: string): string
     {
         if (fqn.length === 0)
         {
@@ -342,7 +341,7 @@ export default class Server extends Runtime
         return map;
     }
 
-    #translateState(state: string): State
+    #parseState(state: string): State
     {
         const states = Object.values(States) as string[];
 
@@ -364,7 +363,7 @@ export default class Server extends Runtime
         return { result, contentType, headers, status };
     }
 
-    #respondHealthy(healthy: boolean): ServerResponse
+    #respondHealthStatus(healthy: boolean): ServerResponse
     {
         const result = healthy;
         const contentType = ContentTypes.BOOLEAN;
@@ -384,11 +383,11 @@ export default class Server extends Runtime
         return { result, contentType, headers, status };
     }
 
-    #respondResponse(response: Response): ServerResponse
+    #respondRunResult(response: Response): ServerResponse
     {
         const result = response.result instanceof Error ? response.result.message : response.result;
         const contentType = this.#determineContentType(result);
-        const headers = this.#unmapHeaders(response.headers);
+        const headers = this.#toHeaderRecord(response.headers);
         const status = response.status;
 
         return { result, contentType, headers, status };
@@ -427,7 +426,7 @@ export default class Server extends Runtime
         }
     }
 
-    #unmapHeaders(headers: Map<string, string>): Record<string, string>
+    #toHeaderRecord(headers: Map<string, string>): Record<string, string>
     {
         return Object.fromEntries(headers);
     }

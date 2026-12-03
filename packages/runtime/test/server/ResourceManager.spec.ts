@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ModuleNotLoaded } from '@jitar/sourcing';
 
-import { RESOURCE_MANAGERS, sourcingManager } from './fixtures';
+import { RESOURCE_MANAGERS, SOURCING_MANAGERS } from './fixtures';
 
 const resourceManager = RESOURCE_MANAGERS.GENERAL;
 const emptyResourceManager = RESOURCE_MANAGERS.EMPTY;
 const failingResourceManager = RESOURCE_MANAGERS.FAILING;
+const sourcingManager = SOURCING_MANAGERS.MEMORY;
 
 beforeEach(() =>
 {

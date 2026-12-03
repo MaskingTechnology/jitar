@@ -9,18 +9,18 @@ import { LocalWorker, RemoteGateway, Remote, RequestPool } from '@jitar/services
 import StartingClientFailed from './errors/StartingClientFailed';
 import StoppingClientFailed from './errors/StoppingClientFailed';
 
-import ProcedureRunner from '../ProcedureRunner';
+import RunnerMiddleware from '../RunnerMiddleware';
 import Runtime from '../Runtime';
 
 type Configuration =
 {
-    remoteUrl: string;
-    remote: Remote;
-    healthManager: HealthManager;
-    middlewareManager: MiddlewareManager;
-    executionManager: ExecutionManager;
-    serializer: Serializer;
-    scheduleManager: ScheduleManager;
+    readonly remoteUrl: string;
+    readonly remote: Remote;
+    readonly healthManager: HealthManager;
+    readonly middlewareManager: MiddlewareManager;
+    readonly executionManager: ExecutionManager;
+    readonly serializer: Serializer;
+    readonly scheduleManager: ScheduleManager;
 };
 
 export default class Client extends Runtime
@@ -102,8 +102,8 @@ export default class Client extends Runtime
             this.#middlewareManager.start()
         ]);
 
-        const procedureRunner = new ProcedureRunner(this.#worker);
-        this.#middlewareManager.addMiddleware(procedureRunner);
+        const runnerMiddleware = new RunnerMiddleware(this.#worker);
+        this.#middlewareManager.addMiddleware(runnerMiddleware);
     }
 
     async #tearDown(): Promise<void>

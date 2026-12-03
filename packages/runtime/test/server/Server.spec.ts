@@ -1,15 +1,14 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { Request, RunModes, Version } from '@jitar/execution';
+import { Request, RunModes, StatusCodes, Version } from '@jitar/execution';
 import { ModuleNotLoaded } from '@jitar/sourcing';
 
 import ContentTypes from '../../src/server/definitions/ContentTypes';
-import StatusCodes from '../../src/server/definitions/StatusCodes';
 import StartingServerFailed from '../../src/server/errors/StartingServerFailed';
 import StoppingServerFailed from '../../src/server/errors/StoppingServerFailed';
 
-import { ERRORS, FILES, SERVERS, VALUES, memoryMiddleware } from './fixtures';
+import { ERRORS, FILES, SERVERS, VALUES, MIDDLEWARES } from './fixtures';
 
 const workerServer = SERVERS.WORKER;
 const gatewayServer = SERVERS.GATEWAY;
@@ -200,7 +199,7 @@ describe('server/Server', () =>
 
             const response = await workerServer.run(runRequest);
 
-            const request = memoryMiddleware.lastRequest as Request;
+            const request = MIDDLEWARES.MEMORY.lastRequest as Request;
             expect(response.status).toBe(StatusCodes.OK);
             expect(request.getHeader('x-number')).toBe('1');
             expect(request.hasHeader('x-undefined')).toBeFalsy();

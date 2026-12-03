@@ -1,13 +1,13 @@
 
 import ClientBuilder from '../../../src/client/ClientBuilder';
 
-import { SEGMENTS, TestMiddleware, VALUES, remoteBuilder } from '../../fixtures';
+import { SEGMENTS, TestMiddleware, VALUES, REMOTE_BUILDERS } from '../../fixtures';
 
 const remoteUrl = VALUES.REMOTE_URL;
 
 export const CLIENT_BUILDERS =
 {
-    GENERAL: new ClientBuilder(remoteBuilder)
+    GENERAL: new ClientBuilder(REMOTE_BUILDERS.GENERAL)
 };
 
 export const CLIENT_CONFIGURATIONS =

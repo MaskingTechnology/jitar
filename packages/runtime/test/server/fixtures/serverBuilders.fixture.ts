@@ -3,14 +3,14 @@ import type { ServiceConfiguration } from '@jitar/configuration';
 
 import ServerBuilder from '../../../src/server/ServerBuilder';
 
-import { VALUES, remoteBuilder, sourcingManager } from '../../fixtures';
+import { REMOTE_BUILDERS, SOURCING_MANAGERS, VALUES } from '../../fixtures';
 
 const url = VALUES.URL;
 const meta = { root: './', configFile: 'service.json' };
 
 export const SERVER_BUILDERS =
 {
-    GENERAL: new ServerBuilder(sourcingManager, remoteBuilder)
+    GENERAL: new ServerBuilder(SOURCING_MANAGERS.MEMORY, REMOTE_BUILDERS.GENERAL)
 };
 
 export const SERVICE_CONFIGURATIONS: Record<string, ServiceConfiguration> =

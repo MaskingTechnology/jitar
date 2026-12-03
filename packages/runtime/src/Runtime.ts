@@ -7,10 +7,10 @@ export default abstract class Runtime
 
     constructor()
     {
-        this.#initGlobals();
+        this.#initializeGlobals();
     }
 
-    #initGlobals(): void
+    #initializeGlobals(): void
     {
         // These globals are only used by the remote implementations.
         // The reason we use them is to decouple the runtime from the remote implementations.

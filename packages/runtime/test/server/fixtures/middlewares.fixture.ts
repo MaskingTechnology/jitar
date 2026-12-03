@@ -17,4 +17,7 @@ class MemoryMiddleware implements Middleware
     }
 }
 
-export const memoryMiddleware = new MemoryMiddleware();
+export const MIDDLEWARES =
+{
+    MEMORY: new MemoryMiddleware()
+};

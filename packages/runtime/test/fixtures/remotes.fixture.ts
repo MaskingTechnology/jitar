@@ -81,4 +81,7 @@ export class TestRemoteBuilder implements RemoteBuilder
     }
 }
 
-export const remoteBuilder = new TestRemoteBuilder();
+export const REMOTE_BUILDERS =
+{
+    GENERAL: new TestRemoteBuilder()
+};

@@ -13,12 +13,12 @@ import jitarSegment from '../jitarSegment';
 
 import Client from './Client';
 
-type ClientConfiguration =
+type Configuration =
 {
-    remoteUrl: string;
-    middleware?: Middleware[];
-    segments?: Segment[];
-    logLevel?: LogLevel;
+    readonly remoteUrl: string;
+    readonly middleware?: Middleware[];
+    readonly segments?: Segment[];
+    readonly logLevel?: LogLevel;
 };
 
 export default class ClientBuilder
@@ -30,7 +30,7 @@ export default class ClientBuilder
         this.#remoteBuilder = remoteBuilder;
     }
 
-    build(configuration: ClientConfiguration): Client
+    build(configuration: Configuration): Client
     {
         const remoteUrl = configuration.remoteUrl;
         const middleware = configuration.middleware;

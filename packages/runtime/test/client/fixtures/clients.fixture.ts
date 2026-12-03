@@ -9,7 +9,9 @@ import { SerializerBuilder } from '@jitar/serialization';
 import Client from '../../../src/client/Client';
 import ExecutionClassResolver from '../../../src/ExecutionClassResolver';
 
-import { SEGMENTS, TestMiddleware, TestRemote, VALUES, sourcingManager } from '../../fixtures';
+import { SEGMENTS, SOURCING_MANAGERS, TestMiddleware, TestRemote, VALUES } from '../../fixtures';
+
+const sourcingManager = SOURCING_MANAGERS.MEMORY;
 
 type Failures =
 {

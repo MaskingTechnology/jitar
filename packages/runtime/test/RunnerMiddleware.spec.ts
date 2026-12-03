@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { Request, RunModes, Version } from '@jitar/execution';
 
-import { NEXT_HANDLERS, PROCEDURE_RUNNERS, VALUES } from './fixtures';
+import { NEXT_HANDLERS, RUNNER_MIDDLEWARES, VALUES } from './fixtures';
 
-const procedureRunner = PROCEDURE_RUNNERS.GENERAL;
+const runnerMiddleware = RUNNER_MIDDLEWARES.GENERAL;
 const nextHandler = NEXT_HANDLERS.GENERAL;
 
-describe('ProcedureRunner', () =>
+describe('RunnerMiddleware', () =>
 {
     describe('.handle(request, next)', () =>
     {
@@ -16,7 +16,7 @@ describe('ProcedureRunner', () =>
         {
             const request = new Request('procedure', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
 
-            const response = await procedureRunner.handle(request, nextHandler);
+            const response = await runnerMiddleware.handle(request, nextHandler);
 
             expect(response.result).toBe(VALUES.RUNNER_RESULT);
         });

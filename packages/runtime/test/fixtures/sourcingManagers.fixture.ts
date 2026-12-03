@@ -43,4 +43,7 @@ export class MemorySourcingManager extends LocalSourcingManager
     }
 }
 
-export const sourcingManager = new MemorySourcingManager();
+export const SOURCING_MANAGERS =
+{
+    MEMORY: new MemorySourcingManager()
+};

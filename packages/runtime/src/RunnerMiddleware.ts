@@ -2,7 +2,7 @@
 import type { Runner, Request, Response } from '@jitar/execution';
 import type { Middleware, NextHandler } from '@jitar/middleware';
 
-export default class ProcedureRunner implements Middleware
+export default class RunnerMiddleware implements Middleware
 {
     readonly #runner: Runner;
 

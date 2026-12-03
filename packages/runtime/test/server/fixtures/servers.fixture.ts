@@ -11,12 +11,14 @@ import ExecutionClassResolver from '../../../src/ExecutionClassResolver';
 import ResourceManager from '../../../src/server/ResourceManager';
 import Server from '../../../src/server/Server';
 
-import { SEGMENTS, TestMiddleware, VALUES, remoteBuilder, sourcingManager } from '../../fixtures';
+import { REMOTE_BUILDERS, SEGMENTS, SOURCING_MANAGERS, TestMiddleware, VALUES } from '../../fixtures';
 
-import { memoryMiddleware } from './middlewares.fixture';
+import { MIDDLEWARES } from './middlewares.fixture';
 import { PROVIDERS } from './providers.fixture';
 import { RESOURCE_MANAGERS } from './resourceManagers.fixture';
 
+const sourcingManager = SOURCING_MANAGERS.MEMORY;
+const remoteBuilder = REMOTE_BUILDERS.GENERAL;
 const url = VALUES.URL;
 const logger = new Logger(LogLevels.FATAL);
 const scheduleManager = new ScheduleManager(logger);
@@ -55,7 +57,7 @@ function createLocalGateway(): LocalGateway
 
 export const SERVERS =
 {
-    WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [memoryMiddleware]),
+    WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [MIDDLEWARES.MEMORY]),
     GATEWAY: createServer(new DummyProvider(), createLocalGateway()),
     HEALTH_FAILING: createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
     RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING)
