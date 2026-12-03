@@ -14,9 +14,9 @@ export default class ConfigurationReader
         this.#fileManager = fileManager;
     }
 
-    getRootLocation(): string
+    getRootPath(): string
     {
-        return this.#fileManager.getAbsoluteLocation('.');
+        return this.#fileManager.getAbsolutePath('.');
     }
 
     async read(filename: string): Promise<Record<string, unknown>>

@@ -204,9 +204,9 @@ export default class RuntimeBuilder
     {
         if (patterns === undefined) return new Set();
 
-        const filenames = await sourcingManager.filter(...patterns);
+        const paths = await sourcingManager.glob(...patterns);
 
-        return new Set(filenames);
+        return new Set(paths);
     }
 
     #assureExtension(filename: string): string

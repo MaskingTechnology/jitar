@@ -1,8 +1,8 @@
 
 export default class ModuleNotLoaded extends Error
 {
-    constructor(url: string, cause: unknown)
+    constructor(specifier: string, cause: unknown)
     {
-        super(`Module could not be loaded from '${url}'`, { cause });
+        super(`Module could not be loaded from '${specifier}'`, { cause });
     }
 }

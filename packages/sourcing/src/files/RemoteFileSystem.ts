@@ -1,8 +1,7 @@
 
 import RemoteFilesNotSupported from './errors/RemoteFilesNotSupported';
-import FileSystem from './interfaces/FileSystem';
+import type FileSystem from './interfaces/FileSystem';
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
 export default class RemoteFileSystem implements FileSystem
 {
     // This is a placeholder class for remote file systems.
@@ -11,32 +10,25 @@ export default class RemoteFileSystem implements FileSystem
     // If we ever want to allow a remote file system, we need to
     // implement an interface for multi-protocol implementations.
 
-    copy(source: string, destination: string): Promise<void>
+    // Methods that refuse a request leave out the parameters of the
+    // interface, because they don't use them.
+
+    exists(): Promise<boolean>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    delete(location: string): Promise<void>
-    {
-        throw new RemoteFilesNotSupported();
-    }
-
-    exists(location: string): Promise<boolean>
-    {
-        throw new RemoteFilesNotSupported();
-    }
-
-    async filter(location: string, pattern: string): Promise<string[]>
+    async glob(): Promise<string[]>
     {
         return [];
     }
 
-    isAbsolute(location: string): boolean
+    isAbsolute(path: string): boolean
     {
-        return location.startsWith('/');    
+        return path.startsWith('/');    
     }
 
-    isDirectory(location: string): boolean
+    isDirectory(): boolean
     {
         throw new RemoteFilesNotSupported();
     }
@@ -48,32 +40,32 @@ export default class RemoteFileSystem implements FileSystem
         return nonEmptyPaths.join('/');
     }
 
-    read(location: string): Promise<Buffer>
+    read(): Promise<Buffer>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    resolve(location: string): string
+    resolve(path: string): string
     {
-        return location;
+        return path;
     }
 
-    relative(from: string, to: string): string
-    {
-        throw new RemoteFilesNotSupported();
-    }
-
-    normalize(location: string): string
-    {
-        return location;
-    }
-
-    mimeType(location: string): Promise<string | undefined>
+    relative(): string
     {
         throw new RemoteFilesNotSupported();
     }
 
-    write(location: string, content: string): Promise<void>
+    toPosixPath(path: string): string
+    {
+        return path;
+    }
+
+    mimeType(): Promise<string | undefined>
+    {
+        throw new RemoteFilesNotSupported();
+    }
+
+    write(): Promise<void>
     {
         throw new RemoteFilesNotSupported();
     }

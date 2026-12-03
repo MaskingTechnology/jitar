@@ -1,11 +1,11 @@
 
 import ImportManager from './ImportManager';
-import RemoteModuleLocator from './RemoteModuleLocator';
+import RemoteModuleResolver from './RemoteModuleResolver';
 
 export default class RemoteImportManager extends ImportManager
 {
-    constructor(location: string)
+    constructor(url: string)
     {
-        super(new RemoteModuleLocator(location));
+        super(new RemoteModuleResolver(url));
     }
 }

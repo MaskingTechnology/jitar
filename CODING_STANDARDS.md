@@ -14,10 +14,10 @@ The first part of this document contains the rules that apply to all packages. T
 1. Use PascalCase for enum values.
 1. Use camelCase for function names.
 1. Use camelCase for property names and local variables.
-1. Use JavaScript private (#) for private properties and functions (e.g. `#rootLocation`, `#validateLocation()`).
+1. Use JavaScript private (#) for private properties and functions (e.g. `#rootPath`, `#validatePath()`).
 1. Use UPPER_SNAKE_CASE for the keys of constant objects (e.g. `StatusCodes.NOT_FOUND`).
 1. Use whole words in names when possible.
-1. Name error classes after the situation they describe, without an `Error` suffix (e.g. `ProcedureNotFound`, `InvalidLocation`, `StartingServerFailed`).
+1. Name error classes after the situation they describe, without an `Error` suffix (e.g. `ProcedureNotFound`, `InvalidPath`, `StartingServerFailed`).
 
 ## Files and components
 

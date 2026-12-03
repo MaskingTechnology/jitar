@@ -1,31 +1,27 @@
 
 interface FileSystem
 {
-    copy(source: string, destination: string): Promise<void>;
+    exists(path: string): Promise<boolean>;
 
-    delete(location: string): Promise<void>;
-    
-    exists(location: string): Promise<boolean>;
+    glob(rootPath: string, pattern: string): Promise<string[]>;
 
-    filter(location: string, pattern: string): Promise<string[]>;
+    isAbsolute(path: string): boolean;
 
-    isAbsolute(location: string): boolean;
-
-    isDirectory(location: string): boolean;
+    isDirectory(path: string): boolean;
 
     join(...paths: string[]): string;
 
-    read(location: string): Promise<Buffer>;
+    read(path: string): Promise<Buffer>;
 
-    resolve(location: string): string;
+    resolve(path: string): string;
 
     relative(from: string, to: string): string;
 
-    normalize(location: string): string;
+    toPosixPath(path: string): string;
 
-    mimeType(location: string): Promise<string | undefined>;
+    mimeType(path: string): Promise<string | undefined>;
 
-    write(location: string, content: string): Promise<void>;
+    write(path: string, content: string): Promise<void>;
 }
 
 export default FileSystem;

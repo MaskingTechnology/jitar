@@ -1,18 +1,13 @@
 
 import { SourcingManager } from '../../src';
 
-import { posixFileManager } from './fileManager.fixture';
-import { posixImportManager } from './importManager.fixture';
+// Sourcing manager with injectable sub-managers, to test the shared
+// behavior of the abstract base class.
 
 export default class TestSourcingManager extends SourcingManager
 {
-    constructor()
-    {
-        super(posixFileManager, posixImportManager);
-    }
-
     // eslint-disable-next-line no-unused-vars
-    fork(location: string): TestSourcingManager
+    fork(path: string): TestSourcingManager
     {
         return this;
     }

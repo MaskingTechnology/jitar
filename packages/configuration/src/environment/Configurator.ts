@@ -14,7 +14,7 @@ export default class Configurator
     
     async configure(filename: string): Promise<void>
     {
-        const path = this.#fileManager.getAbsoluteLocation(filename);
+        const path = this.#fileManager.getAbsolutePath(filename);
 
         dotenv.config({ path });
     }

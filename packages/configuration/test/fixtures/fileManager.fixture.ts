@@ -10,18 +10,18 @@ export default class TestFileManager
         this.#files = files;
     }
 
-    getAbsoluteLocation(filename: string): string
+    getAbsolutePath(path: string): string
     {
-        return filename;
+        return path;
     }
 
-    exists(filename: string): Promise<boolean>
+    exists(path: string): Promise<boolean>
     {
         for (const key in this.#files)
         {
             const value = this.#files[key];
 
-            if (value.location === filename)
+            if (value.path === path)
             {
                 return Promise.resolve(true);
             }
@@ -30,7 +30,7 @@ export default class TestFileManager
         return Promise.resolve(false);
     }
 
-    read(filename: string): Promise<File>
+    read(path: string): Promise<File>
     {
         let file: File | undefined;
 
@@ -38,7 +38,7 @@ export default class TestFileManager
         {
             const value = this.#files[key];
 
-            if (value.location === filename)
+            if (value.path === path)
             {
                 file = value;
 

@@ -23,9 +23,9 @@ export default class Reader
         const resourceFileManager = this.#projectFileManager.resource;
         const segmentFileManager = this.#projectFileManager.segment;
 
-        const moduleFiles = await sourceFileManager.filterWithIgnores(Files.MODULE_PATTERN, this.#projectFileManager.sourceIgnores);
-        const resourceFiles = await resourceFileManager.filter(Files.RESOURCE_PATTERN);
-        const segmentFiles = await segmentFileManager.filter(Files.SEGMENT_PATTERN);
+        const moduleFiles = await sourceFileManager.globWithIgnores(Files.MODULE_PATTERN, this.#projectFileManager.sourceIgnores);
+        const resourceFiles = await resourceFileManager.glob(Files.RESOURCE_PATTERN);
+        const segmentFiles = await segmentFileManager.glob(Files.SEGMENT_PATTERN);
 
         const moduleReader = new ModuleReader(sourceFileManager);
         const repository = await moduleReader.readAll(moduleFiles);

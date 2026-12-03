@@ -8,7 +8,7 @@ import { FILES } from './files.fixture';
 class DummySourcingManager extends LocalSourcingManager
 {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    filter(pattern: string): Promise<string[]>
+    glob(pattern: string): Promise<string[]>
     {
         throw new NotImplemented();
     }

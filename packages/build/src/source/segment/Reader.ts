@@ -158,11 +158,11 @@ export default class Reader
         // if the given filename is a directory.
 
         const trimmedFilename = filename.trim();
-        const normalizedFilename = this.#sourceFileManager.normalizeLocation(trimmedFilename);
+        const posixFilename = this.#sourceFileManager.toPosixPath(trimmedFilename);
 
-        const fullFilename = this.#sourceFileManager.isDirectory(normalizedFilename)
-            ? `${normalizedFilename}/${Files.INDEX}`
-            : this.#fileHelper.assureExtension(normalizedFilename);
+        const fullFilename = this.#sourceFileManager.isDirectory(posixFilename)
+            ? `${posixFilename}/${Files.INDEX}`
+            : this.#fileHelper.assureExtension(posixFilename);
 
         if (fullFilename.startsWith('./')) return fullFilename.substring(2);
         if (fullFilename.startsWith('/')) return fullFilename.substring(1);
