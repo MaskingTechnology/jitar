@@ -98,11 +98,11 @@ const VALUES = {
 
     OUTPUT: {
         FILE_WITH_CONTENT_TYPE: {
-            location: 'index.html',
+            path: 'index.html',
             type: 'text/html'
         },
         FILE_WITH_DEFAULT_CONTENT_TYPE: {
-            location: 'index.bin',
+            path: 'index.bin',
             type: 'application/octet-stream'
         },
         IS_HEALTHY: true,

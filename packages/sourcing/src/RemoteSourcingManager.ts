@@ -6,18 +6,18 @@ import SourcingManager from './SourcingManager';
 
 export default class RemoteSourcingManager extends SourcingManager
 {
-    constructor(location: string)
+    constructor(url: string)
     {
-        const fileManager = new RemoteFileManager(location);
-        const importManager = new RemoteImportManager(location);
+        const fileManager = new RemoteFileManager(url);
+        const importManager = new RemoteImportManager(url);
 
         super(fileManager, importManager);
     }
 
-    fork(location: string): RemoteSourcingManager
+    fork(path: string): RemoteSourcingManager
     {
-        const absoluteLocation = this.fileManager.getAbsoluteLocation(location);
+        const absolutePath = this.fileManager.getAbsolutePath(path);
 
-        return new RemoteSourcingManager(absoluteLocation);
+        return new RemoteSourcingManager(absolutePath);
     }
 }

@@ -12,159 +12,159 @@ const DEFAULT_MIME_TYPE = 'application/octet-stream';
 
 export default class FileManager implements FileReader
 {
-    readonly #rootLocation: string;
+    readonly #rootPath: string;
     readonly #fileSystem: FileSystem;
 
-    constructor(fileSystem: FileSystem, location: string, root = '')
+    constructor(fileSystem: FileSystem, path: string, root = '')
     {
-        const joinedLocation = fileSystem.join(root, location);
-        const rootLocation = fileSystem.resolve(joinedLocation);
-        
-        this.#rootLocation = fileSystem.normalize(rootLocation);
+        const joinedPath = fileSystem.join(root, path);
+        const rootPath = fileSystem.resolve(joinedPath);
+
+        this.#rootPath = fileSystem.toPosixPath(rootPath);
         this.#fileSystem = fileSystem;
     }
 
-    normalizeLocation(location: string): string
+    toPosixPath(path: string): string
     {
-        return this.#fileSystem.normalize(location);
+        return this.#fileSystem.toPosixPath(path);
     }
 
     // This method must be used by every function that needs to access
     // the file system. This ensures that the path is always validated
-    // and prevents access to files outside of the base location.
-    getAbsoluteLocation(filename: string): string
+    // and prevents access to files outside of the root path.
+    getAbsolutePath(path: string): string
     {
-        const location = this.#fileSystem.isAbsolute(filename) ? filename : this.#fileSystem.join(this.#rootLocation, filename);
-        const absoluteLocation = this.#fileSystem.resolve(location);
-        const normalizedLocation = this.normalizeLocation(absoluteLocation);
+        const joinedPath = this.#fileSystem.isAbsolute(path) ? path : this.#fileSystem.join(this.#rootPath, path);
+        const resolvedPath = this.#fileSystem.resolve(joinedPath);
+        const absolutePath = this.toPosixPath(resolvedPath);
 
-        this.#validateLocation(normalizedLocation, filename);
+        this.#validatePath(absolutePath, path);
 
-        return normalizedLocation;
+        return absolutePath;
     }
 
-    getRelativeLocation(filename: string): string
+    getRelativePath(path: string): string
     {
-        const absoluteLocation = this.getAbsoluteLocation(filename);
-        const relativeLocation = this.#fileSystem.relative(this.#rootLocation, absoluteLocation);
+        const absolutePath = this.getAbsolutePath(path);
+        const relativePath = this.#fileSystem.relative(this.#rootPath, absolutePath);
 
-        return this.normalizeLocation(relativeLocation);
+        return this.toPosixPath(relativePath);
     }
 
-    async getType(filename: string): Promise<string>
+    async getType(path: string): Promise<string>
     {
-        const location = this.getAbsoluteLocation(filename);
-        const type = await this.#fileSystem.mimeType(location);
-        
+        const absolutePath = this.getAbsolutePath(path);
+        const type = await this.#fileSystem.mimeType(absolutePath);
+
         return type ?? DEFAULT_MIME_TYPE;
     }
 
-    async getContent(filename: string): Promise<Buffer>
+    async getContent(path: string): Promise<Buffer>
     {
-        const location = this.getAbsoluteLocation(filename);
+        const absolutePath = this.getAbsolutePath(path);
 
-        // Do NOT use the location in the error messages,
+        // Do NOT use the absolute path in the error messages,
         // as it may contain sensitive information.
 
-        if (await this.#fileSystem.exists(location) === false)
+        if (await this.#fileSystem.exists(absolutePath) === false)
         {
-            throw new FileNotFound(filename);
+            throw new FileNotFound(path);
         }
 
-        if (this.#fileSystem.isDirectory(location))
+        if (this.#fileSystem.isDirectory(absolutePath))
         {
-            throw new FileNotFound(filename);
+            throw new FileNotFound(path);
         }
 
         try
         {
-            return await this.#fileSystem.read(location);
+            return await this.#fileSystem.read(absolutePath);
         }
         catch
         {
-            throw new FileNotRead(filename);
+            throw new FileNotRead(path);
         }
     }
 
-    async exists(filename: string): Promise<boolean>
+    async exists(path: string): Promise<boolean>
     {
-        const location = this.getAbsoluteLocation(filename);
+        const absolutePath = this.getAbsolutePath(path);
 
-        return this.#fileSystem.exists(location);
+        return this.#fileSystem.exists(absolutePath);
     }
 
-    isDirectory(filename: string): boolean
+    isDirectory(path: string): boolean
     {
-        const location = this.getAbsoluteLocation(filename);
+        const absolutePath = this.getAbsolutePath(path);
 
-        return this.#fileSystem.isDirectory(location);
+        return this.#fileSystem.isDirectory(absolutePath);
     }
 
-    async read(filename: string): Promise<File>
+    async read(path: string): Promise<File>
     {
         const [type, content] = await Promise.all([
-            this.getType(filename),
-            this.getContent(filename)
+            this.getType(path),
+            this.getContent(path)
         ]);
 
-        return new File(filename, type, content);
+        return new File(path, type, content);
     }
 
-    async write(filename: string, content: string): Promise<void>
+    async write(path: string, content: string): Promise<void>
     {
-        const location = this.getAbsoluteLocation(filename);
-        
-        return this.#fileSystem.write(location, content);
+        const absolutePath = this.getAbsolutePath(path);
+
+        return this.#fileSystem.write(absolutePath, content);
     }
 
-    async filter(pattern: string): Promise<string[]>
+    async glob(pattern: string): Promise<string[]>
     {
-        const normalizedPattern = this.normalizeLocation(pattern);
+        const posixPattern = this.toPosixPath(pattern);
 
-        const filenames = await this.#fileSystem.filter(this.#rootLocation, normalizedPattern);
-        const normalizedFilenames = filenames.map(filename => this.normalizeLocation(filename));
+        const paths = await this.#fileSystem.glob(this.#rootPath, posixPattern);
+        const posixPaths = paths.map(path => this.toPosixPath(path));
 
         // A pattern can point outside the root (e.g. '../**/*.js'),
         // so the results outside the root are dropped.
-        return normalizedFilenames.filter(filename => this.#isInsideRoot(filename));
+        return posixPaths.filter(path => this.#isInsideRoot(path));
     }
 
-    async filterWithIgnores(pattern: string, ignorePatterns: string[]): Promise<string[]>
+    async globWithIgnores(pattern: string, ignorePatterns: string[]): Promise<string[]>
     {
-        const allFilenames = await this.filter(pattern);
+        const allPaths = await this.glob(pattern);
 
-        const ignoreFilters = ignorePatterns.map(pattern => this.filter(pattern));
-        const ignoredFilenames = await Promise.all(ignoreFilters);
-        const ignoredSet = new Set(ignoredFilenames.flat());
+        const ignoreGlobs = ignorePatterns.map(pattern => this.glob(pattern));
+        const ignoredPaths = await Promise.all(ignoreGlobs);
+        const ignoredSet = new Set(ignoredPaths.flat());
 
-        return allFilenames.filter(filename => ignoredSet.has(filename) === false);
+        return allPaths.filter(path => ignoredSet.has(path) === false);
     }
 
-    #validateLocation(location: string, filename: string): void
+    #validatePath(absolutePath: string, path: string): void
     {
-        // The filename is only needed for the error message. This
+        // The original path is only needed for the error message. This
         // ensures that the error message does not contain sensitive
         // information.
 
-        if (this.#isInsideRoot(location) === false)
+        if (this.#isInsideRoot(absolutePath) === false)
         {
-            throw new InvalidLocation(filename);
+            throw new InvalidLocation(path);
         }
     }
 
-    #isInsideRoot(location: string): boolean
+    #isInsideRoot(absolutePath: string): boolean
     {
-        const relativePath = this.#fileSystem.relative(this.#rootLocation, location);
-        const normalizedPath = this.normalizeLocation(relativePath);
+        const relativePath = this.#fileSystem.relative(this.#rootPath, absolutePath);
+        const posixPath = this.toPosixPath(relativePath);
 
-        if (normalizedPath === '..' || normalizedPath.startsWith('../'))
+        if (posixPath === '..' || posixPath.startsWith('../'))
         {
             // Escaping the root
 
             return false;
         }
 
-        if (this.#fileSystem.isAbsolute(normalizedPath))
+        if (this.#fileSystem.isAbsolute(posixPath))
         {
             // Different root (e.g. a different drive letter in Windows)
 

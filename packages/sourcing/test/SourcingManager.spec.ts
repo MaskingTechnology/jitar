@@ -30,38 +30,38 @@ describe('SourcingManager', () =>
         });
     });
 
-    describe('.filter(...patterns)', () =>
+    describe('.glob(...patterns)', () =>
     {
-        it('should return the relative locations of the files matching a pattern', async () =>
+        it('should return the relative paths of the files matching a pattern', async () =>
         {
-            const filenames = await sourcingManager.filter(FILENAMES.INPUTS.TEXT_PATTERN);
+            const paths = await sourcingManager.glob(FILENAMES.INPUTS.TEXT_PATTERN);
 
-            expect(filenames).toEqual(FILENAMES.OUTPUTS.TEXT_FILES);
+            expect(paths).toEqual(FILENAMES.OUTPUTS.TEXT_FILES);
         });
 
-        it('should return the relative locations of the files matching multiple patterns', async () =>
+        it('should return the relative paths of the files matching multiple patterns', async () =>
         {
-            const filenames = await sourcingManager.filter(FILENAMES.INPUTS.TEXT_PATTERN, FILENAMES.INPUTS.JSON_PATTERN);
+            const paths = await sourcingManager.glob(FILENAMES.INPUTS.TEXT_PATTERN, FILENAMES.INPUTS.JSON_PATTERN);
 
-            expect(filenames).toEqual(FILENAMES.OUTPUTS.TEXT_AND_JSON_FILES);
+            expect(paths).toEqual(FILENAMES.OUTPUTS.TEXT_AND_JSON_FILES);
         });
 
         it('should return an empty list without patterns', async () =>
         {
-            const filenames = await sourcingManager.filter();
+            const paths = await sourcingManager.glob();
 
-            expect(filenames).toHaveLength(0);
+            expect(paths).toHaveLength(0);
         });
 
         it('should return each file once for overlapping patterns', async () =>
         {
-            const filenames = await sourcingManager.filter(FILENAMES.INPUTS.TEXT_PATTERN, FILENAMES.INPUTS.AAA_PATTERN);
+            const paths = await sourcingManager.glob(FILENAMES.INPUTS.TEXT_PATTERN, FILENAMES.INPUTS.AAA_PATTERN);
 
-            expect(filenames).toEqual(FILENAMES.OUTPUTS.TEXT_FILES);
+            expect(paths).toEqual(FILENAMES.OUTPUTS.TEXT_FILES);
         });
     });
 
-    describe('.exists(filename)', () =>
+    describe('.exists(path)', () =>
     {
         it('should delegate to the file manager', async () =>
         {
@@ -71,7 +71,7 @@ describe('SourcingManager', () =>
         });
     });
 
-    describe('.read(filename)', () =>
+    describe('.read(path)', () =>
     {
         it('should delegate to the file manager', async () =>
         {
@@ -81,7 +81,7 @@ describe('SourcingManager', () =>
         });
     });
 
-    describe('.import(filename)', () =>
+    describe('.import(specifier)', () =>
     {
         it('should delegate to the import manager', async () =>
         {

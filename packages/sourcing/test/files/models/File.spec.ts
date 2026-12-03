@@ -8,13 +8,13 @@ const stringFile = FILES.STRING;
 
 describe('files/models/File', () =>
 {
-    describe('.location', () =>
+    describe('.path', () =>
     {
-        it('should return the location of the file', () =>
+        it('should return the path of the file', () =>
         {
-            const location = bufferFile.location;
+            const path = bufferFile.path;
 
-            expect(location).toBe(FILES.BUFFER_LOCATION);
+            expect(path).toBe(FILES.BUFFER_PATH);
         });
     });
 

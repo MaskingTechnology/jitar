@@ -3,8 +3,8 @@ import { ServerError } from '@jitar/errors';
 
 export default class FileNotRead extends ServerError
 {
-    constructor(filename: string)
+    constructor(path: string)
     {
-        super(`File could not be read from '${filename}'`);
+        super(`File could not be read from '${path}'`);
     }
 }

@@ -25,79 +25,79 @@ describe('files/FileManager', () =>
 
     describe('POSIX', () =>
     {
-        describe('.normalizeLocation(location)', () =>
+        describe('.toPosixPath(path)', () =>
         {
             it('should convert backslashes to forward slashes', () =>
             {
-                const location = posixFileManager.normalizeLocation(POSIX.INPUTS.BACKSLASH_FILE);
+                const path = posixFileManager.toPosixPath(POSIX.INPUTS.BACKSLASH_FILE);
 
-                expect(location).toBe(POSIX.OUTPUTS.BACKSLASH_FILE);
+                expect(path).toBe(POSIX.OUTPUTS.BACKSLASH_FILE);
             });
         });
 
-        describe('.getAbsoluteLocation(filename)', () =>
+        describe('.getAbsolutePath(path)', () =>
         {
-            it('should return the absolute location from a relative path', () =>
+            it('should return the absolute path from a relative path', () =>
             {
-                const location = posixFileManager.getAbsoluteLocation(POSIX.INPUTS.RELATIVE_FILE);
+                const path = posixFileManager.getAbsolutePath(POSIX.INPUTS.RELATIVE_FILE);
 
-                expect(location).toBe(POSIX.OUTPUTS.RELATIVE_FILE);
+                expect(path).toBe(POSIX.OUTPUTS.RELATIVE_FILE);
             });
 
-            it('should return the absolute location from an absolute path', () =>
+            it('should return the absolute path from an absolute path', () =>
             {
-                const location = posixFileManager.getAbsoluteLocation(POSIX.INPUTS.ABSOLUTE_FILE);
+                const path = posixFileManager.getAbsolutePath(POSIX.INPUTS.ABSOLUTE_FILE);
 
-                expect(location).toBe(POSIX.OUTPUTS.NESTED_FILE);
+                expect(path).toBe(POSIX.OUTPUTS.NESTED_FILE);
             });
 
-            it('should return the root location for the root itself', () =>
+            it('should return the root path for the root itself', () =>
             {
-                const location = posixFileManager.getAbsoluteLocation(POSIX.INPUTS.ROOT);
+                const path = posixFileManager.getAbsolutePath(POSIX.INPUTS.ROOT);
 
-                expect(location).toBe(POSIX.OUTPUTS.ROOT);
+                expect(path).toBe(POSIX.OUTPUTS.ROOT);
             });
 
             it('should throw an error when a relative path is outside the root', () =>
             {
-                const run = () => posixFileManager.getAbsoluteLocation(POSIX.INPUTS.OUTSIDE_FILE);
+                const run = () => posixFileManager.getAbsolutePath(POSIX.INPUTS.OUTSIDE_FILE);
 
                 expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
             });
 
             it('should throw an error when an absolute path is outside the root', () =>
             {
-                const run = () => posixFileManager.getAbsoluteLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
+                const run = () => posixFileManager.getAbsolutePath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
 
                 expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
             });
         });
 
-        describe('.getRelativeLocation(filename)', () =>
+        describe('.getRelativePath(path)', () =>
         {
-            it('should return the relative location from an absolute path', () =>
+            it('should return the relative path from an absolute path', () =>
             {
-                const location = posixFileManager.getRelativeLocation(POSIX.INPUTS.ABSOLUTE_FILE);
+                const path = posixFileManager.getRelativePath(POSIX.INPUTS.ABSOLUTE_FILE);
 
-                expect(location).toBe(POSIX.OUTPUTS.RELATIVE_NESTED_FILE);
+                expect(path).toBe(POSIX.OUTPUTS.RELATIVE_NESTED_FILE);
             });
 
-            it('should return the relative location from a relative path', () =>
+            it('should return the relative path from a relative path', () =>
             {
-                const location = posixFileManager.getRelativeLocation(POSIX.INPUTS.NESTED_FILE);
+                const path = posixFileManager.getRelativePath(POSIX.INPUTS.NESTED_FILE);
 
-                expect(location).toBe(POSIX.OUTPUTS.RELATIVE_NESTED_FILE);
+                expect(path).toBe(POSIX.OUTPUTS.RELATIVE_NESTED_FILE);
             });
 
             it('should throw an error when the path is outside the root', () =>
             {
-                const run = () => posixFileManager.getRelativeLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
+                const run = () => posixFileManager.getRelativePath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
 
                 expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
             });
         });
 
-        describe('.getType(filename)', () =>
+        describe('.getType(path)', () =>
         {
             it('should return the mime type of the file', async () =>
             {
@@ -121,7 +121,7 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.getContent(filename)', () =>
+        describe('.getContent(path)', () =>
         {
             it('should return the content of the file', async () =>
             {
@@ -137,14 +137,14 @@ describe('files/FileManager', () =>
                 await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.NON_EXISTING_FILE));
             });
 
-            it('should throw an error when the location is a directory', async () =>
+            it('should throw an error when the path is a directory', async () =>
             {
                 const promise = posixFileManager.getContent(POSIX.INPUTS.DIRECTORY);
 
                 await expect(promise).rejects.toEqual(new FileNotFound(POSIX.INPUTS.DIRECTORY));
             });
 
-            it('should throw an error without the location when the file cannot be read', async () =>
+            it('should throw an error without the absolute path when the file cannot be read', async () =>
             {
                 const promise = posixFileManager.getContent(POSIX.INPUTS.UNREADABLE_FILE);
 
@@ -159,7 +159,7 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.exists(filename)', () =>
+        describe('.exists(path)', () =>
         {
             it('should tell that an existing file exists', async () =>
             {
@@ -183,7 +183,7 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.isDirectory(filename)', () =>
+        describe('.isDirectory(path)', () =>
         {
             it('should tell that a directory is a directory', () =>
             {
@@ -207,14 +207,14 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.read(filename)', () =>
+        describe('.read(path)', () =>
         {
-            it('should read the file with its location, type and content', async () =>
+            it('should read the file with its path, type and content', async () =>
             {
                 const file = await posixFileManager.read(POSIX.INPUTS.RELATIVE_FILE);
 
                 expect(file).toBeInstanceOf(File);
-                expect(file.location).toBe(POSIX.INPUTS.RELATIVE_FILE);
+                expect(file.path).toBe(POSIX.INPUTS.RELATIVE_FILE);
                 expect(file.type).toBe(POSIX.OUTPUTS.TEXT_TYPE);
                 expect(file.content).toEqual(POSIX.OUTPUTS.RELATIVE_FILE_CONTENT);
             });
@@ -222,7 +222,7 @@ describe('files/FileManager', () =>
             // The errors come from getType and getContent, and are tested there.
         });
 
-        describe('.write(filename, content)', () =>
+        describe('.write(path, content)', () =>
         {
             it('should write the content to the file', async () =>
             {
@@ -240,93 +240,93 @@ describe('files/FileManager', () =>
             });
         });
 
-        describe('.filter(pattern)', () =>
+        describe('.glob(pattern)', () =>
         {
-            it('should return the absolute locations of the matching files', async () =>
+            it('should return the absolute paths of the matching files', async () =>
             {
-                const filenames = await posixFileManager.filter(POSIX.INPUTS.TEXT_PATTERN);
+                const paths = await posixFileManager.glob(POSIX.INPUTS.TEXT_PATTERN);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.TEXT_FILES);
+                expect(paths).toEqual(POSIX.OUTPUTS.TEXT_FILES);
             });
 
-            it('should normalize the pattern before filtering', async () =>
+            it('should convert the pattern to POSIX before globbing', async () =>
             {
-                const filenames = await posixFileManager.filter(POSIX.INPUTS.BACKSLASH_PATTERN);
+                const paths = await posixFileManager.glob(POSIX.INPUTS.BACKSLASH_PATTERN);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.AAA_FILES);
+                expect(paths).toEqual(POSIX.OUTPUTS.AAA_FILES);
             });
 
             it('should return an empty list when no files match', async () =>
             {
-                const filenames = await posixFileManager.filter(POSIX.INPUTS.UNKNOWN_PATTERN);
+                const paths = await posixFileManager.glob(POSIX.INPUTS.UNKNOWN_PATTERN);
 
-                expect(filenames).toHaveLength(0);
+                expect(paths).toHaveLength(0);
             });
 
             it('should not return files outside the root', async () =>
             {
-                const filenames = await posixFileManager.filter(POSIX.INPUTS.OUTSIDE_PATTERN);
+                const paths = await posixFileManager.glob(POSIX.INPUTS.OUTSIDE_PATTERN);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.INSIDE_FILES);
+                expect(paths).toEqual(POSIX.OUTPUTS.INSIDE_FILES);
             });
         });
 
-        describe('.filterWithIgnores(pattern, ignorePatterns)', () =>
+        describe('.globWithIgnores(pattern, ignorePatterns)', () =>
         {
             it('should leave out the files matching an ignore pattern', async () =>
             {
-                const filenames = await posixFileManager.filterWithIgnores(POSIX.INPUTS.TEXT_PATTERN, [POSIX.INPUTS.AAA_PATTERN]);
+                const paths = await posixFileManager.globWithIgnores(POSIX.INPUTS.TEXT_PATTERN, [POSIX.INPUTS.AAA_PATTERN]);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.TEXT_FILES_WITHOUT_AAA);
+                expect(paths).toEqual(POSIX.OUTPUTS.TEXT_FILES_WITHOUT_AAA);
             });
 
             it('should return all matching files without ignore patterns', async () =>
             {
-                const filenames = await posixFileManager.filterWithIgnores(POSIX.INPUTS.TEXT_PATTERN, []);
+                const paths = await posixFileManager.globWithIgnores(POSIX.INPUTS.TEXT_PATTERN, []);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.TEXT_FILES);
+                expect(paths).toEqual(POSIX.OUTPUTS.TEXT_FILES);
             });
 
             it('should return all matching files when the ignore patterns match nothing', async () =>
             {
-                const filenames = await posixFileManager.filterWithIgnores(POSIX.INPUTS.TEXT_PATTERN, [POSIX.INPUTS.UNKNOWN_PATTERN]);
+                const paths = await posixFileManager.globWithIgnores(POSIX.INPUTS.TEXT_PATTERN, [POSIX.INPUTS.UNKNOWN_PATTERN]);
 
-                expect(filenames).toEqual(POSIX.OUTPUTS.TEXT_FILES);
+                expect(paths).toEqual(POSIX.OUTPUTS.TEXT_FILES);
             });
         });
     });
 
     describe('Windows', () =>
     {
-        describe('.getAbsoluteLocation(filename)', () =>
+        describe('.getAbsolutePath(path)', () =>
         {
-            it('should return the normalized location from an absolute path', () =>
+            it('should return the POSIX path from an absolute path', () =>
             {
-                const location = windowsFileManager.getAbsoluteLocation(WINDOWS.INPUTS.ABSOLUTE_FILE);
+                const path = windowsFileManager.getAbsolutePath(WINDOWS.INPUTS.ABSOLUTE_FILE);
 
-                expect(location).toBe(WINDOWS.OUTPUTS.ABSOLUTE_FILE);
+                expect(path).toBe(WINDOWS.OUTPUTS.ABSOLUTE_FILE);
             });
 
             it('should throw an error when the path has a different drive letter', () =>
             {
-                const run = () => windowsFileManager.getAbsoluteLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
+                const run = () => windowsFileManager.getAbsolutePath(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
 
                 expect(run).toThrow(new InvalidLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
             });
         });
 
-        describe('.getRelativeLocation(filename)', () =>
+        describe('.getRelativePath(path)', () =>
         {
-            it('should return the relative location from an absolute path', () =>
+            it('should return the relative path from an absolute path', () =>
             {
-                const location = windowsFileManager.getRelativeLocation(WINDOWS.INPUTS.ABSOLUTE_FILE);
+                const path = windowsFileManager.getRelativePath(WINDOWS.INPUTS.ABSOLUTE_FILE);
 
-                expect(location).toBe(WINDOWS.OUTPUTS.RELATIVE_FILE);
+                expect(path).toBe(WINDOWS.OUTPUTS.RELATIVE_FILE);
             });
 
             it('should throw an error when the path has a different drive letter', () =>
             {
-                const run = () => windowsFileManager.getRelativeLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
+                const run = () => windowsFileManager.getRelativePath(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
 
                 expect(run).toThrow(new InvalidLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
             });

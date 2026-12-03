@@ -19,7 +19,7 @@ describe('HttpRemote', () =>
             const file = await remote.provide(VALUES.INPUT.FILE_WITH_CONTENT_TYPE);
 
             expect(file).toBeDefined();
-            expect(file.location).toBe(VALUES.OUTPUT.FILE_WITH_CONTENT_TYPE.location);
+            expect(file.path).toBe(VALUES.OUTPUT.FILE_WITH_CONTENT_TYPE.path);
             expect(file.type).toBe(VALUES.OUTPUT.FILE_WITH_CONTENT_TYPE.type);
         });
 
@@ -28,7 +28,7 @@ describe('HttpRemote', () =>
             const file = await remote.provide(VALUES.INPUT.FILE_WITH_DEFAULT_CONTENT_TYPE);
 
             expect(file).toBeDefined();
-            expect(file.location).toBe(VALUES.OUTPUT.FILE_WITH_DEFAULT_CONTENT_TYPE.location);
+            expect(file.path).toBe(VALUES.OUTPUT.FILE_WITH_DEFAULT_CONTENT_TYPE.path);
             expect(file.type).toBe(VALUES.OUTPUT.FILE_WITH_DEFAULT_CONTENT_TYPE.type);
         });
     });

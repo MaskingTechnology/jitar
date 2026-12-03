@@ -3,8 +3,8 @@ import { Forbidden } from '@jitar/errors';
 
 export default class InvalidLocation extends Forbidden
 {
-    constructor(location: string)
+    constructor(path: string)
     {
-        super(`Invalid location '${location}'`);
+        super(`Invalid location '${path}'`);
     }
 }

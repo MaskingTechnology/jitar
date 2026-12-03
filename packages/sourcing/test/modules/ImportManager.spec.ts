@@ -9,9 +9,9 @@ const importManager = IMPORT_MANAGERS.TEST;
 
 describe('modules/ImportManager', () =>
 {
-    describe('.import(filename)', () =>
+    describe('.import(specifier)', () =>
     {
-        it('should import the module from the located location', async () =>
+        it('should import the module from the resolved URL', async () =>
         {
             const module = await importManager.import(MODULES.INPUTS.MODULE);
 

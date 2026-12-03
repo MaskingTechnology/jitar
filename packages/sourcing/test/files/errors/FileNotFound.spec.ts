@@ -14,7 +14,7 @@ describe('files/errors/FileNotFound', () =>
         expect(fileNotFound).toBeInstanceOf(NotFound);
     });
 
-    it('should only contain the given filename in its message', () =>
+    it('should only contain the given path in its message', () =>
     {
         expect(fileNotFound.message).toBe(ERRORS.FILE_NOT_FOUND_MESSAGE);
     });

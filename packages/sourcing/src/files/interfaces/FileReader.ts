@@ -3,11 +3,11 @@ import type File from '../models/File';
 
 interface FileReader
 {
-    filter(...patterns: string[]): Promise<string[]>;
-    
-    exists(filename: string): Promise<boolean>;
+    glob(...patterns: string[]): Promise<string[]>;
 
-    read(filename: string): Promise<File>;
+    exists(path: string): Promise<boolean>;
+
+    read(path: string): Promise<File>;
 }
 
 export default FileReader;

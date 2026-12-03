@@ -11,18 +11,18 @@ describe('LocalSourcingManager', () =>
 {
     // These tests use the real application fixture on the local file system.
 
-    describe('.fork(location)', () =>
+    describe('.fork(path)', () =>
     {
-        it('should create a sourcing manager for a sub-location', async () =>
+        it('should create a sourcing manager for a sub-path', async () =>
         {
             const forkedManager = sourcingManager.fork(FILENAMES.INPUTS.NESTED_LOCATION);
 
-            const filenames = await forkedManager.filter(FILENAMES.INPUTS.JS_PATTERN);
+            const paths = await forkedManager.glob(FILENAMES.INPUTS.JS_PATTERN);
             expect(forkedManager).toBeInstanceOf(LocalSourcingManager);
-            expect(filenames).toEqual(FILENAMES.OUTPUTS.NESTED_JS_FILES);
+            expect(paths).toEqual(FILENAMES.OUTPUTS.NESTED_JS_FILES);
         });
 
-        it('should throw an error when the location is outside the root', () =>
+        it('should throw an error when the path is outside the root', () =>
         {
             const run = () => sourcingManager.fork(FILENAMES.INPUTS.OUTSIDE_LOCATION);
 

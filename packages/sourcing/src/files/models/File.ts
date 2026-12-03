@@ -1,18 +1,18 @@
 
 export default class File
 {
-    readonly #location: string;
+    readonly #path: string;
     readonly #type: string;
     readonly #content: Buffer | string;
 
-    constructor(location: string, type: string, content: Buffer | string)
+    constructor(path: string, type: string, content: Buffer | string)
     {
-        this.#location = location;
+        this.#path = path;
         this.#type = type;
         this.#content = content;
     }
 
-    get location() { return this.#location; }
+    get path() { return this.#path; }
 
     get type() { return this.#type; }
 

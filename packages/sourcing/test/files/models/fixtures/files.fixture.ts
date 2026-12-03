@@ -10,7 +10,7 @@ const stringFile = new File('data.json', 'application/json', stringContent);
 export const FILES =
 {
     BUFFER: bufferFile,
-    BUFFER_LOCATION: 'data.txt',
+    BUFFER_PATH: 'data.txt',
     BUFFER_TYPE: 'text/plain',
     BUFFER_CONTENT: bufferContent,
 

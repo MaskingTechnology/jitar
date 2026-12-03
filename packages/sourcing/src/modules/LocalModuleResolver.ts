@@ -3,9 +3,9 @@ import { pathToFileURL } from 'node:url';
 
 import type FileManager from '../files/FileManager';
 
-import type ModuleLocator from './interfaces/ModuleLocator';
+import type ModuleResolver from './interfaces/ModuleResolver';
 
-export default class LocalModuleLocator implements ModuleLocator
+export default class LocalModuleResolver implements ModuleResolver
 {
     readonly #fileManager: FileManager;
 
@@ -14,16 +14,16 @@ export default class LocalModuleLocator implements ModuleLocator
         this.#fileManager = fileManager;
     }
 
-    locate(filename: string): string
+    resolve(specifier: string): string
     {
         // Specifiers starting with '/' are relative to the root of the file manager
         // (the application root), not to the root of the file system.
 
-        const location = filename.startsWith('/')
-            ? this.#fileManager.getAbsoluteLocation(`.${filename}`)
-            : this.#fileManager.getAbsoluteLocation(filename);
+        const absolutePath = specifier.startsWith('/')
+            ? this.#fileManager.getAbsolutePath(`.${specifier}`)
+            : this.#fileManager.getAbsolutePath(specifier);
 
         // Characters with a meaning in a URL ('#', '?', '%') must be escaped.
-        return pathToFileURL(location).href;
+        return pathToFileURL(absolutePath).href;
     }
 }

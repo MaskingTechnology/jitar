@@ -7,7 +7,7 @@ import { SourcingManager } from '../../src';
 export default class TestSourcingManager extends SourcingManager
 {
     // eslint-disable-next-line no-unused-vars
-    fork(location: string): TestSourcingManager
+    fork(path: string): TestSourcingManager
     {
         return this;
     }

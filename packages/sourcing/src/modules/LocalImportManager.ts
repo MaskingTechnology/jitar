@@ -2,12 +2,12 @@
 import type { LocalFileManager } from '../files';
 
 import ImportManager from './ImportManager';
-import LocalModuleLocator from './LocalModuleLocator';
+import LocalModuleResolver from './LocalModuleResolver';
 
 export default class LocalImportManager extends ImportManager
 {
     constructor(fileManager: LocalFileManager)
     {
-        super(new LocalModuleLocator(fileManager));
+        super(new LocalModuleResolver(fileManager));
     }
 }

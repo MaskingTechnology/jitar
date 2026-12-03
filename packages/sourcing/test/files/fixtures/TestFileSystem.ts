@@ -1,15 +1,15 @@
 
-import path from 'node:path';
+import nodePath from 'node:path';
 
 import type { FileSystem } from '../../../src';
 
 export type TestFileSystemConfiguration =
 {
     root: string;
-    files: Record<string, string>; // Relative location -> content
-    directories: string[]; // Relative locations
-    unreadable: string[]; // Relative locations of files that exist, but cannot be read
-    patterns: Record<string, string[]>; // Pattern -> relative locations
+    files: Record<string, string>; // Relative path -> content
+    directories: string[]; // Relative paths
+    unreadable: string[]; // Relative paths of files that exist, but cannot be read
+    patterns: Record<string, string[]>; // Pattern -> relative paths
     mimeTypes: Record<string, string>; // Extension -> mime type
 };
 
@@ -36,71 +36,71 @@ export default class TestFileSystem implements FileSystem
         this.#files.clear();
         this.#directories.clear();
 
-        for (const [location, content] of Object.entries(files))
+        for (const [path, content] of Object.entries(files))
         {
-            this.#files.set(this.join(root, location), Buffer.from(content));
+            this.#files.set(this.join(root, path), Buffer.from(content));
         }
 
-        for (const location of directories)
+        for (const path of directories)
         {
-            this.#directories.add(this.join(root, location));
+            this.#directories.add(this.join(root, path));
         }
     }
 
-    async exists(location: string): Promise<boolean>
+    async exists(path: string): Promise<boolean>
     {
-        return this.#files.has(location) || this.#directories.has(location);
+        return this.#files.has(path) || this.#directories.has(path);
     }
 
-    async filter(location: string, pattern: string): Promise<string[]>
+    async glob(rootPath: string, pattern: string): Promise<string[]>
     {
-        const filenames = this.#configuration.patterns[pattern] ?? [];
+        const paths = this.#configuration.patterns[pattern] ?? [];
 
-        return filenames.map(filename => this.join(location, filename));
+        return paths.map(path => this.join(rootPath, path));
     }
 
-    isAbsolute(location: string): boolean
+    isAbsolute(path: string): boolean
     {
-        if (location.charAt(0) === '/') return true; // POSIX root on POSIX machines
-        if (location.charAt(0) === '\\') return true; // POSIX root on Windows machines
-        if (location.charAt(1) === ':') return true; // Windows root on any machine
+        if (path.charAt(0) === '/') return true; // POSIX root on POSIX machines
+        if (path.charAt(0) === '\\') return true; // POSIX root on Windows machines
+        if (path.charAt(1) === ':') return true; // Windows root on any machine
 
         return false;
     }
 
-    isDirectory(location: string): boolean
+    isDirectory(path: string): boolean
     {
-        return this.#directories.has(location);
+        return this.#directories.has(path);
     }
 
     join(...paths: string[]): string
     {
-        return path.posix.join(...paths);
+        return nodePath.posix.join(...paths);
     }
 
-    async read(location: string): Promise<Buffer>
+    async read(path: string): Promise<Buffer>
     {
-        const content = this.#files.get(location);
+        const content = this.#files.get(path);
 
         if (content === undefined)
         {
-            throw new Error(`Test file system has no file '${location}'`);
+            throw new Error(`Test file system has no file '${path}'`);
         }
 
-        const relativeLocation = this.relative(this.#configuration.root, location);
+        const relativePath = this.relative(this.#configuration.root, path);
 
-        if (this.#configuration.unreadable.includes(relativeLocation))
+        if (this.#configuration.unreadable.includes(relativePath))
         {
-            // Mimics the Node.js error, which contains the absolute location
-            throw new Error(`EACCES: permission denied, open '${location}'`);
+            // Mimics the Node.js error, which contains the absolute path
+            throw new Error(`EACCES: permission denied, open '${path}'`);
         }
 
         return content;
     }
 
-    resolve(location: string): string
+    resolve(path: string): string
     {
-        return this.isAbsolute(location) ? location : this.join(this.#configuration.root, location);
+        return this.isAbsolute(path) ? path : this.join(this.#configuration.root, path);
     }
 
     relative(from: string, to: string): string
@@ -113,23 +113,23 @@ export default class TestFileSystem implements FileSystem
             return to;
         }
 
-        return path.posix.relative(this.normalize(from), this.normalize(to));
+        return nodePath.posix.relative(this.toPosixPath(from), this.toPosixPath(to));
     }
 
-    normalize(location: string): string
+    toPosixPath(path: string): string
     {
-        return location.replaceAll('\\', '/');
+        return path.replaceAll('\\', '/');
     }
 
-    async mimeType(location: string): Promise<string | undefined>
+    async mimeType(path: string): Promise<string | undefined>
     {
-        const extension = path.posix.extname(location);
+        const extension = nodePath.posix.extname(path);
 
         return this.#configuration.mimeTypes[extension];
     }
 
-    async write(location: string, content: string): Promise<void>
+    async write(path: string, content: string): Promise<void>
     {
-        this.#files.set(location, Buffer.from(content));
+        this.#files.set(path, Buffer.from(content));
     }
 }

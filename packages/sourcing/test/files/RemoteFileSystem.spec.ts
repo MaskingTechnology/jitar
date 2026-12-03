@@ -17,7 +17,7 @@ describe('files/RemoteFileSystem', () =>
     // The remote file system is a placeholder that refuses all I/O operations.
     // Only the path helpers are implemented, so a remote file manager can be created.
 
-    describe('.exists(location)', () =>
+    describe('.exists(path)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
@@ -27,26 +27,26 @@ describe('files/RemoteFileSystem', () =>
         });
     });
 
-    describe('.filter(location, pattern)', () =>
+    describe('.glob(rootPath, pattern)', () =>
     {
         it('should return an empty list', async () =>
         {
-            const filenames = await fileSystem.filter(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.PATTERN);
+            const paths = await fileSystem.glob(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.PATTERN);
 
-            expect(filenames).toHaveLength(0);
+            expect(paths).toHaveLength(0);
         });
     });
 
-    describe('.isAbsolute(location)', () =>
+    describe('.isAbsolute(path)', () =>
     {
-        it('should tell that a location starting with a slash is absolute', () =>
+        it('should tell that a path starting with a slash is absolute', () =>
         {
             const isAbsolute = fileSystem.isAbsolute(REMOTE.INPUTS.ABSOLUTE_FILE);
 
             expect(isAbsolute).toBeTruthy();
         });
 
-        it('should tell that a location without a leading slash is not absolute', () =>
+        it('should tell that a path without a leading slash is not absolute', () =>
         {
             const isAbsolute = fileSystem.isAbsolute(REMOTE.INPUTS.FILE);
 
@@ -54,7 +54,7 @@ describe('files/RemoteFileSystem', () =>
         });
     });
 
-    describe('.isDirectory(location)', () =>
+    describe('.isDirectory(path)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
@@ -68,20 +68,20 @@ describe('files/RemoteFileSystem', () =>
     {
         it('should join the paths with a slash', () =>
         {
-            const location = fileSystem.join(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.FILE);
+            const path = fileSystem.join(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.FILE);
 
-            expect(location).toBe(REMOTE.OUTPUTS.JOINED_FILE);
+            expect(path).toBe(REMOTE.OUTPUTS.JOINED_FILE);
         });
 
         it('should leave out empty paths', () =>
         {
-            const location = fileSystem.join(REMOTE.INPUTS.EMPTY, REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.BLANK, REMOTE.INPUTS.FILE);
+            const path = fileSystem.join(REMOTE.INPUTS.EMPTY, REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.BLANK, REMOTE.INPUTS.FILE);
 
-            expect(location).toBe(REMOTE.OUTPUTS.JOINED_FILE);
+            expect(path).toBe(REMOTE.OUTPUTS.JOINED_FILE);
         });
     });
 
-    describe('.read(location)', () =>
+    describe('.read(path)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
@@ -91,13 +91,13 @@ describe('files/RemoteFileSystem', () =>
         });
     });
 
-    describe('.resolve(location)', () =>
+    describe('.resolve(path)', () =>
     {
-        it('should return the location as is', () =>
+        it('should return the path as is', () =>
         {
-            const location = fileSystem.resolve(REMOTE.INPUTS.FILE);
+            const path = fileSystem.resolve(REMOTE.INPUTS.FILE);
 
-            expect(location).toBe(REMOTE.INPUTS.FILE);
+            expect(path).toBe(REMOTE.INPUTS.FILE);
         });
     });
 
@@ -111,17 +111,17 @@ describe('files/RemoteFileSystem', () =>
         });
     });
 
-    describe('.normalize(location)', () =>
+    describe('.toPosixPath(path)', () =>
     {
-        it('should return the location as is', () =>
+        it('should return the path as is', () =>
         {
-            const location = fileSystem.normalize(REMOTE.INPUTS.FILE);
+            const path = fileSystem.toPosixPath(REMOTE.INPUTS.FILE);
 
-            expect(location).toBe(REMOTE.INPUTS.FILE);
+            expect(path).toBe(REMOTE.INPUTS.FILE);
         });
     });
 
-    describe('.mimeType(location)', () =>
+    describe('.mimeType(path)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
@@ -131,7 +131,7 @@ describe('files/RemoteFileSystem', () =>
         });
     });
 
-    describe('.write(location, content)', () =>
+    describe('.write(path, content)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {

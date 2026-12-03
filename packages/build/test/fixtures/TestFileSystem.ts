@@ -1,5 +1,5 @@
 
-import path from 'node:path';
+import nodePath from 'node:path';
 
 import type { FileSystem } from '@jitar/sourcing';
 
@@ -14,10 +14,10 @@ export default class TestFileSystem implements FileSystem
 
     constructor(root: string, files: Record<string, string> = {}, directories: readonly string[] = [])
     {
-        this.#root = path.posix.normalize(root);
+        this.#root = nodePath.posix.normalize(root);
 
-        this.#files = new Map(Object.entries(files).map(([filename, content]) => [path.posix.normalize(filename), content]));
-        this.#directories = new Set(directories.map(directory => path.posix.normalize(directory)));
+        this.#files = new Map(Object.entries(files).map(([filename, content]) => [nodePath.posix.normalize(filename), content]));
+        this.#directories = new Set(directories.map(directory => nodePath.posix.normalize(directory)));
     }
 
     get filenames() { return [...this.#files.keys()].sort(); }
@@ -32,68 +32,68 @@ export default class TestFileSystem implements FileSystem
         this.#files.clear();
     }
 
-    async exists(location: string): Promise<boolean>
+    async exists(path: string): Promise<boolean>
     {
-        return this.#files.has(this.#makeRelative(location));
+        return this.#files.has(this.#makeRelative(path));
     }
 
-    async filter(location: string, pattern: string): Promise<string[]>
+    async glob(rootPath: string, pattern: string): Promise<string[]>
     {
         return [];
     }
 
-    isAbsolute(location: string): boolean
+    isAbsolute(path: string): boolean
     {
-        return path.posix.isAbsolute(location);
+        return nodePath.posix.isAbsolute(path);
     }
 
-    isDirectory(location: string): boolean
+    isDirectory(path: string): boolean
     {
-        return this.#directories.has(this.#makeRelative(location));
+        return this.#directories.has(this.#makeRelative(path));
     }
 
     join(...paths: string[]): string
     {
-        return path.posix.join(...paths);
+        return nodePath.posix.join(...paths);
     }
 
-    async read(location: string): Promise<Buffer>
+    async read(path: string): Promise<Buffer>
     {
-        return Buffer.from(this.#files.get(this.#makeRelative(location)) ?? '');
+        return Buffer.from(this.#files.get(this.#makeRelative(path)) ?? '');
     }
 
-    resolve(location: string): string
+    resolve(path: string): string
     {
-        // The location is always joined with the root before being
+        // The path is always joined with the root before being
         // resolved, so it is always absolute.
 
-        return path.posix.resolve(location);
+        return nodePath.posix.resolve(path);
     }
 
     relative(from: string, to: string): string
     {
-        return path.posix.relative(from, to);
+        return nodePath.posix.relative(from, to);
     }
 
-    normalize(location: string): string
+    toPosixPath(path: string): string
     {
         // Mirrors the LocalFileSystem: only replaces the Windows path separator.
 
-        return location.replaceAll('\\', '/');
+        return path.replaceAll('\\', '/');
     }
 
-    async mimeType(location: string): Promise<string | undefined>
+    async mimeType(path: string): Promise<string | undefined>
     {
         return undefined;
     }
 
-    async write(location: string, content: string): Promise<void>
+    async write(path: string, content: string): Promise<void>
     {
-        this.#files.set(this.#makeRelative(location), content);
+        this.#files.set(this.#makeRelative(path), content);
     }
 
-    #makeRelative(location: string): string
+    #makeRelative(path: string): string
     {
-        return path.posix.relative(this.#root, location);
+        return nodePath.posix.relative(this.#root, path);
     }
 }

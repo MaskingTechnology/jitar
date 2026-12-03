@@ -10,9 +10,9 @@ const sourcingManager = SOURCING_MANAGERS.REMOTE;
 describe('RemoteSourcingManager', () =>
 {
     // The remote sourcing manager is a placeholder. Its file system refuses
-    // all operations that need to validate a location.
+    // all operations that need to validate a path.
 
-    describe('.fork(location)', () =>
+    describe('.fork(path)', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {

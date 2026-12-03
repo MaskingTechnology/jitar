@@ -51,11 +51,11 @@ export default class Reader
         // For index resolution we need to read the source files and check
         // if the given filename is a directory.
 
-        const normalizedFilename = this.#sourceFileManager.normalizeLocation(filename);
+        const posixFilename = this.#sourceFileManager.toPosixPath(filename);
 
-        const fullFilename = this.#sourceFileManager.isDirectory(normalizedFilename)
-            ? `${normalizedFilename}/${Files.INDEX}`
-            : this.#fileHelper.assureExtension(normalizedFilename);
+        const fullFilename = this.#sourceFileManager.isDirectory(posixFilename)
+            ? `${posixFilename}/${Files.INDEX}`
+            : this.#fileHelper.assureExtension(posixFilename);
 
         if (fullFilename.startsWith('./')) return fullFilename.substring(2);
         if (fullFilename.startsWith('/')) return fullFilename.substring(1);

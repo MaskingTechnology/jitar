@@ -26,7 +26,7 @@ export const MODULES =
         QUESTION_MARK_MODULE_URL: 'file:///jitar/base/location/question%3Fdir/module.js',
         PERCENT_MODULE_URL: 'file:///jitar/base/location/percent%2525dir/module.js',
         SPACE_MODULE_URL: 'file:///jitar/base/location/space%20dir/module.js',
-        ABSOLUTE_OUTSIDE_MODULE: './../module.js', // The locator makes absolute specifiers relative to the root
+        ABSOLUTE_OUTSIDE_MODULE: './../module.js', // The resolver makes absolute specifiers relative to the root
         REMOTE_ERROR_CAUSE: 'Remote module loading is not allowed'
     }
 };

@@ -143,8 +143,8 @@ export default class Server extends Runtime
         {
             const file = await this.#proxy.provide(provideRequest.filename);
 
-            const fileInfo = file.location !== provideRequest.filename
-                ? `${provideRequest.filename} => ${file.location}`
+            const fileInfo = file.path !== provideRequest.filename
+                ? `${provideRequest.filename} => ${file.path}`
                 : provideRequest.filename;
 
             this.#logger.info(`Provided file: ${fileInfo}`);

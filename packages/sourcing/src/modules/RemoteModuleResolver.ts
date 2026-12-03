@@ -1,22 +1,22 @@
 
 import ModuleNotLoaded from './errors/ModuleNotLoaded';
-import type ModuleLocator from './interfaces/ModuleLocator';
+import type ModuleResolver from './interfaces/ModuleResolver';
 
-export default class RemoteModuleLocator implements ModuleLocator
+export default class RemoteModuleResolver implements ModuleResolver
 {
     // This is a placeholder class because remote module loading
     // is currently not allowed due to security reasons.
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    constructor(location: string)
+    constructor(url: string)
     {
         // This constructor is intentionally empty.
         // In case we ever want to allow remote module loading,
-        // we need the location to be passed in.
+        // we need the URL to be passed in.
     }
 
-    locate(filename: string): string
+    resolve(specifier: string): string
     {
-        throw new ModuleNotLoaded(filename, 'Remote module loading is not allowed');
+        throw new ModuleNotLoaded(specifier, 'Remote module loading is not allowed');
     }
 }

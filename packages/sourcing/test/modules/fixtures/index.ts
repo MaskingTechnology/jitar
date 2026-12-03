@@ -1,4 +1,4 @@
 
 export * from './importManagers.fixture';
-export * from './moduleLocators.fixture';
+export * from './moduleResolvers.fixture';
 export * from './modules.fixture';

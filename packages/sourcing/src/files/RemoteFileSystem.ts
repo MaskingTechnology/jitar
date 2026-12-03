@@ -18,14 +18,14 @@ export default class RemoteFileSystem implements FileSystem
         throw new RemoteFilesNotSupported();
     }
 
-    async filter(): Promise<string[]>
+    async glob(): Promise<string[]>
     {
         return [];
     }
 
-    isAbsolute(location: string): boolean
+    isAbsolute(path: string): boolean
     {
-        return location.startsWith('/');    
+        return path.startsWith('/');    
     }
 
     isDirectory(): boolean
@@ -45,9 +45,9 @@ export default class RemoteFileSystem implements FileSystem
         throw new RemoteFilesNotSupported();
     }
 
-    resolve(location: string): string
+    resolve(path: string): string
     {
-        return location;
+        return path;
     }
 
     relative(): string
@@ -55,9 +55,9 @@ export default class RemoteFileSystem implements FileSystem
         throw new RemoteFilesNotSupported();
     }
 
-    normalize(location: string): string
+    toPosixPath(path: string): string
     {
-        return location;
+        return path;
     }
 
     mimeType(): Promise<string | undefined>
