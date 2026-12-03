@@ -6,6 +6,7 @@ export const FILENAMES =
         TEXT_PATTERN: '**/*.txt',
         JSON_PATTERN: '**/*.json',
         JS_PATTERN: '**/*.js',
+        AAA_PATTERN: 'aaa/**/*', // Overlaps with the text pattern
         EXISTING_FILE: 'file1.txt',
         MODULE: 'module.js',
         NESTED_LOCATION: 'nested',

@@ -95,7 +95,7 @@ src/
 
 #### Three-Layer Architecture
 
-1. **SourcingManager (Facade)** — Abstract base class that coordinates file and module operations. Implements both `FileReader` and `ModuleImporter` interfaces. Provides `filter()`, `exists()`, `read()`, and `import()` methods, exposes `fileManager` and `importManager` getters, and declares an abstract `fork(location)` that creates a new sourcing manager rooted at a (validated) sub-location. `filter()` accepts multiple patterns and returns locations relative to the root.
+1. **SourcingManager (Facade)** — Abstract base class that coordinates file and module operations. Implements both `FileReader` and `ModuleImporter` interfaces. Provides `filter()`, `exists()`, `read()`, and `import()` methods, exposes `fileManager` and `importManager` getters, and declares an abstract `fork(location)` that creates a new sourcing manager rooted at a (validated) sub-location. `filter()` accepts multiple patterns and returns locations relative to the root, each location once, even when it matches more than one pattern.
 
 2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading, and CRUD operations (`read`, `write`, `copy`, `delete`, `exists`, `isDirectory`, `filter`, `filterWithIgnores`, `getAbsoluteLocation`, `getRelativeLocation`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
 
@@ -203,7 +203,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 
 | Spec | Tests |
 |---|---|
-| `SourcingManager.spec.ts` | Getters and `filter` (single, multiple, no patterns); one wiring test each for the delegating `exists`, `read` and `import` |
+| `SourcingManager.spec.ts` | Getters and `filter` (single, multiple, overlapping, no patterns); one wiring test each for the delegating `exists`, `read` and `import` |
 | `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
 | `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
 | `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |

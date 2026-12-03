@@ -22,7 +22,10 @@ export default abstract class SourcingManager implements FileReader, ModuleImpor
     {
         const files = await Promise.all(patterns.map(pattern => this.#fileManager.filter(pattern)));
 
-        return files.flat().map(file => this.#fileManager.getRelativeLocation(file));
+        // A file can match multiple patterns, but must be returned only once.
+        const uniqueFiles = new Set(files.flat());
+
+        return [...uniqueFiles].map(file => this.#fileManager.getRelativeLocation(file));
     }
 
     exists(filename: string): Promise<boolean>

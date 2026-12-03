@@ -53,7 +53,12 @@ describe('SourcingManager', () =>
             expect(filenames).toHaveLength(0);
         });
 
-        // TODO: Add a test for overlapping patterns (REVIEW_RESULTS.md, BUG-05)
+        it('should return each file once for overlapping patterns', async () =>
+        {
+            const filenames = await sourcingManager.filter(FILENAMES.INPUTS.TEXT_PATTERN, FILENAMES.INPUTS.AAA_PATTERN);
+
+            expect(filenames).toEqual(FILENAMES.OUTPUTS.TEXT_FILES);
+        });
     });
 
     describe('.exists(filename)', () =>
