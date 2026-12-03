@@ -214,7 +214,13 @@ Operation errors in `Server` (run, provide, health, workers) are not thrown; the
 
 ## Testing
 
-Tests use Vitest. The package currently only contains a placeholder test (`test/dummy.spec.ts`).
+Tests use Vitest and follow the `write-test` skill. The `test/` folder mirrors `src/`:
+
+- `test/` — `Runtime`, `ExecutionClassResolver`, `ProcedureRunner` and `jitarSegment`. The shared fixtures in `test/fixtures/` hold the test doubles used by all folders: `MemorySourcingManager` (records imports and serves modules from `MODULES`), `TestRemote` / `TestRemoteBuilder`, `TestMiddleware` (marks responses with an `x-middleware` header) and a `TestRuntime` whose global `__run` function is captured right after construction.
+- `test/client/` — `Client` and `ClientBuilder`.
+- `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. `TestProvider` maps special filenames to errors to cover the status code mapping.
+
+Note that `Client.runInternal` runs through the request pool back into `Client.run`, so client middleware also applies to internal (`__run`) calls, while `Server.runInternal` bypasses the middleware.
 
 ## Commands
 

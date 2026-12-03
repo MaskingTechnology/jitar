@@ -1,0 +1,62 @@
+
+import { ExecutionManager } from '@jitar/execution';
+import { HealthManager } from '@jitar/health';
+import { Logger, LogLevels } from '@jitar/logging';
+import { MiddlewareManager, type Middleware } from '@jitar/middleware';
+import { ScheduleManager } from '@jitar/scheduling';
+import { SerializerBuilder } from '@jitar/serialization';
+import { DummyProvider, DummyRunner, LocalGateway, LocalProxy, LocalWorker, RemoteWorkerBuilder, WorkerManager, type ProviderService, type RunnerService } from '@jitar/services';
+
+import ExecutionClassResolver from '../../../src/ExecutionClassResolver';
+import ResourceManager from '../../../src/server/ResourceManager';
+import Server from '../../../src/server/Server';
+
+import { SEGMENTS, TestMiddleware, VALUES, remoteBuilder, sourcingManager } from '../../fixtures';
+
+import { memoryMiddleware } from './middlewares.fixture';
+import { PROVIDERS } from './providers.fixture';
+import { RESOURCE_MANAGERS } from './resourceManagers.fixture';
+
+const url = VALUES.URL;
+const logger = new Logger(LogLevels.FATAL);
+const scheduleManager = new ScheduleManager(logger);
+
+function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = []): Server
+{
+    const proxy = new LocalProxy({ url, provider, runner });
+    const middlewareManager = new MiddlewareManager(sourcingManager);
+    const remoteWorkerBuilder = new RemoteWorkerBuilder(remoteBuilder);
+
+    middlewareManager.addMiddleware(new TestMiddleware());
+    middlewares.forEach(middleware => middlewareManager.addMiddleware(middleware));
+
+    return new Server({ proxy, sourcingManager, remoteWorkerBuilder, resourceManager, middlewareManager, logger });
+}
+
+function createLocalWorker(): LocalWorker
+{
+    const trustKey = VALUES.TRUST_KEY;
+    const executionManager = new ExecutionManager(sourcingManager);
+    const serializer = SerializerBuilder.build(new ExecutionClassResolver(executionManager));
+    const healthManager = new HealthManager(sourcingManager);
+
+    executionManager.addSegment(SEGMENTS.GENERAL);
+
+    return new LocalWorker({ url, trustKey, executionManager, serializer, healthManager, scheduleManager });
+}
+
+function createLocalGateway(): LocalGateway
+{
+    const healthManager = new HealthManager(sourcingManager);
+    const workerManager = new WorkerManager(scheduleManager);
+
+    return new LocalGateway({ url, healthManager, workerManager });
+}
+
+export const SERVERS =
+{
+    WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [memoryMiddleware]),
+    GATEWAY: createServer(new DummyProvider(), createLocalGateway()),
+    HEALTH_FAILING: createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
+    RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING)
+};

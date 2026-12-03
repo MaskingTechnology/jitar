@@ -1,0 +1,84 @@
+
+import { NotImplemented } from '@jitar/errors';
+import type { Request, Response } from '@jitar/execution';
+import type { Remote, RemoteBuilder, State } from '@jitar/services';
+import type { File } from '@jitar/sourcing';
+
+import { ERRORS } from './errors.fixture';
+
+type Failures =
+{
+    connect?: boolean;
+    disconnect?: boolean;
+};
+
+export class TestRemote implements Remote
+{
+    readonly #failures: Failures;
+
+    constructor(failures: Failures = {})
+    {
+        this.#failures = failures;
+    }
+
+    async connect(): Promise<void>
+    {
+        if (this.#failures.connect) throw ERRORS.CONNECT;
+    }
+
+    async disconnect(): Promise<void>
+    {
+        if (this.#failures.disconnect) throw ERRORS.DISCONNECT;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    provide(filename: string): Promise<File>
+    {
+        throw new NotImplemented();
+    }
+
+    async isHealthy(): Promise<boolean>
+    {
+        return true;
+    }
+
+    async getHealth(): Promise<Map<string, boolean>>
+    {
+        return new Map();
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    addWorker(workerUrl: string, procedureNames: string[], trustKey?: string): Promise<string>
+    {
+        throw new NotImplemented();
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    async reportWorker(id: string, state: State): Promise<void>
+    {
+        // Accepts every report
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    removeWorker(id: string): Promise<void>
+    {
+        throw new NotImplemented();
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    run(request: Request): Promise<Response>
+    {
+        throw new NotImplemented();
+    }
+}
+
+export class TestRemoteBuilder implements RemoteBuilder
+{
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    build(url: string): Remote
+    {
+        return new TestRemote();
+    }
+}
+
+export const remoteBuilder = new TestRemoteBuilder();
