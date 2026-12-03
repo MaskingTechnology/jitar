@@ -1,6 +1,4 @@
 
-import { LOCATIONS } from '../../fixtures/locations.fixture';
-
 export const MODULES =
 {
     INPUTS:
@@ -21,9 +19,7 @@ export const MODULES =
     OUTPUTS:
     {
         MODULE_NAME: 'module',
-        FAULTY_MODULE_URL: new URL('faulty.js', LOCATIONS.APPLICATION_URL).href,
         FAULTY_MODULE_ERROR: new Error('Faulty module'),
-        NON_EXISTING_MODULE_URL: new URL('unknown.js', LOCATIONS.APPLICATION_URL).href,
         MODULE_URL: 'file:///jitar/base/location/module.js',
         NESTED_MODULE_URL: 'file:///jitar/base/location/nested/nested.js',
         HASH_MODULE_URL: 'file:///jitar/base/location/hash%23dir/module.js',

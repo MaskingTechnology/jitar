@@ -135,7 +135,7 @@ src/
 - **Facade over two sub-managers**: Consumers interact with `SourcingManager`; file and module concerns are separated into `FileManager` and `ImportManager`.
 - **Pluggable file system**: `FileManager` holds no I/O logic itself; local vs. remote behavior is injected via a `FileSystem` implementation.
 - **Single validated entry for paths**: Every file system access goes through `FileManager.getAbsoluteLocation()` so paths are always validated (see Path Validation and Security).
-- **No sensitive paths in errors**: `FileNotFound`, `FileNotRead` and `InvalidLocation` receive the original filename, never the resolved absolute location. `FileManager.getContent()` throws `FileNotFound(filename)` for a missing file or a directory, and translates a read error of the file system (which contains the absolute location) into `FileNotRead(filename)`.
+- **No sensitive paths in errors**: `FileNotFound`, `FileNotRead`, `InvalidLocation` and `ModuleNotLoaded` receive the original filename, never the resolved absolute location. `FileManager.getContent()` throws `FileNotFound(filename)` for a missing file or a directory, and translates a read error of the file system (which contains the absolute location) into `FileNotRead(filename)`. `ImportManager.import()` throws `ModuleNotLoaded(filename, cause)`; the cause (the error of the import, which may contain the absolute location) is kept for logging only.
 - **Remote is a deliberate placeholder**: Remote file/module loading is not supported for security reasons (see Remote File System Placeholder).
 
 ## Coding Conventions
@@ -189,7 +189,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `FileNotRead(filename)` | `ServerError` | A requested file exists, but cannot be read (for example no permission) |
 | `InvalidLocation(filename)` | `Forbidden` | A path escapes the root location (directory traversal or different drive) |
 | `RemoteFilesNotSupported()` | `Error` | A remote file system I/O operation is attempted |
-| `ModuleNotLoaded(url, cause)` | `Error` | A module cannot be loaded (wraps the underlying error via `cause`) |
+| `ModuleNotLoaded(filename, cause)` | `Error` | A module cannot be loaded (wraps the underlying error via `cause`) |
 
 `FileNotFound`, `FileNotRead` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404, 500 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
 
@@ -215,7 +215,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `files/errors/FileNotRead.spec.ts` | Base class (`ServerError`) and message |
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
 | `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
-| `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` for faulty and missing modules |
+| `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` (with the given filename and the cause) for faulty and missing modules |
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, escaping of URL characters, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 

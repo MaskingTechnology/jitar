@@ -22,16 +22,17 @@ describe('modules/ImportManager', () =>
         {
             const promise = importManager.import(MODULES.INPUTS.FAULTY_MODULE);
 
-            await expect(promise).rejects.toEqual(new ModuleNotLoaded(MODULES.OUTPUTS.FAULTY_MODULE_URL, MODULES.OUTPUTS.FAULTY_MODULE_ERROR));
+            await expect(promise).rejects.toEqual(new ModuleNotLoaded(MODULES.INPUTS.FAULTY_MODULE, MODULES.OUTPUTS.FAULTY_MODULE_ERROR));
+            await expect(promise).rejects.toHaveProperty('cause', MODULES.OUTPUTS.FAULTY_MODULE_ERROR);
         });
 
         it('should throw an error when the module does not exist', async () =>
         {
             const promise = importManager.import(MODULES.INPUTS.NON_EXISTING_MODULE);
 
-            // The cause is a Node.js error with a machine specific message, so only the error itself is checked.
-            await expect(promise).rejects.toThrow(new ModuleNotLoaded(MODULES.OUTPUTS.NON_EXISTING_MODULE_URL, undefined));
-            await expect(promise).rejects.toBeInstanceOf(ModuleNotLoaded);
+            // The cause is a Node.js error with a machine specific message, so only its type is checked.
+            await expect(promise).rejects.toEqual(new ModuleNotLoaded(MODULES.INPUTS.NON_EXISTING_MODULE, undefined));
+            await expect(promise).rejects.toHaveProperty('cause', expect.any(Error));
         });
     });
 });

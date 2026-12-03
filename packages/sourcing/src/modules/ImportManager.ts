@@ -25,7 +25,9 @@ export default class ImportManager implements ModuleImporter
         }
         catch (error: unknown)
         {
-            throw new ModuleNotLoaded(location, error);
+            // Do NOT use the location in the error message, as it may contain
+            // sensitive information. The cause keeps the details for logging.
+            throw new ModuleNotLoaded(filename, error);
         }
     }
 }
