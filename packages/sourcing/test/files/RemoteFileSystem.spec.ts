@@ -1,12 +1,14 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { FileSystem } from '../../src';
 import RemoteFilesNotSupported from '../../src/files/errors/RemoteFilesNotSupported';
 import RemoteFileSystem from '../../src/files/RemoteFileSystem';
 
 import { PATHS } from './fixtures';
 
-const fileSystem = new RemoteFileSystem();
+// Typed as the interface, because the refusing methods leave out its parameters.
+const fileSystem: FileSystem = new RemoteFileSystem();
 
 const REMOTE = PATHS.REMOTE;
 

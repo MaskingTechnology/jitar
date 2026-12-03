@@ -2,7 +2,6 @@
 import RemoteFilesNotSupported from './errors/RemoteFilesNotSupported';
 import type FileSystem from './interfaces/FileSystem';
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
 export default class RemoteFileSystem implements FileSystem
 {
     // This is a placeholder class for remote file systems.
@@ -11,22 +10,25 @@ export default class RemoteFileSystem implements FileSystem
     // If we ever want to allow a remote file system, we need to
     // implement an interface for multi-protocol implementations.
 
-    copy(source: string, destination: string): Promise<void>
+    // Methods that refuse a request leave out the parameters of the
+    // interface, because they don't use them.
+
+    copy(): Promise<void>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    delete(location: string): Promise<void>
+    delete(): Promise<void>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    exists(location: string): Promise<boolean>
+    exists(): Promise<boolean>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    async filter(location: string, pattern: string): Promise<string[]>
+    async filter(): Promise<string[]>
     {
         return [];
     }
@@ -36,7 +38,7 @@ export default class RemoteFileSystem implements FileSystem
         return location.startsWith('/');    
     }
 
-    isDirectory(location: string): boolean
+    isDirectory(): boolean
     {
         throw new RemoteFilesNotSupported();
     }
@@ -48,7 +50,7 @@ export default class RemoteFileSystem implements FileSystem
         return nonEmptyPaths.join('/');
     }
 
-    read(location: string): Promise<Buffer>
+    read(): Promise<Buffer>
     {
         throw new RemoteFilesNotSupported();
     }
@@ -58,7 +60,7 @@ export default class RemoteFileSystem implements FileSystem
         return location;
     }
 
-    relative(from: string, to: string): string
+    relative(): string
     {
         throw new RemoteFilesNotSupported();
     }
@@ -68,12 +70,12 @@ export default class RemoteFileSystem implements FileSystem
         return location;
     }
 
-    mimeType(location: string): Promise<string | undefined>
+    mimeType(): Promise<string | undefined>
     {
         throw new RemoteFilesNotSupported();
     }
 
-    write(location: string, content: string): Promise<void>
+    write(): Promise<void>
     {
         throw new RemoteFilesNotSupported();
     }
