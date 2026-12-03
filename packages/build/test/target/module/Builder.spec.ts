@@ -1,7 +1,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { InvalidLocation } from '@jitar/sourcing';
+import { InvalidPath } from '@jitar/sourcing';
 
 import BuildingModuleFailed from '../../../src/target/module/errors/BuildingModuleFailed';
 
@@ -103,7 +103,7 @@ describe('target/module/Builder', () =>
             {
                 const promise = builder.build(APPLICATIONS.INVALID);
 
-                await expect(promise).rejects.toEqual(new BuildingModuleFailed(FILENAMES.OUTSIDE, new InvalidLocation(FILENAMES.OUTSIDE)));
+                await expect(promise).rejects.toEqual(new BuildingModuleFailed(FILENAMES.OUTSIDE, new InvalidPath(FILENAMES.OUTSIDE)));
             });
         });
     });

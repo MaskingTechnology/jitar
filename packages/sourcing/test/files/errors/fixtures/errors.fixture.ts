@@ -1,10 +1,10 @@
 
-import { FileNotFound, InvalidLocation } from '../../../../src';
+import { FileNotFound, InvalidPath } from '../../../../src';
 import FileNotRead from '../../../../src/files/errors/FileNotRead';
 
 const fileNotFound = new FileNotFound('missing.txt');
 const fileNotRead = new FileNotRead('secret.txt');
-const invalidLocation = new InvalidLocation('../outside.txt');
+const invalidPath = new InvalidPath('../outside.txt');
 
 export const ERRORS =
 {
@@ -14,6 +14,6 @@ export const ERRORS =
     FILE_NOT_READ: fileNotRead,
     FILE_NOT_READ_MESSAGE: "File could not be read from 'secret.txt'",
 
-    INVALID_LOCATION: invalidLocation,
-    INVALID_LOCATION_MESSAGE: "Invalid location '../outside.txt'"
+    INVALID_PATH: invalidPath,
+    INVALID_PATH_MESSAGE: "Invalid path '../outside.txt'"
 };

@@ -36,7 +36,7 @@ export default class ConfigurationBuilder
 
         configuration.meta =
         {
-            root: this.#reader.getRootLocation(),
+            root: this.#reader.getRootPath(),
             configFile: filename
         };
 

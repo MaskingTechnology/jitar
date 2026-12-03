@@ -1,6 +1,6 @@
 
 export type { FileSystem } from './files';
-export { Files, File, FileManager, LocalFileManager, InvalidLocation, FileNotFound } from './files';
+export { Files, File, FileManager, LocalFileManager, InvalidPath, FileNotFound } from './files';
 
 export type { Module, ModuleImporter } from './modules';
 export { ModuleNotLoaded } from './modules';

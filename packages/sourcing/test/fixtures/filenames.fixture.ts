@@ -9,9 +9,9 @@ export const FILENAMES =
         AAA_PATTERN: 'aaa/**/*', // Overlaps with the text pattern
         EXISTING_FILE: 'file1.txt',
         MODULE: 'module.js',
-        NESTED_LOCATION: 'nested',
-        OUTSIDE_LOCATION: '../',
-        REMOTE_LOCATION: 'nested'
+        NESTED_PATH: 'nested',
+        OUTSIDE_PATH: '../',
+        REMOTE_PATH: 'nested'
     },
 
     OUTPUTS:

@@ -66,7 +66,7 @@ describe('files/LocalFileSystem', () =>
 
         it('should not interpret glob characters in the root path', async () =>
         {
-            const paths = await fileSystem.glob(LOCAL.INPUTS.GLOB_CHARACTERS_LOCATION, LOCAL.INPUTS.ALL_PATTERN);
+            const paths = await fileSystem.glob(LOCAL.INPUTS.GLOB_CHARACTERS_ROOT, LOCAL.INPUTS.ALL_PATTERN);
 
             expect(paths).toEqual(LOCAL.OUTPUTS.GLOB_CHARACTERS_FILES);
         });
@@ -76,9 +76,9 @@ describe('files/LocalFileSystem', () =>
     {
         it('should convert backslashes to forward slashes', () =>
         {
-            const path = fileSystem.toPosixPath(LOCAL.INPUTS.BACKSLASH_LOCATION);
+            const path = fileSystem.toPosixPath(LOCAL.INPUTS.BACKSLASH_PATH);
 
-            expect(path).toBe(LOCAL.OUTPUTS.BACKSLASH_LOCATION);
+            expect(path).toBe(LOCAL.OUTPUTS.BACKSLASH_PATH);
         });
     });
 

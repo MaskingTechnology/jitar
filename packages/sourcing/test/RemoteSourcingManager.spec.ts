@@ -16,7 +16,7 @@ describe('RemoteSourcingManager', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
-            const run = () => sourcingManager.fork(FILENAMES.INPUTS.REMOTE_LOCATION);
+            const run = () => sourcingManager.fork(FILENAMES.INPUTS.REMOTE_PATH);
 
             expect(run).toThrow(new RemoteFilesNotSupported());
         });

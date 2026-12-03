@@ -1,7 +1,7 @@
 
 export { default as Files } from './definitions/Files';
 
-export { default as InvalidLocation } from './errors/InvalidLocation';
+export { default as InvalidPath } from './errors/InvalidPath';
 export { default as FileNotFound } from './errors/FileNotFound';
 
 export type { default as FileReader } from './interfaces/FileReader';

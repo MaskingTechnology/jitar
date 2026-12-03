@@ -14,7 +14,7 @@ export default class ConfigurationReader
         this.#fileManager = fileManager;
     }
 
-    getRootLocation(): string
+    getRootPath(): string
     {
         return this.#fileManager.getAbsolutePath('.');
     }

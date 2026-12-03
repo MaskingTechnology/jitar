@@ -1,5 +1,5 @@
 
-import InvalidLocation from './errors/InvalidLocation';
+import InvalidPath from './errors/InvalidPath';
 import FileNotFound from './errors/FileNotFound';
 import FileNotRead from './errors/FileNotRead';
 
@@ -148,7 +148,7 @@ export default class FileManager implements FileReader
 
         if (this.#isInsideRoot(absolutePath) === false)
         {
-            throw new InvalidLocation(path);
+            throw new InvalidPath(path);
         }
     }
 

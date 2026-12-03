@@ -2,10 +2,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LOCATIONS } from '../../fixtures/locations.fixture';
+import { ROOTS } from '../../fixtures/roots.fixture';
 
 // A real folder with glob characters in its name.
-const globCharactersLocation = fileURLToPath(new URL('./glob[ch]{ars}/', import.meta.url));
+const globCharactersPath = fileURLToPath(new URL('./glob[ch]{ars}/', import.meta.url));
 
 export const PATHS =
 {
@@ -70,28 +70,28 @@ export const PATHS =
     {
         INPUTS:
         {
-            EXISTING_FILE: path.join(LOCATIONS.APPLICATION, 'data.txt'),
-            NON_EXISTING_FILE: path.join(LOCATIONS.APPLICATION, 'unknown.txt'),
-            DIRECTORY: path.join(LOCATIONS.APPLICATION, 'nested'),
+            EXISTING_FILE: path.join(ROOTS.APPLICATION_PATH, 'data.txt'),
+            NON_EXISTING_FILE: path.join(ROOTS.APPLICATION_PATH, 'unknown.txt'),
+            DIRECTORY: path.join(ROOTS.APPLICATION_PATH, 'nested'),
             TEXT_FILE: 'data.txt',
-            APPLICATION: LOCATIONS.APPLICATION,
+            APPLICATION: ROOTS.APPLICATION_PATH,
             ALL_PATTERN: '**/*',
-            GLOB_CHARACTERS_LOCATION: globCharactersLocation,
+            GLOB_CHARACTERS_ROOT: globCharactersPath,
             UNKNOWN_TYPE_FILE: 'file.unknown',
-            BACKSLASH_LOCATION: 'C:\\jitar\\base\\location'
+            BACKSLASH_PATH: 'C:\\jitar\\base\\location'
         },
 
         OUTPUTS:
         {
             TEXT_TYPE: 'text/plain',
-            BACKSLASH_LOCATION: 'C:/jitar/base/location',
+            BACKSLASH_PATH: 'C:/jitar/base/location',
             ALL_FILES: [
-                path.join(LOCATIONS.APPLICATION, 'data.txt'),
-                path.join(LOCATIONS.APPLICATION, 'faulty.js'),
-                path.join(LOCATIONS.APPLICATION, 'module.js'),
-                path.join(LOCATIONS.APPLICATION, 'nested', 'nested.js')
+                path.join(ROOTS.APPLICATION_PATH, 'data.txt'),
+                path.join(ROOTS.APPLICATION_PATH, 'faulty.js'),
+                path.join(ROOTS.APPLICATION_PATH, 'module.js'),
+                path.join(ROOTS.APPLICATION_PATH, 'nested', 'nested.js')
             ],
-            GLOB_CHARACTERS_FILES: [path.join(globCharactersLocation, 'data.txt')]
+            GLOB_CHARACTERS_FILES: [path.join(globCharactersPath, 'data.txt')]
         }
     },
 
@@ -99,7 +99,7 @@ export const PATHS =
     {
         INPUTS:
         {
-            LOCATION: 'http://remote.example.com',
+            URL: 'http://remote.example.com',
             FILE: 'file.txt',
             ABSOLUTE_FILE: '/file.txt',
             PATTERN: '**/*.txt',

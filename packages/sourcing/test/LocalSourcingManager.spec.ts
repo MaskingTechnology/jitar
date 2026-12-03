@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { InvalidLocation, LocalSourcingManager } from '../src';
+import { InvalidPath, LocalSourcingManager } from '../src';
 
 import { FILENAMES, SOURCING_MANAGERS } from './fixtures';
 
@@ -15,7 +15,7 @@ describe('LocalSourcingManager', () =>
     {
         it('should create a sourcing manager for a sub-path', async () =>
         {
-            const forkedManager = sourcingManager.fork(FILENAMES.INPUTS.NESTED_LOCATION);
+            const forkedManager = sourcingManager.fork(FILENAMES.INPUTS.NESTED_PATH);
 
             const paths = await forkedManager.glob(FILENAMES.INPUTS.JS_PATTERN);
             expect(forkedManager).toBeInstanceOf(LocalSourcingManager);
@@ -24,9 +24,9 @@ describe('LocalSourcingManager', () =>
 
         it('should throw an error when the path is outside the root', () =>
         {
-            const run = () => sourcingManager.fork(FILENAMES.INPUTS.OUTSIDE_LOCATION);
+            const run = () => sourcingManager.fork(FILENAMES.INPUTS.OUTSIDE_PATH);
 
-            expect(run).toThrow(new InvalidLocation(FILENAMES.INPUTS.OUTSIDE_LOCATION));
+            expect(run).toThrow(new InvalidPath(FILENAMES.INPUTS.OUTSIDE_PATH));
         });
     });
 });

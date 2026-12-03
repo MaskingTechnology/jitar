@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { InvalidLocation } from '../../src';
+import { InvalidPath } from '../../src';
 
 import { MODULE_RESOLVERS, MODULES } from './fixtures';
 
@@ -36,14 +36,14 @@ describe('modules/LocalModuleResolver', () =>
         {
             const run = () => moduleResolver.resolve(MODULES.INPUTS.OUTSIDE_MODULE);
 
-            expect(run).toThrow(new InvalidLocation(MODULES.INPUTS.OUTSIDE_MODULE));
+            expect(run).toThrow(new InvalidPath(MODULES.INPUTS.OUTSIDE_MODULE));
         });
 
         it('should throw an error when an absolute specifier is outside the root', () =>
         {
             const run = () => moduleResolver.resolve(MODULES.INPUTS.ABSOLUTE_OUTSIDE_MODULE);
 
-            expect(run).toThrow(new InvalidLocation(MODULES.OUTPUTS.ABSOLUTE_OUTSIDE_MODULE));
+            expect(run).toThrow(new InvalidPath(MODULES.OUTPUTS.ABSOLUTE_OUTSIDE_MODULE));
         });
 
         it('should escape characters with a meaning in a URL', () =>

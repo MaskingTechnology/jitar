@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { InvalidVersionNumber } from '@jitar/execution';
-import { InvalidLocation } from '@jitar/sourcing';
+import { InvalidPath } from '@jitar/sourcing';
 
 import BuildingSegmentFailed from '../../../src/target/segment/errors/BuildingSegmentFailed';
 
@@ -59,7 +59,7 @@ describe('target/segment/Builder', () =>
         {
             const promise = builder.build(APPLICATIONS.OUTSIDE_SEGMENT);
 
-            await expect(promise).rejects.toEqual(new BuildingSegmentFailed(SEGMENTS.OUTSIDE.name, new InvalidLocation(FILENAMES.OUTSIDE_SEGMENT)));
+            await expect(promise).rejects.toEqual(new BuildingSegmentFailed(SEGMENTS.OUTSIDE.name, new InvalidPath(FILENAMES.OUTSIDE_SEGMENT)));
         });
 
         it('should throw a building segment failed error when a segment file cannot be generated', async () =>

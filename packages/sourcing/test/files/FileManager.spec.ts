@@ -1,7 +1,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { File, FileNotFound, InvalidLocation } from '../../src';
+import { File, FileNotFound, InvalidPath } from '../../src';
 import FileNotRead from '../../src/files/errors/FileNotRead';
 
 import { FILE_MANAGERS, FILE_SYSTEMS, PATHS } from './fixtures';
@@ -62,14 +62,14 @@ describe('files/FileManager', () =>
             {
                 const run = () => posixFileManager.getAbsolutePath(POSIX.INPUTS.OUTSIDE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                expect(run).toThrow(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
 
             it('should throw an error when an absolute path is outside the root', () =>
             {
                 const run = () => posixFileManager.getAbsolutePath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
+                expect(run).toThrow(new InvalidPath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
             });
         });
 
@@ -93,7 +93,7 @@ describe('files/FileManager', () =>
             {
                 const run = () => posixFileManager.getRelativePath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
+                expect(run).toThrow(new InvalidPath(POSIX.INPUTS.ABSOLUTE_OUTSIDE_FILE));
             });
         });
 
@@ -117,7 +117,7 @@ describe('files/FileManager', () =>
             {
                 const promise = posixFileManager.getType(POSIX.INPUTS.OUTSIDE_FILE);
 
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                await expect(promise).rejects.toEqual(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
         });
 
@@ -155,7 +155,7 @@ describe('files/FileManager', () =>
             {
                 const promise = posixFileManager.getContent(POSIX.INPUTS.OUTSIDE_FILE);
 
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                await expect(promise).rejects.toEqual(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
         });
 
@@ -179,7 +179,7 @@ describe('files/FileManager', () =>
             {
                 const promise = posixFileManager.exists(POSIX.INPUTS.OUTSIDE_FILE);
 
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                await expect(promise).rejects.toEqual(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
         });
 
@@ -203,7 +203,7 @@ describe('files/FileManager', () =>
             {
                 const run = () => posixFileManager.isDirectory(POSIX.INPUTS.OUTSIDE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                expect(run).toThrow(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
         });
 
@@ -236,7 +236,7 @@ describe('files/FileManager', () =>
             {
                 const promise = posixFileManager.write(POSIX.INPUTS.OUTSIDE_FILE, POSIX.OUTPUTS.NEW_FILE_CONTENT);
 
-                await expect(promise).rejects.toEqual(new InvalidLocation(POSIX.INPUTS.OUTSIDE_FILE));
+                await expect(promise).rejects.toEqual(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
             });
         });
 
@@ -311,7 +311,7 @@ describe('files/FileManager', () =>
             {
                 const run = () => windowsFileManager.getAbsolutePath(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
+                expect(run).toThrow(new InvalidPath(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
             });
         });
 
@@ -328,7 +328,7 @@ describe('files/FileManager', () =>
             {
                 const run = () => windowsFileManager.getRelativePath(WINDOWS.INPUTS.OTHER_DRIVE_FILE);
 
-                expect(run).toThrow(new InvalidLocation(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
+                expect(run).toThrow(new InvalidPath(WINDOWS.INPUTS.OTHER_DRIVE_FILE));
             });
         });
     });

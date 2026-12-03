@@ -31,7 +31,7 @@ describe('files/RemoteFileSystem', () =>
     {
         it('should return an empty list', async () =>
         {
-            const paths = await fileSystem.glob(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.PATTERN);
+            const paths = await fileSystem.glob(REMOTE.INPUTS.URL, REMOTE.INPUTS.PATTERN);
 
             expect(paths).toHaveLength(0);
         });
@@ -68,14 +68,14 @@ describe('files/RemoteFileSystem', () =>
     {
         it('should join the paths with a slash', () =>
         {
-            const path = fileSystem.join(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.FILE);
+            const path = fileSystem.join(REMOTE.INPUTS.URL, REMOTE.INPUTS.FILE);
 
             expect(path).toBe(REMOTE.OUTPUTS.JOINED_FILE);
         });
 
         it('should leave out empty paths', () =>
         {
-            const path = fileSystem.join(REMOTE.INPUTS.EMPTY, REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.BLANK, REMOTE.INPUTS.FILE);
+            const path = fileSystem.join(REMOTE.INPUTS.EMPTY, REMOTE.INPUTS.URL, REMOTE.INPUTS.BLANK, REMOTE.INPUTS.FILE);
 
             expect(path).toBe(REMOTE.OUTPUTS.JOINED_FILE);
         });
@@ -105,7 +105,7 @@ describe('files/RemoteFileSystem', () =>
     {
         it('should throw an error because remote files are not supported', () =>
         {
-            const run = () => fileSystem.relative(REMOTE.INPUTS.LOCATION, REMOTE.INPUTS.FILE);
+            const run = () => fileSystem.relative(REMOTE.INPUTS.URL, REMOTE.INPUTS.FILE);
 
             expect(run).toThrow(new RemoteFilesNotSupported());
         });
