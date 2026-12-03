@@ -221,7 +221,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, escaping of URL characters, and specifiers outside the root |
 | `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
-The I/O methods of `LocalFileSystem` (`read`, `write`) are direct calls to Node.js, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
+The I/O methods of `LocalFileSystem` (`read`, `write`) are direct calls to Node.js, and are not tested.
 
 Each behavior is tested once, in the spec of the class that implements it. A method that only delegates gets a single test to check the wiring. The exception is the "outside the root" case, which is tested on every `FileManager` method that accesses the file system, to make sure each of them validates its paths.
 
