@@ -1,7 +1,11 @@
 
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { LOCATIONS } from '../../fixtures/locations.fixture';
+
+// A real folder with glob characters in its name.
+const globCharactersLocation = fileURLToPath(new URL('./glob[ch]{ars}/', import.meta.url));
 
 export const PATHS =
 {
@@ -69,6 +73,7 @@ export const PATHS =
             TEXT_FILE: 'data.txt',
             APPLICATION: LOCATIONS.APPLICATION,
             ALL_PATTERN: '**/*',
+            GLOB_CHARACTERS_LOCATION: globCharactersLocation,
             UNKNOWN_TYPE_FILE: 'file.unknown',
             BACKSLASH_LOCATION: 'C:\\jitar\\base\\location'
         },
@@ -82,7 +87,8 @@ export const PATHS =
                 path.join(LOCATIONS.APPLICATION, 'faulty.js'),
                 path.join(LOCATIONS.APPLICATION, 'module.js'),
                 path.join(LOCATIONS.APPLICATION, 'nested', 'nested.js')
-            ]
+            ],
+            GLOB_CHARACTERS_FILES: [path.join(globCharactersLocation, 'data.txt')]
         }
     },
 

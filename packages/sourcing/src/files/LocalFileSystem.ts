@@ -63,7 +63,9 @@ export default class LocalFileSystem implements FileSystem
 
     filter(location: string, pattern: string): Promise<string[]>
     {
-        return glob(`${location}/${pattern}`, { absolute: true, nodir: true });
+        // The location is passed as working directory, so its characters
+        // are never interpreted as glob characters.
+        return glob(pattern, { cwd: location, absolute: true, nodir: true });
     }
 
     join(...paths: string[]): string

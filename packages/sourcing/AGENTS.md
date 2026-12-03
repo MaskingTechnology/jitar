@@ -207,7 +207,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
 | `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
 | `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
-| `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `filter` (files only), `normalize`, `mimeType` |
+| `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `filter` (files only, glob characters in the location), `normalize`, `mimeType` |
 | `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
 | `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |
 | `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
@@ -237,6 +237,7 @@ Each behavior is tested once, in the spec of the class that implements it. A met
 | `test/files/fixtures/fileSystems.fixture.ts` | `FILE_SYSTEMS`: POSIX and Windows `TestFileSystem` instances |
 | `test/files/fixtures/fileManagers.fixture.ts` | `FILE_MANAGERS`: POSIX and Windows `FileManager` instances |
 | `test/files/fixtures/paths.fixture.ts` | `PATHS`: POSIX, Windows, local and remote inputs and expected outputs |
+| `test/files/fixtures/glob[ch]{ars}/` | Real folder with glob characters in its name, for `LocalFileSystem.filter()` |
 | `test/files/errors/fixtures/errors.fixture.ts` | `ERRORS`: `FileNotFound` and `InvalidLocation` instances and their expected messages |
 | `test/files/models/fixtures/files.fixture.ts` | `FILES`: `File` instances with buffer and string content |
 | `test/modules/fixtures/moduleLocators.fixture.ts` | `MODULE_LOCATORS`: `LOCAL`, `REMOTE` and `TEST` locators |
@@ -288,6 +289,10 @@ Vitest's module loader does not decode escaped `file://` URLs, so importing a mo
 ### Files only
 
 The package sources files, not directories. `LocalFileSystem.filter()` passes `nodir: true` to `glob`, so patterns like `assets/**/*` only match files, and `FileManager.getContent()` throws `FileNotFound(filename)` for a directory, the same as for a missing file.
+
+### Glob root
+
+`LocalFileSystem.filter()` passes the root location to `glob` as `cwd`, and only the pattern is matched. Glob characters in the root location (`[`, `]`, `{`, `}`, `*`, `?`, ...) are therefore never interpreted as a pattern.
 
 ### Synchronous `isDirectory`
 

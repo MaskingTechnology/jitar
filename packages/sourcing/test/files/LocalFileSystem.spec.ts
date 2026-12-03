@@ -63,6 +63,13 @@ describe('files/LocalFileSystem', () =>
 
             expect(locations.sort()).toEqual(LOCAL.OUTPUTS.ALL_FILES);
         });
+
+        it('should not interpret glob characters in the location', async () =>
+        {
+            const locations = await fileSystem.filter(LOCAL.INPUTS.GLOB_CHARACTERS_LOCATION, LOCAL.INPUTS.ALL_PATTERN);
+
+            expect(locations).toEqual(LOCAL.OUTPUTS.GLOB_CHARACTERS_FILES);
+        });
     });
 
     describe('.normalize(location)', () =>
