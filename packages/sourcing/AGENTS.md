@@ -273,8 +273,12 @@ const Files =
     MODULE_PATTERN: '**/*.js',
     RESOURCE_PATTERN: '**/*.json',
     SEGMENT_PATTERN: '**/*.json'
-};
+} as const;
+
+type FilePattern = typeof Files[keyof typeof Files];
 ```
+
+`Files.ts` also exports the derived `FilePattern` type. It is not exported from the package root, because no other package needs it.
 
 ### Remote File System Placeholder
 
