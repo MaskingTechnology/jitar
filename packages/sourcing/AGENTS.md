@@ -192,7 +192,7 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 | `RemoteFilesNotSupported()` | `Error` | A remote file system I/O operation is attempted |
 | `ModuleNotLoaded(filename, cause)` | `Error` | A module cannot be loaded (wraps the underlying error via `cause`) |
 
-`FileNotFound`, `FileNotRead` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404, 500 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
+`FileNotFound`, `FileNotRead` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404, 500 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`.
 
 ## Testing Conventions
 
