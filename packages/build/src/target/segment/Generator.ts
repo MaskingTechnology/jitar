@@ -1,5 +1,5 @@
 
-import { ESModule, ESFunction, ESIdentifierBinding, ESParameter, ESArrayBinding, ESObjectBinding, ESImport, ESModuleMember, ESVariable, ESExport, ESExpression } from '@jitar/analysis';
+import { ESModule, ESFunction, ESBindingIdentifier, ESBindingProperty, ESImport, ESImportSpecifier, ESVariable, ESExport, ESExportSpecifier, ESExpression, type ESBindingElement, type ESBindingPattern, type ESObjectBindingPattern } from '@jitar/analysis';
 import { VersionParser } from '@jitar/execution';
 
 import type { Segment, SegmentMember } from '../../source';
@@ -41,9 +41,9 @@ export default class Generator
 
     #createRuntimeImport(): ESImport
     {
-        const members = JITAR_IMPORTS.map(identifier => new ESModuleMember(identifier));
+        const specifiers = JITAR_IMPORTS.map(name => new ESImportSpecifier('named', name, name));
 
-        return new ESImport(members, JITAR_MODULE);
+        return new ESImport(specifiers, JITAR_MODULE);
     }
 
     #createModuleImports(): ESImport[]
@@ -92,16 +92,17 @@ export default class Generator
 
     #createModuleImport(segmentMembers: SegmentMember[], from: string): ESImport
     {
-        const importMembers = segmentMembers.map(member => new ESModuleMember(member.importKey, member.id));
+        // Members are imported under their id, so members with the same name from different modules don't collide
+        const specifiers = segmentMembers.map(member => new ESImportSpecifier('named', member.importKey, member.id));
 
-        return new ESImport(importMembers, from);
+        return new ESImport(specifiers, from);
     }
 
     #createExport(): ESExport
     {
-        const member = new ESModuleMember('segment', 'default');
+        const specifier = new ESExportSpecifier('named', 'segment', 'default');
 
-        return new ESExport([member], undefined);
+        return new ESExport([specifier], undefined);
     }
 
     #createDeclaration(): ESVariable
@@ -137,7 +138,7 @@ export default class Generator
         const code = lines.join('\n');
 
         const initializer = new ESExpression(code);
-        const binding = new ESIdentifierBinding('segment');
+        const binding = new ESBindingIdentifier('segment');
 
         return new ESVariable('const', binding, initializer);
     }
@@ -156,55 +157,51 @@ export default class Generator
         return `[${result.join(', ')}]`;
     }
 
-    #extractParameters(parameters: ESParameter[]): string[]
+    #extractParameters(elements: ESBindingElement[]): string[]
     {
-        const result = [];
+        // Parameters and array elements are identified by their position.
 
-        // Named parameters are identified by their name.
-        // Destructured parameters are identified by their index.
+        return elements.map(element => this.#createParameter(element.binding, undefined, element.initializer !== undefined));
+    }
 
-        for (const parameter of parameters)
+    #extractProperties(properties: ESObjectBindingPattern['properties']): string[]
+    {
+        // Object properties are identified by their key, not by the variable their value is bound to (e.g. { name: label }).
+
+        return properties.map(property => property instanceof ESBindingProperty
+            ? this.#createParameter(property.value.binding, property.key, property.value.initializer !== undefined)
+            : this.#createParameter(property, undefined, false));
+    }
+
+    #createParameter(binding: ESBindingPattern, key: string | undefined, isOptional: boolean): string
+    {
+        switch (binding.kind)
         {
-            result.push(this.#extractParameter(parameter));
+            case 'identifier':
+                return this.#createNamedParameter(key ?? binding.identifier, isOptional);
+
+            case 'rest':
+                // The runtime identifies rest parameters by their name including the spread operator
+                return this.#createNamedParameter(binding.toString(), false);
+
+            case 'array':
+                return this.#createDestructuredParameter('ArrayParameter', this.#extractParameters(binding.elements), key, isOptional);
+
+            case 'object':
+                return this.#createDestructuredParameter('ObjectParameter', this.#extractProperties(binding.properties), key, isOptional);
         }
-
-        return result;
     }
 
-    #extractParameter(parameter: ESParameter): string
+    #createNamedParameter(name: string, isOptional: boolean): string
     {
-        if (parameter.binding instanceof ESArrayBinding)
-        {
-            return this.#createArrayParameter(parameter);
-        }
-        else if (parameter.binding instanceof ESObjectBinding)
-        {
-            return this.#createObjectParameter(parameter);
-        }
-
-        return this.#createNamedParameter(parameter);
+        return `new NamedParameter("${name}", ${isOptional})`;
     }
 
-    #createNamedParameter(parameter: ESParameter): string
+    #createDestructuredParameter(type: string, members: string[], key: string | undefined, isOptional: boolean): string
     {
-        const binding = parameter.binding as ESIdentifierBinding;
+        // A nested destructured property needs its key as name, so the runtime places its value under that key
+        const naming = key !== undefined ? `, "${key}", ${isOptional}` : '';
 
-        return `new NamedParameter("${binding}", ${parameter.initializer !== undefined})`;
-    }
-
-    #createArrayParameter(parameter: ESParameter): string
-    {
-        const binding = parameter.binding as ESArrayBinding;
-        const members = this.#extractParameters(binding.elements);
-
-        return `new ArrayParameter([${members.join(', ')}])`;
-    }
-
-    #createObjectParameter(parameter: ESParameter): string
-    {
-        const binding = parameter.binding as ESObjectBinding;
-        const members = this.#extractParameters(binding.elements);
-
-        return `new ObjectParameter([${members.join(', ')}])`;
+        return `new ${type}([${members.join(', ')}]${naming})`;
     }
 }

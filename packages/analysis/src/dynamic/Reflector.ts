@@ -1,8 +1,10 @@
 
-import { ESClass, ESClassMember, ESVariable, ESExpression, ESFunction, ESField, ESMethod, ESGetter, ESModule, ESSetter, ESConstructor, ESIdentifierBinding } from '../model';
+import { ESBindingIdentifier, ESClass, ESClassElement, ESConstructor, ESExpression, ESField, ESFunction, ESGetter, ESMethod, ESModule, ESSetter, ESVariable, VariableKinds } from '../model';
 import { Parser } from '../static';
 
 import ClassMerger from './ClassMerger';
+
+const REFLECTED_MEMBER_NAME = 'member';
 
 export default class Reflector
 {
@@ -14,29 +16,32 @@ export default class Reflector
         const entries = Object.entries(module);
         const members = [];
 
+        // Members are named after their export key, because that's how the module exposes them.
+
         for (const [key, member] of entries)
         {
-            if (typeof member.toString !== 'function')
+            if (member instanceof Function && this.isClass(member))
             {
-                continue;
-            }
+                const model = this.fromClass(member, inherit);
+                model.identifier = key;
 
-            const code = member.toString();
-
-            if (code.startsWith('class'))
-            {
-                members.push(this.fromClass(member, inherit));
+                members.push(model);
             }
-            else if (code.startsWith('function'))
+            else if (member instanceof Function && this.isFunction(member))
             {
-                members.push(this.fromFunction(member));
-            }
-            else
-            {
-                const binding = new ESIdentifierBinding(key, false);
-                const expression = new ESExpression(code);
+                const model = this.fromFunction(member);
+                model.identifier = key;
 
-                members.push(new ESVariable('var', binding, expression));
+                members.push(model);
+            }
+            else if (member === null || member === undefined || typeof member.toString === 'function')
+            {
+                // Values, arrow functions and objects are reflected as variables with their code as value
+
+                const binding = new ESBindingIdentifier(key);
+                const expression = new ESExpression(String(member));
+
+                members.push(new ESVariable(VariableKinds.VAR, binding, expression));
             }
         }
 
@@ -56,7 +61,7 @@ export default class Reflector
 
         const parentClazz = this.getParentClass(clazz);
 
-        if (parentClazz.name === '')
+        if (parentClazz === undefined || parentClazz.name === '')
         {
             return model;
         }
@@ -82,8 +87,7 @@ export default class Reflector
 
     createInstance(clazz: Function, args: unknown[] = []): object
     {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return new (clazz as any)(...args);
+        return Reflect.construct(clazz, args);
     }
 
     getClass(object: object): Function
@@ -91,9 +95,14 @@ export default class Reflector
         return object.constructor;
     }
 
-    getParentClass(clazz: Function): Function
+    getParentClass(clazz: Function): Function | undefined
     {
-        return Object.getPrototypeOf(clazz);
+        // A class without parent has the unnamed Function.prototype as parent.
+        // Other prototypes (e.g. null after Object.setPrototypeOf) are not a class.
+
+        const parent = Reflect.getPrototypeOf(clazz);
+
+        return typeof parent === 'function' ? parent : undefined;
     }
 
     isClassObject(object: object): boolean
@@ -126,13 +135,17 @@ export default class Reflector
 
     #reflectClassDynamic(clazz: Function): ESClass
     {
-        const instance = this.createInstance(clazz);
-        const members = this.#getClassMembers(clazz, instance);
+        // The fields of a function based class only exist on its instances, so reflection constructs one
+        // without arguments. This executes the constructor: it can have side effects and throws whatever
+        // the constructor throws. Callers must only reflect classes they trust.
 
-        return new ESClass(clazz.name, undefined, members);
+        const instance = this.createInstance(clazz);
+        const elements = this.#getClassElements(clazz, instance);
+
+        return new ESClass(clazz.name, undefined, elements);
     }
 
-    #getClassMembers(clazz: Function, instance: object): ESClassMember[]
+    #getClassElements(clazz: Function, instance: object): ESClassElement[]
     {
         const fields = this.#getClassFields(instance);
         const methods = this.#getClassMethods(clazz);
@@ -143,15 +156,14 @@ export default class Reflector
     #getClassFields(instance: object): ESField[]
     {
         const fieldNames = Object.getOwnPropertyNames(instance);
-        const values = instance as Record<string, unknown>;
 
         const models = [];
 
         for (const fieldName of fieldNames)
         {
-            const content = values[fieldName];
+            const content = Reflect.get(instance, fieldName);
             const initializer = content !== undefined ? new ESExpression(String(content)) : undefined;
-            const model = new ESField(fieldName, 'public', 'instance', initializer);
+            const model = new ESField(fieldName, false, false, initializer);
 
             models.push(model);
         }
@@ -161,40 +173,58 @@ export default class Reflector
 
     #getClassMethods(clazz: Function): (ESConstructor | ESGetter | ESSetter | ESMethod )[]
     {
-        const functionDescriptions = Object.getOwnPropertyDescriptors(clazz.prototype);
+        const descriptions = Object.getOwnPropertyDescriptors(clazz.prototype);
 
         const models = [];
 
-        for (const functionName in functionDescriptions)
+        for (const [name, description] of Object.entries(descriptions))
         {
-            const description = functionDescriptions[functionName];
-            const method = description.value;
-
-            if (method instanceof Function === false)
+            if (name === 'constructor')
             {
+                // The constructor of a function based class is the class function itself
+                const model = this.#reflectMember(clazz);
+
+                models.push(new ESConstructor(model.parameters, model.body));
+
                 continue;
             }
 
-            const model = this.fromFunction(method);
+            if (description.get !== undefined)
+            {
+                const model = this.#reflectMember(description.get);
 
-            if (model.identifier === 'constructor')
-            {
-                models.push(new ESConstructor(model.parameters, model.body));
+                models.push(new ESGetter(name, false, false, model.body));
             }
-            else if (description.get !== undefined)
+
+            if (description.set !== undefined)
             {
-                models.push(new ESGetter(model.identifier!, 'public', 'instance', model.body));
+                const model = this.#reflectMember(description.set);
+
+                models.push(new ESSetter(name, false, false, model.parameters[0], model.body));
             }
-            else if (description.set !== undefined)
+
+            if (description.value instanceof Function)
             {
-                models.push(new ESSetter(model.identifier!, 'public', 'instance', model.parameters[0], model.body));
-            }
-            else
-            {
-                models.push(new ESMethod(model.identifier!, 'public', 'instance', model.parameters, model.body, model.isAsync));
+                const model = this.#reflectMember(description.value);
+
+                models.push(new ESMethod(name, false, false, model.parameters, model.body, model.isAsync));
             }
         }
 
         return models;
+    }
+
+    #reflectMember(member: Function): ESFunction
+    {
+        // Member functions can have different shapes, depending on how they are defined.
+        // For example: 'function () {}', 'function Name() {}', 'get name() {}', 'async name() {}'.
+        // They are normalized to a function declaration with a neutral name before parsing,
+        // because member names can be keywords (e.g. constructor). The caller provides the real name.
+
+        const code = member.toString();
+        const prefix = code.startsWith('async') ? 'async function' : 'function';
+        const signature = code.slice(code.indexOf('('));
+
+        return this.#parser.parseFunction(`${prefix} ${REFLECTED_MEMBER_NAME}${signature}`);
     }
 }

@@ -69,6 +69,17 @@ const parametersSegment = [
     '\t);'
 ].join('\n');
 
+// Properties are identified by their key, nested destructured properties are named after their key
+const propertiesSegment = [
+    runtimeImport,
+    'import {rename as $1} from \'./domain/rename.properties.js\';',
+    segmentExport,
+    'const segment=new Segment("properties")',
+    '\t.addProcedure(new Procedure("domain/rename")',
+    '\t\t.addImplementation(new Implementation(new Version(0, 0, 0), "public", [new ObjectParameter([new NamedParameter("name", false), new ObjectParameter([new NamedParameter("city", false)], "address", false), new ArrayParameter([new NamedParameter("first", false)], "tags", true)])], $1))',
+    '\t);'
+].join('\n');
+
 const emptySegment = [
     runtimeImport,
     segmentExport,
@@ -83,5 +94,6 @@ export const OUTPUTS =
     NO_MEMBERS_SEGMENT: noMembersSegment,
     VERSIONED_SEGMENT: versionedSegment,
     PARAMETERS_SEGMENT: parametersSegment,
+    PROPERTIES_SEGMENT: propertiesSegment,
     EMPTY_SEGMENT: emptySegment
 };

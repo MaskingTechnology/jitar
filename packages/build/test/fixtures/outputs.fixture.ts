@@ -3,14 +3,14 @@
 const transferLocal = [
     'import {getBalance} from \'./account.remote.js\';',
     'export {transfer};',
-    'async function transfer(from,to,amount){return getBalance(from);}'
+    'async function transfer(from,to,amount){ return getBalance(from); }'
 ].join('\n');
 
 // Within the bank segment, the segmented procedure is imported from the segment module
 const paymentBank = [
     'import {getBalance} from \'./account.bank.js\';',
     'export {pay};',
-    'async function pay(id,amount){return getBalance(id);}'
+    'async function pay(id,amount){ return getBalance(id); }'
 ].join('\n');
 
 const paymentRemote = [

@@ -48,5 +48,12 @@ describe('target/module/RemoteGenerator', () =>
 
             expect(code).toBe(OUTPUTS.REPORT_REST_REMOTE);
         });
+
+        it('should pass renamed properties by their key and nested properties by their own names', () =>
+        {
+            const code = REMOTE_GENERATORS.REPORT_PROPERTIES.generate();
+
+            expect(code).toBe(OUTPUTS.REPORT_PROPERTIES_REMOTE);
+        });
     });
 });

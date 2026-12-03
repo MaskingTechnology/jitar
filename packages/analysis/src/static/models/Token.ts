@@ -1,17 +1,21 @@
 
+import type { TokenType } from '../definitions/TokenTypes';
+
 export default class Token
 {
-    readonly #type: string;
+    readonly #type: TokenType;
     readonly #value: string;
     readonly #start: number;
     readonly #end: number;
+    readonly #followsNewline: boolean;
 
-    constructor(type: string, value: string, start: number, end: number)
+    constructor(type: TokenType, value: string, start: number, end: number, followsNewline = false)
     {
         this.#type = type;
         this.#value = value;
         this.#start = start;
         this.#end = end;
+        this.#followsNewline = followsNewline;
     }
 
     get type() { return this.#type; }
@@ -22,7 +26,9 @@ export default class Token
 
     get end() { return this.#end; }
 
-    isType(type: string): boolean
+    get followsNewline() { return this.#followsNewline; }
+
+    isType(type: TokenType): boolean
     {
         return this.#type === type;
     }

@@ -15,6 +15,7 @@ const createReportModel = MODULES.REPORT.model.getFunction('createReport') as ES
 const summarizeModel = MODULES.REPORT.model.getFunction('summarize') as ESFunction;
 const filterModel = MODULES.REPORT.model.getFunction('filter') as ESFunction;
 const archiveModel = MODULES.REPORT.model.getFunction('archive') as ESFunction;
+const renameModel = MODULES.REPORT.model.getFunction('rename') as ESFunction;
 
 function createImplementation(segment: Segment, module: SegmentModule, implementation: SegmentImplementation): void
 {
@@ -77,6 +78,14 @@ createImplementation(reportRestSegment, reportRestModule, new SegmentImplementat
 
 reportRestSegment.setModule(reportRestModule);
 
+// Contains the report module with an implementation that has renamed and nested destructured properties
+const reportPropertiesSegment = new Segment('reportProperties');
+const reportPropertiesModule = new SegmentModule(FILENAMES.REPORT, 'domain', { rename: { access: 'public' } }, true);
+
+createImplementation(reportPropertiesSegment, reportPropertiesModule, new SegmentImplementation('$1', 'rename', 'domain/rename', 'public', '0.0.0', renameModel));
+
+reportPropertiesSegment.setModule(reportPropertiesModule);
+
 // Contains the report module with an implementation that is exported under an alias
 const reportAliasSegment = new Segment('reportAlias');
 const reportAliasModule = new SegmentModule(FILENAMES.REPORT, 'domain', { store: { access: 'public' } }, true);
@@ -93,5 +102,6 @@ export const SEGMENTS =
     REPORT_DEFAULT: reportDefaultSegment,
     REPORT_DESTRUCTURED: reportDestructuredSegment,
     REPORT_REST: reportRestSegment,
+    REPORT_PROPERTIES: reportPropertiesSegment,
     REPORT_ALIAS: reportAliasSegment
 };

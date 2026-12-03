@@ -63,6 +63,13 @@ describe('target/segment/Generator', () =>
                 expect(code).toBe(OUTPUTS.PARAMETERS_SEGMENT);
             });
 
+            it('should describe renamed and nested destructured properties by their key', () =>
+            {
+                const code = GENERATORS.PROPERTIES.generate();
+
+                expect(code).toBe(OUTPUTS.PROPERTIES_SEGMENT);
+            });
+
             it('should throw an invalid version number error for an implementation with an invalid version', () =>
             {
                 const run = () => GENERATORS.INVALID_VERSION.generate();

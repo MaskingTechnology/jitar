@@ -1,15 +1,14 @@
 
+import ESClassElement from './ESClassElement';
 import type ESBlock from './ESBlock';
-import type { Visibility, Location } from './ESClassMember';
-import ESClassMember from './ESClassMember';
 
-export default class ESGetter extends ESClassMember
+export default class ESGetter extends ESClassElement
 {
     body: ESBlock;
-    
-    constructor(identifier: string, visibility: Visibility, location: Location, body: ESBlock)
+
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, body: ESBlock)
     {
-        super(identifier, visibility, location);
+        super(key, isStatic, isPrivate);
 
         this.body = body;
     }
@@ -18,15 +17,15 @@ export default class ESGetter extends ESClassMember
     {
         const body = this.body.clone();
 
-        return new ESGetter(this.identifier, this.visibility, this.location, body);
+        return new ESGetter(this.key, this.isStatic, this.isPrivate, body);
     }
-    
+
     toString(): string
     {
-        const location = this.location === 'static' ? 'static ' : '';
-        const visibility = this.visibility === 'private' ? '#' : '';
+        const prefix = this.isStatic ? 'static ' : '';
+        const hash = this.isPrivate ? '#' : '';
         const body = this.body.toString();
 
-        return `${location}get ${visibility}${this.identifier}()${body}`;
+        return `${prefix}get ${hash}${this.key}()${body}`;
     }
 }

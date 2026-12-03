@@ -13,6 +13,7 @@ const receiptModel = MODULES.ORDER.model.getClass('Receipt') as ESClass;
 const getReportModel = MODULES.REPORT.model.getFunction('getReport') as ESFunction;
 const getReportV2Model = MODULES.REPORT_V2.model.getFunction('getReport') as ESFunction;
 const searchModel = MODULES.SEARCH.model.getFunction('search') as ESFunction;
+const renameModel = MODULES.RENAME.model.getFunction('rename') as ESFunction;
 
 function addImplementation(segment: Segment, module: SegmentModule, implementation: SegmentImplementation): void
 {
@@ -95,6 +96,14 @@ addImplementation(parametersSegment, parametersSearchModule, new SegmentImplemen
 
 parametersSegment.setModule(parametersSearchModule);
 
+// Contains an implementation with renamed and nested destructured properties
+const propertiesSegment = new Segment('properties');
+const propertiesRenameModule = new SegmentModule(FILENAMES.RENAME_MODULE, 'domain', { rename: { access: 'public' } }, true);
+
+addImplementation(propertiesSegment, propertiesRenameModule, new SegmentImplementation('$1', 'rename', 'domain/rename', 'public', '0.0.0', renameModel));
+
+propertiesSegment.setModule(propertiesRenameModule);
+
 // Contains no modules at all
 const emptySegment = new Segment('empty');
 
@@ -118,6 +127,7 @@ export const SEGMENTS =
     NO_MEMBERS: noMembersSegment,
     VERSIONED: versionedSegment,
     PARAMETERS: parametersSegment,
+    PROPERTIES: propertiesSegment,
     EMPTY: emptySegment,
     OUTSIDE: outsideSegment,
     INVALID_VERSION: invalidVersionSegment

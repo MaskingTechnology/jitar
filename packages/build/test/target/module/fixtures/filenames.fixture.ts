@@ -21,6 +21,7 @@ export const FILENAMES =
     RE_EXPORT_ALL: 'domain/reExportAll.js',
     RESOURCE_IMPORT: 'domain/resourceImport.js',
     SIDE_EFFECT_IMPORT: 'domain/sideEffectImport.js',
+    DYNAMIC_IMPORT: 'domain/dynamicImport.js',
     CLASS_IMPORT: 'domain/classImport.js',
     MIXED_IMPORT: 'domain/mixedImport.js',
     ALIAS_IMPORT: 'domain/aliasImport.js',

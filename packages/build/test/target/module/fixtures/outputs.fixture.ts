@@ -2,9 +2,9 @@
 // The account module has no imports, so the common and segment modules are equal
 const accountLocal = [
     'export {getBalance};',
-    'async function getBalance(id){return 0;}',
+    'async function getBalance(id){ return 0; }',
     'export {deposit};',
-    'async function deposit(id,amount){return amount;}',
+    'async function deposit(id,amount){ return amount; }',
     'export {Statement};',
     'class Statement{}'
 ].join('\n');
@@ -19,13 +19,13 @@ const accountRemote = [
 const transferCommon = [
     'import {getBalance} from \'./account.remote.js\';',
     'export {transfer};',
-    'async function transfer(from,to,amount){return getBalance(from);}'
+    'async function transfer(from,to,amount){ return getBalance(from); }'
 ].join('\n');
 
 const transferBank = [
     'import {getBalance} from \'./account.bank.js\';',
     'export {transfer};',
-    'async function transfer(from,to,amount){return getBalance(from);}'
+    'async function transfer(from,to,amount){ return getBalance(from); }'
 ].join('\n');
 
 const transferRemote = [
@@ -47,6 +47,12 @@ const reportDestructuredRemote = [
 const reportRestRemote = [
     'export {filter};',
     'async function filter(...filters){return __run(\'domain/filter\',\'0.0.0\',{\'...filters\':filters},this);}'
+].join('\n');
+
+// The runtime identifies renamed properties by their key and nested properties by their own names
+const reportPropertiesRemote = [
+    'export {rename};',
+    'async function rename({name:label,address:{city}}){return __run(\'domain/rename\',\'0.0.0\',{\'name\':label,\'city\':city},this);}'
 ].join('\n');
 
 // The implementation is exported under the alias it is imported with
@@ -91,6 +97,8 @@ const accountImport = 'import {getBalance} from \'./account.js\';';
 
 const sideEffectImport = 'import \'./account.js\';';
 
+const dynamicImport = 'import(\'./account.js\').then(account => account.getBalance());';
+
 const classImport = 'import {Statement} from \'./account.js\';';
 
 const mixedImportUnsegmented = 'import {getBalance,deposit,Statement} from \'./account.js\';';
@@ -113,7 +121,7 @@ const mixedImportAudit = [
 
 const aliasImportCommon = 'import {getBalance as balance} from \'./account.remote.js\';';
 
-const defaultImportCommon = 'import {default as createReport} from \'./report.remote.js\';';
+const defaultImportCommon = 'import createReport from \'./report.remote.js\';';
 
 const reExportCommon = 'export {getBalance} from \'./account.remote.js\';';
 
@@ -127,6 +135,7 @@ export const OUTPUTS =
     REPORT_DEFAULT_REMOTE: reportDefaultRemote,
     REPORT_DESTRUCTURED_REMOTE: reportDestructuredRemote,
     REPORT_REST_REMOTE: reportRestRemote,
+    REPORT_PROPERTIES_REMOTE: reportPropertiesRemote,
     REPORT_ALIAS_REMOTE: reportAliasRemote,
     RUNTIME_IMPORT: runtimeImport,
     URL_IMPORT: urlImport,
@@ -137,6 +146,7 @@ export const OUTPUTS =
     RE_EXPORT_ALL_AUDIT: reExportAllAudit,
     ACCOUNT_IMPORT: accountImport,
     SIDE_EFFECT_IMPORT: sideEffectImport,
+    DYNAMIC_IMPORT: dynamicImport,
     CLASS_IMPORT: classImport,
     MIXED_IMPORT_UNSEGMENTED: mixedImportUnsegmented,
     MIXED_IMPORT_COMMON: mixedImportCommon,

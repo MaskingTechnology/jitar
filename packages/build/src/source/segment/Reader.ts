@@ -1,5 +1,5 @@
 
-import { ESFunction, ESClass, type ESDeclaration } from '@jitar/analysis';
+import { ESFunction, ESClass, ESVariable } from '@jitar/analysis';
 import { AccessLevels, VersionParser } from '@jitar/execution';
 import type { FileManager } from '@jitar/sourcing';
 
@@ -32,6 +32,8 @@ import Validator from './Validator';
 const GENERATED_IDENTIFIER_PATTERN = /^\$_EXPORT_\d+_\d+$/;
 const EXTENSION_PATTERN = /\.js$/;
 const ACCESS_LEVELS: string[] = Object.values(AccessLevels);
+
+type SegmentableDeclaration = ESClass | ESFunction;
 
 type MemberProperties =
 {
@@ -185,6 +187,12 @@ export default class Reader
     {
         const { model, trace } = this.#memberLocator.locate(module.filename, importKey);
 
+        if (model instanceof ESVariable)
+        {
+            // Only classes and functions can be segmented, variables can't
+            throw new InvalidModuleExport(module.filename, importKey);
+        }
+
         const declaringFilename = trace[trace.length - 1].filename;
         const properties = this.#constructProperties(module, model, importKey, declaringFilename, idGenerator);
 
@@ -206,7 +214,7 @@ export default class Reader
         }
     }
 
-    #constructProperties(module: Module, model: ESDeclaration, importKey: string, declaringFilename: string, idGenerator: IdGenerator): MemberProperties
+    #constructProperties(module: Module, model: SegmentableDeclaration, importKey: string, declaringFilename: string, idGenerator: IdGenerator): MemberProperties
     {
         const configuration = module.imports[importKey];
 
@@ -219,8 +227,9 @@ export default class Reader
         return { id, importKey, name, access, version, fqn };
     }
 
-    #getDeclarationName(model: ESDeclaration, declaringFilename: string): string
+    #getDeclarationName(model: SegmentableDeclaration, declaringFilename: string): string
     {
+        // Located declarations are module statements, so functions and classes always have a name
         const identifier = model.identifier!;
 
         if (GENERATED_IDENTIFIER_PATTERN.test(identifier) === false)
@@ -256,19 +265,14 @@ export default class Reader
         return importKey === Keywords.DEFAULT;
     }
 
-    #createMember(segment: Segment, module: Module, model: ESDeclaration, properties: MemberProperties): void
+    #createMember(segment: Segment, module: Module, model: SegmentableDeclaration, properties: MemberProperties): void
     {
         if (model instanceof ESClass)
         {
             return this.#createClass(segment, module, model, properties);
         }
-        
-        if (model instanceof ESFunction)
-        {
-            return this.#createImplementation(segment, module, model, properties);
-        }
-        
-        throw new InvalidModuleExport(module.filename, properties.importKey);
+
+        return this.#createImplementation(segment, module, model, properties);
     }
 
     #createClass(segment: Segment, module: Module, model: ESClass, properties: MemberProperties): void

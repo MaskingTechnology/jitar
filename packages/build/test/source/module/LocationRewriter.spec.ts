@@ -175,12 +175,12 @@ describe('source/module/LocationRewriter', () =>
                 expect(module.exports[0].from).toBeUndefined();
                 expect(module.exports[1].from).toBe('./greeting.js');
 
-                // Only the location is rewritten, the members stay untouched
+                // Only the location is rewritten, the specifiers stay untouched
 
-                expect(module.imports[0].members).toHaveLength(1);
-                expect(module.imports[0].members[0].identifier).toBe('greet');
-                expect(module.exports[1].members).toHaveLength(1);
-                expect(module.exports[1].members[0].identifier).toBe('reGreet');
+                expect(module.imports[0].specifiers).toHaveLength(1);
+                expect(module.imports[0].specifiers[0].imported).toBe('greet');
+                expect(module.exports[1].specifiers).toHaveLength(1);
+                expect(module.exports[1].specifiers[0].local).toBe('reGreet');
             });
         });
     });

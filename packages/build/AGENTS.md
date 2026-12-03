@@ -22,7 +22,7 @@ Two main entry points are exposed:
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/analysis` | ES module parsing (`Parser`, `ESModule`, `ESImport`, `ESExport`, `ESClass`, `ESFunction`, `ESDeclaration`, etc.) |
+| `@jitar/analysis` | ES module parsing (`Parser`, `ESModule`, `ESImport`, `ESImportSpecifier`, `ESExport`, `ESExportSpecifier`, `ESClass`, `ESFunction`, `ESDeclaration`, the `ESBindingPattern` bindings, etc.) |
 | `@jitar/configuration` | `RuntimeConfiguration` for source, target, resources, segments paths and build options |
 | `@jitar/execution` | `AccessLevels`, `VersionParser` |
 | `@jitar/logging` | `Logger`, `LogLevel` |
@@ -36,7 +36,7 @@ src/
 ├── BuildManager.ts             ← Full application build entry point
 ├── ProjectFileManager.ts       ← Aggregates 4 FileManagers + ignore patterns
 ├── index.ts                    ← Re-exports BuildHelper, BuildManager
-├── definitions/                ← Shared constants (Defaults, Files, Keywords, Values)
+├── definitions/                ← Shared constants (Defaults, Files, Keywords)
 ├── errors/                     ← Package-level error classes (ApplicationModuleNotFound, ApplicationNotRead, ApplicationSegmentNotFound, BuildFailed)
 ├── source/                     ← Source reading / parsing layer
 │   ├── application/            ← ApplicationReader, Application model
@@ -106,7 +106,6 @@ Generates rewritten JavaScript code for the target folder.
 | `Defaults.ts` | `ACCESS_LEVEL: 'private'`, `VERSION_NUMBER: '0.0.0'` |
 | `Files.ts` | `INDEX: 'index.js'`, `JSON: '.json'` |
 | `Keywords.ts` | `DEFAULT: 'default'` |
-| `Values.ts` | `ASTERISK: '*'` |
 
 ### Decisions
 
