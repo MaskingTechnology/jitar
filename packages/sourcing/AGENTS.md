@@ -194,34 +194,50 @@ All error classes extend the built-in `Error`. Note: the class in `InvalidLocati
 
 ### Test Structure
 
-- Tests live in `test/` directory.
-- Test files are named `<ComponentName>.spec.ts`.
-- Use `vitest` with `describe`, `it`, `expect`.
-- Fixtures are organized under `test/fixtures/`.
+- Tests live in `test/`, which mirrors `src/` (`test/files/`, `test/files/models/`, `test/modules/`). Each folder with specs has its own `fixtures/` folder.
+- Test files are named `<ComponentName>.spec.ts`, and follow the `write-test` skill.
+- Coverage is limited to `src/**/*.ts` (`vitest.config.ts`).
 
 ### Current Test Coverage
 
-The package currently tests:
+| Spec | Tests |
+|---|---|
+| `SourcingManager.spec.ts` | Getters, `filter` (single, multiple, no patterns), `exists`, `read`, `import` — delegation through `TestSourcingManager` |
+| `LocalSourcingManager.spec.ts` | `fork` into a sub-location of the real application fixture, and outside the root |
+| `RemoteSourcingManager.spec.ts` | `fork` is refused with `RemoteFilesNotSupported` |
+| `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
+| `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `normalize`, `mimeType` |
+| `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
+| `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
+| `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` for faulty and missing modules |
+| `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, and specifiers outside the root |
+| `modules/RemoteModuleLocator.spec.ts` | `locate` is refused with `ModuleNotLoaded` |
 
-- **FileManager**: Path validation (`getAbsoluteLocation`), MIME type detection (`getType`), and error handling (`getContent` for non-existing files).
-- **SourcingManager**: The `filter()` method via a test fixture.
+The I/O methods of `LocalFileSystem` (`read`, `write`, `copy`, `delete`, `filter`) are direct calls to Node.js and `glob`, and are not tested. Known gaps are marked with `TODO` comments that refer to `REVIEW_RESULTS.md`.
 
-### Fixture Patterns
+### Test Doubles
 
-- **TestFileSystem**: Extends `LocalFileSystem` and overrides methods to return controlled data. Used for testing `FileManager` path resolution and validation.
-- **TestSourcingManager**: Extends `SourcingManager` with test-specific implementations. Used for integration-style tests.
+- **TestFileSystem** (`test/files/fixtures/`): In-memory `FileSystem` with configurable files, directories, filter results and MIME types. It works the same on every machine, so POSIX and Windows paths can be tested on any platform. Call `reset()` in a `beforeEach` when a test writes, copies or deletes.
+- **TestModuleLocator** (`test/modules/fixtures/`): Resolves filenames against a base URL without validation.
+- **TestSourcingManager** (`test/fixtures/`): Concrete `SourcingManager` with injected sub-managers; `fork` returns itself.
 
 ### Test Fixtures
 
 | Fixture File | Description |
 |---|---|
-| `paths.fixture.ts` | POSIX and Windows test paths (inputs and expected outputs) |
-| `fileManager.fixture.ts` | Pre-configured `FileManager` instances for POSIX and Windows |
-| `sourcingManager.fixture.ts` | Pre-configured `TestSourcingManager` instance |
-| `importManager.fixture.ts` | Pre-configured `LocalImportManager` instance |
-| `TestFileSystem.ts` | Test file system that overrides key methods |
-| `TestSourcingManager.ts` | Test sourcing manager using file and import fixtures |
-| `index.ts` | Re-exports the fixtures |
+| `test/fixtures/application/` | Real application folder with `module.js`, `faulty.js` (throws when loaded), `data.txt` and `nested/nested.js` |
+| `test/fixtures/locations.fixture.ts` | `LOCATIONS`: the application folder (path and URL) and a remote location |
+| `test/fixtures/filenames.fixture.ts` | `FILENAMES`: inputs and outputs for the sourcing manager specs |
+| `test/fixtures/sourcingManagers.fixture.ts` | `SOURCING_MANAGERS` (`TEST`, `LOCAL`, `REMOTE`), plus the `fileManager` and `importManager` of `TEST` |
+| `test/files/fixtures/fileSystems.fixture.ts` | `FILE_SYSTEMS`: POSIX and Windows `TestFileSystem` instances |
+| `test/files/fixtures/fileManagers.fixture.ts` | `FILE_MANAGERS`: POSIX and Windows `FileManager` instances |
+| `test/files/fixtures/paths.fixture.ts` | `PATHS`: POSIX, Windows, local and remote inputs and expected outputs |
+| `test/files/models/fixtures/files.fixture.ts` | `FILES`: `File` instances with buffer and string content |
+| `test/modules/fixtures/moduleLocators.fixture.ts` | `MODULE_LOCATORS`: `LOCAL`, `REMOTE` and `TEST` locators |
+| `test/modules/fixtures/importManagers.fixture.ts` | `IMPORT_MANAGERS`: `ImportManager` with the `TestModuleLocator` |
+| `test/modules/fixtures/modules.fixture.ts` | `MODULES`: module inputs and expected URLs, names and errors |
+
+Fixture modules in another test folder are imported directly (for example `../../fixtures/locations.fixture`), not through its `index.ts`, to avoid circular imports.
 
 ## Configuration
 
