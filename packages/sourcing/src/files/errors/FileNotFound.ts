@@ -1,5 +1,7 @@
 
-export default class FileNotFound extends Error
+import { NotFound } from '@jitar/errors';
+
+export default class FileNotFound extends NotFound
 {
     constructor(filename: string)
     {

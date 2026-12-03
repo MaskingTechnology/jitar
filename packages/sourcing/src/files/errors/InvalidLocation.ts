@@ -1,5 +1,7 @@
 
-export default class InvalidPath extends Error
+import { Forbidden } from '@jitar/errors';
+
+export default class InvalidLocation extends Forbidden
 {
     constructor(location: string)
     {

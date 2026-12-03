@@ -42,9 +42,10 @@ Not exported from the package root (internal only): `LocalFileSystem`, `RemoteFi
 |---|---|
 | `glob` (14.0.6) | Glob pattern matching in `LocalFileSystem.filter()` |
 | `mime-types` (3.0.2) | MIME type detection in `LocalFileSystem.mimeType()` |
+| `@jitar/errors` | Base classes for the errors that can reach a caller (`NotFound`, `Forbidden`) |
 | `@types/mime-types` (dev) | Type definitions for `mime-types` |
 
-Node.js built-ins `node:fs` and `node:path` are used by `LocalFileSystem`. There are no `@jitar/*` dependencies.
+Node.js built-ins `node:fs` and `node:path` are used by `LocalFileSystem`.
 
 ## Package structure
 
@@ -181,20 +182,20 @@ If validation fails, `InvalidLocation` is thrown with the original filename (not
 
 ## Error Classes
 
-| Error Class | When Thrown |
-|---|---|
-| `FileNotFound(filename)` | A requested file does not exist |
-| `InvalidLocation(filename)` | A path escapes the root location (directory traversal or different drive) |
-| `RemoteFilesNotSupported()` | A remote file system I/O operation is attempted |
-| `ModuleNotLoaded(url, cause)` | A module cannot be loaded (wraps the underlying error via `cause`) |
+| Error Class | Base | When Thrown |
+|---|---|---|
+| `FileNotFound(filename)` | `NotFound` | A requested file does not exist |
+| `InvalidLocation(filename)` | `Forbidden` | A path escapes the root location (directory traversal or different drive) |
+| `RemoteFilesNotSupported()` | `Error` | A remote file system I/O operation is attempted |
+| `ModuleNotLoaded(url, cause)` | `Error` | A module cannot be loaded (wraps the underlying error via `cause`) |
 
-All error classes extend the built-in `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
+`FileNotFound` and `InvalidLocation` can reach the caller of an HTTP request (for example through `LocalRepository` in `@jitar/services`), so they extend the `@jitar/errors` base that gives the right status code (404 and 403). The other errors only happen during start-up or for unsupported remote operations, and extend `Error`. Note: the class in `InvalidLocation.ts` is internally named `InvalidPath`; it is exported as `InvalidLocation`.
 
 ## Testing Conventions
 
 ### Test Structure
 
-- Tests live in `test/`, which mirrors `src/` (`test/files/`, `test/files/models/`, `test/modules/`). Each folder with specs has its own `fixtures/` folder.
+- Tests live in `test/`, which mirrors `src/` (`test/files/`, `test/files/errors/`, `test/files/models/`, `test/modules/`). Each folder with specs has its own `fixtures/` folder.
 - Test files are named `<ComponentName>.spec.ts`, and follow the `write-test` skill.
 - Coverage is limited to `src/**/*.ts` (`vitest.config.ts`).
 
@@ -208,6 +209,8 @@ All error classes extend the built-in `Error`. Note: the class in `InvalidLocati
 | `files/FileManager.spec.ts` | Every public member, POSIX and Windows, including `InvalidLocation` / `FileNotFound` cases |
 | `files/LocalFileSystem.spec.ts` | Only the methods with logic of their own: `exists`, `isDirectory`, `normalize`, `mimeType` |
 | `files/RemoteFileSystem.spec.ts` | Every method: refused I/O and the string-based path helpers |
+| `files/errors/FileNotFound.spec.ts` | Base class (`NotFound`) and message |
+| `files/errors/InvalidLocation.spec.ts` | Base class (`Forbidden`) and message |
 | `files/models/File.spec.ts` | Getters and `size` for buffer and string content |
 | `modules/ImportManager.spec.ts` | Importing real fixture modules, and `ModuleNotLoaded` for faulty and missing modules |
 | `modules/LocalModuleLocator.spec.ts` | Relative and `/`-prefixed specifiers, and specifiers outside the root |
@@ -234,6 +237,7 @@ Each behavior is tested once, in the spec of the class that implements it. A met
 | `test/files/fixtures/fileSystems.fixture.ts` | `FILE_SYSTEMS`: POSIX and Windows `TestFileSystem` instances |
 | `test/files/fixtures/fileManagers.fixture.ts` | `FILE_MANAGERS`: POSIX and Windows `FileManager` instances |
 | `test/files/fixtures/paths.fixture.ts` | `PATHS`: POSIX, Windows, local and remote inputs and expected outputs |
+| `test/files/errors/fixtures/errors.fixture.ts` | `ERRORS`: `FileNotFound` and `InvalidLocation` instances and their expected messages |
 | `test/files/models/fixtures/files.fixture.ts` | `FILES`: `File` instances with buffer and string content |
 | `test/modules/fixtures/moduleLocators.fixture.ts` | `MODULE_LOCATORS`: `LOCAL`, `REMOTE` and `TEST` locators |
 | `test/modules/fixtures/importManagers.fixture.ts` | `IMPORT_MANAGERS`: `ImportManager` with the `TestModuleLocator` |

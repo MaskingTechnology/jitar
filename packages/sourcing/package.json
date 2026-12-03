@@ -16,6 +16,7 @@
     "clean": "shx rm -rf dist"
   },
   "dependencies": {
+    "@jitar/errors": "*",
     "glob": "14.0.6",
     "mime-types": "3.0.2"
   },
