@@ -1,9 +1,9 @@
 
 import { pathToFileURL } from 'node:url';
 
-import FileManager from '../files/FileManager';
+import type FileManager from '../files/FileManager';
 
-import ModuleLocator from './interfaces/ModuleLocator';
+import type ModuleLocator from './interfaces/ModuleLocator';
 
 export default class LocalModuleLocator implements ModuleLocator
 {

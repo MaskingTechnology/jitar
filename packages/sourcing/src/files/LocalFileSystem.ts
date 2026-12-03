@@ -4,7 +4,7 @@ import path from 'node:path';
 import { glob } from 'glob';
 import mime from 'mime-types';
 
-import FileSystem from './interfaces/FileSystem';
+import type FileSystem from './interfaces/FileSystem';
 
 export default class LocalFileSystem implements FileSystem
 {

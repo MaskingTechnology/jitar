@@ -1,6 +1,6 @@
 
 import RemoteFilesNotSupported from './errors/RemoteFilesNotSupported';
-import FileSystem from './interfaces/FileSystem';
+import type FileSystem from './interfaces/FileSystem';
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
 export default class RemoteFileSystem implements FileSystem

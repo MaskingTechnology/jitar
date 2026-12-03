@@ -3,8 +3,8 @@ import InvalidLocation from './errors/InvalidLocation';
 import FileNotFound from './errors/FileNotFound';
 import FileNotRead from './errors/FileNotRead';
 
-import FileReader from './interfaces/FileReader';
-import FileSystem from './interfaces/FileSystem';
+import type FileReader from './interfaces/FileReader';
+import type FileSystem from './interfaces/FileSystem';
 
 import File from './models/File';
 

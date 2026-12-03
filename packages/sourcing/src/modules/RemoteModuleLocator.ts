@@ -1,6 +1,6 @@
 
 import ModuleNotLoaded from './errors/ModuleNotLoaded';
-import ModuleLocator from './interfaces/ModuleLocator';
+import type ModuleLocator from './interfaces/ModuleLocator';
 
 export default class RemoteModuleLocator implements ModuleLocator
 {

@@ -1,7 +1,7 @@
 
 
-import { File, FileManager, FileReader } from './files';
-import { Module, ImportManager, ModuleImporter } from './modules';
+import type { File, FileManager, FileReader } from './files';
+import type { Module, ImportManager, ModuleImporter } from './modules';
 
 export default abstract class SourcingManager implements FileReader, ModuleImporter
 {

@@ -1,8 +1,8 @@
 
 import ModuleNotLoaded from './errors/ModuleNotLoaded';
-import ModuleImporter from './interfaces/ModuleImporter';
-import ModuleLocator from './interfaces/ModuleLocator';
-import Module from './types/Module';
+import type ModuleImporter from './interfaces/ModuleImporter';
+import type ModuleLocator from './interfaces/ModuleLocator';
+import type Module from './types/Module';
 
 export default class ImportManager implements ModuleImporter
 {
