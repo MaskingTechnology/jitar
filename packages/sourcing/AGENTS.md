@@ -17,24 +17,23 @@ All public symbols are exported from `src/index.ts` (single entry point, `./dist
 
 | Exported Symbol | Type | Description |
 |---|---|---|
-| `FileReader` | interface (type-only) | Defines `filter()`, `exists()`, and `read()` for file reading |
-| `FileSystem` | interface (type-only) | Defines the low-level file system operations used by `FileManager` |
+| `FileSystem` | interface (type-only) | Defines the low-level file system operations used by `FileManager` (needed to construct a `FileManager` with a test double) |
 | `Files` | object | Glob pattern constants (`MODULE_PATTERN`, `RESOURCE_PATTERN`, `SEGMENT_PATTERN`) |
 | `File` | class | File model with `location`, `type`, `content`, and `size` |
 | `FileManager` | class | Base file manager — path validation, MIME types, content reading, CRUD |
 | `LocalFileManager` | class | `FileManager` backed by `LocalFileSystem` |
-| `RemoteFileManager` | class | `FileManager` backed by `RemoteFileSystem` (placeholder) |
-| `InvalidLocation` | class (error) | Thrown when a path escapes the root location |
+| `InvalidLocation` | class (error) | Thrown when a path escapes the root location (exported so callers can catch and assert it) |
 | `FileNotFound` | class (error) | Thrown when a requested file does not exist |
 | `Module` | type (type-only) | Module type alias: `Record<string, unknown>` |
 | `ModuleImporter` | interface (type-only) | Defines `import()` for module loading |
-| `ImportManager` | class | Base module importer — wraps dynamic `import()` with error translation |
-| `ModuleNotLoaded` | class (error) | Thrown when a module cannot be loaded |
+| `ModuleNotLoaded` | class (error) | Thrown when a module cannot be loaded (exported so callers can catch and assert it) |
 | `SourcingManager` | abstract class | Facade coordinating file and module operations |
 | `LocalSourcingManager` | class | `SourcingManager` for the local file system |
 | `RemoteSourcingManager` | class | `SourcingManager` for remote locations (placeholder) |
 
-Not exported from the package root (internal only): `LocalFileSystem`, `RemoteFileSystem`, `FileNotRead`, `RemoteFilesNotSupported`, `LocalImportManager`, `RemoteImportManager`, `LocalModuleLocator`, `RemoteModuleLocator`, `ModuleLocator`. Note that `LocalImportManager` and `RemoteImportManager` are re-exported by `src/modules/index.ts` but not by `src/index.ts`.
+Only what other packages need is exported. `FileSystem`, `InvalidLocation` and `ModuleNotLoaded` are only used by the tests of other packages (`@jitar/build`, `@jitar/execution`), and are deliberately public: a `FileManager` cannot be built with a test double without `FileSystem`, and callers must be able to catch the errors.
+
+Not exported from the package root (internal only): `FileReader`, `RemoteFileManager`, `ImportManager`, `LocalFileSystem`, `RemoteFileSystem`, `FileNotRead`, `RemoteFilesNotSupported`, `LocalImportManager`, `RemoteImportManager`, `LocalModuleLocator`, `RemoteModuleLocator`, `ModuleLocator`. The sub-indexes (`src/files/index.ts`, `src/modules/index.ts`) re-export more than `src/index.ts`, for use inside the package; tests import internal classes by their file path.
 
 ## Dependencies
 

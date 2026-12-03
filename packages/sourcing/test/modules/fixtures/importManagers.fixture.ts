@@ -1,5 +1,5 @@
 
-import { ImportManager } from '../../../src';
+import ImportManager from '../../../src/modules/ImportManager';
 
 import { MODULE_LOCATORS } from './moduleLocators.fixture';
 
