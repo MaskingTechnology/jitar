@@ -3,14 +3,13 @@ import type { Request, Response } from '@jitar/execution';
 import type { MiddlewareManager } from '@jitar/middleware';
 import { type LocalWorker, RequestPool } from '@jitar/services';
 
+import LifecycleStates, { type LifecycleState } from '../definitions/LifecycleStates';
+import RunnerMiddleware from '../RunnerMiddleware';
+import Runtime from '../Runtime';
+
 import ClientRestartNotSupported from './errors/ClientRestartNotSupported';
 import StartingClientFailed from './errors/StartingClientFailed';
 import StoppingClientFailed from './errors/StoppingClientFailed';
-
-import LifecycleStates from '../definitions/LifecycleStates';
-import type { LifecycleState } from '../definitions/LifecycleStates';
-import RunnerMiddleware from '../RunnerMiddleware';
-import Runtime from '../Runtime';
 
 type Configuration =
 {

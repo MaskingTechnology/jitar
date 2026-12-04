@@ -1,11 +1,11 @@
 
-import { Segment, ExecutionManager } from '@jitar/execution';
+import { ExecutionManager, type Segment } from '@jitar/execution';
 import { HealthManager } from '@jitar/health';
-import { Logger, LogLevels, LogLevel } from '@jitar/logging';
-import { Middleware, MiddlewareManager } from '@jitar/middleware';
+import { Logger, type LogLevel, LogLevels } from '@jitar/logging';
+import { type Middleware, MiddlewareManager } from '@jitar/middleware';
 import { ScheduleManager } from '@jitar/scheduling';
-import { Serializer, SerializerBuilder } from '@jitar/serialization';
-import { LocalWorker, Remote, RemoteBuilder, RemoteGateway } from '@jitar/services';
+import { type Serializer, SerializerBuilder } from '@jitar/serialization';
+import { LocalWorker, type Remote, type RemoteBuilder, RemoteGateway } from '@jitar/services';
 import { RemoteSourcingManager } from '@jitar/sourcing';
 
 import ExecutionClassResolver from '../ExecutionClassResolver';

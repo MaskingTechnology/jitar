@@ -1,5 +1,5 @@
 
-import { Request, Response, RunModes, StatusCodes, VersionParser, ProcedureNotAccessible } from '@jitar/execution';
+import { Request, type Response, RunModes, StatusCodes, VersionParser, ProcedureNotAccessible } from '@jitar/execution';
 
 import RuntimeAlreadyRegistered from './errors/RuntimeAlreadyRegistered';
 

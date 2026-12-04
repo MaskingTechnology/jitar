@@ -1,13 +1,13 @@
 
-import { GatewayConfiguration, ProxyConfiguration, RepositoryConfiguration, ServiceConfiguration, StandaloneConfiguration, WorkerConfiguration } from '@jitar/configuration';
+import type { GatewayConfiguration, ProxyConfiguration, RepositoryConfiguration, ServiceConfiguration, StandaloneConfiguration, WorkerConfiguration } from '@jitar/configuration';
 import { ExecutionManager } from '@jitar/execution';
 import { HealthManager } from '@jitar/health';
-import { Logger, LogLevel } from '@jitar/logging';
+import { Logger, type LogLevel } from '@jitar/logging';
 import { MiddlewareManager } from '@jitar/middleware';
 import { ScheduleManager } from '@jitar/scheduling';
-import { Serializer, SerializerBuilder } from '@jitar/serialization';
-import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, LocalProxy, RemoteBuilder, RemoteWorkerBuilder, RemoteGateway, RemoteRepository, WorkerManager } from '@jitar/services';
-import { SourcingManager } from '@jitar/sourcing';
+import { type Serializer, SerializerBuilder } from '@jitar/serialization';
+import { DummyProvider, DummyRunner, LocalGateway, LocalProxy, LocalRepository, LocalWorker, type RemoteBuilder, RemoteGateway, RemoteRepository, RemoteWorkerBuilder, WorkerManager } from '@jitar/services';
+import type { SourcingManager } from '@jitar/sourcing';
 
 import ExecutionClassResolver from '../ExecutionClassResolver';
 import jitarSegment from '../jitarSegment';
