@@ -44,17 +44,12 @@ export default class WorkerManager implements Runner
 
     getProcedureNames(): string[]
     {
-        const procedureNames = this.workers.map(worker => worker.getProcedureNames());
-        const uniqueNames = new Set(procedureNames.flat());
-
-        return [...uniqueNames.values()];
+        return [...this.#balancers.keys()];
     }
 
     hasProcedure(fqn: string): boolean
     {
-        const procedureNames = this.getProcedureNames();
-
-        return procedureNames.includes(fqn);
+        return this.#balancers.has(fqn);
     }
 
     addWorker(worker: Worker): string
