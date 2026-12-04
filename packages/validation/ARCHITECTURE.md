@@ -1,6 +1,6 @@
 # @jitar/validation — Architecture
 
-High-level architecture of the validation package. For conventions, error message formats and commands, see [`AGENTS.md`](./AGENTS.md).
+High-level architecture of the validation package. For constraints, error message formats and testing conventions, see [`AGENTS.md`](./AGENTS.md).
 
 ## Purpose
 
@@ -218,17 +218,3 @@ flowchart LR
 - **List items are always required** — an `undefined` item or array hole is reported as `Field '<list>.<index>' is required`.
 - **`url` means absolute http(s)** — parsed with `URL.canParse`, then restricted to `http:`/`https:`.
 - **No dependencies, browser-safe** — the package is part of the client bundle.
-
-## Testing
-
-```mermaid
-flowchart LR
-    S["validationSchemes.fixture<br/>VALIDATION_SCHEMES"] --> T[Validator.spec.ts]
-    D["data.fixture<br/>DATA.&lt;TYPE&gt;.&lt;CASE&gt;"] --> T
-    M["values.fixture<br/>VALUES.MESSAGES"] --> T
-    T --> V["new Validator()<br/>(shared instance)"]
-```
-
-- One spec file, grouped per value type (`'String values'`, `'Group values'`, …).
-- Rejections assert the full error list with `toEqual`, so extra errors fail the test.
-- Acceptances assert only `valid`; the empty error list is checked once.
