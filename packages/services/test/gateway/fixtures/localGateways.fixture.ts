@@ -1,7 +1,6 @@
 
 import LocalGateway from '../../../src/gateway/LocalGateway';
 import WorkerManager from '../../../src/gateway/WorkerManager';
-import States from '../../../src/common/definitions/States';
 
 import { TestHealthManager, VALUES } from '../../fixtures';
 
@@ -29,10 +28,9 @@ const unhealthyGateway = createGateway(false);
 const stoppingGateway = createGateway();
 await stoppingGateway.start();
 
-// A started worker is starting until it reports to be available
+// An added worker is available right away, without reporting first
 const runningGateway = createGateway();
-const runningWorkerId = await runningGateway.addWorker(REMOTE_WORKERS.RUNNING);
-await runningGateway.reportWorker(runningWorkerId, States.AVAILABLE);
+await runningGateway.addWorker(REMOTE_WORKERS.RUNNING);
 
 export const LOCAL_GATEWAYS =
 {

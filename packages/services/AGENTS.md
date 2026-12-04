@@ -131,7 +131,7 @@ Every service is built with an internal `Proxy`. The `Proxy` holds both a `Runne
 
 #### State machine
 
-All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`).
+All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering.
 
 #### Serialization
 
@@ -142,6 +142,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Uniform dual interface via the Proxy**: This pattern keeps service construction simple and uniform — all services expose the same dual interface regardless of whether they actually provide or run anything.
 - **Dummy fallbacks over optional services**: `DummyProvider`/`DummyRunner` fill unused roles so `run()`/`provide()` are always available.
 - **Time-based degradation for remote workers**: `ReportedStateManager` derives state from the time since the last report instead of requiring explicit stop messages.
+- **Registration counts as the first report**: a worker only registers once it is ready, so the gateway routes to it right away instead of waiting for its first scheduled report (one report interval, 5 s by default).
 - **Trust keys**: `LocalGateway` rejects adding, reporting and removing workers with a missing or mismatched trust key (when it has one); `LocalWorker` sends its trust key with each of these calls and rejects untrusted requests to non-public procedures.
 - **Round-robin balancing**: `WorkerBalancer` cycles through available workers only.
 

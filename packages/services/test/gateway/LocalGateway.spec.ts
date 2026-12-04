@@ -112,7 +112,7 @@ describe('gateway/LocalGateway', () =>
 
             expect(id).toBe(emptyWorker.id);
             expect(publicGateway.getWorker(id)).toBe(emptyWorker);
-            expect(emptyWorker.state).toBe(States.STARTING);
+            expect(emptyWorker.state).toBe(States.AVAILABLE);
         });
 
         it('should add a worker with a valid trust key to a protected gateway', async () =>
@@ -256,7 +256,7 @@ describe('gateway/LocalGateway', () =>
 
     describe('.run(request)', () =>
     {
-        it('should run the request on a worker', async () =>
+        it('should run the request on a worker that was just added', async () =>
         {
             const promise = runningGateway.run(REQUESTS.FIRST);
 

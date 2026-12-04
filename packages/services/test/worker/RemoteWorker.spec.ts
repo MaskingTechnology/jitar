@@ -58,14 +58,14 @@ describe('worker/RemoteWorker', () =>
 
     describe('.start()', () =>
     {
-        it('should connect to the remote and be starting until it reports', async () =>
+        it('should connect to the remote and be available without reporting', async () =>
         {
             const startingWorker = REMOTE_WORKERS.STARTING;
 
             await startingWorker.start();
 
             expect(REMOTES.STARTING_WORKER.connected).toBeTruthy();
-            expect(startingWorker.state).toBe(States.STARTING);
+            expect(startingWorker.state).toBe(States.AVAILABLE);
         });
     });
 

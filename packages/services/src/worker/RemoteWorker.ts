@@ -3,6 +3,7 @@ import { Request, Response } from '@jitar/execution';
 
 import Remote from '../common/Remote';
 import ReportedStateManager from '../common/ReportedStateManager';
+import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 
 import Worker from './Worker';
@@ -52,7 +53,9 @@ export default class RemoteWorker implements Worker
         {
             await this.#remote.connect();
 
-            await this.updateState();
+            // A worker registers when it is ready, so its registration counts as its first report.
+            // Otherwise the gateway can't route to it until its first scheduled report.
+            this.#stateManager.report(States.AVAILABLE);
         });
     }
 
