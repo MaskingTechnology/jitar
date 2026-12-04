@@ -6,7 +6,7 @@ import { ProcedureNotFound, Response, StatusCodes } from '@jitar/execution';
 import States from '../../src/common/definitions/States';
 import UnknownWorker from '../../src/gateway/errors/UnknownWorker';
 
-import { REMOTE_WORKERS, REQUESTS, SCHEDULE_MANAGERS, VALUES, WORKER_MANAGERS } from './fixtures';
+import { REMOTE_WORKERS, REMOTES, REQUESTS, SCHEDULE_MANAGERS, VALUES, WORKER_MANAGERS } from './fixtures';
 
 const filledManager = WORKER_MANAGERS.FILLED;
 
@@ -189,7 +189,7 @@ describe('gateway/WorkerManager', () =>
 
     describe('monitoring', () =>
     {
-        it('should remove the stopped workers and keep the others', async () =>
+        it('should remove and stop the stopped workers and keep the others', async () =>
         {
             const monitoringManager = WORKER_MANAGERS.MONITORING;
 
@@ -197,6 +197,7 @@ describe('gateway/WorkerManager', () =>
 
             expect(monitoringManager.workers).toEqual([REMOTE_WORKERS.ACTIVE]);
             expect(REMOTE_WORKERS.ACTIVE.state).toBe(States.AVAILABLE);
+            expect(REMOTES.EXPIRED_WORKER.connected).toBeFalsy();
         });
     });
 });

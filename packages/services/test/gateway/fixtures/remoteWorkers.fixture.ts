@@ -53,9 +53,9 @@ const readdedWorker = new RemoteWorker({ url, procedureNames: firstProcedureName
 const activeWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 await activeWorker.reportState(States.AVAILABLE);
 
-// The thresholds of zero make it stopped when monitored
-const expiredWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote, unavailableThreshold: 0, stoppedThreshold: 0 });
-await expiredWorker.reportState(States.AVAILABLE);
+// The thresholds of zero make it stopped when monitored, and it is started, so its remote is connected
+const expiredWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote: REMOTES.EXPIRED_WORKER, unavailableThreshold: 0, stoppedThreshold: 0 });
+await expiredWorker.start();
 
 export const REMOTE_WORKERS =
 {

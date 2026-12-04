@@ -168,6 +168,9 @@ export default class WorkerManager implements Runner
         if (state === States.STOPPED)
         {
             this.removeWorker(worker.id as string);
+
+            // Like a removal through the gateway, so its remote gets disconnected
+            await worker.stop();
         }
     }
 }

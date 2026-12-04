@@ -22,5 +22,6 @@ export const REMOTES =
     WORKER: new TestRemote(),
     STARTING_WORKER: new TestRemote(),
     STOPPING_WORKER: new TestRemote(),
+    DEGRADED_WORKER: new TestRemote(),
     UNHEALTHY_WORKER: new TestRemote({ healthy: false })
 };

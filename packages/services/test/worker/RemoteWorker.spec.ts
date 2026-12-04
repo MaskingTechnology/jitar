@@ -80,6 +80,16 @@ describe('worker/RemoteWorker', () =>
             expect(REMOTES.STOPPING_WORKER.connected).toBeFalsy();
             expect(stoppingWorker.state).toBe(States.STOPPED);
         });
+
+        it('should disconnect from the remote when it got the stopped state by not reporting', async () =>
+        {
+            const degradedWorker = REMOTE_WORKERS.DEGRADED;
+
+            await degradedWorker.stop();
+
+            expect(REMOTES.DEGRADED_WORKER.connected).toBeFalsy();
+            expect(degradedWorker.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.getProcedureNames()', () =>

@@ -28,6 +28,8 @@ export default class RemoteWorker implements Worker
     readonly #remote: Remote;
     readonly #stateManager: ReportedStateManager;
 
+    #connected = false;
+
     constructor(configuration: Configuration)
     {
         this.#url = configuration.url;
@@ -53,6 +55,8 @@ export default class RemoteWorker implements Worker
         {
             await this.#remote.connect();
 
+            this.#connected = true;
+
             // A worker registers when it is ready, so its registration counts as its first report.
             // Otherwise the gateway can't route to it until its first scheduled report.
             this.#stateManager.report(States.AVAILABLE);
@@ -61,10 +65,25 @@ export default class RemoteWorker implements Worker
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
+        // A worker that stops reporting gets the stopped state from its updates, while its remote is still connected
+        if (this.#stateManager.isStopped())
         {
-            await this.#remote.disconnect();
-        });
+            return this.#disconnect();
+        }
+
+        return this.#stateManager.stop(() => this.#disconnect());
+    }
+
+    async #disconnect(): Promise<void>
+    {
+        if (this.#connected === false)
+        {
+            return;
+        }
+
+        await this.#remote.disconnect();
+
+        this.#connected = false;
     }
 
     getProcedureNames(): string[]
