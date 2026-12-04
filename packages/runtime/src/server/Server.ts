@@ -12,6 +12,10 @@ import Runtime from '../Runtime';
 
 import ContentTypes from './definitions/ContentTypes';
 
+import InvalidProcedureName from './errors/InvalidProcedureName';
+import InvalidWorkerState from './errors/InvalidWorkerState';
+import LocalGatewayNotAvailable from './errors/LocalGatewayNotAvailable';
+import MissingProcedureName from './errors/MissingProcedureName';
 import ServerNotStarted from './errors/ServerNotStarted';
 import ServerRestartNotSupported from './errors/ServerRestartNotSupported';
 import StartingServerFailed from './errors/StartingServerFailed';
@@ -378,12 +382,12 @@ export default class Server extends Runtime
     {
         if (fqn.length === 0)
         {
-            throw new BadRequest('Missing procedure name');
+            throw new MissingProcedureName();
         }
 
         if (fqn.includes('..'))
         {
-            throw new BadRequest('Invalid procedure name');
+            throw new InvalidProcedureName(fqn);
         }
 
         return fqn;
@@ -430,7 +434,7 @@ export default class Server extends Runtime
 
         if (states.includes(state) === false)
         {
-            throw new BadRequest('Invalid state value');
+            throw new InvalidWorkerState(state);
         }
 
         return state as State;
@@ -534,7 +538,7 @@ export default class Server extends Runtime
 
         if ((runner instanceof LocalGateway) === false)
         {
-            throw new BadRequest('Worker management requires a local gateway');
+            throw new LocalGatewayNotAvailable();
         }
 
         return runner;

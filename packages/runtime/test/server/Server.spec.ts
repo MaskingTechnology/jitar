@@ -6,6 +6,10 @@ import { ModuleNotLoaded } from '@jitar/sourcing';
 
 import LifecycleStates from '../../src/definitions/LifecycleStates';
 import ContentTypes from '../../src/server/definitions/ContentTypes';
+import InvalidProcedureName from '../../src/server/errors/InvalidProcedureName';
+import InvalidWorkerState from '../../src/server/errors/InvalidWorkerState';
+import LocalGatewayNotAvailable from '../../src/server/errors/LocalGatewayNotAvailable';
+import MissingProcedureName from '../../src/server/errors/MissingProcedureName';
 import ServerRestartNotSupported from '../../src/server/errors/ServerRestartNotSupported';
 import StartingServerFailed from '../../src/server/errors/StartingServerFailed';
 import StoppingServerFailed from '../../src/server/errors/StoppingServerFailed';
@@ -334,7 +338,7 @@ describe('server/Server', () =>
 
                 const response = await workerServer().run(runRequest);
 
-                expect(response).toEqual({ result: 'Missing procedure name', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new MissingProcedureName().message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
 
             it('should respond bad request for a procedure name with a path traversal', async () =>
@@ -343,7 +347,7 @@ describe('server/Server', () =>
 
                 const response = await workerServer().run(runRequest);
 
-                expect(response).toEqual({ result: 'Invalid procedure name', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new InvalidProcedureName('../greet').message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
 
             it('should respond bad request for an invalid version', async () =>
@@ -378,7 +382,7 @@ describe('server/Server', () =>
 
                 const response = await workerServer().addWorker(addRequest);
 
-                expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new LocalGatewayNotAvailable().message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
         });
 
@@ -388,7 +392,7 @@ describe('server/Server', () =>
             {
                 const response = await workerServer().reportWorker({ id: 'unknown', state: 'available' });
 
-                expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new LocalGatewayNotAvailable().message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
         });
 
@@ -398,7 +402,7 @@ describe('server/Server', () =>
             {
                 const response = await workerServer().removeWorker({ id: 'unknown' });
 
-                expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new LocalGatewayNotAvailable().message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
         });
     });
@@ -447,7 +451,7 @@ describe('server/Server', () =>
             {
                 const response = await gatewayServer().reportWorker({ id: 'unknown', state: 'invalid' });
 
-                expect(response).toEqual({ result: 'Invalid state value', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
+                expect(response).toEqual({ result: new InvalidWorkerState('invalid').message, contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
             });
         });
 

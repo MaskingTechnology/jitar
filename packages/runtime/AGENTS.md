@@ -47,7 +47,7 @@ src/
 │   └── ClientBuilder.ts            ← Builds a Client (and its LocalWorker + RemoteGateway) from a RemoteBuilder
 ├── server/
 │   ├── definitions/                ← ContentTypes
-│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured
+│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured, MissingProcedureName, InvalidProcedureName, InvalidWorkerState, LocalGatewayNotAvailable
 │   ├── types/                      ← Request/response types (RunRequest, AddWorkerRequest, ..., ServerResponse)
 │   ├── ResourceManager.ts          ← Runs setUp / tearDown scripts
 │   ├── Server.ts                   ← Server runtime (LocalProxy + middleware + resources)
@@ -127,7 +127,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
 - **`#respondError(error)`** — Returns error response with appropriate status code.
 - **`#respondSuccess(result?)`** — Returns success response.
 - **`#toHeaderRecord(headers)`** — Converts `Map<string, string>` to `Record<string, string>`.
-- **`#extractLocalGatewayFromProxy()`** — Validates proxy runner is a `LocalGateway`.
+- **`#extractLocalGatewayFromProxy()`** — Validates proxy runner is a `LocalGateway` (throws `LocalGatewayNotAvailable` otherwise).
 
 Configuration requires: `proxy`, `remoteWorkerBuilder`, `resourceManager`, `middlewareManager`, `logger`.
 
@@ -221,6 +221,10 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 | `ServerRestartNotSupported` | When `Server.start()` is called after the server was stopped (extends `Error`) |
 | `ServerNotStarted` | When a `Server` operation is called while the server is not started (extends `ServiceUnavailable`, so status 503; returned, not thrown) |
 | `NoServiceConfigured` | When `ServerBuilder` cannot match any service type in the configuration |
+| `MissingProcedureName` | When a run request has an empty procedure name (extends `BadRequest`, so status 400; returned, not thrown) |
+| `InvalidProcedureName` | When a run request's procedure name contains `..` (extends `BadRequest`, so status 400; returned, not thrown) |
+| `InvalidWorkerState` | When a worker report has a state that isn't one of the `States` of `@jitar/services` (extends `BadRequest`, so status 400; returned, not thrown) |
+| `LocalGatewayNotAvailable` | When a worker operation (add, report, remove) is called on a server whose runner isn't a `LocalGateway` (extends `BadRequest`, so status 400; returned, not thrown) |
 | `RuntimeAlreadyRegistered` | When a `Client` or `Server` is constructed while another runtime has registered the globals (extends `Error`; thrown by the builders). Also after the other runtime is stopped, because the globals are never released |
 
 Operation errors in `Server` (run, provide, health, workers) are not thrown; they are logged and returned as a `ServerResponse` with the mapped status code.
