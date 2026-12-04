@@ -16,7 +16,6 @@ const envSpecialOutput = { source: ENVIRONMENTS.BACKSLASH.VALUE, trustKey: ENVIR
 
 export const CONFIGURATIONS =
 {
-    EMPTY: {},
     JSON: jsonConfiguration,
     ENV_SET_INPUT: envSetInput,
     ENV_SET_OUTPUT: envSetOutput,

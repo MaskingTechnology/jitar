@@ -19,29 +19,33 @@ export default class ConfigurationBuilder
 
     async build(filename?: string): Promise<RuntimeConfiguration>
     {
-        // A missing default file results in all default values,
-        // but a given file is expected to exist.
-        if (filename !== undefined)
-        {
-            await this.#assertExists(filename);
-        }
-
+        const isDefault = filename === undefined;
         const configFile = filename ?? DefaultValues.FILENAME;
-        const content = await this.#reader.read(configFile);
+        
+        const content = await this.#read(configFile, isDefault);
 
         this.#assertValid(content, configFile);
 
         return this.#createConfiguration(content, configFile);
     }
 
-    async #assertExists(filename: string): Promise<void>
+    async #read(filename: string, isDefault: boolean): Promise<Record<string, unknown>>
     {
         const fileExists = await this.#reader.exists(filename);
 
-        if (fileExists === false)
+        if (fileExists)
+        {
+            return this.#reader.read(filename);
+        }
+
+        // A missing default file results in all default values,
+        // but a given file is expected to exist.
+        if (isDefault === false)
         {
             throw new ConfigurationFileNotFound(filename);
         }
+
+        return {};
     }
 
     #assertValid(content: Record<string, unknown>, configFile: string): void

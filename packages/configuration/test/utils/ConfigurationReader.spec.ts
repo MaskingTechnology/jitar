@@ -19,13 +19,6 @@ describe('utils/ConfigurationReader', () =>
 
     describe('.read(filename)', () =>
     {
-        it('should return an empty configuration when the file does not exist', async () =>
-        {
-            const promise = configurationReader.read(FILENAMES.NON_EXISTING);
-
-            await expect(promise).resolves.toEqual(CONFIGURATIONS.EMPTY);
-        });
-
         it('should read a json configuration file', async () =>
         {
             const promise = configurationReader.read(FILENAMES.JSON);

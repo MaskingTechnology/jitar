@@ -28,13 +28,6 @@ export default class ConfigurationReader
 
     async read(filename: string): Promise<Record<string, unknown>>
     {
-        const fileExists = await this.exists(filename);
-
-        if (fileExists === false)
-        {
-            return {};
-        }
-
         const file = await this.#fileManager.read(filename);
 
         if (file.type.includes('json') === false)
