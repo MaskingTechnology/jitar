@@ -125,7 +125,7 @@ export default class Validator
 
     #validateUrl(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
     {
-        if (typeof value !== 'string' || value.startsWith('http') === false)
+        if (typeof value !== 'string' || this.#isHttpUrl(value) === false)
         {
             errors.push(`Field '${key}' is not a valid URL`);
         }
@@ -176,6 +176,18 @@ export default class Validator
     #isObject(value: unknown): value is Data
     {
         return typeof value === 'object' && value !== null && Array.isArray(value) === false;
+    }
+
+    #isHttpUrl(value: string): boolean
+    {
+        if (URL.canParse(value) === false)
+        {
+            return false;
+        }
+
+        const protocol = new URL(value).protocol;
+
+        return protocol === 'http:' || protocol === 'https:';
     }
 
     #composeKey(parent: string, key: string): string

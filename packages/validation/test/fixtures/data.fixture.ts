@@ -43,8 +43,12 @@ export const DATA =
 
     URL:
     {
-        VALID: { url: 'https://example.com' },
+        HTTPS: { url: 'https://example.com' },
+        HTTP: { url: 'http://localhost:3000' },
         INVALID: { url: 'example.com' },
+        MALFORMED_PREFIX: { url: 'http//localhost:3000' }, // Starts with 'http', but has no protocol
+        PROTOCOL_ONLY: { url: 'https://' },
+        NON_HTTP: { url: 'ftp://example.com' },
         NON_STRING: { url: 123 },
         MISSING: { url: undefined }
     },

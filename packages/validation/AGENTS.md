@@ -80,7 +80,7 @@ Internal behavior:
 | `'integer'` | Integer numbers | `typeof value === 'number' && Number.isInteger(value)` |
 | `'real'` | Real (floating-point) numbers | `typeof value === 'number'` |
 | `'boolean'` | Boolean values | `typeof value === 'boolean'` |
-| `'url'` | URL strings | `typeof value === 'string' && value.startsWith('http')` |
+| `'url'` | Absolute `http`/`https` URL strings | `typeof value === 'string'`, parses with the WHATWG `URL` class (`URL.canParse`), and the protocol is `http:` or `https:` |
 | `'group'` | Nested object with fields | `typeof value === 'object'`, not `null` and not an array, then recursively validates sub-fields |
 | `'list'` | Array of items | `Array.isArray(value)`, then validates each item against `items` scheme |
 | `'enum'` | Enumerated values | Value must be one of the `options` array |

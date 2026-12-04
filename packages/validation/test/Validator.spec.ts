@@ -193,9 +193,17 @@ describe('Validator', () =>
         {
             const scheme = VALIDATION_SCHEMES.URL;
 
-            it('should accept a valid URL', () =>
+            it('should accept an https URL', () =>
             {
-                const result = validator.validate(DATA.URL.VALID, scheme);
+                const result = validator.validate(DATA.URL.HTTPS, scheme);
+
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should accept an http URL', () =>
+            {
+                const result = validator.validate(DATA.URL.HTTP, scheme);
 
                 expect(result.valid).toBeTruthy();
                 expect(result.errors).toHaveLength(0);
@@ -210,6 +218,25 @@ describe('Validator', () =>
                 expect(resultInvalid.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
                 expect(resultNonString.valid).toBeFalsy();
                 expect(resultNonString.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
+            });
+
+            it('should reject a URL with a malformed http prefix', () =>
+            {
+                const resultMalformed = validator.validate(DATA.URL.MALFORMED_PREFIX, scheme);
+                const resultProtocolOnly = validator.validate(DATA.URL.PROTOCOL_ONLY, scheme);
+
+                expect(resultMalformed.valid).toBeFalsy();
+                expect(resultMalformed.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
+                expect(resultProtocolOnly.valid).toBeFalsy();
+                expect(resultProtocolOnly.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
+            });
+
+            it('should reject a URL with a non-http protocol', () =>
+            {
+                const result = validator.validate(DATA.URL.NON_HTTP, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
             });
 
             it('should reject a missing required URL', () =>
