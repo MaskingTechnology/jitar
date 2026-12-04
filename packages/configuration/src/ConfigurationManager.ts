@@ -3,8 +3,8 @@ import { Validator } from '@jitar/validation';
 import type { FileManager } from '@jitar/sourcing';
 
 import { EnvironmentConfigurator } from './environment';
-import { RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
-import { ServiceConfiguration, ServiceConfigurationBuilder } from './service';
+import { type RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
+import { type ServiceConfiguration, ServiceConfigurationBuilder } from './service';
 import { ConfigurationReader } from './utils';
 
 export default class ConfigurationManager
