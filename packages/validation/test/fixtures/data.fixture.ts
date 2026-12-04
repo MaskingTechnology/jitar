@@ -57,7 +57,8 @@ export const DATA =
     {
         UNDEFINED: { string: undefined, integer: undefined, real: undefined, boolean: undefined, url: undefined },
         ABSENT: {},
-        INVALID: { string: 123 }
+        INVALID: { string: 123 },
+        NULL: { string: null } // Null is a value, not an absent value
     },
 
     GROUP:
@@ -78,6 +79,8 @@ export const DATA =
         EMPTY: { list: [] },
         INVALID: { list: 'item1' },
         INVALID_ITEMS: { list: ['item1', 123, 456] },
+        UNDEFINED_ITEM: { list: ['item1', undefined, 'item3'] },
+        NULL_ITEM: { list: ['item1', null, 'item3'] }, // Null is a value, not a missing item
         SPARSE: { list: ['item1', , 'item3'] }, // Hole at index 1
         MISSING: { list: undefined }
     },

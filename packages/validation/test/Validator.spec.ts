@@ -278,6 +278,14 @@ describe('Validator', () =>
                 expect(result.valid).toBeFalsy();
                 expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_STRING]);
             });
+
+            it('should reject a null optional value', () =>
+            {
+                const result = validator.validate(DATA.OPTIONAL.NULL, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_STRING]);
+            });
         });
 
         describe('Group values', () =>
@@ -374,7 +382,23 @@ describe('Validator', () =>
                 expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_LIST_ITEM_1, VALUES.MESSAGES.INVALID_LIST_ITEM_2]);
             });
 
-            it('should reject a missing required item in a sparse list', () =>
+            it('should reject an undefined list item', () =>
+            {
+                const result = validator.validate(DATA.LIST.UNDEFINED_ITEM, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_LIST_ITEM_1]);
+            });
+
+            it('should reject a null list item', () =>
+            {
+                const result = validator.validate(DATA.LIST.NULL_ITEM, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_LIST_ITEM_1]);
+            });
+
+            it('should reject a missing item in a sparse list', () =>
             {
                 const result = validator.validate(DATA.LIST.SPARSE, scheme);
 

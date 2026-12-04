@@ -25,7 +25,7 @@ Three items are exported from `src/index.ts`:
 | `ValidationResult` | type | Result of a validation operation |
 | `Validator` | class | Core validation engine |
 
-The field types `FieldValidation`, `PrimitiveValidation`, `GroupValidation`, `ListValidation`, and `EnumValidation` are exported from `src/types/ValidationScheme.ts` but not from the package root.
+The field types `FieldValidation`, `PrimitiveValidation`, `GroupValidation`, `ListValidation`, `ListItemValidation`, and `EnumValidation` are exported from `src/types/ValidationScheme.ts` but not from the package root.
 
 ## Dependencies
 
@@ -89,10 +89,10 @@ Internal behavior:
 | `'boolean'` | Boolean values | `typeof value === 'boolean'` |
 | `'url'` | Absolute `http`/`https` URL strings | `typeof value === 'string'`, parses with the WHATWG `URL` class (`URL.canParse`), and the protocol is `http:` or `https:` |
 | `'group'` | Nested object with fields | `typeof value === 'object'`, not `null` and not an array, then recursively validates sub-fields |
-| `'list'` | Array of items | `Array.isArray(value)`, then validates each item against `items` scheme |
+| `'list'` | Array of items | `Array.isArray(value)`, then validates each item against `items` scheme; items are always required |
 | `'enum'` | Enumerated values | Value must be one of the `options` array |
 
-Each field can optionally have `required: true` to enforce presence. Missing (`undefined`) optional fields are skipped.
+Each field can optionally have `required: true` to enforce presence. Missing (`undefined`) optional fields are skipped. Only `undefined` counts as missing: `null` is a value, so it fails the type check (e.g. `Field '<key>' is not a string`), also for optional fields and list items.
 
 #### ValidationScheme Type
 
@@ -103,7 +103,8 @@ type ValidationScheme = Record<string, FieldValidation>;
 Where `FieldValidation` is a union of:
 - `PrimitiveValidation` — `{ type: 'string' | 'integer' | 'real' | 'boolean' | 'url', required?: boolean }`
 - `GroupValidation` — `{ type: 'group', required?: boolean, fields: Record<string, FieldValidation> }`
-- `ListValidation` — `{ type: 'list', required?: boolean, items: PrimitiveValidation }`
+- `ListValidation` — `{ type: 'list', required?: boolean, items: ListItemValidation }`
+- `ListItemValidation` — `{ type: 'string' | 'integer' | 'real' | 'boolean' | 'url' }` (no `required`: list items are always required)
 - `EnumValidation` — `{ type: 'enum', required?: boolean, options: readonly unknown[] }` (`as const` arrays are accepted)
 
 All properties are `readonly`; `required` comes from a shared `BaseValidation` type.
@@ -123,7 +124,8 @@ type ValidationResult =
 - **Always strict**: Unknown fields are always rejected. A lenient mode existed but was removed because nothing used it.
 - **Errors as strings**: Validation returns a result with human-readable messages instead of throwing.
 - **Stable message formats**: Error message formats are fixed; tests assert exact message strings.
-- **Primitive list items only**: `ListValidation.items` is a `PrimitiveValidation`, so lists of groups/enums are not supported.
+- **Primitive list items only**: `ListValidation.items` is a `ListItemValidation` (a primitive type), so lists of groups/enums are not supported.
+- **List items are always required**: an "optional list item" has no clear meaning, so `ListItemValidation` has no `required` flag and an `undefined` item (or a hole in a sparse array) is reported as `Field '<listKey>.<index>' is required`.
 
 ## Coding Conventions
 
@@ -202,7 +204,7 @@ Before validating values, the validator checks for fields in the data that are n
 ### Nested Validation
 
 - **Groups**: When a field has `type: 'group'`, the validator recursively validates the nested object against the group's `fields` scheme. Keys are composed with dot notation (e.g., `group.field`).
-- **Lists**: When a field has `type: 'list'`, the validator iterates over each array item and validates it against the `items` scheme. Items are indexed (e.g., `list.0`, `list.1`).
+- **Lists**: When a field has `type: 'list'`, the validator iterates over each array item and validates it against the `items` scheme. Items are always required and indexed (e.g., `list.0`, `list.1`).
 
 ### Error Messages
 

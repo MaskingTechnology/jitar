@@ -1,7 +1,7 @@
 
 import type ValidationResult from './types/ValidationResult';
 import type ValidationScheme from './types/ValidationScheme';
-import type { EnumValidation, FieldValidation, GroupValidation, ListValidation } from './types/ValidationScheme';
+import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
 
 type Data = Record<string, unknown>;
 
@@ -153,11 +153,13 @@ export default class Validator
             return;
         }
 
+        const itemScheme: PrimitiveValidation = { ...scheme.items, required: true };
+
         for (const [itemIndex, itemValue] of value.entries())
         {
             const itemKey = this.#composeKey(key, String(itemIndex));
 
-            this.#validateValue(itemKey, itemValue, scheme.items, errors);
+            this.#validateValue(itemKey, itemValue, itemScheme, errors);
         }
     }
 

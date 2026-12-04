@@ -6,9 +6,16 @@ type BaseValidation =
     readonly required?: boolean;
 };
 
+type PrimitiveType = 'string' | 'integer' | 'real' | 'boolean' | 'url';
+
 export type PrimitiveValidation = BaseValidation &
 {
-    readonly type: 'string' | 'integer' | 'real' | 'boolean' | 'url';
+    readonly type: PrimitiveType;
+};
+
+export type ListItemValidation =
+{
+    readonly type: PrimitiveType;
 };
 
 export type GroupValidation = BaseValidation &
@@ -20,7 +27,7 @@ export type GroupValidation = BaseValidation &
 export type ListValidation = BaseValidation &
 {
     readonly type: 'list';
-    readonly items: PrimitiveValidation;
+    readonly items: ListItemValidation;
 };
 
 export type EnumValidation = BaseValidation &

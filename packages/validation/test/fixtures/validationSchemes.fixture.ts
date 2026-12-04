@@ -47,7 +47,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
         list: {
             type: 'list',
             required: true,
-            items: { type: 'string', required: true }
+            items: { type: 'string' }
         }
     },
 
@@ -78,7 +78,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
                 list: {
                     type: 'list',
                     required: true,
-                    items: { type: 'string', required: true }
+                    items: { type: 'string' }
                 }
             }
         }
