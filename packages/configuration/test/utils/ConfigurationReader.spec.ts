@@ -1,5 +1,5 @@
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile } from '../../src/utils';
 
@@ -19,6 +19,11 @@ describe('utils/ConfigurationReader', () =>
 
     describe('.read(filename)', () =>
     {
+        afterEach(() =>
+        {
+            vi.unstubAllEnvs();
+        });
+
         it('should read a json configuration file', async () =>
         {
             const promise = configurationReader.read(FILENAMES.JSON);
@@ -34,8 +39,6 @@ describe('utils/ConfigurationReader', () =>
             const promise = configurationReader.read(FILENAMES.ENV_SET);
 
             await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_SET_OUTPUT);
-
-            vi.unstubAllEnvs();
         });
 
         it('should throw EnvironmentVariableNotSet when an environment variable is not set', async () =>
@@ -45,8 +48,6 @@ describe('utils/ConfigurationReader', () =>
             const promise = configurationReader.read(FILENAMES.ENV_MISSING);
 
             await expect(promise).rejects.toEqual(new EnvironmentVariableNotSet(ENVIRONMENTS.MISSING.PLACEHOLDER, FILENAMES.ENV_MISSING));
-
-            vi.unstubAllEnvs();
         });
 
         it('should keep special json characters in environment variable values', async () =>
@@ -57,8 +58,6 @@ describe('utils/ConfigurationReader', () =>
             const promise = configurationReader.read(FILENAMES.ENV_SPECIAL);
 
             await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_SPECIAL_OUTPUT);
-
-            vi.unstubAllEnvs();
         });
 
         it('should throw InvalidConfigurationFile when the file is not json', async () =>

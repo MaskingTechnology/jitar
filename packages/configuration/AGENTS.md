@@ -152,7 +152,7 @@ Package-specific conventions:
 - **Test files**: Named `<ComponentName>.spec.ts`, placed in `test/<module>/`, mirroring `src/`.
 - **Fixtures**: Organized in `test/<module>/fixtures/` mirroring source structure.
 - **Patterns**:
-  - Use `vi.stubEnv()` / `vi.unstubAllEnvs()` for environment variable tests.
+  - Use `vi.stubEnv()` for environment variable tests, and call `vi.unstubAllEnvs()` in an `afterEach` (not at the end of the test), so a failing assertion can't leak stubbed variables into other tests.
   - Use `await expect(promise).resolves.toEqual(...)` for success cases.
   - Use `await expect(promise).rejects.toEqual(new <ErrorClass>(...))` for error cases.
   - Use the shared `TestFileManager` (`test/fixtures/TestFileManager.ts`) as an in-memory `FileManager` double. Tests never use real files: for `EnvironmentConfigurator` only the failure cases are tested (dotenv reads an existing file from the file system directly; the not-loaded case uses a file that exists in the `TestFileManager` but not on disk), and `LocalConfigurationManager` is not tested (only creates a `LocalFileManager`).
