@@ -5,5 +5,6 @@ export const FILENAMES =
     NON_JSON: 'jitar.txt',
     ENV_SET: 'jitar-env-set.json',
     ENV_MISSING: 'jitar-env-missing.json',
+    ENV_SPECIAL: 'jitar-env-special.json',
     NON_EXISTING: 'non-existing.json'
 };

@@ -56,6 +56,18 @@ describe('utils/ConfigurationReader', () =>
             vi.unstubAllEnvs();
         });
 
+        it('should keep special json characters in environment variable values', async () =>
+        {
+            vi.stubEnv(ENVIRONMENTS.BACKSLASH.KEY, ENVIRONMENTS.BACKSLASH.VALUE);
+            vi.stubEnv(ENVIRONMENTS.QUOTE.KEY, ENVIRONMENTS.QUOTE.VALUE);
+
+            const promise = configurationReader.read(FILENAMES.ENV_SPECIAL);
+
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_SPECIAL_OUTPUT);
+
+            vi.unstubAllEnvs();
+        });
+
         it('should throw InvalidConfigurationFile when the file is not json', async () =>
         {
             const promise = configurationReader.read(FILENAMES.NON_JSON);

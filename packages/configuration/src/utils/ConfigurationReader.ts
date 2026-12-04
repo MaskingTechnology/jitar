@@ -43,10 +43,19 @@ export default class ConfigurationReader
 
     #replaceEnvironmentVariables(content: string): string
     {
-        return content.replace(ENVIRONMENT_VARIABLE_REGEX, (match, key) => 
+        return content.replace(ENVIRONMENT_VARIABLE_REGEX, (match, key) =>
         {
-            return process.env[key] ?? 'null';
+            const value = process.env[key] ?? 'null';
+
+            return this.#escapeJsonString(value);
         });
+    }
+
+    // The values are placed in the raw JSON text, so characters like
+    // quotes and backslashes must be escaped to keep the JSON valid.
+    #escapeJsonString(value: string): string
+    {
+        return JSON.stringify(value).slice(1, -1);
     }
 
     #parseJson(configuration: string): Record<string, unknown>
