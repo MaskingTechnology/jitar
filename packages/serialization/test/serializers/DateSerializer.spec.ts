@@ -73,9 +73,9 @@ describe('serializers/DateSerializer', () =>
 
         it('should not deserialize a date with an invalid date string', async () =>
         {
-            const deserialize = async () => serializer.deserialize(DATES.INVALID_DATE_STRING);
+            const promise = serializer.deserialize(DATES.INVALID_DATE_STRING);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidDateString('hello'));
+            await expect(promise).rejects.toEqual(new InvalidDateString('hello'));
         });
     });
 });

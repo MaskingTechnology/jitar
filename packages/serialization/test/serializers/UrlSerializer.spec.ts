@@ -12,7 +12,7 @@ describe('serializers/UrlSerializer', () =>
 {
     describe('.canSerialize(value)', () =>
     {
-        it('should tell it can serialize an url', () =>
+        it('should tell it can serialize a url', () =>
         {
             const supportsUrl = serializer.canSerialize(URLS.VALID);
 
@@ -31,7 +31,7 @@ describe('serializers/UrlSerializer', () =>
 
     describe('.canDeserialize(value)', () =>
     {
-        it('should tell it can deserialize an url', () =>
+        it('should tell it can deserialize a url', () =>
         {
             const supportsUrl = serializer.canDeserialize(URLS.VALID_SERIALIZED);
 
@@ -64,18 +64,18 @@ describe('serializers/UrlSerializer', () =>
 
     describe('.deserialize(object)', () =>
     {
-        it('should deserialize an url', async () =>
+        it('should deserialize a url', async () =>
         {
             const resultValidUrl = await serializer.deserialize(URLS.VALID_SERIALIZED);
 
             expect(resultValidUrl).toStrictEqual(URLS.VALID);
         });
 
-        it('should not deserialize an url with an invalid url string', async () =>
+        it('should not deserialize a url with an invalid url string', async () =>
         {
-            const deserialize = async () => serializer.deserialize(URLS.INVALID_URL_STRING);
+            const promise = serializer.deserialize(URLS.INVALID_URL_STRING);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidUrlString('example'));
+            await expect(promise).rejects.toEqual(new InvalidUrlString('example'));
         });
     });
 });

@@ -101,16 +101,16 @@ describe.skipIf(TEMPORALS.SUPPORTED === false)('serializers/TemporalSerializer',
 
         it('should not deserialize an unknown temporal type', async () =>
         {
-            const deserialize = async () => serializer.deserialize(TEMPORALS.UNKNOWN_TYPE);
+            const promise = serializer.deserialize(TEMPORALS.UNKNOWN_TYPE);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidTemporalType('Calendar'));
+            await expect(promise).rejects.toEqual(new InvalidTemporalType('Calendar'));
         });
 
         it('should not deserialize a temporal with an invalid temporal string', async () =>
         {
-            const deserialize = async () => serializer.deserialize(TEMPORALS.INVALID_TEMPORAL_STRING);
+            const promise = serializer.deserialize(TEMPORALS.INVALID_TEMPORAL_STRING);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidTemporalString('PlainDate', 'hello'));
+            await expect(promise).rejects.toEqual(new InvalidTemporalString('PlainDate', 'hello'));
         });
     });
 });

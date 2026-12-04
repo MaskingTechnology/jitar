@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import ClassNotFound from '../../src/errors/ClassNotFound';
 import InvalidClass from '../../src/errors/InvalidClass';
-
 import Serializer from '../../src/Serializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
+import ArraySerializer from '../../src/serializers/ArraySerializer';
 import ClassSerializer from '../../src/serializers/ClassSerializer';
+import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
 import { CLASSES, classResolver } from './fixtures';
 
@@ -15,6 +15,7 @@ const parent = new Serializer();
 
 parent.addSerializer(serializer);
 parent.addSerializer(new PrimitiveSerializer());
+parent.addSerializer(new ArraySerializer());
 
 describe('serializers/ClassSerializer', () =>
 {
@@ -48,12 +49,16 @@ describe('serializers/ClassSerializer', () =>
 
         it('should tell it cannot deserialize others', () =>
         {
+            const supportsNonObject = serializer.canDeserialize(CLASSES.NON_OBJECT);
             const supportsNotSerialized = serializer.canDeserialize(CLASSES.NOT_SERIALIZED);
+            const supportsInvalidName = serializer.canDeserialize(CLASSES.INVALID_NAME);
             const supportsInvalidKey = serializer.canDeserialize(CLASSES.INVALID_KEY);
             const supportsInvalidArgs = serializer.canDeserialize(CLASSES.INVALID_ARGS);
             const supportsInvalidFields = serializer.canDeserialize(CLASSES.INVALID_FIELDS);
 
+            expect(supportsNonObject).toBeFalsy();
             expect(supportsNotSerialized).toBeFalsy();
+            expect(supportsInvalidName).toBeFalsy();
             expect(supportsInvalidKey).toBeFalsy();
             expect(supportsInvalidArgs).toBeFalsy();
             expect(supportsInvalidFields).toBeFalsy();
@@ -79,6 +84,27 @@ describe('serializers/ClassSerializer', () =>
 
             expect(resultPrivateClass).toStrictEqual(CLASSES.PRIVATE_SERIALIZED);
         });
+
+        it('should serialize a rest constructor parameter by its name', async () =>
+        {
+            const resultRestClass = await serializer.serialize(CLASSES.REST_INSTANCE);
+
+            expect(resultRestClass).toStrictEqual(CLASSES.REST_SERIALIZED);
+        });
+
+        it('should not serialize a destructured constructor parameter', async () =>
+        {
+            const resultDestructuredClass = await serializer.serialize(CLASSES.DESTRUCTURED_INSTANCE);
+
+            expect(resultDestructuredClass).toStrictEqual(CLASSES.DESTRUCTURED_SERIALIZED);
+        });
+
+        it('should throw when the class can not be resolved', async () =>
+        {
+            const promise = serializer.serialize(CLASSES.UNRESOLVABLE_INSTANCE);
+
+            await expect(promise).rejects.toEqual(new ClassNotFound('Unresolvable'));
+        });
     });
 
     describe('.deserialize(object)', () =>
@@ -94,18 +120,26 @@ describe('serializers/ClassSerializer', () =>
             expect(resultNestedClass).toStrictEqual(CLASSES.NESTED_INSTANCE);
         });
 
-        it('should not deserialize invalid objects', async () =>
+        it('should pass a rest constructor parameter as separate arguments', async () =>
         {
-            const deserialize = async () => serializer.deserialize(CLASSES.INVALID_SERIALIZED);
+            const resultRestClass = await serializer.deserialize(CLASSES.REST_SERIALIZED);
 
-            await expect(deserialize).rejects.toStrictEqual(new ClassNotFound('Invalid'));
+            expect(resultRestClass).toBeInstanceOf(CLASSES.Rest);
+            expect((resultRestClass as InstanceType<typeof CLASSES.Rest>).values).toStrictEqual(CLASSES.REST_INSTANCE.values);
         });
 
-        it('should not deserialize non-function instances', async () =>
+        it('should throw when the class can not be found', async () =>
         {
-            const deserialize = async () => serializer.deserialize(CLASSES.UNSERIALIZABLE);
+            const promise = serializer.deserialize(CLASSES.INVALID_SERIALIZED);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidClass('Infinity'));
+            await expect(promise).rejects.toEqual(new ClassNotFound('Invalid'));
+        });
+
+        it('should throw when the key resolves to a non-function', async () =>
+        {
+            const promise = serializer.deserialize(CLASSES.UNSERIALIZABLE);
+
+            await expect(promise).rejects.toEqual(new InvalidClass('Infinity'));
         });
     });
 });

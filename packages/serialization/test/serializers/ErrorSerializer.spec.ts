@@ -1,17 +1,23 @@
 
 import { describe, expect, it } from 'vitest';
 
+import Serializer from '../../src/Serializer';
 import ErrorSerializer from '../../src/serializers/ErrorSerializer';
+import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
 import { ERRORS } from './fixtures';
 
 const serializer = new ErrorSerializer();
+const parent = new Serializer();
+
+parent.addSerializer(serializer);
+parent.addSerializer(new PrimitiveSerializer());
 
 describe('serializers/ErrorSerializer', () =>
 {
     describe('.canSerialize(value)', () =>
     {
-        it('should tell it can serialize an error', () =>
+        it('should tell it can serialize a built-in error', () =>
         {
             const supportsPlainError = serializer.canSerialize(ERRORS.PLAIN);
             const supportsEvalError = serializer.canSerialize(ERRORS.EVAL);
@@ -20,6 +26,7 @@ describe('serializers/ErrorSerializer', () =>
             const supportsSyntaxError = serializer.canSerialize(ERRORS.SYNTAX);
             const supportsTypeError = serializer.canSerialize(ERRORS.TYPE);
             const supportsURIError = serializer.canSerialize(ERRORS.URI);
+            const supportsAggregateError = serializer.canSerialize(ERRORS.AGGREGATE);
 
             expect(supportsPlainError).toBeTruthy();
             expect(supportsEvalError).toBeTruthy();
@@ -28,25 +35,47 @@ describe('serializers/ErrorSerializer', () =>
             expect(supportsSyntaxError).toBeTruthy();
             expect(supportsTypeError).toBeTruthy();
             expect(supportsURIError).toBeTruthy();
+            expect(supportsAggregateError).toBeTruthy();
         });
 
         it('should tell it cannot serialize others', () =>
         {
+            const supportsNonObject = serializer.canSerialize(ERRORS.NON_OBJECT);
             const supportsCustomError = serializer.canSerialize(ERRORS.CUSTOM);
             const supportsOtherClass = serializer.canSerialize(ERRORS.OTHER_CLASS);
-            const supportsNotSerialized = serializer.canDeserialize(ERRORS.NOT_SERIALIZED);
-            const supportsInvalidName = serializer.canDeserialize(ERRORS.INVALID_NAME);
-            const supportsInvalidType = serializer.canDeserialize(ERRORS.INVALID_TYPE);
 
+            expect(supportsNonObject).toBeFalsy();
             expect(supportsCustomError).toBeFalsy();
             expect(supportsOtherClass).toBeFalsy();
-            expect(supportsNotSerialized).toBeFalsy();
-            expect(supportsInvalidName).toBeFalsy();
-            expect(supportsInvalidType).toBeFalsy();
         });
     });
 
-    describe('.serialize(map)', () =>
+    describe('.canDeserialize(value)', () =>
+    {
+        it('should tell it can deserialize an error', () =>
+        {
+            const supportsPlainError = serializer.canDeserialize(ERRORS.PLAIN_SERIALIZED);
+
+            expect(supportsPlainError).toBeTruthy();
+        });
+
+        it('should tell it cannot deserialize others', () =>
+        {
+            const supportsNonObject = serializer.canDeserialize(ERRORS.NON_OBJECT);
+            const supportsNotSerialized = serializer.canDeserialize(ERRORS.NOT_SERIALIZED);
+            const supportsInvalidName = serializer.canDeserialize(ERRORS.INVALID_NAME);
+            const supportsInvalidType = serializer.canDeserialize(ERRORS.INVALID_TYPE);
+            const supportsInvalidErrors = serializer.canDeserialize(ERRORS.INVALID_ERRORS);
+
+            expect(supportsNonObject).toBeFalsy();
+            expect(supportsNotSerialized).toBeFalsy();
+            expect(supportsInvalidName).toBeFalsy();
+            expect(supportsInvalidType).toBeFalsy();
+            expect(supportsInvalidErrors).toBeFalsy();
+        });
+    });
+
+    describe('.serialize(error)', () =>
     {
         it('should serialize an error', async () =>
         {
@@ -65,6 +94,20 @@ describe('serializers/ErrorSerializer', () =>
             expect(resultSyntaxError).toStrictEqual(ERRORS.SYNTAX_SERIALIZED);
             expect(resultTypeError).toStrictEqual(ERRORS.TYPE_SERIALIZED);
             expect(resultURIError).toStrictEqual(ERRORS.URI_SERIALIZED);
+        });
+
+        it('should serialize an error with its cause', async () =>
+        {
+            const resultCausedError = await serializer.serialize(ERRORS.CAUSED);
+
+            expect(resultCausedError).toStrictEqual(ERRORS.CAUSED_SERIALIZED);
+        });
+
+        it('should serialize an aggregate error with its errors', async () =>
+        {
+            const resultAggregateError = await serializer.serialize(ERRORS.AGGREGATE);
+
+            expect(resultAggregateError).toStrictEqual(ERRORS.AGGREGATE_SERIALIZED);
         });
     });
 
@@ -87,6 +130,22 @@ describe('serializers/ErrorSerializer', () =>
             expect(resultSyntaxError).toStrictEqual(ERRORS.SYNTAX);
             expect(resultTypeError).toStrictEqual(ERRORS.TYPE);
             expect(resultURIError).toStrictEqual(ERRORS.URI);
+        });
+
+        it('should deserialize an error with its cause', async () =>
+        {
+            const resultCausedError = await serializer.deserialize(ERRORS.CAUSED_SERIALIZED);
+
+            expect(resultCausedError).toStrictEqual(ERRORS.CAUSED);
+        });
+
+        it('should deserialize an aggregate error with its errors', async () =>
+        {
+            const resultAggregateError = await serializer.deserialize(ERRORS.AGGREGATE_SERIALIZED);
+
+            expect(resultAggregateError).toBeInstanceOf(AggregateError);
+            expect(resultAggregateError.message).toBe(ERRORS.AGGREGATE.message);
+            expect((resultAggregateError as AggregateError).errors).toStrictEqual(ERRORS.AGGREGATE.errors);
         });
     });
 });

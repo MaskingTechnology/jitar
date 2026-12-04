@@ -58,6 +58,41 @@ class PrivateFieldClass
     get d() { return this.#a; }
 }
 
+class Rest
+{
+    #values: number[];
+
+    constructor(...values: number[])
+    {
+        this.#values = values;
+    }
+
+    get values() { return this.#values; }
+}
+
+class Destructured
+{
+    #a: number;
+    #b: number;
+
+    // The default value is needed because the reflector constructs the class without arguments
+    constructor({ a, b } = { a: 0, b: 0 })
+    {
+        this.#a = a;
+        this.#b = b;
+    }
+
+    get a() { return this.#a; }
+
+    get b() { return this.#b; }
+}
+
+// Is not known by the class resolver
+class Unresolvable
+{
+    a?: number;
+}
+
 const dataClass = new Data();
 dataClass.a = 1;
 dataClass.b = true;
@@ -67,11 +102,17 @@ constructedClass.c = 'hello';
 
 const nestedClass = new Nested('hello', constructedClass);
 const privateClass = new PrivateFieldClass(1, true);
+const restClass = new Rest(1, 2);
+const destructuredClass = new Destructured({ a: 1, b: 2 });
+const unresolvableClass = new Unresolvable();
 
 const serializedDataClass = { serialized: true, name: 'class', key: 'Data', args: {}, fields: { a: 1, b: true } };
 const serializedConstructedClass = { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { c: 'hello' } };
 const serializedNestedClass = { serialized: true, name: 'class', key: 'Nested', args: { '0': 'hello', '1': { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { c: 'hello' } } }, fields: {} };
-const serializedPrivateClass = { serialized: true, name: 'class', key: 'PrivateFieldClass', args: { '0': undefined, '1': undefined, '2': undefined }, fields: {  } };
+const serializedPrivateClass = { serialized: true, name: 'class', key: 'PrivateFieldClass', args: { '0': undefined, '1': undefined, '2': undefined }, fields: {} };
+const serializedRestClass = { serialized: true, name: 'class', key: 'Rest', args: { '0': [1, 2] }, fields: {} };
+// A destructured parameter has no single name, so its value can't be read
+const serializedDestructuredClass = { serialized: true, name: 'class', key: 'Destructured', args: { '0': undefined }, fields: {} };
 
 const serializedInvalidClass = { serialized: true, name: 'class', key: 'Invalid', args: {}, fields: {} };
 const serializedUnserializableClass = { serialized: true, name: 'class', key: 'Infinity', args: {}, fields: {} };
@@ -79,13 +120,14 @@ const serializedUnserializableClass = { serialized: true, name: 'class', key: 'I
 const nonObject = 42;
 const nonClassObject = new Object();
 const notSerialized = { name: 'class', key: 'Unserialized', args: {}, fields: {} };
+const invalidName = { serialized: true, name: 'Class', key: 'Data', args: {}, fields: {} };
 const invalidKey = { serialized: true, name: 'class', key: 123, args: {}, fields: {} };
 const invalidArgs = { serialized: true, name: 'class', key: 'Invalid', args: [], fields: {} };
 const invalidFields = { serialized: true, name: 'class', key: 'Invalid', args: {}, fields: [] };
 
 export const CLASSES =
 {
-    Data, Constructed, Nested, PrivateFieldClass,
+    Data, Constructed, Nested, PrivateFieldClass, Rest, Destructured,
     DATA_INSTANCE: dataClass,
     DATA_SERIALIZED: serializedDataClass,
     CONSTRUCTED_INSTANCE: constructedClass,
@@ -94,11 +136,17 @@ export const CLASSES =
     NESTED_SERIALIZED: serializedNestedClass,
     PRIVATE_INSTANCE: privateClass,
     PRIVATE_SERIALIZED: serializedPrivateClass,
+    REST_INSTANCE: restClass,
+    REST_SERIALIZED: serializedRestClass,
+    DESTRUCTURED_INSTANCE: destructuredClass,
+    DESTRUCTURED_SERIALIZED: serializedDestructuredClass,
+    UNRESOLVABLE_INSTANCE: unresolvableClass,
     INVALID_SERIALIZED: serializedInvalidClass,
     UNSERIALIZABLE: serializedUnserializableClass,
     NON_OBJECT: nonObject,
     NON_CLASS_OBJECT: nonClassObject,
     NOT_SERIALIZED: notSerialized,
+    INVALID_NAME: invalidName,
     INVALID_KEY: invalidKey,
     INVALID_ARGS: invalidArgs,
     INVALID_FIELDS: invalidFields

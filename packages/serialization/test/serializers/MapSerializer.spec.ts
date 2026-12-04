@@ -48,12 +48,14 @@ describe('serializers/MapSerializer', () =>
             const supportsNonObject = serializer.canDeserialize(MAPS.NON_OBJECT);
             const supportsNotSerialized = serializer.canDeserialize(MAPS.NOT_SERIALIZED);
             const supportsInvalidName = serializer.canDeserialize(MAPS.INVALID_NAME);
+            const supportsInvalidEntries = serializer.canDeserialize(MAPS.INVALID_ENTRIES);
             const supportsInvalidKeys = serializer.canDeserialize(MAPS.INVALID_KEYS);
             const supportsInvalidValues = serializer.canDeserialize(MAPS.INVALID_VALUES);
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsNotSerialized).toBeFalsy();
             expect(supportsInvalidName).toBeFalsy();
+            expect(supportsInvalidEntries).toBeFalsy();
             expect(supportsInvalidKeys).toBeFalsy();
             expect(supportsInvalidValues).toBeFalsy();
         });

@@ -11,7 +11,7 @@ describe('serializers/TypedArraySerializer', () =>
 {
     describe('.canSerialize(value)', () =>
     {
-        it('should tell it can serialize an array buffer', () =>
+        it('should tell it can serialize a typed array', () =>
         {
             const supportsUint16 = serializer.canSerialize(TYPED_ARRAYS.UINT16);
             const supportsInt8 = serializer.canSerialize(TYPED_ARRAYS.INT8);
@@ -34,7 +34,7 @@ describe('serializers/TypedArraySerializer', () =>
 
     describe('.canDeserialize(value)', () =>
     {
-        it('should tell it can deserialize an array buffer', () =>
+        it('should tell it can deserialize a typed array', () =>
         {
             const supportsUint16 = serializer.canDeserialize(TYPED_ARRAYS.UINT16_SERIALIZED);
             const supportsInt8 = serializer.canDeserialize(TYPED_ARRAYS.INT8_SERIALIZED);
@@ -63,7 +63,7 @@ describe('serializers/TypedArraySerializer', () =>
 
     describe('.serialize(array)', () =>
     {
-        it('should serialize an array buffer', async () =>
+        it('should serialize a typed array', async () =>
         {
             const resultUint16 = await serializer.serialize(TYPED_ARRAYS.UINT16);
             const resultInt8 = await serializer.serialize(TYPED_ARRAYS.INT8);
@@ -73,11 +73,18 @@ describe('serializers/TypedArraySerializer', () =>
             expect(resultInt8).toStrictEqual(TYPED_ARRAYS.INT8_SERIALIZED);
             expect(resultBigInt64).toStrictEqual(TYPED_ARRAYS.BIG_INT64_SERIALIZED);
         });
+
+        it('should only serialize the viewed part of the buffer', async () =>
+        {
+            const resultPartial = await serializer.serialize(TYPED_ARRAYS.PARTIAL);
+
+            expect(resultPartial).toStrictEqual(TYPED_ARRAYS.PARTIAL_SERIALIZED);
+        });
     });
 
     describe('.deserialize(object)', () =>
     {
-        it('should deserialize an array buffer', async () =>
+        it('should deserialize a typed array', async () =>
         {
             const resultUint16 = await serializer.deserialize(TYPED_ARRAYS.UINT16_SERIALIZED);
             const resultInt8 = await serializer.deserialize(TYPED_ARRAYS.INT8_SERIALIZED);

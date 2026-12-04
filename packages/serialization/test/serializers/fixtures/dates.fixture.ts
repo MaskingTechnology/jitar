@@ -7,7 +7,7 @@ const serializedFixedDate = { serialized: true, name: 'Date', value: DATE_TIME_S
 
 const nonObject = 42;
 const nonDate = new Map();
-const notSerialized = { name: 'Date', bytes: [] };
+const notSerialized = { name: 'Date', value: DATE_TIME_STRING };
 const invalidName = { serialized: true, name: 'Map', value: DATE_TIME_STRING };
 const invalidDateValue = { serialized: true, name: 'Date', value: true };
 const invalidDateString = { serialized: true, name: 'Date', value: 'hello' };

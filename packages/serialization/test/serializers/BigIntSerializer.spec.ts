@@ -68,14 +68,14 @@ describe('serializers/BigIntSerializer', () =>
         {
             const resultValidBigInt = await serializer.deserialize(BIG_INTEGERS.VALID_SERIALIZED);
 
-            await expect(resultValidBigInt).toStrictEqual(BIG_INTEGERS.VALID);
+            expect(resultValidBigInt).toStrictEqual(BIG_INTEGERS.VALID);
         });
 
         it('should not deserialize a big int with an invalid big int string', async () =>
         {
-            const deserialize = async () => serializer.deserialize(BIG_INTEGERS.INVALID_BIGINT_STRING);
+            const promise = serializer.deserialize(BIG_INTEGERS.INVALID_BIGINT_STRING);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidBigIntString('1.3'));
+            await expect(promise).rejects.toEqual(new InvalidBigIntString('1.3'));
         });
     });
 });

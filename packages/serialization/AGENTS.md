@@ -245,7 +245,7 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | `SerializedMap` | `entries: { keys, values }` |
 | `SerializedSet` | `values` |
 | `SerializedTypedArray` | `type`, `bytes` |
-| `SerializedError` | `type`, `stack?`, `message`, `cause?` |
+| `SerializedError` | `type`, `stack?`, `message`, `cause?`, `errors?` (only for `AggregateError`) |
 | `SerializedRegExp` | `source`, `flags` |
 | `SerializedUrl` | `value` (string) |
 | `SerializedBigInt` | `value` (string) |

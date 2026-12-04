@@ -38,11 +38,11 @@ describe('serializers/PrimitiveSerializer', () =>
     {
         it('should tell it can deserialize a primitive', () =>
         {
-            const supportsNumber = serializer.canSerialize(PRIMITIVES.NUMBER);
-            const supportsBool = serializer.canSerialize(PRIMITIVES.BOOL);
-            const supportsString = serializer.canSerialize(PRIMITIVES.STRING);
-            const supportsNull = serializer.canSerialize(PRIMITIVES.NULL);
-            const supportsUndefined = serializer.canSerialize(PRIMITIVES.UNDEFINED);
+            const supportsNumber = serializer.canDeserialize(PRIMITIVES.NUMBER);
+            const supportsBool = serializer.canDeserialize(PRIMITIVES.BOOL);
+            const supportsString = serializer.canDeserialize(PRIMITIVES.STRING);
+            const supportsNull = serializer.canDeserialize(PRIMITIVES.NULL);
+            const supportsUndefined = serializer.canDeserialize(PRIMITIVES.UNDEFINED);
 
             expect(supportsNumber).toBeTruthy();
             expect(supportsBool).toBeTruthy();
@@ -53,13 +53,13 @@ describe('serializers/PrimitiveSerializer', () =>
 
         it('should tell it cannot deserialize others', () =>
         {
-            const supportsObject = serializer.canSerialize(PRIMITIVES.OBJECT);
+            const supportsObject = serializer.canDeserialize(PRIMITIVES.OBJECT);
 
             expect(supportsObject).toBeFalsy();
         });
     });
 
-    describe('.serialize(data)', () =>
+    describe('.serialize(primitive)', () =>
     {
         it('should serialize a primitive', async () =>
         {
@@ -69,15 +69,15 @@ describe('serializers/PrimitiveSerializer', () =>
             const resultNull = await serializer.serialize(PRIMITIVES.NULL);
             const resultUndefined = await serializer.serialize(PRIMITIVES.UNDEFINED);
 
-            expect(resultNumber).toEqual(PRIMITIVES.NUMBER);
-            expect(resultBool).toEqual(PRIMITIVES.BOOL);
-            expect(resultString).toEqual(PRIMITIVES.STRING);
-            expect(resultNull).toEqual(PRIMITIVES.NULL);
-            expect(resultUndefined).toEqual(PRIMITIVES.UNDEFINED);
+            expect(resultNumber).toBe(PRIMITIVES.NUMBER);
+            expect(resultBool).toBe(PRIMITIVES.BOOL);
+            expect(resultString).toBe(PRIMITIVES.STRING);
+            expect(resultNull).toBe(PRIMITIVES.NULL);
+            expect(resultUndefined).toBe(PRIMITIVES.UNDEFINED);
         });
     });
 
-    describe('.deserialize(object)', () =>
+    describe('.deserialize(primitive)', () =>
     {
         it('should deserialize a primitive', async () =>
         {
@@ -87,11 +87,11 @@ describe('serializers/PrimitiveSerializer', () =>
             const resultNull = await serializer.deserialize(PRIMITIVES.NULL);
             const resultUndefined = await serializer.deserialize(PRIMITIVES.UNDEFINED);
 
-            expect(resultNumber).toEqual(PRIMITIVES.NUMBER);
-            expect(resultBool).toEqual(PRIMITIVES.BOOL);
-            expect(resultString).toEqual(PRIMITIVES.STRING);
-            expect(resultNull).toEqual(PRIMITIVES.NULL);
-            expect(resultUndefined).toEqual(PRIMITIVES.UNDEFINED);
+            expect(resultNumber).toBe(PRIMITIVES.NUMBER);
+            expect(resultBool).toBe(PRIMITIVES.BOOL);
+            expect(resultString).toBe(PRIMITIVES.STRING);
+            expect(resultNull).toBe(PRIMITIVES.NULL);
+            expect(resultUndefined).toBe(PRIMITIVES.UNDEFINED);
         });
     });
 });
