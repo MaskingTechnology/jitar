@@ -6,6 +6,15 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with information speci
 
 This package provides data validation for the Jitar runtime. It allows developers to define a **validation scheme** that describes the expected structure and types of data, then validate arbitrary data objects against that scheme.
 
+## Used by
+
+| Package | Usage |
+|---|---|
+| `@jitar/configuration` | Validates the runtime configuration (`jitar.json`) and service configuration files. Errors are shown to users through `RuntimeConfigurationInvalid` and `ServiceConfigurationInvalid`. |
+| `@jitar/http` | Validates untrusted HTTP input: worker registration and reports in `HttpServer` (errors are sent back as `400` response bodies), and the gateway's registration response in `HttpRemote`. |
+
+Through `@jitar/http` (`HttpRemote`) this package is bundled into `jitar/client`, so it runs in browsers too.
+
 ## Exports
 
 Three items are exported from `src/index.ts`:
@@ -218,7 +227,8 @@ Error messages follow a consistent format:
 
 - This package is `private: true` — it is never published independently.
 - The `Validator` class is the only public class; never expose additional classes without re-exporting them.
-- Do not change error message formats — tests assert exact message strings.
+- Do not change error message formats — tests assert exact message strings, and the messages are shown to users by `@jitar/configuration` and sent as `400` bodies by `@jitar/http`.
+- Reachable from `jitar/client`: the source must stay browser-safe, so do not use Node.js built-ins (only APIs available in both browsers and Node.js, such as `URL`).
 - Unknown fields are always rejected; do not add an option to skip that check without explicit instruction.
 
 ## Workflow
