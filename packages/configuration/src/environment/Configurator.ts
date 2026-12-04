@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import type { FileManager } from '@jitar/sourcing';
 
 import EnvironmentFileNotFound from './errors/EnvironmentFileNotFound';
+import EnvironmentFileNotLoaded from './errors/EnvironmentFileNotLoaded';
 
 export default class Configurator
 {
@@ -24,8 +25,12 @@ export default class Configurator
         await this.#assertExists(filename);
 
         const path = this.#fileManager.getAbsolutePath(filename);
+        const result = dotenv.config({ path, quiet: true });
 
-        dotenv.config({ path, quiet: true });
+        if (result.error !== undefined)
+        {
+            throw new EnvironmentFileNotLoaded(filename, result.error);
+        }
     }
 
     async #assertExists(filename: string): Promise<void>

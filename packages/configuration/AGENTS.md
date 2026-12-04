@@ -29,7 +29,7 @@ The package exports the following at its entry point (`dist/index.js`):
 
 The `ConfigurationManager` (and so `LocalConfigurationManager`) exposes three methods:
 
-- `configureEnvironment(filename?: string)` — loads the given environment file; a file that does not exist throws `EnvironmentFileNotFound`. There is no default file: without a filename nothing is loaded, so callers pass their optional setting (`--env-file` in the CLI, `environmentFile` in the Vite plugin) straight through.
+- `configureEnvironment(filename?: string)` — loads the given environment file; a file that does not exist throws `EnvironmentFileNotFound`, and a file that cannot be loaded throws `EnvironmentFileNotLoaded`. There is no default file: without a filename nothing is loaded, so callers pass their optional setting (`--env-file` in the CLI, `environmentFile` in the Vite plugin) straight through.
 - `getRuntimeConfiguration(filename?: string)` — builds runtime configuration. Without a filename it reads `'./jitar.json'` and applies all defaults when that file is missing; a given file that does not exist throws `ConfigurationFileNotFound`.
 - `getServiceConfiguration(filename: string)` — builds service configuration; a file that does not exist throws `ConfigurationFileNotFound`.
 
@@ -54,7 +54,7 @@ src/
 ├── LocalConfigurationManager.ts      ← ConfigurationManager with a LocalFileManager for a root path
 ├── environment/                      ← .env file handling
 │   ├── Configurator.ts               ← EnvironmentConfigurator (dotenv)
-│   └── errors/                       ← EnvironmentFileNotFound
+│   └── errors/                       ← EnvironmentFileNotFound, EnvironmentFileNotLoaded
 ├── runtime/                          ← Runtime configuration (source, target, segments, resources, build)
 │   ├── ConfigurationBuilder.ts       ← RuntimeConfigurationBuilder
 │   ├── definitions/                  ← RuntimeConfiguration type, DefaultValues, validationScheme
@@ -78,7 +78,7 @@ src/
 |---|---|
 | `ConfigurationManager` | Facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` around an injected `FileManager` |
 | `LocalConfigurationManager` | Public entry point — creates a `LocalFileManager` for the root path and passes it to `ConfigurationManager` |
-| `EnvironmentConfigurator` | Does nothing without a filename; otherwise checks that the given environment file exists (through the file manager), throws `EnvironmentFileNotFound` when it doesn't, and loads it via `dotenv` |
+| `EnvironmentConfigurator` | Does nothing without a filename; otherwise checks that the given environment file exists (through the file manager), throws `EnvironmentFileNotFound` when it doesn't, and loads it via `dotenv`; throws `EnvironmentFileNotLoaded` when `dotenv` returns an error |
 | `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON, `InvalidConfigurationContent` for malformed JSON and `EnvironmentVariableNotSet` for missing variables |
 | `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile); requires a given file to exist |
 | `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta`; always requires the file to exist |
@@ -135,6 +135,7 @@ Package-specific conventions:
 - `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid service configuration '<filename>'\n => <error messages joined by '\n => '>`.
 - `ConfigurationFileNotFound` — thrown when the service configuration file, or a runtime configuration file that was given explicitly, does not exist. Message format: `Configuration file '<filename>' not found`.
 - `EnvironmentFileNotFound` — thrown when the given environment file does not exist. Message format: `Environment file '<filename>' not found`.
+- `EnvironmentFileNotLoaded` — thrown when the given environment file exists but `dotenv` cannot load it (for example, no read permission); the `dotenv` error is passed as `cause`. `dotenv` returns this error instead of throwing (and doesn't print it), so the configurator checks the result. Message format: `Environment file '<filename>' could not be loaded`.
 - `EnvironmentVariableNotSet` — thrown when a configuration file uses a `${VAR}` pattern for a variable that is not set. Message format: `Environment variable '<name>' used in '<filename>' is not set`.
 - `InvalidConfigurationContent` — thrown when a JSON configuration file cannot be parsed; the `SyntaxError` is passed as `cause`. Message format: `Configuration file '<filename>' does not contain valid JSON`.
 - `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `Configuration file '<filename>' is not a JSON file`.
@@ -150,7 +151,7 @@ Package-specific conventions:
   - Use `vi.stubEnv()` / `vi.unstubAllEnvs()` for environment variable tests.
   - Use `await expect(promise).resolves.toEqual(...)` for success cases.
   - Use `await expect(promise).rejects.toEqual(new <ErrorClass>(...))` for error cases.
-  - Use the shared `TestFileManager` (`test/fixtures/TestFileManager.ts`) as an in-memory `FileManager` double. Tests never use real files: for `EnvironmentConfigurator` only the missing-file cases are tested (dotenv reads an existing file from the file system directly), and `LocalConfigurationManager` is not tested (only creates a `LocalFileManager`).
+  - Use the shared `TestFileManager` (`test/fixtures/TestFileManager.ts`) as an in-memory `FileManager` double. Tests never use real files: for `EnvironmentConfigurator` only the failure cases are tested (dotenv reads an existing file from the file system directly; the not-loaded case uses a file that exists in the `TestFileManager` but not on disk), and `LocalConfigurationManager` is not tested (only creates a `LocalFileManager`).
 
 ## Build and Validation
 
