@@ -135,7 +135,7 @@ Package-specific conventions:
 
 ## Error Classes
 
-- `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n<error messages joined by '\n'>`.
+- `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n => <error messages joined by '\n => '>` (the same layout as `ServiceConfigurationInvalid`).
 - `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid service configuration '<filename>'\n => <error messages joined by '\n => '>`.
 - `ConfigurationFileNotFound` — thrown when the service configuration file, or a runtime configuration file that was given explicitly, does not exist. Message format: `Configuration file '<filename>' not found`.
 - `EnvironmentFileNotFound` — thrown when the given environment file does not exist. Message format: `Environment file '<filename>' not found`.
