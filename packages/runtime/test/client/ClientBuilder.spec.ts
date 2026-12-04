@@ -1,13 +1,19 @@
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { Request, RunModes, Version } from '@jitar/execution';
 
 import Client from '../../src/client/Client';
 
-import { CLIENT_BUILDERS, CLIENT_CONFIGURATIONS, VALUES } from './fixtures';
+import { CLIENT_BUILDERS, CLIENT_CONFIGURATIONS, VALUES, resetGlobals } from './fixtures';
 
 const clientBuilder = CLIENT_BUILDERS.GENERAL;
+
+// Only one client can be built per process (see the runtime globals), and a built client keeps them, even after stopping
+afterEach(() =>
+{
+    resetGlobals();
+});
 
 describe('client/ClientBuilder', () =>
 {

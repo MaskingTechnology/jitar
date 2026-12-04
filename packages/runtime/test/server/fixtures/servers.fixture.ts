@@ -55,19 +55,21 @@ function createLocalGateway(trustKey?: string): LocalGateway
     return new LocalGateway({ url, trustKey, healthManager, workerManager });
 }
 
+// Every server registers the runtime globals on construction and never releases them, and only one can be registered,
+// so the servers are built by the tests that need them (one at a time, resetting the globals in between).
 export const SERVERS =
 {
-    WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [MIDDLEWARES.MEMORY]),
-    GATEWAY: createServer(new DummyProvider(), createLocalGateway()),
-    PROTECTED_GATEWAY: createServer(new DummyProvider(), createLocalGateway(VALUES.TRUST_KEY)),
-    HEALTH_FAILING: createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
-    RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING),
-    TEAR_DOWN_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.TEAR_DOWN_FAILING),
-    DOUBLE_START: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.DOUBLE_START),
-    DOUBLE_STOP: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.DOUBLE_STOP),
-    RESTART: createServer(new DummyProvider(), new DummyRunner()),
-    NOT_STARTED: createServer(PROVIDERS.GENERAL, createLocalWorker()),
-    STOPPED: createServer(PROVIDERS.GENERAL, createLocalWorker()),
-    PROXY_START_FAILING: createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK),
-    SET_UP_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING)
+    WORKER: () => createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [MIDDLEWARES.MEMORY]),
+    GATEWAY: () => createServer(new DummyProvider(), createLocalGateway()),
+    PROTECTED_GATEWAY: () => createServer(new DummyProvider(), createLocalGateway(VALUES.TRUST_KEY)),
+    HEALTH_FAILING: () => createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
+    RESOURCES_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING),
+    TEAR_DOWN_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.TEAR_DOWN_FAILING),
+    DOUBLE_START: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.DOUBLE_START),
+    DOUBLE_STOP: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.DOUBLE_STOP),
+    RESTART: () => createServer(new DummyProvider(), new DummyRunner()),
+    NOT_STARTED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
+    STOPPED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
+    PROXY_START_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK),
+    SET_UP_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING)
 };

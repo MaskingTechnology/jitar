@@ -1,5 +1,5 @@
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { LogLevels } from '@jitar/logging';
 import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, RemoteGateway, RemoteRepository } from '@jitar/services';
@@ -7,7 +7,7 @@ import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker,
 import NoServiceConfigured from '../../src/server/errors/NoServiceConfigured';
 import Server from '../../src/server/Server';
 
-import { SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES } from './fixtures';
+import { SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES, resetGlobals } from './fixtures';
 
 const serverBuilder = SERVER_BUILDERS.GENERAL;
 const logLevel = LogLevels.FATAL;
@@ -16,6 +16,12 @@ const sourcingManager = SOURCING_MANAGERS.MEMORY;
 beforeEach(() =>
 {
     sourcingManager.clear();
+});
+
+// Only one server can be built per process (see the runtime globals), and a built server keeps them, even after stopping
+afterEach(() =>
+{
+    resetGlobals();
 });
 
 describe('server/ServerBuilder', () =>

@@ -40,12 +40,14 @@ export const CLIENT_MIDDLEWARE_MANAGERS =
     START_FAILING: new MiddlewareManager(sourcingManager)
 };
 
+// Every client registers the runtime globals on construction and never releases them, and only one can be registered,
+// so the clients are built by the tests that need them (one at a time, resetting the globals in between).
 export const CLIENTS =
 {
-    GENERAL: createClient(),
-    START_FAILING: createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING),
-    STOP_FAILING: createClient({ disconnect: true }),
-    DOUBLE_START: createClient(),
-    DOUBLE_STOP: createClient(),
-    RESTART: createClient()
+    GENERAL: () => createClient(),
+    START_FAILING: () => createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING),
+    STOP_FAILING: () => createClient({ disconnect: true }),
+    DOUBLE_START: () => createClient(),
+    DOUBLE_STOP: () => createClient(),
+    RESTART: () => createClient()
 };

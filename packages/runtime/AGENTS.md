@@ -53,6 +53,7 @@ src/
 │   ├── Server.ts                   ← Server runtime (LocalProxy + middleware + resources)
 │   └── ServerBuilder.ts            ← Builds a Server from a ServiceConfiguration
 ├── definitions/                    ← LifecycleStates (shared by Client and Server)
+├── errors/                         ← RuntimeAlreadyRegistered
 ├── ExecutionClassResolver.ts       ← ClassResolver backed by an ExecutionManager
 ├── RunnerMiddleware.ts             ← Middleware delegating to a Runner
 ├── Runtime.ts                      ← Abstract base class for Client and Server
@@ -68,7 +69,7 @@ src/
 
 Both `Client` and `Server` extend the abstract `Runtime` class, which:
 
-- Initializes global functions (`__run`, `ProcedureNotAccessible`) used by remote implementations, decoupling the runtime from specific remote implementations.
+- Registers global functions (`__run`, `ProcedureNotAccessible`) used by remote implementations, decoupling the runtime from specific remote implementations. The constructor throws `RuntimeAlreadyRegistered` when `__run` is already set. The globals are never released, not even on stop (see [One runtime per process](#decisions)).
 - Defines abstract methods: `getTrustKey()` and `runInternal(request)`.
 - Provides a private `#run` method that converts FQN-based calls into `Request` objects (copying headers from the source request and adding `X-Jitar-Trust-Key` when a trust key is available) and invokes `runInternal`. Non-OK responses are thrown as their result.
 
@@ -171,11 +172,12 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 ### Decisions
 
 - **Globals for remote implementations**: `__run` and `ProcedureNotAccessible` are set on `globalThis` so remote implementations can be bundled separately from Jitar.
+- **One runtime per process**: A process has one runtime for its whole life: `@jitar/cli` builds one `Server`, and a browser application builds one `Client`. Building a `Client` or `Server` registers the globals, and building a second one throws `RuntimeAlreadyRegistered` instead of silently taking over the remote calls of the first. The globals are never released, so this also holds after the first runtime is stopped (or was never started): a stopped runtime can't be replaced within the same process. Releasing the globals on stop was considered and rejected, because there is no use case for replacing a runtime yet.
 - **Middleware only on external requests**: `Server.run()` goes through the `MiddlewareManager`; `runInternal()` (used by `__run`) bypasses it.
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
 - **Roll back a failed start**: A failed `start()` stops what did start, so a process that exits after a failed start-up doesn't leave resources open. The tearDown scripts only run when all setUp scripts succeeded, because it's unknown what a failing setUp script did. A proxy (or worker) whose own start failed already counts as stopped in `@jitar/services`, so the roll back can't clean up inside it.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
-- **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted; build a new one instead. This is enforced, see [Lifecycle state](#lifecycle-state).
+- **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted, and no new one can be built in the same process (see One runtime per process). This is enforced, see [Lifecycle state](#lifecycle-state).
 
 ## Coding Conventions
 
@@ -218,6 +220,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 | `ServerRestartNotSupported` | When `Server.start()` is called after the server was stopped (extends `Error`) |
 | `ServerNotStarted` | When a `Server` operation is called while the server is not started (extends `ServiceUnavailable`, so status 503; returned, not thrown) |
 | `NoServiceConfigured` | When `ServerBuilder` cannot match any service type in the configuration |
+| `RuntimeAlreadyRegistered` | When a `Client` or `Server` is constructed while another runtime has registered the globals (extends `Error`; thrown by the builders). Also after the other runtime is stopped, because the globals are never released |
 
 Operation errors in `Server` (run, provide, health, workers) are not thrown; they are logged and returned as a `ServerResponse` with the mapped status code.
 
@@ -233,9 +236,11 @@ Operation errors in `Server` (run, provide, health, workers) are not thrown; the
 
 Tests use Vitest and follow the `write-test` skill. The `test/` folder mirrors `src/`:
 
-- `test/` — `Runtime`, `ExecutionClassResolver`, `RunnerMiddleware` and `jitarSegment`. The shared fixtures in `test/fixtures/` hold the test doubles used by all folders: `MemorySourcingManager` (records imports and serves modules from `MODULES`), `TestRemote` / `TestRemoteBuilder`, `TestMiddleware` (marks responses with an `x-middleware` header) and a `TestRuntime` whose global `__run` function is captured right after construction.
+- `test/` — `Runtime`, `ExecutionClassResolver`, `RunnerMiddleware` and `jitarSegment`. The shared fixtures in `test/fixtures/` hold the test doubles used by all folders: `MemorySourcingManager` (records imports and serves modules from `MODULES`), `TestRemote` / `TestRemoteBuilder`, `TestMiddleware` (marks responses with an `x-middleware` header) and a `TestRuntime`. `globals.fixture.ts` reads the globals (`GLOBALS`) and resets them (`resetGlobals()`).
 - `test/client/` — `Client` and `ClientBuilder`.
 - `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. `TestProvider` maps special filenames to errors to cover the status code mapping, and can fail on start to cover the roll back. Scenarios that assert imports (`START_ROLLBACK`, `SET_UP_FAILING`) use their own `MemorySourcingManager`.
+
+Because only one runtime can be registered per process and a runtime never releases the globals, the `RUNTIMES`, `CLIENTS` and `SERVERS` fixtures are factories: each test (or group, through `beforeAll` / `afterAll`) builds the runtime it needs, stops it if it was started, and calls `resetGlobals()` afterwards (in an `afterEach` or `afterAll`), so the next test can build one. The `Server` operations are grouped per server variant (worker, gateway, protected gateway, health failing).
 
 Note that `Client.runInternal` runs through the request pool back into `Client.run`, so client middleware also applies to internal (`__run`) calls, while `Server.runInternal` bypasses the middleware.
 

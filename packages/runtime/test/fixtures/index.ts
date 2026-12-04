@@ -3,6 +3,7 @@ export * from './classes.fixture';
 export * from './classResolvers.fixture';
 export * from './errors.fixture';
 export * from './executionManagers.fixture';
+export * from './globals.fixture';
 export * from './middlewares.fixture';
 export * from './modules.fixture';
 export * from './procedures.fixture';

@@ -1,22 +1,32 @@
 
 import { Request, Response, RunModes, StatusCodes, VersionParser, ProcedureNotAccessible } from '@jitar/execution';
 
+import RuntimeAlreadyRegistered from './errors/RuntimeAlreadyRegistered';
+
 export default abstract class Runtime
 {
     readonly #versionParser = new VersionParser();
 
     constructor()
     {
-        this.#initializeGlobals();
+        this.#registerGlobals();
     }
 
-    #initializeGlobals(): void
+    #registerGlobals(): void
     {
         // These globals are only used by the remote implementations.
         // The reason we use them is to decouple the runtime from the remote implementations.
         // This way, remote implementations can be bundled separately from Jitar.
 
         const globals = globalThis as Record<string, unknown>;
+
+        // One runtime per process lifetime: a second one would silently take over the remote calls of the first.
+        // The globals are never released, not even on stop, so a stopped runtime can't be replaced.
+        if (globals.__run !== undefined)
+        {
+            throw new RuntimeAlreadyRegistered();
+        }
+
         globals.__run = this.#run.bind(this);
         globals.ProcedureNotAccessible = ProcedureNotAccessible;
     }
