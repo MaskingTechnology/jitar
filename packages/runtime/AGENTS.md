@@ -22,12 +22,27 @@ All exports come from `src/index.ts` (single entry point), organized by category
 | `Server` | class | Server runtime class |
 | `ServerBuilder` | class | Builds a `Server` from a `ServiceConfiguration` |
 
+### Not exported
+
+These members are internal to the package. Don't import them from outside `src/`, and keep them out of `src/index.ts` unless another package needs them.
+
+| Member | Kind | Why internal |
+|---|---|---|
+| `Runtime` | abstract class | Base of `Client` and `Server`; only reached through them |
+| `RunnerMiddleware` | class | Added to the middleware chain by `Client` and `Server` during set up |
+| `ExecutionClassResolver` | class | Wired into the serializer by the builders |
+| `jitarSegment` | const | Added to the execution managers by the builders |
+| `ResourceManager` | class | Built by `ServerBuilder` from the `setUp` / `tearDown` configuration |
+| `ContentType` | type | Derived type of `ContentTypes`, only used inside `Server` |
+| `RunRequest`, `ProvideRequest`, `ReportWorkerRequest`, `RemoveWorkerRequest` | types | Parameters of the `Server` operations; transport layers pass matching object literals |
+| All error classes (see [Error Handling](#error-handling)) | classes | Callers see `Server` errors as a message and status code in the `ServerResponse`; lifecycle and build errors are only caught generically |
+
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
 | `@jitar/configuration` | `ServiceConfiguration`, `GatewayConfiguration`, `WorkerConfiguration`, `RepositoryConfiguration`, `ProxyConfiguration`, `StandaloneConfiguration` |
-| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServiceUnavailable`, `Teapot`, `Unauthorized` for status code mapping; `ServiceUnavailable` as base of `ServerNotStarted` |
+| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServiceUnavailable`, `Teapot`, `Unauthorized` for status code mapping; `ServiceUnavailable` as base of `ServerNotStarted`; `BadRequest` as base of `MissingProcedureName`, `InvalidProcedureName`, `InvalidWorkerState` and `LocalGatewayNotAvailable` |
 | `@jitar/execution` | `ExecutionManager`, `Segment`, `Class`, `Request`, `Response`, `Runner`, `RunModes`, `RunMode`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
 | `@jitar/health` | `HealthManager` |
 | `@jitar/logging` | `Logger`, `LogLevel`, `LogLevels` |
@@ -156,7 +171,7 @@ Build pipeline:
 
 #### ResourceManager
 
-Manages lifecycle scripts (`setUp` / `tearDown`). On `start()`, imports all setup scripts via the `SourcingManager`. On `stop()`, imports all teardown scripts.
+Manages lifecycle scripts (`setUp` / `tearDown`). On `start()`, imports all setup scripts via the `SourcingManager`, concurrently (`Promise.all`, no defined order). On `stop()`, imports all teardown scripts the same way.
 
 #### RunnerMiddleware
 
@@ -184,25 +199,26 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 
 - **Private fields** — Use the `#` private field syntax (e.g., `readonly #url: string`).
 - **Allman brace style** — Opening braces on a new line, except for single-line functions.
-- **Default parameters** — Use the `??` nullish coalescing operator with defaults.
+- **Defaults** — Use default parameter values for optional lists (`filenames: string[] = []`) and the `??` nullish coalescing operator for optional configuration values (`configuration.logLevel ?? LogLevels.WARN`).
 - **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval. (Existing exception: `RunnerMiddleware.handle` uses `@typescript-eslint/no-unused-vars`.)
-- **Export style** — Use `export default` for classes and constants, `export { default as ... }` for named re-exports in `index.ts`.
-- **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files.
+- **Export style** — Use `export default` for classes, constants and types, `export { default as ... }` for named re-exports in `index.ts`, and `export { type default as ... }` / `export type { ... }` for type-only exports.
+- **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files (`../` before `./`), each block sorted alphabetically. Use `import type` for a module that only provides types, and the inline `type` modifier when a module provides both (`import LifecycleStates, { type LifecycleState } from ...`).
 - **Type definitions** — Define configuration types as `readonly` record types with optional fields.
-- **Error classes** — Always extend `Error` and pass `{ cause }` for the underlying error.
+- **Error classes** — Follow the Errors rules of [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md): errors returned to callers of the `Server` operations extend the matching `@jitar/errors` base, so `Server` maps them to the right status code (e.g. `ServerNotStarted extends ServiceUnavailable`, `InvalidProcedureName extends BadRequest`). Other errors, for building and the lifecycle (`NoServiceConfigured`, `RuntimeAlreadyRegistered`, `StartingServerFailed`, `ClientRestartNotSupported`, ...), extend `Error`, and errors that wrap another error pass it as `{ cause }`.
 - **Index file** (`src/index.ts`) re-exports all public types organized by category (definitions, client, server).
 
 ## Definitions
 
 | File | Description |
 |---|---|
+| `LifecycleStates` | Lifecycle state constants of `Client` and `Server`: `CREATED` (`created`), `STARTING` (`starting`), `STARTED` (`started`), `STOPPING` (`stopping`), `STOPPED` (`stopped`), with the derived `LifecycleState` union type (both exported) |
 | `ContentTypes` | Content type constants: `NULL` (`application/null`), `UNDEFINED` (`application/undefined`), `BOOLEAN` (`application/boolean`), `NUMBER` (`application/number`), `JSON` (`application/json`), `TEXT` (`text/plain`), with the derived `ContentType` union type (not exported from the package). `ServerResponse.contentType` stays a `string`, because a provided file can have any MIME type |
-| `ServerResponse` | Response type: `{ result: unknown, contentType: string, headers: Record<string, string>, status: number }` |
 
-## Request Types
+## Types
 
 | File | Description |
 |---|---|
+| `ServerResponse` | Response of every `Server` operation: `{ result: unknown, contentType: string, headers: Record<string, string>, status: number }` |
 | `RunRequest` | Procedure invocation: `{ fqn, version?, args, headers, mode }` |
 | `AddWorkerRequest` | Worker registration: `{ url, procedureNames, trustKey? }` |
 | `RemoveWorkerRequest` | Worker removal: `{ id, trustKey? }` |
@@ -211,7 +227,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 
 ## Error Handling
 
-| Error | When Thrown |
+| Error | When |
 |---|---|
 | `StartingClientFailed` | When `Client.start()` fails (wraps the underlying error with `{ cause }`) |
 | `StoppingClientFailed` | When `Client.stop()` fails (wraps the underlying error with `{ cause }`) |
