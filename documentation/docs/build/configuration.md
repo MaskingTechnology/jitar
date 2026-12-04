@@ -31,7 +31,7 @@ A basic configuration contains the following properties:
 ```
 
 ::: tip INFO
-The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${source}`.
+The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${source}`. Loading the configuration fails when a used variable is not set.
 ```json
 {
     "source": "${source}"

@@ -40,7 +40,7 @@ Configurations are placed in JSON files. The basic structure looks like this.
 ```
 
 ::: tip NOTE
-The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${ENVIRONMENT_VARIABLE_1}`.
+The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${ENVIRONMENT_VARIABLE_1}`. Loading the configuration fails when a used variable is not set.
 
 ```json
 {

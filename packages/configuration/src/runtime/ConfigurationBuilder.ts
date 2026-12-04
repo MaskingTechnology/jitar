@@ -1,7 +1,7 @@
 
 import type { Validator } from '@jitar/validation';
 
-import type { ConfigurationReader } from '../utils';
+import { ConfigurationFileNotFound, type ConfigurationReader } from '../utils';
 
 import RuntimeConfiguration, { DefaultValues, validationScheme } from './definitions/RuntimeConfiguration';
 import RuntimeConfigurationInvalid from './errors/RuntimeConfigurationInvalid';
@@ -17,29 +17,63 @@ export default class ConfigurationBuilder
         this.#validator = validator;
     }
 
-    async build(filename: string = DefaultValues.FILENAME): Promise<RuntimeConfiguration>
+    async build(filename?: string): Promise<RuntimeConfiguration>
     {
-        const configuration = await this.#reader.read(filename) as RuntimeConfiguration;
-        const validation = this.#validator.validate(configuration, validationScheme);
+        const isDefault = filename === undefined;
+        const configFile = filename ?? DefaultValues.FILENAME;
+
+        const content = await this.#read(configFile, isDefault);
+
+        this.#assertValid(content, configFile);
+
+        return this.#createConfiguration(content, configFile);
+    }
+
+    async #read(filename: string, isDefault: boolean): Promise<Record<string, unknown>>
+    {
+        const fileExists = await this.#reader.exists(filename);
+
+        if (fileExists)
+        {
+            return this.#reader.read(filename);
+        }
+
+        // A missing default file results in all default values,
+        // but a given file is expected to exist.
+        if (isDefault === false)
+        {
+            throw new ConfigurationFileNotFound(filename);
+        }
+
+        return {};
+    }
+
+    #assertValid(content: Record<string, unknown>, configFile: string): void
+    {
+        const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
-            throw new RuntimeConfigurationInvalid(filename, validation);
+            throw new RuntimeConfigurationInvalid(configFile, validation);
         }
+    }
 
-        configuration.source ??= DefaultValues.SOURCE;
-        configuration.target ??= DefaultValues.TARGET;
-        configuration.segments ??= DefaultValues.SEGMENTS;
-        configuration.resources ??= DefaultValues.RESOURCES;
-        configuration.build ??= DefaultValues.BUILD;
-        configuration.build.ignore ??= DefaultValues.BUILD_IGNORE;
-
-        configuration.meta =
-        {
-            root: this.#reader.getRootPath(),
-            configFile: filename
+    #createConfiguration(configuration: Partial<RuntimeConfiguration>, configFile: string): RuntimeConfiguration
+    {
+        return {
+            source: configuration.source ?? DefaultValues.SOURCE,
+            target: configuration.target ?? DefaultValues.TARGET,
+            segments: configuration.segments ?? DefaultValues.SEGMENTS,
+            resources: configuration.resources ?? DefaultValues.RESOURCES,
+            build:
+            {
+                ignore: configuration.build?.ignore ?? [...DefaultValues.BUILD_IGNORE]
+            },
+            meta:
+            {
+                root: this.#reader.getRootPath(),
+                configFile
+            }
         };
-
-        return configuration;
     }
 }

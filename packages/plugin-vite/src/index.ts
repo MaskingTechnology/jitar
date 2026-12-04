@@ -1,7 +1,7 @@
 
 import path from 'node:path';
 
-import { ConfigurationManager, BuildHelper } from 'jitar';
+import { LocalConfigurationManager, BuildHelper } from 'jitar';
 import { normalizePath, PluginOption, ResolvedConfig } from 'vite';
 
 const JITAR_SOURCE_ID = 'jitar';
@@ -83,12 +83,9 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         {
             jitarImported = false;
 
-            const configurationManager = new ConfigurationManager(paths.project.root);
+            const configurationManager = new LocalConfigurationManager(paths.project.root);
 
-            if (pluginConfig.environmentFile !== undefined)
-            {
-                await configurationManager.configureEnvironment(pluginConfig.environmentFile);
-            }
+            await configurationManager.configureEnvironment(pluginConfig.environmentFile);
 
             const configuration = await configurationManager.getRuntimeConfiguration(pluginConfig.configurationFile);
             paths.jitar.input = normalizePath(path.join(paths.project.root!, configuration.source));
