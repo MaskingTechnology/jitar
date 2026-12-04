@@ -1,6 +1,7 @@
 
-import ValidationResult from './types/ValidationResult';
-import ValidationScheme, { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
+import type ValidationResult from './types/ValidationResult';
+import type ValidationScheme from './types/ValidationScheme';
+import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
 
 type Data = Record<string, unknown>;
 

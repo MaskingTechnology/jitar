@@ -1,5 +1,5 @@
 
-import { ValidationScheme } from '../../src';
+import type { ValidationScheme } from '../../src';
 
 export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
 {
