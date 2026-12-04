@@ -171,7 +171,7 @@ Before anything is built, `build()` checks that at most one service type (`gatew
 
 #### ResourceManager
 
-Manages lifecycle scripts (`setUp` / `tearDown`). On `start()`, imports all setup scripts via the `SourcingManager`, concurrently (`Promise.all`, no defined order). On `stop()`, imports all teardown scripts the same way.
+Manages lifecycle scripts (`setUp` / `tearDown`). On `start()`, imports all setup scripts via the `SourcingManager`, concurrently (`Promise.all`, no defined order). On `stop()`, imports all teardown scripts the same way. This is intended (see [Decisions](#decisions)).
 
 #### RunnerMiddleware
 
@@ -192,6 +192,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 - **Middleware only on external requests**: `Server.run()` goes through the `MiddlewareManager`; `runInternal()` (used by `__run`) bypasses it.
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
 - **Roll back a failed start**: A failed `start()` stops what did start, so a process that exits after a failed start-up doesn't leave resources open. The tearDown scripts only run when all setUp scripts succeeded, because it's unknown what a failing setUp script did. A proxy (or worker) whose own start failed already counts as stopped in `@jitar/services`, so the roll back can't clean up inside it.
+- **Set up and tear down scripts run in parallel**: The scripts in the `setUp` and `tearDown` lists run concurrently, in no defined order. Scripts that must run in a specific order are grouped into a single script by the application (documented in `documentation/docs/develop/setup-and-teardown.md`). Running them sequentially was considered and rejected.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
 - **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted, and no new one can be built in the same process (see One runtime per process). This is enforced, see [Lifecycle state](#lifecycle-state).
 

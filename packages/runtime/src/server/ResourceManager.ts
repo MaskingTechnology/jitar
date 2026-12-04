@@ -36,6 +36,7 @@ export default class ResourceManager
 
     async #runScripts(scripts: string[]): Promise<void>
     {
+        // The scripts run in parallel, in no specific order. Steps that depend on each other belong in one script.
         await Promise.all(scripts.map(script => this.#sourcingManager.import(script)));
     }
 }
