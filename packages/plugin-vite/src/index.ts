@@ -85,10 +85,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
             const configurationManager = new LocalConfigurationManager(paths.project.root);
 
-            if (pluginConfig.environmentFile !== undefined)
-            {
-                await configurationManager.configureEnvironment(pluginConfig.environmentFile);
-            }
+            await configurationManager.configureEnvironment(pluginConfig.environmentFile);
 
             const configuration = await configurationManager.getRuntimeConfiguration(pluginConfig.configurationFile);
             paths.jitar.input = normalizePath(path.join(paths.project.root!, configuration.source));

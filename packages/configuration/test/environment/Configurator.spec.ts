@@ -1,14 +1,29 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { EnvironmentFileNotFound } from '../../src/environment';
+
+import { configurator, FILENAMES } from './fixtures';
+
 describe('environment/Configurator', () =>
 {
-    // The configurator only resolves the path and hands it to dotenv,
-    // which reads the file directly from the file system. There's
-    // nothing to test without touching real files.
+    // Loading an existing file is not tested, because dotenv
+    // reads it directly from the file system.
 
-    it('should not test third-party library functions', async () =>
+    describe('.configure(filename)', () =>
     {
-        expect(true).toBeTruthy();
+        it('should not load anything when no filename is given', async () =>
+        {
+            const promise = configurator.configure();
+
+            await expect(promise).resolves.toBeUndefined();
+        });
+
+        it('should throw EnvironmentFileNotFound when the given environment file does not exist', async () =>
+        {
+            const promise = configurator.configure(FILENAMES.MISSING);
+
+            await expect(promise).rejects.toEqual(new EnvironmentFileNotFound(FILENAMES.MISSING));
+        });
     });
 });

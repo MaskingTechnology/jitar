@@ -7,8 +7,6 @@ import { RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
 import { ServiceConfiguration, ServiceConfigurationBuilder } from './service';
 import { ConfigurationReader } from './utils';
 
-const DEFAULT_ENVIRONMENT_FILE = '.env';
-
 export default class ConfigurationManager
 {
     readonly #environmentConfigurator: EnvironmentConfigurator;
@@ -25,7 +23,7 @@ export default class ConfigurationManager
         this.#serviceConfigurationBuilder = new ServiceConfigurationBuilder(reader, validator);
     }
 
-    configureEnvironment(filename: string = DEFAULT_ENVIRONMENT_FILE): Promise<void>
+    configureEnvironment(filename?: string): Promise<void>
     {
         return this.#environmentConfigurator.configure(filename);
     }
