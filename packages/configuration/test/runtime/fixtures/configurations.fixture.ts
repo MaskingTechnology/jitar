@@ -53,7 +53,7 @@ const missingOutput: RuntimeConfiguration =
     segments: './segments',
     resources: './resources',
     build: { ignore: [] },
-    meta: { root, configFile: FILENAMES.MISSING }
+    meta: { root, configFile: FILENAMES.DEFAULT }
 };
 
 // Has an unknown field and a field with the wrong type

@@ -1,7 +1,7 @@
 
 import type { Validator } from '@jitar/validation';
 
-import type { ConfigurationReader } from '../utils';
+import { ConfigurationFileNotFound, type ConfigurationReader } from '../utils';
 
 import ServiceConfiguration, { validationScheme } from './definitions/ServiceConfiguration';
 import ServiceConfigurationInvalid from './errors/ServiceConfigurationInvalid';
@@ -19,6 +19,14 @@ export default class ConfigurationBuilder
 
     async build(filename: string): Promise<ServiceConfiguration>
     {
+        const fileExists = await this.#reader.exists(filename);
+
+        // A service has no default values, so the file is always required.
+        if (fileExists === false)
+        {
+            throw new ConfigurationFileNotFound(filename);
+        }
+
         const content = await this.#reader.read(filename);
         const validation = this.#validator.validate(content, validationScheme);
 

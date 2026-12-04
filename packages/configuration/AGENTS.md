@@ -30,8 +30,8 @@ The package exports the following at its entry point (`dist/index.js`):
 The `ConfigurationManager` (and so `LocalConfigurationManager`) exposes three methods:
 
 - `configureEnvironment(filename?: string)` — loads the given environment file; a file that does not exist throws `EnvironmentFileNotFound`. There is no default file: without a filename nothing is loaded, so callers pass their optional setting (`--env-file` in the CLI, `environmentFile` in the Vite plugin) straight through.
-- `getRuntimeConfiguration(filename?: string)` — builds runtime configuration (default filename: `'./jitar.json'`).
-- `getServiceConfiguration(filename: string)` — builds service configuration.
+- `getRuntimeConfiguration(filename?: string)` — builds runtime configuration. Without a filename it reads `'./jitar.json'` and applies all defaults when that file is missing; a given file that does not exist throws `ConfigurationFileNotFound`.
+- `getServiceConfiguration(filename: string)` — builds service configuration; a file that does not exist throws `ConfigurationFileNotFound`.
 
 ## Dependencies
 
@@ -65,7 +65,7 @@ src/
 │   └── errors/                       ← ServiceConfigurationInvalid
 └── utils/                            ← Shared utility: JSON reading with env var interpolation
     ├── ConfigurationReader.ts        ← Reads JSON, replaces ${VAR} patterns
-    └── errors/                       ← EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile
+    └── errors/                       ← ConfigurationFileNotFound, EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile
 ```
 
 ## Architecture
@@ -80,8 +80,8 @@ src/
 | `LocalConfigurationManager` | Public entry point — creates a `LocalFileManager` for the root path and passes it to `ConfigurationManager` |
 | `EnvironmentConfigurator` | Does nothing without a filename; otherwise checks that the given environment file exists (through the file manager), throws `EnvironmentFileNotFound` when it doesn't, and loads it via `dotenv` |
 | `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON, `InvalidConfigurationContent` for malformed JSON and `EnvironmentVariableNotSet` for missing variables |
-| `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile) |
-| `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta` |
+| `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile); requires a given file to exist |
+| `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta`; always requires the file to exist |
 | `RuntimeConfiguration` | Type + validation scheme for build-time configuration |
 | `ServiceConfiguration` | Type + validation scheme for runtime service configuration (aggregates all sub-types) |
 
@@ -104,7 +104,8 @@ Each configuration type exports a `validationScheme` (of type `ValidationScheme`
 - **File manager injection**: `ConfigurationManager` depends on the `FileManager` base class, not on `LocalFileManager`, so other variants (for example a future `RemoteConfigurationManager`) can provide their own file manager. Each variant is a `*ConfigurationManager` subclass that only creates its file manager. Note that `EnvironmentConfigurator` hands the resolved path to `dotenv`, which always reads from the local file system.
 - **Environment variable interpolation**: `${VAR}` patterns are replaced in the raw JSON text, with the value escaped for use inside a JSON string. A variable that is not set throws `EnvironmentVariableNotSet` instead of resolving to a placeholder, because a placeholder would turn a missing secret (like a `trustKey`) into a known value.
 - **No default environment file**: Like Node.js, the package never loads a `.env` file on its own. An environment file is only loaded when one is given, and a given file must exist; otherwise a typo in the path would silently start the application without its environment. Deciding what happens without a file is this package's responsibility, so callers don't check for `undefined` themselves.
-- **ConfigurationReader returns `{}` for non-existing files**: This allows builders to apply all defaults when no configuration file is present.
+- **ConfigurationReader returns `{}` for non-existing files**: This allows the runtime builder to apply all defaults when the default `./jitar.json` is not present.
+- **A given configuration file must exist**: Like the environment file, a configuration file that was given explicitly must exist, otherwise a typo in the path would silently fall back to defaults or report missing fields. The builders check this with `ConfigurationReader.exists()` and throw `ConfigurationFileNotFound`: the service builder always (a service has no defaults), the runtime builder only when a filename was given.
 - **ConfigurationReader throws `InvalidConfigurationFile` for non-JSON files**: Only `.json` files are accepted.
 
 ## Coding Conventions
@@ -132,6 +133,7 @@ Package-specific conventions:
 
 - `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n<error messages joined by '\n'>`.
 - `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid service configuration '<filename>'\n => <error messages joined by '\n => '>`.
+- `ConfigurationFileNotFound` — thrown when the service configuration file, or a runtime configuration file that was given explicitly, does not exist. Message format: `Configuration file '<filename>' not found`.
 - `EnvironmentFileNotFound` — thrown when the given environment file does not exist. Message format: `Environment file '<filename>' not found`.
 - `EnvironmentVariableNotSet` — thrown when a configuration file uses a `${VAR}` pattern for a variable that is not set. Message format: `Environment variable '<name>' used in '<filename>' is not set`.
 - `InvalidConfigurationContent` — thrown when a JSON configuration file cannot be parsed; the `SyntaxError` is passed as `cause`. Message format: `Configuration file '<filename>' does not contain valid JSON`.

@@ -13,3 +13,9 @@ const reader = new ConfigurationReader(fileManager);
 const validator = new Validator();
 
 export const configurationBuilder = new RuntimeConfigurationBuilder(reader, validator);
+
+// Has no files at all, so also the default configuration file is missing
+const emptyFileManager = new TestFileManager([]);
+const emptyReader = new ConfigurationReader(emptyFileManager);
+
+export const emptyConfigurationBuilder = new RuntimeConfigurationBuilder(emptyReader, validator);

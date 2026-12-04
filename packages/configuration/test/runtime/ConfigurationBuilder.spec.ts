@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { RuntimeConfigurationInvalid } from '../../src/runtime';
+import { ConfigurationFileNotFound } from '../../src/utils';
 
-import { configurationBuilder, CONFIGURATIONS, FILENAMES, VALIDATION_RESULTS } from './fixtures';
+import { configurationBuilder, CONFIGURATIONS, emptyConfigurationBuilder, FILENAMES, VALIDATION_RESULTS } from './fixtures';
 
 describe('runtime/ConfigurationBuilder', () =>
 {
@@ -30,11 +31,18 @@ describe('runtime/ConfigurationBuilder', () =>
             await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.EMPTY_BUILD);
         });
 
-        it('should apply all default values when the configuration file does not exist', async () =>
+        it('should apply all default values when no filename is given and the default file does not exist', async () =>
+        {
+            const promise = emptyConfigurationBuilder.build();
+
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.MISSING);
+        });
+
+        it('should throw ConfigurationFileNotFound when the given configuration file does not exist', async () =>
         {
             const promise = configurationBuilder.build(FILENAMES.MISSING);
 
-            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.MISSING);
+            await expect(promise).rejects.toEqual(new ConfigurationFileNotFound(FILENAMES.MISSING));
         });
 
         it('should throw RuntimeConfigurationInvalid when the configuration is invalid', async () =>

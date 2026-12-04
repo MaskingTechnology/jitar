@@ -21,9 +21,14 @@ export default class ConfigurationReader
         return this.#fileManager.getAbsolutePath('.');
     }
 
+    exists(filename: string): Promise<boolean>
+    {
+        return this.#fileManager.exists(filename);
+    }
+
     async read(filename: string): Promise<Record<string, unknown>>
     {
-        const fileExists = await this.#fileManager.exists(filename);
+        const fileExists = await this.exists(filename);
 
         if (fileExists === false)
         {

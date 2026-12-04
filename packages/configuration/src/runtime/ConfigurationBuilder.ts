@@ -1,7 +1,7 @@
 
 import type { Validator } from '@jitar/validation';
 
-import type { ConfigurationReader } from '../utils';
+import { ConfigurationFileNotFound, type ConfigurationReader } from '../utils';
 
 import RuntimeConfiguration, { DefaultValues, validationScheme } from './definitions/RuntimeConfiguration';
 import RuntimeConfigurationInvalid from './errors/RuntimeConfigurationInvalid';
@@ -17,14 +17,22 @@ export default class ConfigurationBuilder
         this.#validator = validator;
     }
 
-    async build(filename: string = DefaultValues.FILENAME): Promise<RuntimeConfiguration>
+    async build(filename?: string): Promise<RuntimeConfiguration>
     {
-        const content = await this.#reader.read(filename);
+        // A missing default file results in all default values,
+        // but a given file is expected to exist.
+        if (filename !== undefined)
+        {
+            await this.#assertExists(filename);
+        }
+
+        const configFile = filename ?? DefaultValues.FILENAME;
+        const content = await this.#reader.read(configFile);
         const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
-            throw new RuntimeConfigurationInvalid(filename, validation);
+            throw new RuntimeConfigurationInvalid(configFile, validation);
         }
 
         const configuration = content as Partial<RuntimeConfiguration>;
@@ -41,8 +49,18 @@ export default class ConfigurationBuilder
             meta:
             {
                 root: this.#reader.getRootPath(),
-                configFile: filename
+                configFile
             }
         };
+    }
+
+    async #assertExists(filename: string): Promise<void>
+    {
+        const fileExists = await this.#reader.exists(filename);
+
+        if (fileExists === false)
+        {
+            throw new ConfigurationFileNotFound(filename);
+        }
     }
 }
