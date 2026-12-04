@@ -125,7 +125,11 @@ export default class Logger
 
             const cause = causeValue !== undefined ? `\n=>${causeValue}` : '';
 
-            return `${object.message}${cause}`;
+            const description = object.message !== ''
+                ? `${object.name}: ${object.message}`
+                : object.name;
+
+            return `${description}${cause}`;
         }
 
         return JSON.stringify(object, this.#createReplacer());

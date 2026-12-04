@@ -289,11 +289,18 @@ describe('Logger', () =>
             expect(writer.lastMessage).toMatch(OUTPUT.NULL);
         });
 
-        it('should format an error by its message', () =>
+        it('should format an error by its name and message', () =>
         {
             infoLogger.info(INPUT.ERROR);
 
             expect(writer.lastMessage).toMatch(OUTPUT.ERROR);
+        });
+
+        it('should format an error without a message by its name', () =>
+        {
+            infoLogger.info(INPUT.ERROR_WITHOUT_MESSAGE);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITHOUT_MESSAGE);
         });
 
         it('should format an error with its cause', () =>
