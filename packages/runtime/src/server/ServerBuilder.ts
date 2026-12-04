@@ -12,9 +12,12 @@ import type { SourcingManager } from '@jitar/sourcing';
 import ExecutionClassResolver from '../ExecutionClassResolver';
 import jitarSegment from '../jitarSegment';
 
+import MultipleServicesConfigured from './errors/MultipleServicesConfigured';
 import NoServiceConfigured from './errors/NoServiceConfigured';
 import ResourceManager from './ResourceManager';
 import Server from './Server';
+
+const SERVICE_TYPES = ['gateway', 'worker', 'repository', 'proxy', 'standalone'] as const;
 
 export default class ServerBuilder
 {
@@ -29,6 +32,8 @@ export default class ServerBuilder
 
     async build(configuration: ServiceConfiguration, logLevel?: LogLevel): Promise<Server>
     {
+        this.#assureSingleService(configuration);
+
         const setUpScripts = configuration.setUp;
         const tearDownScripts = configuration.tearDown;
         const middleware = configuration.middleware;
@@ -45,6 +50,17 @@ export default class ServerBuilder
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
         return new Server({ proxy, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
+    }
+
+    #assureSingleService(configuration: ServiceConfiguration): void
+    {
+        // Without this check, only the first configured service type would be built
+        const serviceTypes = SERVICE_TYPES.filter(type => configuration[type] !== undefined);
+
+        if (serviceTypes.length > 1)
+        {
+            throw new MultipleServicesConfigured([...serviceTypes]);
+        }
     }
 
     #buildLocalProxy(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>

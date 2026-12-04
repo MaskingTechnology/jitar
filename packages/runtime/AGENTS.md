@@ -62,7 +62,7 @@ src/
 │   └── ClientBuilder.ts            ← Builds a Client (and its LocalWorker + RemoteGateway) from a RemoteBuilder
 ├── server/
 │   ├── definitions/                ← ContentTypes
-│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured, MissingProcedureName, InvalidProcedureName, InvalidWorkerState, LocalGatewayNotAvailable
+│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured, MultipleServicesConfigured, MissingProcedureName, InvalidProcedureName, InvalidWorkerState, LocalGatewayNotAvailable
 │   ├── types/                      ← Request/response types (RunRequest, AddWorkerRequest, ..., ServerResponse)
 │   ├── ResourceManager.ts          ← Runs setUp / tearDown scripts
 │   ├── Server.ts                   ← Server runtime (LocalProxy + middleware + resources)
@@ -158,7 +158,7 @@ Constructs a `Server` from a `ServiceConfiguration` (constructor takes a `Sourci
 | `ProxyConfiguration` | Proxy mode: composites a remote repository + remote gateway |
 | `StandaloneConfiguration` | Standalone mode: local repository + local worker |
 
-Build pipeline:
+Before anything is built, `build()` checks that at most one service type (`gateway`, `worker`, `repository`, `proxy`, `standalone`) is configured, and throws `MultipleServicesConfigured` (naming the types) otherwise. Build pipeline:
 
 1. Extracts configuration: `setUp`, `tearDown`, `middleware`, `healthChecks`.
 2. Creates a `Logger` (uses the `Logger` default level when no `logLevel` is given).
@@ -237,6 +237,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 | `ServerRestartNotSupported` | When `Server.start()` is called after the server was stopped (extends `Error`) |
 | `ServerNotStarted` | When a `Server` operation is called while the server is not started (extends `ServiceUnavailable`, so status 503; returned, not thrown) |
 | `NoServiceConfigured` | When `ServerBuilder` cannot match any service type in the configuration |
+| `MultipleServicesConfigured` | When `ServerBuilder` gets a configuration with more than one service type (extends `Error`; the message names the types) |
 | `MissingProcedureName` | When a run request has an empty procedure name (extends `BadRequest`, so status 400; returned, not thrown) |
 | `InvalidProcedureName` | When a run request's procedure name contains `..` (extends `BadRequest`, so status 400; returned, not thrown) |
 | `InvalidWorkerState` | When a worker report has a state that isn't one of the `States` of `@jitar/services` (extends `BadRequest`, so status 400; returned, not thrown) |

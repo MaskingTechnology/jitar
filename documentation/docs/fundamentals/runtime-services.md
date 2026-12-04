@@ -60,7 +60,7 @@ The following properties are configured at root level:
 * middlewares - optional list of [middleware modules](../develop/middleware.md) to load.
 * SERVICE_TYPE - configuration of the specific service (differs per type).
 
-An instance can only run one type of service. Each service has its own configuration properties. All types and their properties are explained next.
+An instance can only run one type of service, so a configuration must contain exactly one service type. Jitar won't start when it contains none or more than one. Each service has its own configuration properties. All types and their properties are explained next.
 
 ## Worker
 

@@ -5,6 +5,7 @@ import { StatusCodes } from '@jitar/execution';
 import { LogLevels } from '@jitar/logging';
 import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, RemoteGateway, RemoteRepository, States } from '@jitar/services';
 
+import MultipleServicesConfigured from '../../src/server/errors/MultipleServicesConfigured';
 import NoServiceConfigured from '../../src/server/errors/NoServiceConfigured';
 import Server from '../../src/server/Server';
 
@@ -78,6 +79,13 @@ describe('server/ServerBuilder', () =>
             const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.UNKNOWN, logLevel);
 
             await expect(promise).rejects.toEqual(new NoServiceConfigured());
+        });
+
+        it('should throw when more than one service is configured', async () =>
+        {
+            const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.MULTIPLE, logLevel);
+
+            await expect(promise).rejects.toEqual(new MultipleServicesConfigured(['worker', 'repository']));
         });
 
         it('should map the configured segment names to segment files', async () =>
