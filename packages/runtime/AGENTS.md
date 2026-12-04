@@ -169,6 +169,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 - **Middleware only on external requests**: `Server.run()` goes through the `MiddlewareManager`; `runInternal()` (used by `__run`) bypasses it.
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
+- **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted; build a new one instead.
 
 ## Coding Conventions
 
