@@ -18,6 +18,7 @@ type Options =
     remote?: Remote;
     registerAtGateway?: boolean;
     healthy?: boolean;
+    failHealthStart?: boolean;
     scheduleManager?: TestScheduleManager;
 };
 
@@ -36,7 +37,7 @@ function createWorker(options: Options = {}): LocalWorker
         ? undefined
         : new RemoteGateway({ url: VALUES.GATEWAY_URL, remote: options.remote });
 
-    const healthManager = new TestHealthManager({ healthy: options.healthy });
+    const healthManager = new TestHealthManager({ healthy: options.healthy, failStart: options.failHealthStart });
     const scheduleManager = options.scheduleManager ?? SCHEDULE_MANAGERS.GENERAL;
 
     return new LocalWorker({
@@ -60,6 +61,13 @@ const publicRemoteWorker = createWorker({ remote: REMOTES.PUBLIC_GATEWAY });
 
 const registeringWorker = createWorker({ trustKey, remote: REMOTES.REGISTERING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.REGISTERING });
 const notRegisteringWorker = createWorker({ trustKey, remote: REMOTES.NOT_REGISTERING_GATEWAY });
+
+// It has a gateway, but never registered at it
+const unregisteredWorker = createWorker({ trustKey, remote: REMOTES.UNREGISTERED_GATEWAY });
+await unregisteredWorker.start();
+
+// Its health manager fails to start, so its gateway doesn't start
+const failingHealthWorker = createWorker({ trustKey, remote: REMOTES.FAILING_HEALTH_GATEWAY, failHealthStart: true });
 
 const stoppingWorker = createWorker({ trustKey, remote: REMOTES.STOPPING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.STOPPING });
 await stoppingWorker.start();
@@ -95,6 +103,8 @@ export const LOCAL_WORKERS =
     PUBLIC_REMOTE: publicRemoteWorker,
     REGISTERING: registeringWorker,
     NOT_REGISTERING: notRegisteringWorker,
+    UNREGISTERED: unregisteredWorker,
+    FAILING_HEALTH: failingHealthWorker,
     STOPPING: stoppingWorker,
     REPORTING: reportingWorker,
     FORGOTTEN: forgottenWorker,

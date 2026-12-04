@@ -114,6 +114,18 @@ describe('worker/LocalWorker', () =>
             expect(SCHEDULE_MANAGERS.NOT_ADDED.lastTask.started).toBeFalsy();
             expect(notAddedWorker.state).toBe(States.STOPPED);
         });
+
+        it('should stop its execution manager, be stopped and rethrow when its health manager fails to start', async () =>
+        {
+            const failingHealthWorker = LOCAL_WORKERS.FAILING_HEALTH;
+
+            const promise = failingHealthWorker.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(REMOTES.FAILING_HEALTH_GATEWAY.connected).toBeFalsy();
+            expect(failingHealthWorker.getProcedureNames()).toEqual([]);
+            expect(failingHealthWorker.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>
@@ -129,6 +141,18 @@ describe('worker/LocalWorker', () =>
             expect(remote.removedWorker).toEqual({ id: VALUES.WORKER_ID, trustKey: VALUES.TRUST_KEY });
             expect(remote.connected).toBeFalsy();
             expect(stoppingWorker.state).toBe(States.STOPPED);
+        });
+
+        it('should stop its gateway without removing itself when it is not registered', async () =>
+        {
+            const unregisteredWorker = LOCAL_WORKERS.UNREGISTERED;
+            const remote = REMOTES.UNREGISTERED_GATEWAY;
+
+            await unregisteredWorker.stop();
+
+            expect(remote.removedWorker).toBeUndefined();
+            expect(remote.connected).toBeFalsy();
+            expect(unregisteredWorker.state).toBe(States.STOPPED);
         });
 
         it('should stop when removing itself from the gateway fails', async () =>

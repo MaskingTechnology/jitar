@@ -102,6 +102,16 @@ describe('worker/RemoteWorker', () =>
             expect(degradedWorker.state).toBe(States.STOPPED);
         });
 
+        it('should not disconnect from the remote when it never connected', async () =>
+        {
+            const neverStartedWorker = REMOTE_WORKERS.NEVER_STARTED;
+
+            const promise = neverStartedWorker.stop();
+
+            await expect(promise).resolves.toBeUndefined();
+            expect(neverStartedWorker.state).toBe(States.STOPPED);
+        });
+
         it('should be stopped and rethrow when disconnecting from the remote fails', async () =>
         {
             const failingStopWorker = REMOTE_WORKERS.FAILING_STOP;

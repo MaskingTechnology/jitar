@@ -157,5 +157,17 @@ describe('common/StateManager', () =>
         });
     });
 
+    describe('.setUnavailable()', () =>
+    {
+        it('should set the unavailable state', () =>
+        {
+            const unsettingManager = STATE_MANAGERS.UNSETTING;
+
+            unsettingManager.setUnavailable();
+
+            expect(unsettingManager.state).toBe(States.UNAVAILABLE);
+        });
+    });
+
     // The other setters only assign a state, which is covered by the tests above
 });

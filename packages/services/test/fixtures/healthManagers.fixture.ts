@@ -8,6 +8,7 @@ import { VALUES } from './values.fixture';
 type Options =
 {
     healthy?: boolean;
+    failStart?: boolean;
     failCheck?: boolean;
     failStop?: boolean;
 };
@@ -16,6 +17,7 @@ type Options =
 export class TestHealthManager extends HealthManager
 {
     readonly #healthy: boolean;
+    readonly #failStart: boolean;
     readonly #failCheck: boolean;
     readonly #failStop: boolean;
 
@@ -24,8 +26,19 @@ export class TestHealthManager extends HealthManager
         super(sourcingManager);
 
         this.#healthy = options.healthy ?? true;
+        this.#failStart = options.failStart ?? false;
         this.#failCheck = options.failCheck ?? false;
         this.#failStop = options.failStop ?? false;
+    }
+
+    async start(): Promise<void>
+    {
+        if (this.#failStart)
+        {
+            throw new ServerError();
+        }
+
+        return super.start();
     }
 
     async stop(): Promise<void>

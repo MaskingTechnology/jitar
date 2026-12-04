@@ -142,6 +142,13 @@ describe('repository/LocalRepository', () =>
             await expect(emptyPromise).resolves.toEqual(FILES.HTML);
         });
 
+        it('should provide the configured index file for the root path', async () =>
+        {
+            const promise = LOCAL_REPOSITORIES.CUSTOM_INDEX.provide(FILENAMES.ROOT);
+
+            await expect(promise).resolves.toEqual(FILES.HOME);
+        });
+
         it('should provide the fallback file when the file is not found', async () =>
         {
             const promise = webRepository.provide(FILENAMES.TXT);

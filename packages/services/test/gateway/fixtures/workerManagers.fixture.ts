@@ -23,6 +23,11 @@ readdingManager.addWorker(REMOTE_WORKERS.READDED);
 const exposingManager = new WorkerManager(scheduleManager);
 exposingManager.addWorker(REMOTE_WORKERS.EXPOSED);
 
+// The manager has no balancer for the procedure its worker got after it was added
+const growingManager = new WorkerManager(scheduleManager);
+growingManager.addWorker(REMOTE_WORKERS.GROWN);
+REMOTE_WORKERS.GROWN.grow();
+
 const startingManager = new WorkerManager(SCHEDULE_MANAGERS.STARTING);
 
 const stoppingManager = new WorkerManager(SCHEDULE_MANAGERS.STOPPING);
@@ -39,6 +44,7 @@ export const WORKER_MANAGERS =
     REMOVING: removingManager,
     READDING: readdingManager,
     EXPOSING: exposingManager,
+    GROWING: growingManager,
     STARTING: startingManager,
     STOPPING: stoppingManager,
     MONITORING: monitoringManager

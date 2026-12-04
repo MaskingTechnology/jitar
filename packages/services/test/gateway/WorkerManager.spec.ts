@@ -174,6 +174,18 @@ describe('gateway/WorkerManager', () =>
             await expect(promise).rejects.toEqual(new ProcedureNotFound('second'));
         });
 
+        it('should remove a worker with a procedure it has no balancer for', () =>
+        {
+            const growingManager = WORKER_MANAGERS.GROWING;
+            const grownWorker = REMOTE_WORKERS.GROWN;
+
+            const worker = growingManager.removeWorker(grownWorker.id as string);
+
+            expect(worker).toBe(grownWorker);
+            expect(growingManager.workers).toEqual([]);
+            expect(growingManager.balancers.size).toBe(0);
+        });
+
         it('should throw an error when worker id is unknown', () =>
         {
             const run = () => removingManager.removeWorker(VALUES.UNKNOWN_WORKER_ID);

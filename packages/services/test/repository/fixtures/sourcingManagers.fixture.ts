@@ -26,6 +26,7 @@ class MockSourcingManager extends LocalSourcingManager
             case FILENAMES.HTML: return FILES.HTML;
             case FILENAMES.PNG: return FILES.PNG;
             case FILENAMES.DIR_INDEX: return FILES.DIR_HTML;
+            case FILENAMES.HOME: return FILES.HOME;
             default: throw new FileNotFound(filename);
         }
     }

@@ -10,6 +10,8 @@ export const REMOTES =
     PUBLIC_GATEWAY: new TestRemote(),
     REGISTERING_GATEWAY: new TestRemote(),
     NOT_REGISTERING_GATEWAY: new TestRemote(),
+    UNREGISTERED_GATEWAY: new TestRemote(),
+    FAILING_HEALTH_GATEWAY: new TestRemote(),
     STOPPING_GATEWAY: new TestRemote(),
     REPORTING_GATEWAY: new TestRemote(),
     FORGETFUL_GATEWAY: new TestRemote({ unknownWorkerId: VALUES.UNKNOWN_WORKER_ID }),
@@ -25,5 +27,6 @@ export const REMOTES =
     DEGRADED_WORKER: new TestRemote(),
     NOT_CONNECTING_WORKER: new TestRemote({ failConnect: true }),
     NOT_DISCONNECTING_WORKER: new TestRemote({ failDisconnect: true }),
+    NEVER_CONNECTED_WORKER: new TestRemote({ failDisconnect: true }),
     UNHEALTHY_WORKER: new TestRemote({ healthy: false })
 };

@@ -25,6 +25,9 @@ const failingStartWorker = new RemoteWorker({ url, procedureNames, remote: REMOT
 const failingStopWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.NOT_DISCONNECTING_WORKER });
 await failingStopWorker.start();
 
+// Never started, and its remote fails to disconnect, so a disconnect would show
+const neverStartedWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.NEVER_CONNECTED_WORKER });
+
 // The thresholds of zero make it stopped on its first update, while its remote is still connected
 const degradedWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.DEGRADED_WORKER, unavailableThreshold: 0, stoppedThreshold: 0 });
 await degradedWorker.start();
@@ -51,6 +54,7 @@ export const REMOTE_WORKERS =
     STOPPING: stoppingWorker,
     FAILING_START: failingStartWorker,
     FAILING_STOP: failingStopWorker,
+    NEVER_STARTED: neverStartedWorker,
     DEGRADED: degradedWorker,
     COPYING: copyingWorker,
     UNHEALTHY: unhealthyWorker,

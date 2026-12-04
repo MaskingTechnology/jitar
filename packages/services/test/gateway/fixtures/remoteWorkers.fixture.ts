@@ -6,6 +6,22 @@ import { VALUES } from '../../fixtures';
 
 import { REMOTES } from './remotes.fixture';
 
+// Gets another procedure after it was added, like a worker that loads a segment later
+class GrowingWorker extends RemoteWorker
+{
+    #procedureNames = ['first'];
+
+    grow(): void
+    {
+        this.#procedureNames = ['first', 'third'];
+    }
+
+    getProcedureNames(): string[]
+    {
+        return [...this.#procedureNames];
+    }
+}
+
 const url = VALUES.URL;
 const remote = REMOTES.WORKER;
 
@@ -49,6 +65,7 @@ const removedWorker = new RemoteWorker({ url, procedureNames: firstAndSecondProc
 const keptWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 const readdedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 const exposedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
+const grownWorker = new GrowingWorker({ url, procedureNames: firstProcedureNames, remote });
 
 // Reported recently, so it stays available when monitored
 const activeWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
@@ -76,6 +93,7 @@ export const REMOTE_WORKERS =
     KEPT: keptWorker,
     READDED: readdedWorker,
     EXPOSED: exposedWorker,
+    GROWN: grownWorker,
     ACTIVE: activeWorker,
     EXPIRED: expiredWorker
 };

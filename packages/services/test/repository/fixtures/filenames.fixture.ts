@@ -10,5 +10,6 @@ export const FILENAMES =
     DIR: 'dir',
     DIR_SLASH: 'dir/',
     DIR_INDEX: 'dir/index.html',
-    MISSING_FALLBACK: 'missing.html'
+    MISSING_FALLBACK: 'missing.html',
+    HOME: 'home.html'
 };
