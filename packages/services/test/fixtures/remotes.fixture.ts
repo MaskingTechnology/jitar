@@ -7,6 +7,7 @@ import type Remote from '../../src/common/Remote';
 import type RemoteBuilder from '../../src/common/RemoteBuilder';
 import type { State } from '../../src/common/definitions/States';
 
+import { HEALTH_CHECKS } from './healthChecks.fixture';
 import { VALUES } from './values.fixture';
 
 type Options =
@@ -108,7 +109,7 @@ export class TestRemote implements Remote
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        return new Map([[VALUES.HEALTH_CHECK_NAME, this.#healthy]]);
+        return new Map(this.#healthy ? HEALTH_CHECKS.HEALTHY : HEALTH_CHECKS.UNHEALTHY);
     }
 
     async addWorker(url: string, procedureNames: string[], trustKey?: string): Promise<string>

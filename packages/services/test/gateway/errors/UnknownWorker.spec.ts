@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NotFound } from '@jitar/errors';
 
-import { ERRORS } from './fixtures';
+import { ERRORS, VALUES } from './fixtures';
 
 const unknownWorker = ERRORS.UNKNOWN_WORKER;
 
@@ -21,6 +21,6 @@ describe('gateway/errors/UnknownWorker', () =>
 
     it('should have the given id', () =>
     {
-        expect(unknownWorker.id).toBe(ERRORS.UNKNOWN_WORKER_ID);
+        expect(unknownWorker.id).toBe(VALUES.UNKNOWN_WORKER_ID);
     });
 });

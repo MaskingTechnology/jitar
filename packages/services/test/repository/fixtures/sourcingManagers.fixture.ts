@@ -2,8 +2,9 @@
 import { NotImplemented } from '@jitar/errors';
 import { type File, FileNotFound, LocalSourcingManager } from '@jitar/sourcing';
 
+import { FILES } from '../../fixtures';
+
 import { FILENAMES } from './filenames.fixture';
-import { FILES } from './files.fixture';
 
 class MockSourcingManager extends LocalSourcingManager
 {

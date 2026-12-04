@@ -1,12 +1,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ProcedureNotFound, Response, StatusCodes } from '@jitar/execution';
+import { ProcedureNotFound } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
 import UnknownWorker from '../../src/gateway/errors/UnknownWorker';
 
-import { REMOTE_WORKERS, REMOTES, REQUESTS, SCHEDULE_MANAGERS, VALUES, WORKER_MANAGERS } from './fixtures';
+import { REMOTE_WORKERS, REMOTES, REQUESTS, RESPONSES, SCHEDULE_MANAGERS, VALUES, WORKER_MANAGERS } from './fixtures';
 
 const filledManager = WORKER_MANAGERS.FILLED;
 
@@ -200,7 +200,7 @@ describe('gateway/WorkerManager', () =>
         {
             const promise = filledManager.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
+            await expect(promise).resolves.toEqual(RESPONSES.REMOTE);
         });
 
         it('should not run a non-existing procedure', async () =>

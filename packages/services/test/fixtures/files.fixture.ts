@@ -7,5 +7,5 @@ export const FILES =
     DIR_HTML: new File('dir/index.html', 'text/html', Buffer.from('Hello, directory!')),
     HOME: new File('home.html', 'text/html', Buffer.from('Hello, home!')),
     PNG: new File('logo.png', 'image/png', Buffer.from('Fake image')),
-    REMOTE: new File('remote.txt', 'text/plain', 'Hello, remote!')
+    TEXT: new File('readme.txt', 'text/plain', 'Hello, text!')
 };

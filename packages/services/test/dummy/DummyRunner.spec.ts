@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { NotImplemented } from '@jitar/errors';
-import { Request, RunModes, Version } from '@jitar/execution';
 
 import DummyRunner from '../../src/dummy/DummyRunner';
 import States from '../../src/common/definitions/States';
+
+import { REQUESTS } from '../fixtures';
 
 const runner = new DummyRunner();
 
@@ -115,9 +116,7 @@ describe('dummy/DummyRunner', () =>
     {
         it('should not be implemented', () =>
         {
-            const request = new Request('procedure', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
-
-            const run = () => runner.run(request);
+            const run = () => runner.run(REQUESTS.FIRST);
 
             expect(run).toThrow(new NotImplemented());
         });

@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { NotImplemented, ServerError } from '@jitar/errors';
-import { Response, StatusCodes } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
 
-import { REMOTE_GATEWAYS, REMOTE_WORKERS, REMOTES, REQUESTS, VALUES } from './fixtures';
+import { HEALTH_CHECKS, REMOTE_GATEWAYS, REMOTE_WORKERS, REMOTES, REQUESTS, RESPONSES, VALUES } from './fixtures';
 
 const generalGateway = REMOTE_GATEWAYS.GENERAL;
 const gatewayRemote = REMOTES.GATEWAY;
@@ -104,7 +103,7 @@ describe('gateway/RemoteGateway', () =>
         {
             const health = await generalGateway.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 
@@ -165,7 +164,7 @@ describe('gateway/RemoteGateway', () =>
         {
             const response = await generalGateway.run(REQUESTS.FIRST);
 
-            expect(response).toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
+            expect(response).toEqual(RESPONSES.REMOTE);
             expect(gatewayRemote.request).toBe(REQUESTS.FIRST);
         });
     });

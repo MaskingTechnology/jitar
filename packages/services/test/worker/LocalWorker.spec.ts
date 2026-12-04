@@ -8,7 +8,7 @@ import States from '../../src/common/definitions/States';
 import HeaderKeys from '../../src/worker/definitions/HeaderKeys';
 import RequestNotTrusted from '../../src/worker/errors/RequestNotTrusted';
 
-import { DATA_ENCODING, DATES, LOCAL_WORKERS, REMOTES, SCHEDULE_MANAGERS, VALUES } from './fixtures';
+import { DATA_ENCODING, DATES, HEALTH_CHECKS, LOCAL_WORKERS, REMOTES, SCHEDULE_MANAGERS, VALUES } from './fixtures';
 
 const publicWorker = LOCAL_WORKERS.PUBLIC;
 const protectedWorker = LOCAL_WORKERS.PROTECTED;
@@ -232,7 +232,7 @@ describe('worker/LocalWorker', () =>
         {
             const health = await protectedWorker.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 

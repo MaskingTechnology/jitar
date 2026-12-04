@@ -8,9 +8,7 @@ import type RunnerService from '../../../src/RunnerService';
 import States from '../../../src/common/definitions/States';
 import type { State } from '../../../src/common/definitions/States';
 
-import { VALUES } from '../../fixtures';
-
-import { FILES } from './files.fixture';
+import { FILES, VALUES } from '../../fixtures';
 
 type Options =
 {

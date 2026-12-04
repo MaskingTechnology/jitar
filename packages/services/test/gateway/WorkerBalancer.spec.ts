@@ -1,11 +1,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Response, StatusCodes } from '@jitar/execution';
 
 import NoWorkerAvailable from '../../src/gateway/errors/NoWorkerAvailable';
 
-import { REMOTE_WORKERS, REQUESTS, VALUES, WORKER_BALANCERS } from './fixtures';
+import { REMOTE_WORKERS, REQUESTS, RESPONSES, WORKER_BALANCERS } from './fixtures';
 
 const emptyBalancer = WORKER_BALANCERS.EMPTY;
 
@@ -104,7 +103,7 @@ describe('gateway/WorkerBalancer', () =>
         {
             const promise = WORKER_BALANCERS.RUNNING.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
+            await expect(promise).resolves.toEqual(RESPONSES.REMOTE);
         });
 
         it('should throw a worker not available error when it has no available worker', async () =>

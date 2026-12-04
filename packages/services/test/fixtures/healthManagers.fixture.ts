@@ -2,8 +2,8 @@
 import { ServerError } from '@jitar/errors';
 import { HealthManager } from '@jitar/health';
 
+import { HEALTH_CHECKS } from './healthChecks.fixture';
 import { sourcingManager } from './sourcingManagers.fixture';
-import { VALUES } from './values.fixture';
 
 type Options =
 {
@@ -63,6 +63,6 @@ export class TestHealthManager extends HealthManager
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        return new Map([[VALUES.HEALTH_CHECK_NAME, this.#healthy]]);
+        return new Map(this.#healthy ? HEALTH_CHECKS.HEALTHY : HEALTH_CHECKS.UNHEALTHY);
     }
 }

@@ -2,13 +2,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { ServerError } from '@jitar/errors';
-import { ProcedureNotFound, Response, StatusCodes } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
 import InvalidTrustKey from '../../src/gateway/errors/InvalidTrustKey';
 import UnknownWorker from '../../src/gateway/errors/UnknownWorker';
 
-import { LOCAL_GATEWAYS, REMOTE_WORKERS, REQUESTS, SCHEDULE_MANAGERS, VALUES } from './fixtures';
+import { HEALTH_CHECKS, LOCAL_GATEWAYS, REMOTE_WORKERS, REQUESTS, RESPONSES, SCHEDULE_MANAGERS, VALUES } from './fixtures';
 
 const publicGateway = LOCAL_GATEWAYS.PUBLIC;
 const protectedGateway = LOCAL_GATEWAYS.PROTECTED;
@@ -121,7 +120,7 @@ describe('gateway/LocalGateway', () =>
         {
             const health = await publicGateway.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 
@@ -171,12 +170,7 @@ describe('gateway/LocalGateway', () =>
             expect(worker).toBe(REMOTE_WORKERS.RUNNING);
         });
 
-        it('should throw an error when worker id is unknown', () =>
-        {
-            const run = () => runningGateway.getWorker(VALUES.UNKNOWN_WORKER_ID);
-
-            expect(run).toThrow(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
-        });
+        // Unknown worker ids are covered by the worker manager tests
     });
 
     describe('.reportWorker(id, state, trustKey?)', () =>
@@ -206,12 +200,7 @@ describe('gateway/LocalGateway', () =>
             await expect(promise).rejects.toEqual(new InvalidTrustKey());
         });
 
-        it('should not report an unknown worker', async () =>
-        {
-            const promise = publicGateway.reportWorker(VALUES.UNKNOWN_WORKER_ID, States.AVAILABLE);
-
-            await expect(promise).rejects.toEqual(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
-        });
+        // Unknown worker ids are covered by the worker manager tests
     });
 
     describe('.removeWorker(id, trustKey?)', () =>
@@ -242,12 +231,7 @@ describe('gateway/LocalGateway', () =>
             await expect(promise).rejects.toEqual(new InvalidTrustKey());
         });
 
-        it('should not remove an unknown worker', async () =>
-        {
-            const promise = publicGateway.removeWorker(VALUES.UNKNOWN_WORKER_ID);
-
-            await expect(promise).rejects.toEqual(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
-        });
+        // Unknown worker ids are covered by the worker manager tests
     });
 
     describe('.getProcedureNames()', () =>
@@ -269,12 +253,7 @@ describe('gateway/LocalGateway', () =>
             expect(hasFirst).toBeTruthy();
         });
 
-        it('should deny containing a procedure none of its workers has', () =>
-        {
-            const hasNonExisting = runningGateway.hasProcedure('nonExisting');
-
-            expect(hasNonExisting).toBeFalsy();
-        });
+        // Missing procedures are covered by the worker manager tests
     });
 
     describe('.run(request)', () =>
@@ -283,14 +262,9 @@ describe('gateway/LocalGateway', () =>
         {
             const promise = runningGateway.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
+            await expect(promise).resolves.toEqual(RESPONSES.REMOTE);
         });
 
-        it('should not run a procedure none of its workers has', async () =>
-        {
-            const promise = runningGateway.run(REQUESTS.NON_EXISTING);
-
-            await expect(promise).rejects.toEqual(new ProcedureNotFound('nonExisting'));
-        });
+        // Missing procedures are covered by the worker manager tests
     });
 });

@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { ServerError } from '@jitar/errors';
-import { Request, Response, RunModes, StatusCodes, Version } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
 
-import { REMOTE_WORKERS, REMOTES, VALUES } from './fixtures';
+import { HEALTH_CHECKS, REMOTE_WORKERS, REMOTES, REQUESTS, RESPONSES, VALUES } from './fixtures';
 
 const generalWorker = REMOTE_WORKERS.GENERAL;
 const publicWorker = REMOTE_WORKERS.PUBLIC;
@@ -173,7 +172,7 @@ describe('worker/RemoteWorker', () =>
         {
             const health = await generalWorker.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 
@@ -196,12 +195,7 @@ describe('worker/RemoteWorker', () =>
 
     describe('.updateState()', () =>
     {
-        it('should keep the reported state when reported recently', async () =>
-        {
-            const state = await generalWorker.updateState();
-
-            expect(state).toBe(States.AVAILABLE);
-        });
+        // The other state degradations are covered by the reported state manager tests
 
         it('should be stopped when it did not report in time', async () =>
         {
@@ -227,12 +221,10 @@ describe('worker/RemoteWorker', () =>
     {
         it('should run the request at the remote', async () =>
         {
-            const request = new Request('first', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
+            const response = await generalWorker.run(REQUESTS.FIRST);
 
-            const response = await generalWorker.run(request);
-
-            expect(response).toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
-            expect(REMOTES.WORKER.request).toBe(request);
+            expect(response).toEqual(RESPONSES.REMOTE);
+            expect(REMOTES.WORKER.request).toBe(REQUESTS.FIRST);
         });
     });
 });

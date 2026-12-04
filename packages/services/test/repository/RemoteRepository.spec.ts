@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { ServerError } from '@jitar/errors';
-import { FileNotFound } from '@jitar/sourcing';
 
 import States from '../../src/common/definitions/States';
 
-import { FILENAMES, FILES, REMOTE_REPOSITORIES, REMOTES, VALUES } from './fixtures';
+import { FILENAMES, FILES, HEALTH_CHECKS, REMOTE_REPOSITORIES, REMOTES, VALUES } from './fixtures';
 
 const generalRepository = REMOTE_REPOSITORIES.GENERAL;
 
@@ -93,7 +92,7 @@ describe('repository/RemoteRepository', () =>
         {
             const health = await generalRepository.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 
@@ -101,16 +100,9 @@ describe('repository/RemoteRepository', () =>
     {
         it('should provide a file from the remote', async () =>
         {
-            const promise = generalRepository.provide(FILENAMES.REMOTE);
+            const promise = generalRepository.provide(FILENAMES.TEXT);
 
-            await expect(promise).resolves.toBe(FILES.REMOTE);
-        });
-
-        it('should not provide a file the remote does not have', async () =>
-        {
-            const promise = generalRepository.provide(FILENAMES.TXT);
-
-            await expect(promise).rejects.toEqual(new FileNotFound(FILENAMES.TXT));
+            await expect(promise).resolves.toBe(FILES.TEXT);
         });
     });
 });

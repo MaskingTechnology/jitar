@@ -6,7 +6,7 @@ import { FileNotFound } from '@jitar/sourcing';
 
 import States from '../../src/common/definitions/States';
 
-import { FILENAMES, FILES, LOCAL_REPOSITORIES, VALUES } from './fixtures';
+import { FILENAMES, FILES, HEALTH_CHECKS, LOCAL_REPOSITORIES, VALUES } from './fixtures';
 
 const fileRepository = LOCAL_REPOSITORIES.FILE;
 const webRepository = LOCAL_REPOSITORIES.WEB;
@@ -99,7 +99,7 @@ describe('repository/LocalRepository', () =>
         {
             const health = await fileRepository.getHealth();
 
-            expect(health).toEqual(new Map([[VALUES.HEALTH_CHECK_NAME, true]]));
+            expect(health).toEqual(HEALTH_CHECKS.HEALTHY);
         });
     });
 
@@ -114,9 +114,9 @@ describe('repository/LocalRepository', () =>
 
         it('should not provide a non-existing file', async () =>
         {
-            const promise = fileRepository.provide(FILENAMES.TXT);
+            const promise = fileRepository.provide(FILENAMES.NON_EXISTING);
 
-            await expect(promise).rejects.toEqual(new FileNotFound(FILENAMES.TXT));
+            await expect(promise).rejects.toEqual(new FileNotFound(FILENAMES.NON_EXISTING));
         });
 
         it('should provide the index file of a directory', async () =>
@@ -151,16 +151,16 @@ describe('repository/LocalRepository', () =>
 
         it('should provide the fallback file when the file is not found', async () =>
         {
-            const promise = webRepository.provide(FILENAMES.TXT);
+            const promise = webRepository.provide(FILENAMES.NON_EXISTING);
 
             await expect(promise).resolves.toEqual(FILES.HTML);
         });
 
         it('should not provide the fallback file when it is not an asset', async () =>
         {
-            const promise = LOCAL_REPOSITORIES.MISSING_FALLBACK.provide(FILENAMES.TXT);
+            const promise = LOCAL_REPOSITORIES.MISSING_FALLBACK.provide(FILENAMES.NON_EXISTING);
 
-            await expect(promise).rejects.toEqual(new FileNotFound(FILENAMES.TXT));
+            await expect(promise).rejects.toEqual(new FileNotFound(FILENAMES.NON_EXISTING));
         });
     });
 });

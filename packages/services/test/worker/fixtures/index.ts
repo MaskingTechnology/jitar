@@ -1,5 +1,5 @@
 
-export { VALUES } from '../../fixtures';
+export { HEALTH_CHECKS, REQUESTS, RESPONSES, VALUES } from '../../fixtures';
 
 export * from './dataEncoding.fixture';
 export * from './dates.fixture';

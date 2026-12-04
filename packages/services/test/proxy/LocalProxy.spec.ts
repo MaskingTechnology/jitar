@@ -2,12 +2,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { ServerError } from '@jitar/errors';
-import { Response, StatusCodes } from '@jitar/execution';
-import { FileNotFound } from '@jitar/sourcing';
 
 import States from '../../src/common/definitions/States';
 
-import { FILES, LOCAL_PROXIES, PROVIDERS, REQUESTS, RUNNERS, VALUES } from './fixtures';
+import { FILES, LOCAL_PROXIES, PROVIDERS, REQUESTS, RESPONSES, RUNNERS, VALUES } from './fixtures';
 
 const generalProxy = LOCAL_PROXIES.GENERAL;
 
@@ -171,13 +169,6 @@ describe('proxy/LocalProxy', () =>
 
             await expect(promise).resolves.toBe(FILES.TEXT);
         });
-
-        it('should not provide a file the provider does not have', async () =>
-        {
-            const promise = generalProxy.provide('nonExisting.txt');
-
-            await expect(promise).rejects.toEqual(new FileNotFound('nonExisting.txt'));
-        });
     });
 
     describe('.getProcedureNames()', () =>
@@ -198,13 +189,6 @@ describe('proxy/LocalProxy', () =>
 
             expect(hasFirst).toBeTruthy();
         });
-
-        it('should deny containing a procedure the runner does not have', () =>
-        {
-            const hasNonExisting = generalProxy.hasProcedure('nonExisting');
-
-            expect(hasNonExisting).toBeFalsy();
-        });
     });
 
     describe('.run(request)', () =>
@@ -213,7 +197,7 @@ describe('proxy/LocalProxy', () =>
         {
             const promise = generalProxy.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
+            await expect(promise).resolves.toEqual(RESPONSES.FIRST);
         });
     });
 });

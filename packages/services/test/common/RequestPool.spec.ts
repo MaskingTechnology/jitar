@@ -1,13 +1,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Response, StatusCodes } from '@jitar/execution';
 
 import RequestPool from '../../src/common/RequestPool';
 import InvalidPoolSize from '../../src/common/errors/InvalidPoolSize';
 import RequestCancelled from '../../src/common/errors/RequestCancelled';
 
-import { ERRORS, REQUEST_POOLS, REQUESTS, RUNNERS } from './fixtures';
+import { ERRORS, REQUEST_POOLS, REQUESTS, RESPONSES, RUNNERS } from './fixtures';
 
 describe('common/RequestPool', () =>
 {
@@ -43,14 +42,14 @@ describe('common/RequestPool', () =>
             runner.releaseAll();
             expect(queuedCount).toBe(0);
             expect(activeCount).toBe(1);
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
+            await expect(promise).resolves.toEqual(RESPONSES.FIRST);
         });
 
         it('should run requests again after a stop', async () =>
         {
             const promise = REQUEST_POOLS.RESTARTED.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
+            await expect(promise).resolves.toEqual(RESPONSES.FIRST);
         });
     });
 
@@ -74,7 +73,7 @@ describe('common/RequestPool', () =>
         {
             const promise = REQUEST_POOLS.GENERAL.run(REQUESTS.FIRST);
 
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
+            await expect(promise).resolves.toEqual(RESPONSES.FIRST);
         });
 
         it('should not run more requests at the same time than the pool size', async () =>
@@ -91,8 +90,8 @@ describe('common/RequestPool', () =>
 
             expect(firstActiveCount).toBe(1);
             expect(secondActiveCount).toBe(1);
-            await expect(firstPromise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
-            await expect(secondPromise).resolves.toEqual(new Response(StatusCodes.OK, 'second'));
+            await expect(firstPromise).resolves.toEqual(RESPONSES.FIRST);
+            await expect(secondPromise).resolves.toEqual(RESPONSES.SECOND);
         });
 
         it('should cancel a request when stopped', async () =>

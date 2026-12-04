@@ -3,8 +3,8 @@ export const FILENAMES =
 {
     HTML: 'index.html',
     PNG: 'logo.png',
-    TXT: 'non-existing.txt',
-    REMOTE: 'remote.txt',
+    TEXT: 'readme.txt',
+    NON_EXISTING: 'non-existing.txt',
     ROOT: '/',
     EMPTY: '',
     DIR: 'dir',
