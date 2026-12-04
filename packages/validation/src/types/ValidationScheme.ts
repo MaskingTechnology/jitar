@@ -4,18 +4,18 @@ export type FieldValidation = PrimitiveValidation | GroupValidation | ListValida
 type BaseValidation =
 {
     readonly required?: boolean;
-}
+};
 
 export type PrimitiveValidation = BaseValidation &
 {
-    readonly type: 'string' | 'integer' | 'real' | 'boolean' | 'url';
+    readonly type: 'string' | 'integer' | 'number' | 'boolean' | 'url';
 };
 
 export type GroupValidation = BaseValidation &
 {
     readonly type: 'group';
     readonly fields: Record<string, FieldValidation>;
-}
+};
 
 export type ListValidation = BaseValidation &
 {

@@ -1,7 +1,7 @@
 
 import type ValidationResult from './types/ValidationResult';
 import type ValidationScheme from './types/ValidationScheme';
-import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
+import type { EnumValidation, FieldValidation, GroupValidation, ListValidation } from './types/ValidationScheme';
 
 type Data = Record<string, unknown>;
 
@@ -74,15 +74,15 @@ export default class Validator
         switch (scheme.type)
         {
             case 'string':
-                return this.#validateString(key, value, scheme, errors);
+                return this.#validateString(key, value, errors);
             case 'integer':
-                return this.#validateInteger(key, value, scheme, errors);
-            case 'real':
-                return this.#validateReal(key, value, scheme, errors);
+                return this.#validateInteger(key, value, errors);
+            case 'number':
+                return this.#validateNumber(key, value, errors);
             case 'boolean':
-                return this.#validateBoolean(key, value, scheme, errors);
+                return this.#validateBoolean(key, value, errors);
             case 'url':
-                return this.#validateUrl(key, value, scheme, errors);
+                return this.#validateUrl(key, value, errors);
             case 'group':
                 return this.#validateGroup(key, value, scheme, errors);
             case 'list':
@@ -92,7 +92,7 @@ export default class Validator
         }
     }
 
-    #validateString(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateString(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'string')
         {
@@ -100,7 +100,7 @@ export default class Validator
         }
     }
 
-    #validateInteger(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateInteger(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'number' || Number.isInteger(value) === false)
         {
@@ -108,15 +108,15 @@ export default class Validator
         }
     }
 
-    #validateReal(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateNumber(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'number')
         {
-            errors.push(`Field '${key}' is not a real number`);
+            errors.push(`Field '${key}' is not a number`);
         }
     }
 
-    #validateBoolean(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateBoolean(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'boolean')
         {
@@ -124,7 +124,7 @@ export default class Validator
         }
     }
 
-    #validateUrl(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateUrl(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'string' || this.#isHttpUrl(value) === false)
         {
@@ -146,7 +146,7 @@ export default class Validator
 
     #validateList(key: string, value: unknown, scheme: ListValidation, errors: string[]): void
     {
-        if (!Array.isArray(value))
+        if (Array.isArray(value) === false)
         {
             errors.push(`Field '${key}' is not a list`);
 
