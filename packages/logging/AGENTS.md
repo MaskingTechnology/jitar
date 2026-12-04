@@ -8,7 +8,7 @@ This package provides a lightweight, extensible logging library for the [Jitar](
 
 - **Level-based filtering**: Log levels (DEBUG, INFO, WARN, ERROR, FATAL) with numeric comparison for filtering.
 - **Message formatting**: Automatic timestamp injection (`[ISO-8601][LEVEL]`) and intelligent value interpretation (strings, numbers, booleans, objects, arrays, functions, `undefined`, `null`, `Error` objects).
-- **Writer abstraction**: A `Writer` interface that decouples log output from the logger, enabling testability and custom sinks (e.g., console, file, network).
+- **Writer seam**: An internal `Writer` interface that decouples log output from the logger. In production the writer is always `console`; tests pass a memory writer to capture the output.
 
 ## Exports
 
@@ -18,7 +18,6 @@ This package provides a lightweight, extensible logging library for the [Jitar](
 | `LogLevel` | type | Numeric log level type derived from `LogLevels` |
 | `Logger` | class | Main logging class with level filtering and message formatting |
 | `LogLevelParser` | class | Parses a string (case-insensitive) into a `LogLevel` |
-| `Writer` | interface | Output abstraction defining `debug`, `info`, `warn`, `error` methods |
 
 ## Dependencies
 
@@ -45,9 +44,9 @@ src/
 
 | File | Responsibility |
 |---|---|
-| `src/index.ts` | Re-exports `LogLevel`, `LogLevels`, `Logger`, `LogLevelParser`, and `Writer`. |
+| `src/index.ts` | Re-exports `LogLevel`, `LogLevels`, `Logger` and `LogLevelParser`. |
 | `src/Logger.ts` | Main class. Accepts a `LogLevel` (default: `INFO`) and a `Writer` (default: `console`). Formats messages with `[timestamp][LEVEL]` prefix. |
-| `src/Writer.ts` | Interface defining `debug`, `info`, `warn`, `error` methods. |
+| `src/Writer.ts` | Internal interface defining `debug`, `info`, `warn`, `error` methods (not exported). |
 | `src/definitions/LogLevel.ts` | Defines `LogLevels` as a `const` object (`DEBUG: 0` through `FATAL: 4`) and derives the `LogLevel` type from it. |
 | `src/errors/InvalidLogLevel.ts` | Custom `Error` subclass thrown when `LogLevelParser.parse` receives an unrecognized level string. |
 | `src/utils/LogLevelParser.ts` | Parses a string (case-insensitive) into a `LogLevel`. Throws `InvalidLogLevel` for unrecognized values. |
@@ -65,7 +64,7 @@ src/
 Follow the monorepo-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Additional package-specific notes:
 
 - **1 file per logical component**: Each class, interface, or error gets its own file.
-- **Do not export types unless shared**: `LogLevel` and `LogLevels` are exported because they are consumed by `Logger` and `LogLevelParser`. `Writer` is exported because it is a public abstraction users may implement.
+- **Do not export types unless shared**: `LogLevel` and `LogLevels` are exported because they are consumed by `Logger` and `LogLevelParser`. `Writer` is not exported: it is an internal test seam. Test doubles in other packages (`build`, `runtime`) match it structurally without importing it.
 - **Private methods use `#`**: E.g., `#createMessage`, `#interpretValue`, `#interpretObject`, `#indent`.
 - **Imports order**: External dependencies first (none in this package), then core (parent package types), then runtime types (e.g., `Writer` interface).
 - **Brace style**: Allman style with `allowSingleLine: true` per the eslint config.
@@ -106,10 +105,7 @@ To add a new log level:
 3. Add the level string case to `LogLevelParser.parse()`.
 4. Update test fixtures in `test/fixtures/loggers.fixture.ts` and add corresponding tests.
 
-To provide a custom writer:
-
-1. Implement the `Writer` interface (define `debug`, `info`, `warn`, `error` methods).
-2. Pass the custom writer to the `Logger` constructor.
+To capture the output in a test, pass an object with `debug`, `info`, `warn` and `error` methods as the second argument of the `Logger` constructor (see `MemoryWriter`).
 
 ## Commands
 
