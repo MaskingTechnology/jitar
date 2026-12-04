@@ -65,7 +65,7 @@ src/
 │   └── errors/                       ← ServiceConfigurationInvalid
 └── utils/                            ← Shared utility: JSON reading with env var interpolation
     ├── ConfigurationReader.ts        ← Reads JSON, replaces ${VAR} patterns
-    └── errors/                       ← EnvironmentVariableNotSet, InvalidConfigurationFile
+    └── errors/                       ← EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile
 ```
 
 ## Architecture
@@ -79,7 +79,7 @@ src/
 | `ConfigurationManager` | Facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` around an injected `FileManager` |
 | `LocalConfigurationManager` | Public entry point — creates a `LocalFileManager` for the root path and passes it to `ConfigurationManager` |
 | `EnvironmentConfigurator` | Does nothing without a filename; otherwise checks that the given environment file exists (through the file manager), throws `EnvironmentFileNotFound` when it doesn't, and loads it via `dotenv` |
-| `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON and `EnvironmentVariableNotSet` for missing variables |
+| `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON, `InvalidConfigurationContent` for malformed JSON and `EnvironmentVariableNotSet` for missing variables |
 | `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile) |
 | `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta` |
 | `RuntimeConfiguration` | Type + validation scheme for build-time configuration |
@@ -134,6 +134,7 @@ Package-specific conventions:
 - `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid service configuration '<filename>'\n => <error messages joined by '\n => '>`.
 - `EnvironmentFileNotFound` — thrown when the given environment file does not exist. Message format: `Environment file '<filename>' not found`.
 - `EnvironmentVariableNotSet` — thrown when a configuration file uses a `${VAR}` pattern for a variable that is not set. Message format: `Environment variable '<name>' used in '<filename>' is not set`.
+- `InvalidConfigurationContent` — thrown when a JSON configuration file cannot be parsed; the `SyntaxError` is passed as `cause`. Message format: `Configuration file '<filename>' does not contain valid JSON`.
 - `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `Configuration file '<filename>' is not a JSON file`.
 
 ## Testing

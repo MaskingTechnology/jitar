@@ -1,7 +1,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { EnvironmentVariableNotSet, InvalidConfigurationFile } from '../../src/utils';
+import { EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile } from '../../src/utils';
 
 import { configurationReader, CONFIGURATIONS, ENVIRONMENTS, FILENAMES } from './fixtures';
 
@@ -73,6 +73,15 @@ describe('utils/ConfigurationReader', () =>
             const promise = configurationReader.read(FILENAMES.NON_JSON);
 
             await expect(promise).rejects.toEqual(new InvalidConfigurationFile(FILENAMES.NON_JSON));
+        });
+
+        it('should throw InvalidConfigurationContent when the file contains malformed json', async () =>
+        {
+            const promise = configurationReader.read(FILENAMES.MALFORMED_JSON);
+
+            // The JSON parse message is engine specific, so only the type of the cause is checked.
+            await expect(promise).rejects.toThrow(new InvalidConfigurationContent(FILENAMES.MALFORMED_JSON, undefined));
+            await expect(promise).rejects.toHaveProperty('cause', expect.any(SyntaxError));
         });
     });
 });

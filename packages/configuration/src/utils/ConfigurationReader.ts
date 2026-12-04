@@ -2,6 +2,7 @@
 import type { FileManager } from '@jitar/sourcing';
 
 import EnvironmentVariableNotSet from './errors/EnvironmentVariableNotSet';
+import InvalidConfigurationContent from './errors/InvalidConfigurationContent';
 import InvalidConfigurationFile from './errors/InvalidConfigurationFile';
 
 const ENVIRONMENT_VARIABLE_REGEX = /\${([^}]*)}/g;
@@ -39,7 +40,7 @@ export default class ConfigurationReader
         const content = file.content.toString();
         const configuration = this.#replaceEnvironmentVariables(content, filename);
 
-        return this.#parseJson(configuration);
+        return this.#parseJson(configuration, filename);
     }
 
     #replaceEnvironmentVariables(content: string, filename: string): string
@@ -64,8 +65,15 @@ export default class ConfigurationReader
         return JSON.stringify(value).slice(1, -1);
     }
 
-    #parseJson(configuration: string): Record<string, unknown>
+    #parseJson(configuration: string, filename: string): Record<string, unknown>
     {
-        return JSON.parse(configuration);
+        try
+        {
+            return JSON.parse(configuration);
+        }
+        catch (error)
+        {
+            throw new InvalidConfigurationContent(filename, error);
+        }
     }
 }
