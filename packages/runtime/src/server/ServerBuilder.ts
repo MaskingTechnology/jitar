@@ -201,7 +201,10 @@ export default class ServerBuilder
 
     async #buildAssetSet(sourcingManager: SourcingManager, patterns?: string[]): Promise<Set<string>>
     {
-        if (patterns === undefined) return new Set();
+        if (patterns === undefined)
+        {
+            return new Set();
+        }
 
         const paths = await sourcingManager.glob(...patterns);
 

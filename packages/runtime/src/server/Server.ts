@@ -412,7 +412,10 @@ export default class Server extends Runtime
 
         for (const [key, value] of Object.entries(headers))
         {
-            if (value === undefined) continue;
+            if (value === undefined)
+            {
+                continue;
+            }
 
             const lowerKey = key.toLowerCase();
             const stringValue = value.toString();
