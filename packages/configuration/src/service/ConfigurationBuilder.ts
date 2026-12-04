@@ -27,7 +27,7 @@ export default class ConfigurationBuilder
             throw new ServiceConfigurationInvalid(filename, validation);
         }
 
-        const configuration = content as ServiceConfiguration;
+        const configuration = content as Omit<ServiceConfiguration, 'meta'>;
 
         return {
             ...configuration,
