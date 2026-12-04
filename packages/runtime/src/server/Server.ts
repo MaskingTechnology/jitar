@@ -5,7 +5,7 @@ import { Request, StatusCodes, Version, VersionParser } from '@jitar/execution';
 import { Logger } from '@jitar/logging';
 import type { MiddlewareManager } from '@jitar/middleware';
 import { LocalGateway, LocalWorker, LocalProxy, RemoteWorkerBuilder, State, States } from '@jitar/services';
-import type { File, SourcingManager } from '@jitar/sourcing';
+import type { File } from '@jitar/sourcing';
 
 import LifecycleStates from '../definitions/LifecycleStates';
 import type { LifecycleState } from '../definitions/LifecycleStates';
@@ -31,7 +31,6 @@ import ResourceManager from './ResourceManager';
 type Configuration =
 {
     readonly proxy: LocalProxy;
-    readonly sourcingManager: SourcingManager;
     readonly remoteWorkerBuilder: RemoteWorkerBuilder;
     readonly resourceManager: ResourceManager;
     readonly middlewareManager: MiddlewareManager;

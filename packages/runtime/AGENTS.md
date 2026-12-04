@@ -129,7 +129,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
 - **`#toHeaderRecord(headers)`** — Converts `Map<string, string>` to `Record<string, string>`.
 - **`#extractLocalGatewayFromProxy()`** — Validates proxy runner is a `LocalGateway`.
 
-Configuration requires: `proxy`, `sourcingManager`, `remoteWorkerBuilder`, `resourceManager`, `middlewareManager`, `logger`.
+Configuration requires: `proxy`, `remoteWorkerBuilder`, `resourceManager`, `middlewareManager`, `logger`.
 
 #### ServerBuilder
 

@@ -40,12 +40,11 @@ export default class ServerBuilder
         const scheduleManager = this.#buildScheduleManager(logger);
         const proxy = await this.#buildLocalProxy(configuration, healthManager, scheduleManager);
 
-        const sourcingManager = this.#sourcingManager;
         const resourceManager = this.#buildResourceManager(setUpScripts, tearDownScripts);
         const middlewareManager = this.#buildMiddlewareManager(middleware);
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
-        return new Server({ proxy, sourcingManager, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
+        return new Server({ proxy, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
     }
 
     #buildLocalProxy(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>

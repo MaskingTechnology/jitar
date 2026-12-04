@@ -32,7 +32,7 @@ function createServer(provider: ProviderService, runner: RunnerService, resource
     middlewareManager.addMiddleware(new TestMiddleware());
     middlewares.forEach(middleware => middlewareManager.addMiddleware(middleware));
 
-    return new Server({ proxy, sourcingManager, remoteWorkerBuilder, resourceManager, middlewareManager, logger });
+    return new Server({ proxy, remoteWorkerBuilder, resourceManager, middlewareManager, logger });
 }
 
 function createLocalWorker(): LocalWorker
