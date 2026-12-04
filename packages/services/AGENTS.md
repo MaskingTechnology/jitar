@@ -30,13 +30,13 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `LocalProxy`          | class     | Hybrid combining a `ProviderService` and a `RunnerService` |
 | `LocalRepository`     | class     | Serves files from a `SourcingManager` |
 | `RemoteRepository`    | class     | Proxies file requests to a remote |
-| `HeaderKeys`          | object    | Request header names of the services (`JITAR_TRUST_KEY`: `x-jitar-trust-key`); also used by `@jitar/runtime` and `@jitar/http` |
+| `HeaderKeys`          | object    | Request header names of the services (`JITAR_DATA_ENCODING`: `x-jitar-data-encoding`, `JITAR_TRUST_KEY`: `x-jitar-trust-key`); the trust key is also used by `@jitar/runtime` and `@jitar/http` |
 | `LocalWorker`         | class     | Executes procedures via `ExecutionManager`, optionally registers at a gateway |
 | `RemoteWorkerBuilder` | class     | Builds `RemoteWorker` instances from a `RemoteBuilder` |
 | `RunnerService`       | interface | `Runner` + `Service` with procedure management |
 | `ProviderService`     | interface | `Service` with `provide(filename)` |
 
-**Not exported** (internal): error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, `RemoteWorker` (other packages build it through `RemoteWorkerBuilder`), the `Service`, `Gateway`, `Worker` and `Repository` interfaces, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
+**Not exported** (internal): error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, `RemoteWorker` (other packages build it through `RemoteWorkerBuilder`), the `Service`, `Gateway`, `Worker` and `Repository` interfaces, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), `DataEncodings`, and fixture utilities.
 
 ## Dependencies
 
@@ -81,7 +81,7 @@ src/
 │   ├── LocalWorker.ts          ← Executes procedures, handles serialization
 │   ├── RemoteWorker.ts
 │   ├── RemoteWorkerBuilder.ts
-│   ├── definitions/            ← HeaderKeys
+│   ├── definitions/            ← DataEncodings, HeaderKeys
 │   └── errors/                 ← RequestNotTrusted
 ├── repository/
 │   ├── Repository.ts           ← Repository interface (extends ProviderService)
@@ -135,7 +135,7 @@ All services use `StateManager` with five states: `starting`, `available`, `unav
 
 #### Serialization
 
-The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serialized` header. Incoming requests with this header are deserialized before execution (and their response is serialized); the header is removed before execution. Outgoing (remote) requests always set it, and their response is deserialized.
+The `LocalWorker` handles serialization via the `HeaderKeys.JITAR_DATA_ENCODING` header (`x-jitar-data-encoding`) with the value `DataEncodings.SERIALIZED` (`serialized`), both in `src/worker/definitions/`. Incoming requests with this header are deserialized before execution (and their response is serialized); the header is removed before execution. Outgoing (remote) requests always set it, and their response is deserialized.
 
 ### Decisions
 
@@ -179,7 +179,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Re-registration**: The gateway forgets a worker id when it restarts or its monitor removes the worker. `UnknownWorker` is a `NotFound` (404), so a `LocalWorker` whose report fails with `NotFound` registers again, takes the new id and reports its state with it. Other report errors are rethrown (and logged by the scheduled task).
 - **Worker stop**: `LocalWorker.stop()` removes itself from the gateway best-effort (the gateway is often gone already, and otherwise its monitor drops the worker), then stops the gateway, health manager and execution manager with `Promise.allSettled` and rethrows the first failure.
 - **Round-robin balancing**: `WorkerBalancer` filters to available workers only, cycling through them. When no workers are available, it throws `NoWorkerAvailable`.
-- **Serialization headers**: The `X-Jitar-Data-Encoding` header is managed by `LocalWorker`. Do not modify this without understanding the serialization contract.
+- **Serialization headers**: The data-encoding header (`HeaderKeys.JITAR_DATA_ENCODING`, values in `DataEncodings`) is managed by `LocalWorker`; `DataEncodings` is not exported, because no other package sets or reads the header. Do not modify this without understanding the serialization contract.
 - **Avoid adding new top-level exports** without updating `src/index.ts` and considering whether the type should be public.
 
 ## Commands

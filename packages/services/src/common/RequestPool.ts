@@ -134,17 +134,9 @@ export default class RequestPool implements Runner
 
     #cancelAll(): void
     {
-        while (this.#queue.length > 0)
-        {
-            const item = this.#queue.shift();
+        const items = this.#queue.splice(0);
 
-            if (item === undefined)
-            {
-                continue;
-            }
-
-            this.#cancel(item);
-        }
+        items.forEach(item => this.#cancel(item));
     }
 
     #cancel(item: QueueItem): void

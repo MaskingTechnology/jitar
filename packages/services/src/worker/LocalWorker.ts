@@ -12,12 +12,10 @@ import type Gateway from '../gateway/Gateway';
 
 import type Worker from './Worker';
 
+import DataEncodings from './definitions/DataEncodings';
 import HeaderKeys from './definitions/HeaderKeys';
 
 import RequestNotTrusted from './errors/RequestNotTrusted';
-
-const JITAR_DATA_ENCODING_KEY = 'X-Jitar-Data-Encoding';
-const JITAR_DATA_ENCODING_VALUE = 'serialized';
 
 type Configuration =
 {
@@ -221,18 +219,18 @@ export default class LocalWorker implements Worker
             throw new RequestNotTrusted();
         }
 
-        const dataEncoding = request.getHeader(JITAR_DATA_ENCODING_KEY);
+        const dataEncoding = request.getHeader(HeaderKeys.JITAR_DATA_ENCODING);
 
-        if (dataEncoding === JITAR_DATA_ENCODING_VALUE)
+        if (dataEncoding === DataEncodings.SERIALIZED)
         {
             request = await this.#deserializeRequest(request);
         }
 
-        request.removeHeader(JITAR_DATA_ENCODING_KEY);
+        request.removeHeader(HeaderKeys.JITAR_DATA_ENCODING);
 
         const response = await this.#executionManager.run(request);
 
-        if (dataEncoding === JITAR_DATA_ENCODING_VALUE)
+        if (dataEncoding === DataEncodings.SERIALIZED)
         {
             return this.#serializeResponse(response);
         }
@@ -262,7 +260,7 @@ export default class LocalWorker implements Worker
     {
         request = await this.#serializeRequest(request);
 
-        request.setHeader(JITAR_DATA_ENCODING_KEY, JITAR_DATA_ENCODING_VALUE);
+        request.setHeader(HeaderKeys.JITAR_DATA_ENCODING, DataEncodings.SERIALIZED);
 
         if (this.#trustKey !== undefined)
         {
@@ -274,32 +272,22 @@ export default class LocalWorker implements Worker
         return this.#deserializeResponse(response);
     }
 
-    async #serializeRequest(request: Request): Promise<Request>
+    #serializeRequest(request: Request): Promise<Request>
     {
-        const serializedArgs = new Map<string, unknown>();
-
-        for (const [key, value] of request.args)
-        {
-            const serializedValue = await this.#serializer.serialize(value);
-
-            serializedArgs.set(key, serializedValue);
-        }
-
-        return new Request(request.fqn, request.version, serializedArgs, request.headers, request.mode);
+        return this.#convertArgs(request, value => this.#serializer.serialize(value));
     }
 
-    async #deserializeRequest(request: Request): Promise<Request>
+    #deserializeRequest(request: Request): Promise<Request>
     {
-        const deserializedArgs = new Map<string, unknown>();
+        return this.#convertArgs(request, value => this.#serializer.deserialize(value));
+    }
 
-        for (const [key, value] of request.args)
-        {
-            const deserializedValue = await this.#serializer.deserialize(value);
+    async #convertArgs(request: Request, convert: (value: unknown) => Promise<unknown>): Promise<Request>
+    {
+        const entries = [...request.args].map(async ([key, value]): Promise<[string, unknown]> => [key, await convert(value)]);
+        const convertedArgs = new Map(await Promise.all(entries));
 
-            deserializedArgs.set(key, deserializedValue);
-        }
-
-        return new Request(request.fqn, request.version, deserializedArgs, request.headers, request.mode);
+        return new Request(request.fqn, request.version, convertedArgs, request.headers, request.mode);
     }
 
     async #serializeResponse(response: Response): Promise<Response>
