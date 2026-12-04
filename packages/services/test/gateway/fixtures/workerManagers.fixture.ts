@@ -20,6 +20,9 @@ removingManager.addWorker(REMOTE_WORKERS.KEPT);
 const readdingManager = new WorkerManager(scheduleManager);
 readdingManager.addWorker(REMOTE_WORKERS.READDED);
 
+const exposingManager = new WorkerManager(scheduleManager);
+exposingManager.addWorker(REMOTE_WORKERS.EXPOSED);
+
 const startingManager = new WorkerManager(SCHEDULE_MANAGERS.STARTING);
 
 const stoppingManager = new WorkerManager(SCHEDULE_MANAGERS.STOPPING);
@@ -35,6 +38,7 @@ export const WORKER_MANAGERS =
     REPORTING: reportingManager,
     REMOVING: removingManager,
     READDING: readdingManager,
+    EXPOSING: exposingManager,
     STARTING: startingManager,
     STOPPING: stoppingManager,
     MONITORING: monitoringManager

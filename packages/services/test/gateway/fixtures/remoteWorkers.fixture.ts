@@ -48,6 +48,7 @@ const reportedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNam
 const removedWorker = new RemoteWorker({ url, procedureNames: firstAndSecondProcedureNames, remote });
 const keptWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 const readdedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
+const exposedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 
 // Reported recently, so it stays available when monitored
 const activeWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
@@ -74,6 +75,7 @@ export const REMOTE_WORKERS =
     REMOVED: removedWorker,
     KEPT: keptWorker,
     READDED: readdedWorker,
+    EXPOSED: exposedWorker,
     ACTIVE: activeWorker,
     EXPIRED: expiredWorker
 };

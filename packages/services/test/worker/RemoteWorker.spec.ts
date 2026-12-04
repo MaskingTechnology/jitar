@@ -100,6 +100,13 @@ describe('worker/RemoteWorker', () =>
 
             expect(procedureNames).toEqual(['first', 'second']);
         });
+
+        it('should keep the procedure names it was created with when the given set changes', () =>
+        {
+            const procedureNames = REMOTE_WORKERS.COPYING.getProcedureNames();
+
+            expect(procedureNames).toEqual(['first']);
+        });
     });
 
     describe('.hasProcedure(name)', () =>

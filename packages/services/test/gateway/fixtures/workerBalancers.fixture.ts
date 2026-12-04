@@ -22,6 +22,9 @@ const removingBalancer = new WorkerBalancer();
 removingBalancer.addWorker(REMOTE_WORKERS.AVAILABLE_FIRST);
 removingBalancer.addWorker(REMOTE_WORKERS.AVAILABLE_SECOND);
 
+const exposingBalancer = new WorkerBalancer();
+exposingBalancer.addWorker(REMOTE_WORKERS.AVAILABLE_FIRST);
+
 const runningBalancer = new WorkerBalancer();
 runningBalancer.addWorker(REMOTE_WORKERS.AVAILABLE_FIRST);
 
@@ -33,5 +36,6 @@ export const WORKER_BALANCERS =
     UNAVAILABLE: unavailableBalancer,
     ADDING: addingBalancer,
     REMOVING: removingBalancer,
+    EXPOSING: exposingBalancer,
     RUNNING: runningBalancer
 };

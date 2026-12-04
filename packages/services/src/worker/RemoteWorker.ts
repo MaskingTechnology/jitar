@@ -34,7 +34,7 @@ export default class RemoteWorker implements Worker
     {
         this.#url = configuration.url;
         this.#trustKey = configuration.trustKey;
-        this.#procedureNames = configuration.procedureNames;
+        this.#procedureNames = new Set(configuration.procedureNames);
         this.#remote = configuration.remote;
         this.#stateManager = new ReportedStateManager(configuration.unavailableThreshold, configuration.stoppedThreshold);
     }

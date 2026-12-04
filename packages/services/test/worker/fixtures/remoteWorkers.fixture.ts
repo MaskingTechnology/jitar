@@ -25,6 +25,11 @@ const degradedWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.D
 await degradedWorker.start();
 await degradedWorker.updateState();
 
+// The names change after construction, which must not change the worker
+const changedProcedureNames = new Set<string>(['first']);
+const copyingWorker = new RemoteWorker({ url, procedureNames: changedProcedureNames, remote: REMOTES.WORKER });
+changedProcedureNames.add('changed');
+
 const unhealthyWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.UNHEALTHY_WORKER });
 
 const reportingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.WORKER });
@@ -40,6 +45,7 @@ export const REMOTE_WORKERS =
     STARTING: startingWorker,
     STOPPING: stoppingWorker,
     DEGRADED: degradedWorker,
+    COPYING: copyingWorker,
     UNHEALTHY: unhealthyWorker,
     REPORTING: reportingWorker,
     EXPIRED: expiredWorker

@@ -11,6 +11,18 @@ const emptyBalancer = WORKER_BALANCERS.EMPTY;
 
 describe('gateway/WorkerBalancer', () =>
 {
+    describe('.workers', () =>
+    {
+        it('should not let changes to the returned list change its workers', () =>
+        {
+            const exposingBalancer = WORKER_BALANCERS.EXPOSING;
+
+            exposingBalancer.workers.push(REMOTE_WORKERS.AVAILABLE_SECOND);
+
+            expect(exposingBalancer.workers).toEqual([REMOTE_WORKERS.AVAILABLE_FIRST]);
+        });
+    });
+
     describe('.addWorker(worker)', () =>
     {
         it('should add a worker only once', () =>

@@ -22,6 +22,18 @@ describe('gateway/WorkerManager', () =>
         });
     });
 
+    describe('.balancers', () =>
+    {
+        it('should not let changes to the returned map change its balancers', () =>
+        {
+            const exposingManager = WORKER_MANAGERS.EXPOSING;
+
+            exposingManager.balancers.delete('first');
+
+            expect(exposingManager.balancers.has('first')).toBeTruthy();
+        });
+    });
+
     describe('.start()', () =>
     {
         it('should start monitoring the workers', () =>

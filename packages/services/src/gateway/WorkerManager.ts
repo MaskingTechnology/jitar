@@ -30,7 +30,7 @@ export default class WorkerManager implements Runner
         return [...this.#workers.values()];
     }
 
-    get balancers() { return this.#balancers; }
+    get balancers() { return new Map(this.#balancers); }
 
     start(): void
     {
