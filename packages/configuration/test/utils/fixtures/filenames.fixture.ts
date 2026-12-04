@@ -6,5 +6,7 @@ export const FILENAMES =
     MALFORMED_JSON: 'jitar-malformed.json',
     ENV_SET: 'jitar-env-set.json',
     ENV_MISSING: 'jitar-env-missing.json',
-    ENV_SPECIAL: 'jitar-env-special.json'
+    ENV_SPECIAL: 'jitar-env-special.json',
+    ENV_EMPTY: 'jitar-env-empty.json',
+    ENV_KEY: 'jitar-env-key.json'
 };

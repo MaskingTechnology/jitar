@@ -62,6 +62,22 @@ describe('utils/ConfigurationReader', () =>
             await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_SPECIAL_OUTPUT);
         });
 
+        it('should throw EnvironmentVariableNotSet with the complete placeholder when it has no name', async () =>
+        {
+            const promise = configurationReader.read(FILENAMES.ENV_EMPTY);
+
+            await expect(promise).rejects.toEqual(new EnvironmentVariableNotSet(ENVIRONMENTS.EMPTY.PLACEHOLDER, FILENAMES.ENV_EMPTY));
+        });
+
+        it('should replace environment variables in keys', async () =>
+        {
+            vi.stubEnv(ENVIRONMENTS.HOST.KEY, ENVIRONMENTS.HOST.VALUE);
+
+            const promise = configurationReader.read(FILENAMES.ENV_KEY);
+
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_KEY_OUTPUT);
+        });
+
         it('should throw InvalidConfigurationFile when the file is not json', async () =>
         {
             const promise = configurationReader.read(FILENAMES.NON_JSON);
