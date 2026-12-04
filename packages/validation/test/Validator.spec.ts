@@ -11,6 +11,17 @@ describe('Validator', () =>
 {
     describe('.validate(data, scheme)', () =>
     {
+        describe('Valid results', () =>
+        {
+            it('should be valid with an empty error list', () =>
+            {
+                const result = validator.validate(DATA.STRING.VALID, VALIDATION_SCHEMES.STRING);
+
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+        });
+
         describe('Root values', () =>
         {
             const scheme = VALIDATION_SCHEMES.STRING;
@@ -65,7 +76,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.STRING.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid string', () =>
@@ -94,7 +104,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.INTEGER.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid integer', () =>
@@ -131,7 +140,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.REAL.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should accept a whole number as real', () =>
@@ -139,7 +147,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.REAL.WHOLE, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid real', () =>
@@ -198,7 +205,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.URL.HTTPS, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should accept an http URL', () =>
@@ -206,7 +212,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.URL.HTTP, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid URL', () =>
@@ -257,7 +262,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.OPTIONAL.UNDEFINED, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should accept absent optional values', () =>
@@ -265,7 +269,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.OPTIONAL.ABSENT, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid optional value', () =>
@@ -286,7 +289,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.GROUP.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid group', () =>
@@ -347,7 +349,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.LIST.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should accept an empty list', () =>
@@ -355,7 +356,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.LIST.EMPTY, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid list', () =>
@@ -439,7 +439,6 @@ describe('Validator', () =>
                 const result = validator.validate(DATA.COMPLEX.VALID, scheme);
 
                 expect(result.valid).toBeTruthy();
-                expect(result.errors).toHaveLength(0);
             });
 
             it('should reject an invalid list item in a group with a composed key', () =>

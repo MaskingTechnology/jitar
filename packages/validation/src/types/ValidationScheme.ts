@@ -8,7 +8,7 @@ type BaseValidation =
 
 export type PrimitiveValidation = BaseValidation &
 {
-    readonly type: 'string' | 'integer' | 'number' | 'boolean' | 'url';
+    readonly type: 'string' | 'integer' | 'real' | 'boolean' | 'url';
 };
 
 export type GroupValidation = BaseValidation &

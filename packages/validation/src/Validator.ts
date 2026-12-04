@@ -77,8 +77,8 @@ export default class Validator
                 return this.#validateString(key, value, errors);
             case 'integer':
                 return this.#validateInteger(key, value, errors);
-            case 'number':
-                return this.#validateNumber(key, value, errors);
+            case 'real':
+                return this.#validateReal(key, value, errors);
             case 'boolean':
                 return this.#validateBoolean(key, value, errors);
             case 'url':
@@ -108,11 +108,11 @@ export default class Validator
         }
     }
 
-    #validateNumber(key: string, value: unknown, errors: string[]): void
+    #validateReal(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'number')
         {
-            errors.push(`Field '${key}' is not a number`);
+            errors.push(`Field '${key}' is not a real number`);
         }
     }
 

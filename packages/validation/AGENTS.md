@@ -157,11 +157,12 @@ type ValidationResult =
 ### Test Organization
 
 - Use `describe('Validator')` for class-level tests, with a nested `describe('.validate(data, scheme)')`.
-- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'Root values', 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Unknown fields').
+- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'Valid results', 'Root values', 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Unknown fields').
 - Use `it('should <behavior>')` for individual test cases.
 - The validator is stateless, so create it once at the top of the spec file: `const validator = new Validator();`.
 - Use fixtures imported from `./fixtures` for schemes, input data and expected error messages.
-- Assert the exact error list with `toEqual([...])`, so unexpected extra errors fail the test.
+- Tests that reject data assert the exact error list with `toEqual([...])`, so unexpected extra errors fail the test.
+- Tests that accept data assert only `result.valid`. That a valid result has an empty error list is checked once, in the 'Valid results' test.
 
 ### Test Coverage
 
