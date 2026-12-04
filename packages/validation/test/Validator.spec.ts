@@ -374,6 +374,14 @@ describe('Validator', () =>
                 expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_LIST_ITEM_1, VALUES.MESSAGES.INVALID_LIST_ITEM_2]);
             });
 
+            it('should reject a missing required item in a sparse list', () =>
+            {
+                const result = validator.validate(DATA.LIST.SPARSE, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_LIST_ITEM_1]);
+            });
+
             it('should reject a missing required list', () =>
             {
                 const result = validator.validate(DATA.LIST.MISSING, scheme);

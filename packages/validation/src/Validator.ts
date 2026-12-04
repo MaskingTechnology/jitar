@@ -152,12 +152,9 @@ export default class Validator
             return;
         }
 
-        const data = value as unknown[];
-
-        for (const itemIndex in data)
+        for (const [itemIndex, itemValue] of value.entries())
         {
-            const itemKey = this.#composeKey(key, itemIndex);
-            const itemValue = data[itemIndex];
+            const itemKey = this.#composeKey(key, String(itemIndex));
 
             this.#validateValue(itemKey, itemValue, scheme.items, errors);
         }

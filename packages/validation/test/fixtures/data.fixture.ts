@@ -78,6 +78,7 @@ export const DATA =
         EMPTY: { list: [] },
         INVALID: { list: 'item1' },
         INVALID_ITEMS: { list: ['item1', 123, 456] },
+        SPARSE: { list: ['item1', , 'item3'] }, // Hole at index 1
         MISSING: { list: undefined }
     },
 

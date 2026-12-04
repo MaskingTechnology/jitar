@@ -22,6 +22,7 @@ export const VALUES =
         INVALID_LIST: `Field 'list' is not a list`,
         INVALID_LIST_ITEM_1: `Field 'list.1' is not a string`,
         INVALID_LIST_ITEM_2: `Field 'list.2' is not a string`,
+        MISSING_LIST_ITEM_1: `Field 'list.1' is required`,
         MISSING_LIST: `Field 'list' is required`,
         INVALID_ENUM_ITEM: `Field 'enum' is not one of: one, two, three`,
         INVALID_NUMERIC_ENUM_ITEM: `Field 'enum' is not one of: 1, 2, 3`,
