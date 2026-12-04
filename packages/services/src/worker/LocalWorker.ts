@@ -74,48 +74,77 @@ export default class LocalWorker implements Worker
     {
         return this.#stateManager.start(async () =>
         {
-            await Promise.all([
-                this.#executionManager.start(),
-                this.#healthManager.start()
-            ]);
-
-            if (this.#gateway !== undefined)
+            try
             {
-                await this.#gateway.start();
+                await this.#startDependencies();
 
-                if (this.#registerAtGateway)
-                {
-                    this.#id = await this.#gateway.addWorker(this);
-
-                    this.#reportTask.start();
-                }
+                await this.updateState();
             }
+            catch (error: unknown)
+            {
+                // Stopping a dependency that didn't start does nothing, so all can be stopped.
+                // The start error is the one to report, so a failing stop is ignored.
+                await Promise.allSettled([this.#stopDependencies()]);
 
-            await this.updateState();
+                throw error;
+            }
         });
     }
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
+        return this.#stateManager.stop(() => this.#stopDependencies());
+    }
+
+    async #startDependencies(): Promise<void>
+    {
+        // Both starts are awaited, so neither is still starting when they're stopped after a failure
+        const results = await Promise.allSettled(
+        [
+            this.#executionManager.start(),
+            this.#healthManager.start()
+        ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
         {
-            await this.#deregister();
+            throw failure.reason;
+        }
 
-            // Everything gets stopped, even when one of them fails
-            const results = await Promise.allSettled(
-            [
-                this.#gateway?.stop(),
-                this.#healthManager.stop(),
-                this.#executionManager.stop()
-            ]);
+        if (this.#gateway === undefined)
+        {
+            return;
+        }
 
-            const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+        await this.#gateway.start();
 
-            if (failure !== undefined)
-            {
-                throw failure.reason;
-            }
-        });
+        if (this.#registerAtGateway)
+        {
+            this.#id = await this.#gateway.addWorker(this);
+
+            this.#reportTask.start();
+        }
+    }
+
+    async #stopDependencies(): Promise<void>
+    {
+        await this.#deregister();
+
+        // Everything gets stopped, even when one of them fails
+        const results = await Promise.allSettled(
+        [
+            this.#gateway?.stop(),
+            this.#healthManager.stop(),
+            this.#executionManager.stop()
+        ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
+        {
+            throw failure.reason;
+        }
     }
 
     getProcedureNames(): string[]

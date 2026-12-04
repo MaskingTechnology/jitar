@@ -101,6 +101,19 @@ describe('worker/LocalWorker', () =>
             expect(remote.connected).toBeTruthy();
             expect(remote.addedWorker).toBeUndefined();
         });
+
+        it('should stop its managers and gateway, be stopped and rethrow when registering fails', async () =>
+        {
+            const notAddedWorker = LOCAL_WORKERS.NOT_ADDED;
+
+            const promise = notAddedWorker.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(REMOTES.NOT_ADDING_GATEWAY.connected).toBeFalsy();
+            expect(notAddedWorker.getProcedureNames()).toEqual([]);
+            expect(SCHEDULE_MANAGERS.NOT_ADDED.lastTask.started).toBeFalsy();
+            expect(notAddedWorker.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>

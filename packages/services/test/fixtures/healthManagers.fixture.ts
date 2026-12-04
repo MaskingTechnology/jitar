@@ -1,4 +1,5 @@
 
+import { ServerError } from '@jitar/errors';
 import { HealthManager } from '@jitar/health';
 
 import { sourcingManager } from './sourcingManagers.fixture';
@@ -8,16 +9,23 @@ import { VALUES } from './values.fixture';
 export class TestHealthManager extends HealthManager
 {
     readonly #healthy: boolean;
+    readonly #failCheck: boolean;
 
-    constructor(healthy = true)
+    constructor(healthy = true, failCheck = false)
     {
         super(sourcingManager);
 
         this.#healthy = healthy;
+        this.#failCheck = failCheck;
     }
 
     async isHealthy(): Promise<boolean>
     {
+        if (this.#failCheck)
+        {
+            throw new ServerError();
+        }
+
         return this.#healthy;
     }
 

@@ -25,6 +25,13 @@ const protectedGateway = createGateway(true, trustKey);
 const startingGateway = createGateway();
 const unhealthyGateway = createGateway(false);
 
+// Its health check fails after the worker monitor has started
+const failingStartGateway = new LocalGateway({
+    url,
+    healthManager: new TestHealthManager(true, true),
+    workerManager: new WorkerManager(SCHEDULE_MANAGERS.FAILING_START)
+});
+
 const stoppingGateway = createGateway();
 await stoppingGateway.start();
 
@@ -38,6 +45,7 @@ export const LOCAL_GATEWAYS =
     PROTECTED: protectedGateway,
     STARTING: startingGateway,
     UNHEALTHY: unhealthyGateway,
+    FAILING_START: failingStartGateway,
     STOPPING: stoppingGateway,
     RUNNING: runningGateway
 };

@@ -16,6 +16,7 @@ type Options =
     result?: unknown;
     unknownWorkerId?: string;
     failReport?: boolean;
+    failAddWorker?: boolean;
     failRemoveWorker?: boolean;
     failDisconnect?: boolean;
 };
@@ -32,6 +33,7 @@ export class TestRemote implements Remote
     readonly #result: unknown;
     readonly #unknownWorkerId?: string;
     readonly #failReport: boolean;
+    readonly #failAddWorker: boolean;
     readonly #failRemoveWorker: boolean;
     readonly #failDisconnect: boolean;
 
@@ -49,6 +51,7 @@ export class TestRemote implements Remote
         this.#result = options.result ?? VALUES.REMOTE_RESULT;
         this.#unknownWorkerId = options.unknownWorkerId;
         this.#failReport = options.failReport ?? false;
+        this.#failAddWorker = options.failAddWorker ?? false;
         this.#failRemoveWorker = options.failRemoveWorker ?? false;
         this.#failDisconnect = options.failDisconnect ?? false;
     }
@@ -102,6 +105,11 @@ export class TestRemote implements Remote
 
     async addWorker(url: string, procedureNames: string[], trustKey?: string): Promise<string>
     {
+        if (this.#failAddWorker)
+        {
+            throw new ServerError();
+        }
+
         this.#addedWorker = { url, procedureNames, trustKey };
 
         return VALUES.WORKER_ID;

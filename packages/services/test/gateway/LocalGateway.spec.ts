@@ -1,13 +1,14 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { ProcedureNotFound, Response, StatusCodes } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
 import InvalidTrustKey from '../../src/gateway/errors/InvalidTrustKey';
 import UnknownWorker from '../../src/gateway/errors/UnknownWorker';
 
-import { LOCAL_GATEWAYS, REMOTE_WORKERS, REQUESTS, VALUES } from './fixtures';
+import { LOCAL_GATEWAYS, REMOTE_WORKERS, REQUESTS, SCHEDULE_MANAGERS, VALUES } from './fixtures';
 
 const publicGateway = LOCAL_GATEWAYS.PUBLIC;
 const protectedGateway = LOCAL_GATEWAYS.PROTECTED;
@@ -60,6 +61,17 @@ describe('gateway/LocalGateway', () =>
             await unhealthyGateway.start();
 
             expect(unhealthyGateway.state).toBe(States.UNAVAILABLE);
+        });
+
+        it('should stop monitoring workers, be stopped and rethrow when the health check fails', async () =>
+        {
+            const failingStartGateway = LOCAL_GATEWAYS.FAILING_START;
+
+            const promise = failingStartGateway.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(SCHEDULE_MANAGERS.FAILING_START.lastTask.started).toBeFalsy();
+            expect(failingStartGateway.state).toBe(States.STOPPED);
         });
     });
 

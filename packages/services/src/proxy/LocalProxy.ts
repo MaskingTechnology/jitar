@@ -43,24 +43,46 @@ export default class LocalProxy implements ProviderService, RunnerService
     {
         return this.#stateManager.start(async () =>
         {
-            await Promise.all([
-                this.#provider.start(),
-                this.#runner.start()
-            ]);
+            try
+            {
+                // Both starts are awaited, so neither is still starting when they're stopped
+                const results = await Promise.allSettled(
+                [
+                    this.#provider.start(),
+                    this.#runner.start()
+                ]);
 
-            await this.updateState();
+                const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+                if (failure !== undefined)
+                {
+                    throw failure.reason;
+                }
+
+                await this.updateState();
+            }
+            catch (error: unknown)
+            {
+                // Stopping a service that didn't start does nothing, so both can be stopped
+                await this.#stopServices();
+
+                throw error;
+            }
         });
     }
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
-        {
-            await Promise.allSettled([
-                this.#runner.stop(),
-                this.#provider.stop()
-            ]);
-        });
+        return this.#stateManager.stop(() => this.#stopServices());
+    }
+
+    async #stopServices(): Promise<void>
+    {
+        await Promise.allSettled(
+        [
+            this.#runner.stop(),
+            this.#provider.stop()
+        ]);
     }
 
     async isHealthy(): Promise<boolean>

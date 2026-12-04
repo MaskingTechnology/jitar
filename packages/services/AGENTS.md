@@ -131,7 +131,7 @@ Every service is built with an internal `Proxy`. The `Proxy` holds both a `Runne
 
 #### State machine
 
-All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering. A stop always ends in `stopped`, also when its task fails (the error is rethrown), so the service can be started again.
+All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering. A stop always ends in `stopped`, also when its task fails (the error is rethrown), so the service can be started again. A failed start stops the dependencies the service already started (`LocalProxy`, `LocalGateway`, `LocalWorker`) and rethrows the start error, because the service ends `stopped` and its `stop()` would do nothing.
 
 #### Serialization
 

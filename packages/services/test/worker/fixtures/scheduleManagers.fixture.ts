@@ -10,5 +10,6 @@ export const SCHEDULE_MANAGERS =
     FORGOTTEN: new TestScheduleManager(),
     FAILING: new TestScheduleManager(),
     GONE: new TestScheduleManager(),
-    NOT_DISCONNECTING: new TestScheduleManager()
+    NOT_DISCONNECTING: new TestScheduleManager(),
+    NOT_ADDED: new TestScheduleManager()
 };

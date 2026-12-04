@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { Response, StatusCodes } from '@jitar/execution';
 import { FileNotFound } from '@jitar/sourcing';
 
@@ -72,6 +73,17 @@ describe('proxy/LocalProxy', () =>
             await unhealthyProxy.start();
 
             expect(unhealthyProxy.state).toBe(States.UNAVAILABLE);
+        });
+
+        it('should stop the started provider, be stopped and rethrow when the runner fails to start', async () =>
+        {
+            const failingStartProxy = LOCAL_PROXIES.FAILING_START;
+
+            const promise = failingStartProxy.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(PROVIDERS.ROLLING_BACK.state).toBe(States.STOPPED);
+            expect(failingStartProxy.state).toBe(States.STOPPED);
         });
     });
 

@@ -1,4 +1,5 @@
 
+import { ServerError } from '@jitar/errors';
 import { Request, Response, StatusCodes } from '@jitar/execution';
 import { File, FileNotFound } from '@jitar/sourcing';
 
@@ -15,13 +16,15 @@ abstract class TestService
 {
     readonly #name: string;
     readonly #healthy: boolean;
+    readonly #failStart: boolean;
 
     #state: State = States.STOPPED;
 
-    constructor(name: string, healthy: boolean)
+    constructor(name: string, healthy: boolean, failStart: boolean)
     {
         this.#name = name;
         this.#healthy = healthy;
+        this.#failStart = failStart;
     }
 
     get url() { return VALUES.URL; }
@@ -30,6 +33,11 @@ abstract class TestService
 
     async start(): Promise<void>
     {
+        if (this.#failStart)
+        {
+            throw new ServerError();
+        }
+
         this.#state = States.AVAILABLE;
     }
 
@@ -56,9 +64,9 @@ abstract class TestService
 
 export class TestProvider extends TestService implements ProviderService
 {
-    constructor(healthy = true)
+    constructor(healthy = true, failStart = false)
     {
-        super('provider', healthy);
+        super('provider', healthy, failStart);
     }
 
     async provide(filename: string): Promise<File>
@@ -74,9 +82,9 @@ export class TestProvider extends TestService implements ProviderService
 
 export class TestRunner extends TestService implements RunnerService
 {
-    constructor(healthy = true)
+    constructor(healthy = true, failStart = false)
     {
-        super('runner', healthy);
+        super('runner', healthy, failStart);
     }
 
     get trustKey() { return VALUES.TRUST_KEY; }
@@ -103,7 +111,8 @@ export const PROVIDERS =
     GENERAL: new TestProvider(),
     STARTING: new TestProvider(),
     STOPPING: new TestProvider(),
-    UNHEALTHY: new TestProvider(false)
+    UNHEALTHY: new TestProvider(false),
+    ROLLING_BACK: new TestProvider()
 };
 
 export const RUNNERS =
@@ -111,5 +120,6 @@ export const RUNNERS =
     GENERAL: new TestRunner(),
     STARTING: new TestRunner(),
     STOPPING: new TestRunner(),
-    UNHEALTHY: new TestRunner(false)
+    UNHEALTHY: new TestRunner(false),
+    FAILING_START: new TestRunner(true, true)
 };
