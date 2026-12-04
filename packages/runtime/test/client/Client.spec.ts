@@ -2,12 +2,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { Request, RunModes, Version } from '@jitar/execution';
+import { States } from '@jitar/middleware';
 import { LocalWorker } from '@jitar/services';
 
 import StartingClientFailed from '../../src/client/errors/StartingClientFailed';
 import StoppingClientFailed from '../../src/client/errors/StoppingClientFailed';
 
-import { CLIENTS, ERRORS, VALUES } from './fixtures';
+import { CLIENT_MIDDLEWARE_MANAGERS, CLIENTS, ERRORS, VALUES } from './fixtures';
 
 const client = CLIENTS.GENERAL;
 
@@ -38,11 +39,13 @@ describe('client/Client', () =>
     {
         // Successful starting is already done in the beforeAll
 
-        it('should throw when the set up fails', async () =>
+        it('should throw and stop what did start when the set up fails', async () =>
         {
             const promise = CLIENTS.START_FAILING.start();
 
             await expect(promise).rejects.toEqual(new StartingClientFailed(ERRORS.CONNECT));
+            await expect(promise).rejects.toHaveProperty('cause', ERRORS.CONNECT);
+            expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(States.STOPPED);
         });
     });
 

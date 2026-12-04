@@ -14,5 +14,6 @@ export const ERRORS =
     CONNECT: new Error('Connect failed'),
     DISCONNECT: new Error('Disconnect failed'),
     HEALTH: new Error('Health failed'),
+    START: new Error('Start failed'),
     RUN: new Error('Run failed')
 };

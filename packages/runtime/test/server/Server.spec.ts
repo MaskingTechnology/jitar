@@ -8,7 +8,7 @@ import ContentTypes from '../../src/server/definitions/ContentTypes';
 import StartingServerFailed from '../../src/server/errors/StartingServerFailed';
 import StoppingServerFailed from '../../src/server/errors/StoppingServerFailed';
 
-import { ERRORS, FILES, SERVERS, VALUES, MIDDLEWARES } from './fixtures';
+import { ERRORS, FILES, SERVERS, SOURCING_MANAGERS, VALUES, MIDDLEWARES } from './fixtures';
 
 const workerServer = SERVERS.WORKER;
 const gatewayServer = SERVERS.GATEWAY;
@@ -41,6 +41,23 @@ describe('server/Server', () =>
             const promise = resourcesFailingServer.start();
 
             await expect(promise).rejects.toEqual(new StartingServerFailed(new ModuleNotLoaded('unknown.js', undefined)));
+        });
+
+        it('should roll back and run the tear down scripts when the proxy fails to start', async () =>
+        {
+            const promise = SERVERS.PROXY_START_FAILING.start();
+
+            await expect(promise).rejects.toEqual(new StartingServerFailed(ERRORS.START));
+            await expect(promise).rejects.toHaveProperty('cause', ERRORS.START);
+            expect(SOURCING_MANAGERS.START_ROLLBACK.imported).toEqual(['setUp.js', 'tearDown.js']);
+        });
+
+        it('should not run the tear down scripts when a set up script fails', async () =>
+        {
+            const promise = SERVERS.SET_UP_FAILING.start();
+
+            await expect(promise).rejects.toEqual(new StartingServerFailed(new ModuleNotLoaded('unknown.js', undefined)));
+            expect(SOURCING_MANAGERS.SET_UP_FAILING.imported).toEqual(['unknown.js']);
         });
     });
 

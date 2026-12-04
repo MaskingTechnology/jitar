@@ -23,33 +23,42 @@ const errors: Record<string, unknown> =
     'non-error': 'Non error'
 };
 
+type Failures =
+{
+    health?: boolean;
+    start?: boolean;
+};
+
 export class TestProvider implements ProviderService
 {
-    readonly #healthFailing: boolean;
+    readonly #failures: Failures;
 
-    constructor(healthFailing = false)
+    constructor(failures: Failures = {})
     {
-        this.#healthFailing = healthFailing;
+        this.#failures = failures;
     }
 
     get url() { return VALUES.URL; }
 
     get state(): State { return States.AVAILABLE; }
 
-    async start(): Promise<void> { }
+    async start(): Promise<void>
+    {
+        if (this.#failures.start) throw ERRORS.START;
+    }
 
     async stop(): Promise<void> { }
 
     async isHealthy(): Promise<boolean>
     {
-        if (this.#healthFailing) throw ERRORS.HEALTH;
+        if (this.#failures.health) throw ERRORS.HEALTH;
 
         return true;
     }
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        if (this.#healthFailing) throw ERRORS.HEALTH;
+        if (this.#failures.health) throw ERRORS.HEALTH;
 
         return new Map([['provider', true]]);
     }
@@ -74,7 +83,8 @@ export class TestProvider implements ProviderService
 export const PROVIDERS =
 {
     GENERAL: new TestProvider(),
-    HEALTH_FAILING: new TestProvider(true)
+    HEALTH_FAILING: new TestProvider({ health: true }),
+    START_FAILING: new TestProvider({ start: true })
 };
 
 export const FILES =

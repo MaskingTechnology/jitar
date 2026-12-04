@@ -60,5 +60,7 @@ export const SERVERS =
     WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [MIDDLEWARES.MEMORY]),
     GATEWAY: createServer(new DummyProvider(), createLocalGateway()),
     HEALTH_FAILING: createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
-    RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING)
+    RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING),
+    PROXY_START_FAILING: createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK),
+    SET_UP_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING)
 };

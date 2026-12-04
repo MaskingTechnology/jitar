@@ -96,11 +96,21 @@ export default class Client extends Runtime
 
     async #setUp(): Promise<void>
     {
-        await Promise.all(
+        // Both starts are awaited before rolling back, so neither is still starting during the roll back
+        const results = await Promise.allSettled(
         [
             this.#worker.start(),
             this.#middlewareManager.start()
         ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
+        {
+            await this.#rollBackSetUp();
+
+            throw failure.reason;
+        }
 
         const runnerMiddleware = new RunnerMiddleware(this.#worker);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
@@ -109,6 +119,17 @@ export default class Client extends Runtime
     async #tearDown(): Promise<void>
     {
         await Promise.all(
+        [
+            this.#middlewareManager.stop(),
+            this.#worker.stop()
+        ]);
+    }
+
+    async #rollBackSetUp(): Promise<void>
+    {
+        // Best effort: both stops run, even when one fails. Failures are ignored (the client has no logger),
+        // so the error that made the start fail is the one that gets reported.
+        await Promise.allSettled(
         [
             this.#middlewareManager.stop(),
             this.#worker.stop()

@@ -45,5 +45,9 @@ export class MemorySourcingManager extends LocalSourcingManager
 
 export const SOURCING_MANAGERS =
 {
-    MEMORY: new MemorySourcingManager()
+    MEMORY: new MemorySourcingManager(),
+
+    // Own instances, so the imports of a failing start can be asserted without the imports of other tests
+    START_ROLLBACK: new MemorySourcingManager(),
+    SET_UP_FAILING: new MemorySourcingManager()
 };

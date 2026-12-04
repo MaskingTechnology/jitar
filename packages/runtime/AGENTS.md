@@ -73,11 +73,11 @@ Both `Client` and `Server` extend the abstract `Runtime` class, which:
 
 The `Client` wraps a `LocalWorker` with a `RemoteGateway` and supports middleware. Key responsibilities:
 
-- **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently via `Promise.all`, and starts/stops the `RequestPool`.
+- **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently, and starts/stops the `RequestPool`.
 - **`run(request)`** — Delegates to the `MiddlewareManager`, which chains through registered middleware and ultimately the `RunnerMiddleware`.
 - **`runInternal(request)`** — Executes via a `RequestPool`.
 - **`getTrustKey()`** — Returns `undefined` (clients do not provide a trust key).
-- **`#setUp()`** — Starts the worker and middleware, then adds a `RunnerMiddleware` to the middleware chain.
+- **`#setUp()`** — Starts the worker and middleware, then adds a `RunnerMiddleware` to the middleware chain. When one of the two starts fails, it waits for the other, stops both (best effort, failures ignored) and rethrows the original error.
 - **`#tearDown()`** — Stops the middleware and worker concurrently via `Promise.all`.
 
 Configuration requires: `remoteUrl`, `remote`, `healthManager`, `middlewareManager`, `executionManager`, `serializer`, `scheduleManager`.
@@ -100,7 +100,7 @@ Configuration accepts: `remoteUrl`, optional `middleware[]`, optional `segments[
 
 The `Server` wraps a `LocalProxy` with a configurable runner and provider service. Key responsibilities:
 
-- **`start()`** / **`stop()`** — Manages lifecycle: runs setUp scripts (`ResourceManager`), starts the middleware and proxy concurrently and adds a `RunnerMiddleware` to the middleware chain; stopping reverses this and runs tearDown scripts last. Logs startup/shutdown messages (and the RPC procedure names when the runner is a `LocalWorker`).
+- **`start()`** / **`stop()`** — Manages lifecycle: runs setUp scripts (`ResourceManager`), starts the middleware and proxy concurrently and adds a `RunnerMiddleware` to the middleware chain; stopping reverses this and runs tearDown scripts last. When starting the middleware or proxy fails, the start is rolled back: it waits for both starts, stops the middleware and proxy and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back and the tearDown scripts don't run. Logs startup/shutdown messages (and the RPC procedure names when the runner is a `LocalWorker`).
 - **`getTrustKey()`** — Delegates to the proxy's trust key.
 - **Request handling** — Exposes one method per operation; the transport layer (e.g. `HttpServer` in `@jitar/http`) maps routes onto them:
   - `/health` → `getHealth()` — Full health status (JSON)
@@ -168,6 +168,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 - **Globals for remote implementations**: `__run` and `ProcedureNotAccessible` are set on `globalThis` so remote implementations can be bundled separately from Jitar.
 - **Middleware only on external requests**: `Server.run()` goes through the `MiddlewareManager`; `runInternal()` (used by `__run`) bypasses it.
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
+- **Roll back a failed start**: A failed `start()` stops what did start, so a process that exits after a failed start-up doesn't leave resources open. The tearDown scripts only run when all setUp scripts succeeded, because it's unknown what a failing setUp script did. A proxy (or worker) whose own start failed already counts as stopped in `@jitar/services`, so the roll back can't clean up inside it.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
 - **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted; build a new one instead.
 
@@ -218,7 +219,7 @@ Tests use Vitest and follow the `write-test` skill. The `test/` folder mirrors `
 
 - `test/` — `Runtime`, `ExecutionClassResolver`, `RunnerMiddleware` and `jitarSegment`. The shared fixtures in `test/fixtures/` hold the test doubles used by all folders: `MemorySourcingManager` (records imports and serves modules from `MODULES`), `TestRemote` / `TestRemoteBuilder`, `TestMiddleware` (marks responses with an `x-middleware` header) and a `TestRuntime` whose global `__run` function is captured right after construction.
 - `test/client/` — `Client` and `ClientBuilder`.
-- `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. `TestProvider` maps special filenames to errors to cover the status code mapping.
+- `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. `TestProvider` maps special filenames to errors to cover the status code mapping, and can fail on start to cover the roll back. Scenarios that assert imports (`START_ROLLBACK`, `SET_UP_FAILING`) use their own `MemorySourcingManager`.
 
 Note that `Client.runInternal` runs through the request pool back into `Client.run`, so client middleware also applies to internal (`__run`) calls, while `Server.runInternal` bypasses the middleware.
 

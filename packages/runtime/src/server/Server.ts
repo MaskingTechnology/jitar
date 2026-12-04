@@ -261,13 +261,24 @@ export default class Server extends Runtime
 
     async #setUp(): Promise<void>
     {
+        // Nothing is rolled back when a set up script fails, because it's unknown what the scripts did
         await this.#resourceManager.start();
 
-        await Promise.all(
+        // Both starts are awaited before rolling back, so neither is still starting during the roll back
+        const results = await Promise.allSettled(
         [
             this.#proxy.start(),
             this.#middlewareManager.start()
         ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
+        {
+            await this.#rollBackSetUp();
+
+            throw failure.reason;
+        }
 
         const runnerMiddleware = new RunnerMiddleware(this.#proxy);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
@@ -282,6 +293,28 @@ export default class Server extends Runtime
         ]);
 
         await this.#resourceManager.stop();
+    }
+
+    async #rollBackSetUp(): Promise<void>
+    {
+        // Best effort: every step runs, even when an earlier one fails. Failures are only logged,
+        // so the error that made the start fail is the one that gets reported.
+        const componentResults = await Promise.allSettled(
+        [
+            this.#middlewareManager.stop(),
+            this.#proxy.stop()
+        ]);
+
+        const resourceResults = await Promise.allSettled([this.#resourceManager.stop()]);
+
+        const failures = [...componentResults, ...resourceResults].filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        for (const failure of failures)
+        {
+            const message = failure.reason instanceof Error ? failure.reason.message : String(failure.reason);
+
+            this.#logger.warn(`Failed to roll back the server start (${message})`);
+        }
     }
 
     #transformRunRequest(request: RunRequest): Request

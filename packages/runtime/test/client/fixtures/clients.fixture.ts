@@ -19,12 +19,11 @@ type Failures =
     disconnect?: boolean;
 };
 
-function createClient(failures: Failures = {}): Client
+function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager)): Client
 {
     const remoteUrl = VALUES.REMOTE_URL;
     const remote = new TestRemote(failures);
     const healthManager = new HealthManager(sourcingManager);
-    const middlewareManager = new MiddlewareManager(sourcingManager);
     const executionManager = new ExecutionManager(sourcingManager);
     const serializer = SerializerBuilder.build(new ExecutionClassResolver(executionManager));
     const scheduleManager = new ScheduleManager(new Logger(LogLevels.FATAL));
@@ -35,9 +34,15 @@ function createClient(failures: Failures = {}): Client
     return new Client({ remoteUrl, remote, healthManager, middlewareManager, executionManager, serializer, scheduleManager });
 }
 
+// Exposed, so the tests can check that a failed start stops the middleware manager again
+export const CLIENT_MIDDLEWARE_MANAGERS =
+{
+    START_FAILING: new MiddlewareManager(sourcingManager)
+};
+
 export const CLIENTS =
 {
     GENERAL: createClient(),
-    START_FAILING: createClient({ connect: true }),
+    START_FAILING: createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING),
     STOP_FAILING: createClient({ disconnect: true })
 };
