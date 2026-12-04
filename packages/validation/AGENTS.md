@@ -20,9 +20,7 @@ The field types `FieldValidation`, `PrimitiveValidation`, `GroupValidation`, `Li
 
 ## Dependencies
 
-| Package | Usage |
-|---|---|
-| `@jitar/errors` | Error types and utilities (declared dependency, though not currently used in source code) |
+None. Add a workspace dependency only when the source actually imports it.
 
 ## Package structure
 
@@ -218,7 +216,6 @@ Error messages follow a consistent format:
 ## Constraints and Important Considerations
 
 - This package is `private: true` — it is never published independently.
-- The `@jitar/errors` dependency is declared but not yet used in source code.
 - The `Validator` class is the only public class; never expose additional classes without re-exporting them.
 - Do not change error message formats — tests assert exact message strings.
 - Unknown fields are always rejected; do not add an option to skip that check without explicit instruction.
@@ -229,7 +226,7 @@ When working with this package:
 
 1. **Read the source**: Understand the component's role within the package.
 2. **Follow naming conventions**: Class names `PascalCase`, `#` for private, `camelCase` for methods.
-3. **Use workspace aliases**: Import from `@jitar/errors`, never relative paths across packages.
+3. **Use workspace aliases**: Import other Jitar packages via `@jitar/...`, never relative paths across packages.
 4. **Export through index files**: Every public class and type must be re-exported via `src/index.ts`.
 5. **Write tests**: Create tests that cover valid, invalid, and missing value scenarios for each type.
 6. **Run `npm run lint`** after making changes.
