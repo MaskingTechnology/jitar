@@ -10,7 +10,7 @@ import LifecycleStates, { type LifecycleState } from '../definitions/LifecycleSt
 import RunnerMiddleware from '../RunnerMiddleware';
 import Runtime from '../Runtime';
 
-import ContentTypes from './definitions/ContentTypes';
+import ContentTypes, { type ContentType } from './definitions/ContentTypes';
 
 import InvalidProcedureName from './errors/InvalidProcedureName';
 import InvalidWorkerState from './errors/InvalidWorkerState';
@@ -499,7 +499,7 @@ export default class Server extends Runtime
         return { result, contentType, headers, status };
     }
 
-    #determineContentType(content: unknown): string
+    #determineContentType(content: unknown): ContentType
     {
         if (content === undefined) return ContentTypes.UNDEFINED;
         if (content === null) return ContentTypes.NULL;

@@ -196,7 +196,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 
 | File | Description |
 |---|---|
-| `ContentTypes` | Content type constants: `NULL` (`application/null`), `UNDEFINED` (`application/undefined`), `BOOLEAN` (`application/boolean`), `NUMBER` (`application/number`), `JSON` (`application/json`), `TEXT` (`text/plain`) |
+| `ContentTypes` | Content type constants: `NULL` (`application/null`), `UNDEFINED` (`application/undefined`), `BOOLEAN` (`application/boolean`), `NUMBER` (`application/number`), `JSON` (`application/json`), `TEXT` (`text/plain`), with the derived `ContentType` union type (not exported from the package). `ServerResponse.contentType` stays a `string`, because a provided file can have any MIME type |
 | `ServerResponse` | Response type: `{ result: unknown, contentType: string, headers: Record<string, string>, status: number }` |
 
 ## Request Types

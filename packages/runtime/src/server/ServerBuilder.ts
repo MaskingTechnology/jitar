@@ -101,7 +101,7 @@ export default class ServerBuilder
     #buildLocalWorker(url: string, configuration: WorkerConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): LocalWorker
     {
         const trustKey = configuration.trustKey;
-        const gateway = configuration.gateway ? this.#buildRemoteGateway(configuration.gateway) : undefined;
+        const gateway = configuration.gateway !== undefined ? this.#buildRemoteGateway(configuration.gateway) : undefined;
         const reportInterval = configuration.reportInterval;
         const registerAtGateway = gateway !== undefined; // if we have a gateway, the worker needs to register itself at it.
         const executionManager = this.#buildExecutionManager(configuration.segments);
@@ -214,7 +214,7 @@ export default class ServerBuilder
     #assureExtension(filename: string): string
     {
         return filename.endsWith('.js')
-            ? filename 
-            : filename + '.js';
+            ? filename
+            : `${filename}.js`;
     }
 }
