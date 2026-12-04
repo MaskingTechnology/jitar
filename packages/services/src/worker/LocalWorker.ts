@@ -249,7 +249,10 @@ export default class LocalWorker implements Worker
     #requestNotTrusted(request: Request, implementation: Implementation): boolean
     {
         // Public requests are always allowed
-        if (implementation.public) return false;
+        if (implementation.public)
+        {
+            return false;
+        }
 
         const trustKey = request.getHeader(HeaderKeys.JITAR_TRUST_KEY);
 

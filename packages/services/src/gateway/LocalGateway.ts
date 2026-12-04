@@ -12,7 +12,8 @@ import type WorkerManager from './WorkerManager';
 
 import InvalidTrustKey from './errors/InvalidTrustKey';
 
-type Configuration = {
+type Configuration =
+{
     readonly url: string;
     readonly trustKey?: string;
     readonly healthManager: HealthManager;

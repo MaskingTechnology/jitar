@@ -11,6 +11,6 @@ export default class UnknownWorker extends NotFound
 
         this.#id = id;
     }
-    
+
     get id() { return this.#id; }
 }

@@ -41,7 +41,7 @@ export default class WorkerBalancer
         if (workers.length === 0)
         {
             this.#currentIndex = 0;
-            
+
             return;
         }
 

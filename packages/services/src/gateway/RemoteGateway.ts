@@ -33,7 +33,7 @@ export default class RemoteGateway implements Gateway
     get state() { return this.#stateManager.state; }
 
     get trustKey() { return undefined; }
-    
+
     async start(): Promise<void>
     {
         return this.#stateManager.start(async () =>

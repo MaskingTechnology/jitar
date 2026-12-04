@@ -5,6 +5,6 @@ export default class InvalidTrustKey extends Unauthorized
 {
     constructor()
     {
-        super(`Invalid trust key`);
+        super('Invalid trust key');
     }
 }

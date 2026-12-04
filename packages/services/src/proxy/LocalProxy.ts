@@ -117,7 +117,7 @@ export default class LocalProxy implements ProviderService, RunnerService
         return this.#provider.provide(filename);
     }
 
-    getProcedureNames(): string[] 
+    getProcedureNames(): string[]
     {
         return this.#runner.getProcedureNames();
     }

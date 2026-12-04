@@ -36,7 +36,7 @@ export default class RequestPool implements Runner
         this.#runner = runner;
         this.#size = size;
     }
-    
+
     start(): void
     {
         this.#state = PoolStates.STARTED;
@@ -66,7 +66,7 @@ export default class RequestPool implements Runner
             this.#update();
         });
     }
-    
+
     #update(): void
     {
         if (this.#noUpdateRequired())

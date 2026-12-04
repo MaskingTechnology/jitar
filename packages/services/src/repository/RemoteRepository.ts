@@ -15,18 +15,17 @@ type Configuration =
 
 export default class RemoteRepository implements Repository
 {
-
     readonly #url: string;
     readonly #remote: Remote;
 
     readonly #stateManager = new StateManager();
-    
+
     constructor(configuration: Configuration)
     {
         this.#url = configuration.url;
         this.#remote = configuration.remote;
     }
-    
+
     get url() { return this.#url; }
 
     get state() { return this.#stateManager.state; }
