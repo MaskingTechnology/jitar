@@ -1,6 +1,6 @@
 
 import { BuildManager } from '@jitar/build';
-import { ConfigurationManager } from '@jitar/configuration';
+import { LocalConfigurationManager } from '@jitar/configuration';
 import { LogLevel, LogLevelParser } from '@jitar/logging';
 
 import ArgumentProcessor from '../ArgumentProcessor';
@@ -25,7 +25,7 @@ export default class BuildApp implements Command
         const logLevelString = args.getOptionalArgument('--log-level', undefined);
         const logLevel = this.#parseLogLevel(logLevelString);
 
-        const configurationManager = new ConfigurationManager();
+        const configurationManager = new LocalConfigurationManager();
 
         await configurationManager.configureEnvironment(environmentFile);
 

@@ -11,25 +11,25 @@ import RemoteWorkerConfiguration, { validationScheme as remoteWorkerValidationSc
 
 type ServiceConfiguration =
 {
-    url: string;
-    setUp?: string[];
-    tearDown?: string[];
-    middleware?: string[];
-    healthChecks?: string[];
+    readonly url: string;
+    readonly setUp?: string[];
+    readonly tearDown?: string[];
+    readonly middleware?: string[];
+    readonly healthChecks?: string[];
 
-    http?: HttpConfiguration;
+    readonly http?: HttpConfiguration;
 
-    gateway?: GatewayConfiguration;
-    proxy?: ProxyConfiguration;
-    repository?: RepositoryConfiguration;
-    standalone?: StandaloneConfiguration;
-    worker?: WorkerConfiguration;
-    remoteWorker?: RemoteWorkerConfiguration;
+    readonly gateway?: GatewayConfiguration;
+    readonly proxy?: ProxyConfiguration;
+    readonly repository?: RepositoryConfiguration;
+    readonly standalone?: StandaloneConfiguration;
+    readonly worker?: WorkerConfiguration;
+    readonly remoteWorker?: RemoteWorkerConfiguration;
 
-    meta:
+    readonly meta:
     {
-        root: string;
-        configFile: string;
+        readonly root: string;
+        readonly configFile: string;
     }
 };
 
@@ -51,6 +51,6 @@ const validationScheme: ValidationScheme =
     standalone: { type: 'group', required: false, fields: standaloneValidationScheme },
     worker: { type: 'group', required: false, fields: workerValidationScheme },
     remoteWorker: { type: 'group', required: false, fields: remoteWorkerValidationScheme }
-} as const;
+};
 
 export { validationScheme };
