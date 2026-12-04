@@ -6,5 +6,7 @@ export const SCHEDULE_MANAGERS =
     GENERAL: new TestScheduleManager(),
     REGISTERING: new TestScheduleManager(),
     STOPPING: new TestScheduleManager(),
-    REPORTING: new TestScheduleManager()
+    REPORTING: new TestScheduleManager(),
+    FORGOTTEN: new TestScheduleManager(),
+    FAILING: new TestScheduleManager()
 };

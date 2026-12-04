@@ -67,6 +67,15 @@ await stoppingWorker.start();
 const reportingWorker = createWorker({ trustKey, remote: REMOTES.REPORTING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.REPORTING });
 await reportingWorker.start();
 
+// Their ids are unknown to the gateway, like after a gateway restart
+const forgottenWorker = createWorker({ trustKey, remote: REMOTES.FORGETFUL_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.FORGOTTEN });
+await forgottenWorker.start();
+forgottenWorker.id = VALUES.UNKNOWN_WORKER_ID;
+
+const failingWorker = createWorker({ trustKey, remote: REMOTES.FAILING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.FAILING });
+await failingWorker.start();
+failingWorker.id = VALUES.UNKNOWN_WORKER_ID;
+
 export const LOCAL_WORKERS =
 {
     PUBLIC: publicWorker,
@@ -77,5 +86,7 @@ export const LOCAL_WORKERS =
     REGISTERING: registeringWorker,
     NOT_REGISTERING: notRegisteringWorker,
     STOPPING: stoppingWorker,
-    REPORTING: reportingWorker
+    REPORTING: reportingWorker,
+    FORGOTTEN: forgottenWorker,
+    FAILING: failingWorker
 };

@@ -1,7 +1,7 @@
 
-import { ServerError } from '@jitar/errors';
+import { NotFound } from '@jitar/errors';
 
-export default class UnknownWorker extends ServerError
+export default class UnknownWorker extends NotFound
 {
     readonly #id: string;
 

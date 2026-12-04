@@ -46,7 +46,7 @@ The package is **private** (`"private": true`) — it is not published and is co
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/errors` | Base error classes (`ServerError`, `Unauthorized`, `NotImplemented`) |
+| `@jitar/errors` | Base error classes (`ServerError`, `NotFound`, `Unauthorized`, `NotImplemented`) |
 | `@jitar/execution` | Core execution types: `Request`, `Response`, `Runner`, `ExecutionManager`, `Implementation`, `ProcedureNotFound` |
 | `@jitar/health` | `HealthManager` for health checks |
 | `@jitar/scheduling` | `ScheduleManager`, `ScheduledTask` for periodic monitoring/reporting |
@@ -171,6 +171,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Do not modify the root `tsconfig.json`** from this package — it extends the monorepo root.
 - **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors.
 - **Worker lifecycle**: Workers are assigned UUIDs by `WorkerManager` via `IdGenerator`. They are removed when their state degrades to `STOPPED` during monitoring.
+- **Re-registration**: The gateway forgets a worker id when it restarts or its monitor removes the worker. `UnknownWorker` is a `NotFound` (404), so a `LocalWorker` whose report fails with `NotFound` registers again, takes the new id and reports its state with it. Other report errors are rethrown (and logged by the scheduled task).
 - **Round-robin balancing**: `WorkerBalancer` filters to available workers only, cycling through them. When no workers are available, it throws `NoWorkerAvailable`.
 - **Serialization headers**: The `X-Jitar-Data-Encoding` header is managed by `LocalWorker`. Do not modify this without understanding the serialization contract.
 - **Avoid adding new top-level exports** without updating `src/index.ts` and considering whether the type should be public.

@@ -1,4 +1,5 @@
 
+import { NotFound } from '@jitar/errors';
 import { ExecutionManager, Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
 import { HealthManager } from '@jitar/health';
 import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
@@ -284,6 +285,22 @@ export default class LocalWorker implements Worker
     {
         const state = await this.updateState();
 
-        return this.reportState(state);
+        try
+        {
+            await this.reportState(state);
+        }
+        catch (error: unknown)
+        {
+            // The gateway forgets a worker when it restarts, or when the worker didn't report in time
+            if (error instanceof NotFound === false || this.#gateway === undefined)
+            {
+                throw error;
+            }
+
+            this.#id = await this.#gateway.addWorker(this);
+
+            // The gateway takes a registered worker as available, so it needs the actual state
+            await this.reportState(state);
+        }
     }
 }

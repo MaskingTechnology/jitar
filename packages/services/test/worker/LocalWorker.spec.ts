@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { ProcedureNotFound, Request, RunModes, Version } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
@@ -341,6 +342,24 @@ describe('worker/LocalWorker', () =>
             await SCHEDULE_MANAGERS.REPORTING.lastTask.execute();
 
             expect(REMOTES.REPORTING_GATEWAY.reportedWorker).toEqual({ id: VALUES.WORKER_ID, state: States.AVAILABLE, trustKey: VALUES.TRUST_KEY });
+        });
+
+        it('should register again and report with its new id when the gateway does not know its id', async () =>
+        {
+            const forgottenWorker = LOCAL_WORKERS.FORGOTTEN;
+
+            await SCHEDULE_MANAGERS.FORGOTTEN.lastTask.execute();
+
+            expect(forgottenWorker.id).toBe(VALUES.WORKER_ID);
+            expect(REMOTES.FORGETFUL_GATEWAY.reportedWorker).toEqual({ id: VALUES.WORKER_ID, state: States.AVAILABLE, trustKey: VALUES.TRUST_KEY });
+        });
+
+        it('should not register again when reporting fails for another reason', async () =>
+        {
+            const promise = SCHEDULE_MANAGERS.FAILING.lastTask.execute();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(LOCAL_WORKERS.FAILING.id).toBe(VALUES.UNKNOWN_WORKER_ID);
         });
     });
 });

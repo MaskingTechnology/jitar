@@ -1,4 +1,5 @@
 
+import { NotFound, ServerError } from '@jitar/errors';
 import { Request, Response, StatusCodes } from '@jitar/execution';
 import { File, FileNotFound } from '@jitar/sourcing';
 
@@ -13,6 +14,8 @@ type Options =
     healthy?: boolean;
     files?: File[];
     result?: unknown;
+    unknownWorkerId?: string;
+    failReport?: boolean;
 };
 
 type AddedWorker = { url: string, procedureNames: string[], trustKey?: string };
@@ -25,6 +28,8 @@ export class TestRemote implements Remote
     readonly #healthy: boolean;
     readonly #files: File[];
     readonly #result: unknown;
+    readonly #unknownWorkerId?: string;
+    readonly #failReport: boolean;
 
     #connected = false;
 
@@ -38,6 +43,8 @@ export class TestRemote implements Remote
         this.#healthy = options.healthy ?? true;
         this.#files = options.files ?? [];
         this.#result = options.result ?? VALUES.REMOTE_RESULT;
+        this.#unknownWorkerId = options.unknownWorkerId;
+        this.#failReport = options.failReport ?? false;
     }
 
     get connected() { return this.#connected; }
@@ -91,6 +98,17 @@ export class TestRemote implements Remote
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
+        if (this.#failReport)
+        {
+            throw new ServerError();
+        }
+
+        // A remote gateway answers an unknown worker id with a 404, which arrives as NotFound
+        if (id === this.#unknownWorkerId)
+        {
+            throw new NotFound(`Unknown worker id '${id}'`);
+        }
+
         this.#reportedWorker = { id, state, trustKey };
     }
 

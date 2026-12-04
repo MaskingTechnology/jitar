@@ -1,5 +1,5 @@
 
-import { TestRemote } from '../../fixtures';
+import { TestRemote, VALUES } from '../../fixtures';
 
 import { DATES } from './dates.fixture';
 
@@ -12,6 +12,8 @@ export const REMOTES =
     NOT_REGISTERING_GATEWAY: new TestRemote(),
     STOPPING_GATEWAY: new TestRemote(),
     REPORTING_GATEWAY: new TestRemote(),
+    FORGETFUL_GATEWAY: new TestRemote({ unknownWorkerId: VALUES.UNKNOWN_WORKER_ID }),
+    FAILING_GATEWAY: new TestRemote({ failReport: true }),
 
     // For remote workers
     WORKER: new TestRemote(),
