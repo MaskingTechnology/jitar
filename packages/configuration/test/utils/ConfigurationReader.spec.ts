@@ -1,7 +1,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { InvalidConfigurationFile } from '../../src/utils';
+import { EnvironmentVariableNotSet, InvalidConfigurationFile } from '../../src/utils';
 
 import { configurationReader, CONFIGURATIONS, ENVIRONMENTS, FILENAMES } from './fixtures';
 
@@ -45,13 +45,13 @@ describe('utils/ConfigurationReader', () =>
             vi.unstubAllEnvs();
         });
 
-        it('should replace missing environment variables with null', async () =>
+        it('should throw EnvironmentVariableNotSet when an environment variable is not set', async () =>
         {
             vi.stubEnv(ENVIRONMENTS.MISSING.KEY, undefined);
 
             const promise = configurationReader.read(FILENAMES.ENV_MISSING);
 
-            await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_MISSING_OUTPUT);
+            await expect(promise).rejects.toEqual(new EnvironmentVariableNotSet(ENVIRONMENTS.MISSING.KEY, FILENAMES.ENV_MISSING));
 
             vi.unstubAllEnvs();
         });

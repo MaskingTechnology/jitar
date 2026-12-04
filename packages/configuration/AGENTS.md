@@ -65,7 +65,7 @@ src/
 │   └── errors/                       ← ServiceConfigurationInvalid
 └── utils/                            ← Shared utility: JSON reading with env var interpolation
     ├── ConfigurationReader.ts        ← Reads JSON, replaces ${VAR} patterns
-    └── errors/                       ← InvalidConfigurationFile
+    └── errors/                       ← EnvironmentVariableNotSet, InvalidConfigurationFile
 ```
 
 ## Architecture
@@ -79,7 +79,7 @@ src/
 | `ConfigurationManager` | Facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` around an injected `FileManager` |
 | `LocalConfigurationManager` | Public entry point — creates a `LocalFileManager` for the root path and passes it to `ConfigurationManager` |
 | `EnvironmentConfigurator` | Loads `.env` files via `dotenv` |
-| `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON |
+| `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON and `EnvironmentVariableNotSet` for missing variables |
 | `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile) |
 | `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta` |
 | `RuntimeConfiguration` | Type + validation scheme for build-time configuration |
@@ -102,7 +102,7 @@ Each configuration type exports a `validationScheme` (of type `ValidationScheme`
 
 - **Private package**: This package is not published. It is consumed only by other packages within the monorepo.
 - **File manager injection**: `ConfigurationManager` depends on the `FileManager` base class, not on `LocalFileManager`, so other variants (for example a future `RemoteConfigurationManager`) can provide their own file manager. Each variant is a `*ConfigurationManager` subclass that only creates its file manager. Note that `EnvironmentConfigurator` hands the resolved path to `dotenv`, which always reads from the local file system.
-- **Environment variable interpolation**: Missing env vars resolve to the string `'null'` (not `null`). This is a known behavior — document it when adding env var usage.
+- **Environment variable interpolation**: `${VAR}` patterns are replaced in the raw JSON text, with the value escaped for use inside a JSON string. A variable that is not set throws `EnvironmentVariableNotSet` instead of resolving to a placeholder, because a placeholder would turn a missing secret (like a `trustKey`) into a known value.
 - **ConfigurationReader returns `{}` for non-existing files**: This allows builders to apply all defaults when no configuration file is present.
 - **ConfigurationReader throws `InvalidConfigurationFile` for non-JSON files**: Only `.json` files are accepted.
 
@@ -131,6 +131,7 @@ Package-specific conventions:
 
 - `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n<error messages joined by '\n'>`.
 - `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid server configuration '<filename>'\n => <error messages joined by '\n => '>`.
+- `EnvironmentVariableNotSet` — thrown when a configuration file uses a `${VAR}` pattern for a variable that is not set. Message format: `Environment variable '<name>' used in '<filename>' is not set`.
 - `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `<filename> is not a valid configuration file.`
 
 ## Testing

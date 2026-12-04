@@ -7,9 +7,8 @@ const jsonConfiguration = { source: './source', target: './target' };
 const envSetInput = { url: `http://\${${ENVIRONMENTS.HOST.KEY}}:\${${ENVIRONMENTS.PORT.KEY}}` };
 const envSetOutput = { url: `http://${ENVIRONMENTS.HOST.VALUE}:${ENVIRONMENTS.PORT.VALUE}` };
 
-// Missing variables are replaced with the string 'null'
-const envMissingInput = { source: `\${${ENVIRONMENTS.MISSING.KEY}}` };
-const envMissingOutput = { source: 'null' };
+// Uses a variable that is not set
+const envMissingInput = { trustKey: `\${${ENVIRONMENTS.MISSING.KEY}}` };
 
 // Special JSON characters must end up unchanged in the value
 const envSpecialInput = { source: `\${${ENVIRONMENTS.BACKSLASH.KEY}}`, trustKey: `\${${ENVIRONMENTS.QUOTE.KEY}}` };
@@ -22,7 +21,6 @@ export const CONFIGURATIONS =
     ENV_SET_INPUT: envSetInput,
     ENV_SET_OUTPUT: envSetOutput,
     ENV_MISSING_INPUT: envMissingInput,
-    ENV_MISSING_OUTPUT: envMissingOutput,
     ENV_SPECIAL_INPUT: envSpecialInput,
     ENV_SPECIAL_OUTPUT: envSpecialOutput
 };

@@ -1,6 +1,7 @@
 
 import type { FileManager } from '@jitar/sourcing';
 
+import EnvironmentVariableNotSet from './errors/EnvironmentVariableNotSet';
 import InvalidFileType from './errors/InvalidConfigurationFile';
 
 const ENVIRONMENT_VARIABLE_REGEX = /\${([^}]*)}/g;
@@ -36,16 +37,21 @@ export default class ConfigurationReader
         }
 
         const content = file.content.toString();
-        const configuration = this.#replaceEnvironmentVariables(content);
+        const configuration = this.#replaceEnvironmentVariables(content, filename);
 
         return this.#parseJson(configuration);
     }
 
-    #replaceEnvironmentVariables(content: string): string
+    #replaceEnvironmentVariables(content: string, filename: string): string
     {
-        return content.replace(ENVIRONMENT_VARIABLE_REGEX, (match, key) =>
+        return content.replace(ENVIRONMENT_VARIABLE_REGEX, (match, key: string) =>
         {
-            const value = process.env[key] ?? 'null';
+            const value = process.env[key];
+
+            if (value === undefined)
+            {
+                throw new EnvironmentVariableNotSet(key, filename);
+            }
 
             return this.#escapeJsonString(value);
         });
