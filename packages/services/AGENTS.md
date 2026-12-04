@@ -144,6 +144,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Time-based degradation for remote workers**: `ReportedStateManager` derives state from the time since the last report instead of requiring explicit stop messages.
 - **Registration counts as the first report**: a worker only registers once it is ready, so the gateway routes to it right away instead of waiting for its first scheduled report (one report interval, 5 s by default).
 - **Trust keys**: `LocalGateway` rejects adding, reporting and removing workers with a missing or mismatched trust key (when it has one); `LocalWorker` sends its trust key with each of these calls and rejects untrusted requests to non-public procedures.
+- **Optional gateway trust key**: A gateway without a trust key accepts every worker registration, report and removal. This is deliberate, so local and example setups work without one. Keep the key optional and don't add a check that rejects or warns about a missing key; the runtime docs (`documentation/docs/fundamentals/runtime-services.md` → Gateway) tell users not to expose such a gateway.
 - **Round-robin balancing**: `WorkerBalancer` cycles through available workers only.
 
 ## Coding Conventions

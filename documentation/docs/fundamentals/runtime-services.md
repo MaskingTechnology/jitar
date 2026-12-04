@@ -142,6 +142,10 @@ A full configuration example looks like this:
 }
 ```
 
+::: warning KEEP IN MIND
+A gateway without a `trustKey` accepts worker registrations from anyone who can reach it. Anyone could then register a worker for any function, receive part of the requests for it (including their arguments) and send back their own results. It could also report or remove other workers. Without a trust key, make sure only your own workers can reach the gateway, for example with a private network or a firewall. Otherwise, configure a trust key on the gateway and on all its workers.
+:::
+
 To configure the monitoring of remote workers, the following properties are available:
 
 * unavailableThreshold - time in milliseconds after the last report from a worker, after which the worker is considered unavailable (optional, default `6000`).
