@@ -14,7 +14,7 @@ The package exports the following at its entry point (`dist/index.js`):
 
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
-| `ConfigurationManager` | class | Public facade for all configuration operations |
+| `LocalConfigurationManager` | class | `ConfigurationManager` that reads from the local file system (`LocalFileManager` for a root path) |
 | `RuntimeConfiguration` | type | Build-time configuration (source, target, segments, resources, build) |
 | `ServiceConfiguration` | type | Runtime service configuration (url, setUp, tearDown, middleware, healthChecks, http, gateway, proxy, repository, standalone, worker, remoteWorker) |
 | `StandaloneConfiguration` | type | Standalone service sub-type definition |
@@ -26,7 +26,9 @@ The package exports the following at its entry point (`dist/index.js`):
 
 `RemoteWorkerConfiguration` is part of `ServiceConfiguration` (and exported from `service/index.ts`) but is not re-exported from the package entry point.
 
-The `ConfigurationManager` exposes three methods:
+`ConfigurationManager` itself is not exported from the entry point. It is the base class that takes any `FileManager`; `LocalConfigurationManager` extends it with `constructor(rootPath: string = './')` and only creates the `LocalFileManager`.
+
+The `ConfigurationManager` (and so `LocalConfigurationManager`) exposes three methods:
 
 - `configureEnvironment(filename?: string)` — loads `.env` files (default: `.env`).
 - `getRuntimeConfiguration(filename?: string)` — builds runtime configuration (default filename: `'./jitar.json'`).
@@ -36,7 +38,7 @@ The `ConfigurationManager` exposes three methods:
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/sourcing` | `FileManager` interface and `LocalFileManager` for file operations |
+| `@jitar/sourcing` | `FileManager` (base class, used by `ConfigurationManager`) and `LocalFileManager` (used by `LocalConfigurationManager`) for file operations |
 | `@jitar/validation` | `Validator` class and `ValidationScheme` / `ValidationResult` types for configuration validation |
 | `dotenv` | `.env` file loading |
 
@@ -48,8 +50,9 @@ The package is organized into four logical modules:
 
 ```
 src/
-├── index.ts                          ← Main exports (types + ConfigurationManager)
-├── ConfigurationManager.ts           ← Orchestrator — composes all sub-components
+├── index.ts                          ← Main exports (types + LocalConfigurationManager)
+├── ConfigurationManager.ts           ← Orchestrator — composes all sub-components around a FileManager
+├── LocalConfigurationManager.ts      ← ConfigurationManager with a LocalFileManager for a root path
 ├── environment/                      ← .env file handling
 │   └── Configurator.ts               ← EnvironmentConfigurator (dotenv)
 ├── runtime/                          ← Runtime configuration (source, target, segments, resources, build)
@@ -73,7 +76,8 @@ src/
 
 | Component | Responsibility |
 |---|---|
-| `ConfigurationManager` | Public facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` |
+| `ConfigurationManager` | Facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` around an injected `FileManager` |
+| `LocalConfigurationManager` | Public entry point — creates a `LocalFileManager` for the root path and passes it to `ConfigurationManager` |
 | `EnvironmentConfigurator` | Loads `.env` files via `dotenv` |
 | `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON |
 | `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile) |
@@ -83,8 +87,8 @@ src/
 
 #### Key Data Flow
 
-1. `ConfigurationManager` is instantiated with an optional `rootPath` (defaults to `'./'`).
-2. It creates a `LocalFileManager` for the root path, a shared `ConfigurationReader` and a shared `Validator`, and composes an `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` with them.
+1. `LocalConfigurationManager` is instantiated with an optional `rootPath` (defaults to `'./'`), creates a `LocalFileManager` for it, and passes that to the `ConfigurationManager` constructor.
+2. `ConfigurationManager` creates a shared `ConfigurationReader` (around the file manager) and a shared `Validator`, and composes an `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` with them.
 3. `configureEnvironment()` loads `.env` files (via `dotenv`), resolving the path through the file manager.
 4. `getRuntimeConfiguration()` / `getServiceConfiguration()` delegate to their respective builders.
 5. Each builder uses a `ConfigurationReader` (which reads JSON, interpolates env vars) and a `Validator` (from `@jitar/validation`).
@@ -97,6 +101,7 @@ Each configuration type exports a `validationScheme` (of type `ValidationScheme`
 ### Decisions
 
 - **Private package**: This package is not published. It is consumed only by other packages within the monorepo.
+- **File manager injection**: `ConfigurationManager` depends on the `FileManager` base class, not on `LocalFileManager`, so other variants (for example a future `RemoteConfigurationManager`) can provide their own file manager. Each variant is a `*ConfigurationManager` subclass that only creates its file manager. Note that `EnvironmentConfigurator` hands the resolved path to `dotenv`, which always reads from the local file system.
 - **Environment variable interpolation**: Missing env vars resolve to the string `'null'` (not `null`). This is a known behavior — document it when adding env var usage.
 - **ConfigurationReader returns `{}` for non-existing files**: This allows builders to apply all defaults when no configuration file is present.
 - **ConfigurationReader throws `InvalidConfigurationFile` for non-JSON files**: Only `.json` files are accepted.

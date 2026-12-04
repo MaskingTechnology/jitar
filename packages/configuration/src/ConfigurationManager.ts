@@ -1,6 +1,6 @@
 
 import { Validator } from '@jitar/validation';
-import type { LocalFileManager } from '@jitar/sourcing';
+import type { FileManager } from '@jitar/sourcing';
 
 import { EnvironmentConfigurator } from './environment';
 import { RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
@@ -15,7 +15,7 @@ export default class ConfigurationManager
     readonly #runtimeConfigurationBuilder: RuntimeConfigurationBuilder;
     readonly #serviceConfigurationBuilder: ServiceConfigurationBuilder;
 
-    constructor(fileManager: LocalFileManager)
+    constructor(fileManager: FileManager)
     {
         const reader = new ConfigurationReader(fileManager);
         const validator = new Validator();
