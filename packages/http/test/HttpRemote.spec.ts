@@ -92,6 +92,52 @@ describe('HttpRemote', () =>
         });
     });
 
+    describe('reportWorker', () =>
+    {
+        it('should send the trust key in a header', async () =>
+        {
+            const httpClient = new TestHttpClient();
+            const remote = new HttpRemote(VALUES.REMOTE.MANAGE_WORKER, httpClient);
+
+            await remote.reportWorker(VALUES.INPUT.WORKER_ID, VALUES.INPUT.WORKER_STATE, VALUES.INPUT.TRUST_KEY);
+
+            expect(httpClient.lastOptions).toHaveProperty('headers', { 'content-type': 'application/json', 'x-jitar-trust-key': VALUES.INPUT.TRUST_KEY });
+        });
+
+        it('should not send a trust key header without a trust key', async () =>
+        {
+            const httpClient = new TestHttpClient();
+            const remote = new HttpRemote(VALUES.REMOTE.MANAGE_WORKER, httpClient);
+
+            await remote.reportWorker(VALUES.INPUT.WORKER_ID, VALUES.INPUT.WORKER_STATE);
+
+            expect(httpClient.lastOptions).toHaveProperty('headers', { 'content-type': 'application/json' });
+        });
+    });
+
+    describe('removeWorker', () =>
+    {
+        it('should send the trust key in a header', async () =>
+        {
+            const httpClient = new TestHttpClient();
+            const remote = new HttpRemote(VALUES.REMOTE.MANAGE_WORKER, httpClient);
+
+            await remote.removeWorker(VALUES.INPUT.WORKER_ID, VALUES.INPUT.TRUST_KEY);
+
+            expect(httpClient.lastOptions).toHaveProperty('headers', { 'content-type': 'application/json', 'x-jitar-trust-key': VALUES.INPUT.TRUST_KEY });
+        });
+
+        it('should not send a trust key header without a trust key', async () =>
+        {
+            const httpClient = new TestHttpClient();
+            const remote = new HttpRemote(VALUES.REMOTE.MANAGE_WORKER, httpClient);
+
+            await remote.removeWorker(VALUES.INPUT.WORKER_ID);
+
+            expect(httpClient.lastOptions).toHaveProperty('headers', { 'content-type': 'application/json' });
+        });
+    });
+
     describe('run', () =>
     {
         it('should run a valid request', async () =>

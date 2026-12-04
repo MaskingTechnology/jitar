@@ -104,27 +104,27 @@ export default class HttpRemote implements Remote
         return result.id;
     }
 
-    async reportWorker(id: string, state: State): Promise<void>
+    async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
         const remoteUrl = `${this.#url}/workers/${id}/report`;
         const body = { state };
         const options =
         {
             method: 'POST',
-            headers: { 'Content-Type': HeaderValues.APPLICATION_JSON },
+            headers: this.#createWorkerHeaders(trustKey),
             body: JSON.stringify(body)
         };
 
         await this.#callRemote(remoteUrl, options);
     }
 
-    async removeWorker(id: string): Promise<void>
+    async removeWorker(id: string, trustKey?: string): Promise<void>
     {
         const remoteUrl = `${this.#url}/workers/${id}`;
         const options =
         {
             method: 'DELETE',
-            headers: { 'Content-Type': HeaderValues.APPLICATION_JSON }
+            headers: this.#createWorkerHeaders(trustKey)
         };
 
         await this.#callRemote(remoteUrl, options);
@@ -171,6 +171,19 @@ export default class HttpRemote implements Remote
         }
 
         return response;
+    }
+
+    #createWorkerHeaders(trustKey?: string): Record<string, string>
+    {
+        const headers: Record<string, string> = { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON };
+
+        // A DELETE request has no body, so the trust key travels as a header for both calls
+        if (trustKey !== undefined)
+        {
+            headers[HeaderKeys.JITAR_TRUST_KEY] = trustKey;
+        }
+
+        return headers;
     }
 
     #isErrorResponse(response: Response): boolean

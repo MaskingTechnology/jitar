@@ -16,7 +16,7 @@ All exports come from `src/index.ts` (single entry point, `"exports": "./dist/in
 | `AccessLevel` | type | Union type of the access level values |
 | `RunModes` | const | Run mode constants (`NORMAL`, `DRY`) |
 | `RunMode` | type | Union type of the run mode values |
-| `StatusCodes` | const | HTTP-like status code constants (`OK`, `BAD_REQUEST`, `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TEAPOT`, `SERVER_ERROR`, `NOT_IMPLEMENTED`) |
+| `StatusCodes` | const | HTTP-like status code constants (`OK`, `BAD_REQUEST`, `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TEAPOT`, `SERVER_ERROR`, `NOT_IMPLEMENTED`, `SERVICE_UNAVAILABLE`) |
 | `ImplementationNotFound` | class | Error: no implementation matches the requested version |
 | `InvalidParameterValue` | class | Error: a (rest) parameter value has an invalid type |
 | `InvalidVersionNumber` | class | Error: a version string cannot be parsed |
@@ -108,6 +108,7 @@ The `ExecutionManager` class is the primary entry point. It:
   - Segments are keyed by `id` (the segment file name). Adding a segment with an existing id **replaces** the earlier one (keeping its position), so loading the same segment twice is harmless.
   - The same fqn may appear in several segments, because a module can be placed in more than one segment. Lookups (`getClass()`, `getProcedure()`) return the first segment's match in insertion order; `hasExposedProcedure()` is `true` if the procedure is exposed in any segment.
 - Supports lifecycle methods: `start()` (loads all segment files; all-or-nothing: they're imported and validated before any is added, so on failure no segment file is registered and segments added earlier via `addSegment()` stay), `stop()` (clears segments), `loadSegment(filename)`, `addSegment(segment)` (both throw `InvalidSegment` if not a `Segment` instance; `loadSegment` includes the filename).
+  - **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding service (e.g. `LocalWorker`) starts and stops. `stop()` is a clean-up, not a pause: it clears **all** segments, including those added with `addSegment()`, and a next `start()` only reloads the segment files. Restarting a stopped manager is not supported.
 - Provides introspection: `getClassNames()`, `hasClass()`, `getClass()`, `getClassByImplementation()`, `getExposedProcedureNames()`, `hasExposedProcedure()`, `getProcedure()`.
   - `getExposedProcedureNames()` and `hasExposedProcedure()` only consider **exposed** (public and protected) procedures (same for `Application`). `LocalWorker` in `@jitar/services` uses them to implement the `RunnerService` methods `getProcedureNames()` / `hasProcedure()`.
   - `getProcedure()` returns **any** procedure, including private ones (like `Segment.hasProcedure()` / `getProcedure()`).
@@ -247,6 +248,7 @@ When `Procedure.getImplementation(version)` is called:
 - `Forbidden` → 403
 - `NotFound` → 404
 - `NotImplemented` → 501
+- `ServiceUnavailable` → 503
 - `PaymentRequired` → 402
 - `Teapot` → 418
 - `Unauthorized` → 401

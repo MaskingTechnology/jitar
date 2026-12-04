@@ -1,6 +1,6 @@
 # @jitar/runtime
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information. Diagrams of the structure, pipelines and flows are in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## Purpose
 
@@ -8,31 +8,48 @@ This package provides the client and server runtimes for Jitar. The `Client` run
 
 ## Exports
 
-All exports come from `src/index.ts` (single entry point), organized by category (client, server).
+All exports come from `src/index.ts`, organized by category (definitions, client, server).
 
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
+| `LifecycleStates` | const | Lifecycle states of `Client` and `Server`: `CREATED`, `STARTING`, `STARTED`, `STOPPING`, `STOPPED` (lowercase values) |
+| `LifecycleState` | type | Union type of the lifecycle state values |
 | `Client` | class | Client runtime class |
 | `ClientBuilder` | class | Builds a `Client` from a `RemoteBuilder` and client configuration |
-| `ContentTypes` | const | Content type constants |
+| `ContentTypes` | const | Content types of a `ServerResponse`: `NULL`, `UNDEFINED`, `BOOLEAN`, `NUMBER` (`application/<kind>`), `JSON` (`application/json`), `TEXT` (`text/plain`) |
 | `AddWorkerRequest` | type | Worker registration request type |
-| `ServerResponse` | type | Server response type |
+| `ServerResponse` | type | Response of every `Server` operation: `{ result, contentType, headers, status }` |
 | `Server` | class | Server runtime class |
-| `ServerBuilder` | class | Builds a `Server` from a `ServiceConfiguration` (class is named `RuntimeBuilder` in source) |
+| `ServerBuilder` | class | Builds a `Server` from a `ServiceConfiguration` |
+
+### Not exported
+
+These members are internal to the package. Don't import them from outside `src/`, and keep them out of `src/index.ts` unless another package needs them.
+
+| Member | Kind | Why internal |
+|---|---|---|
+| `Runtime` | abstract class | Base of `Client` and `Server`; only reached through them |
+| `RunnerMiddleware` | class | Added to the middleware chain by `Client` and `Server` during set up |
+| `ExecutionClassResolver` | class | Wired into the serializer by the builders |
+| `jitarSegment` | const | Added to the execution managers by the builders |
+| `ResourceManager` | class | Built by `ServerBuilder` from the `setUp` / `tearDown` configuration |
+| `ContentType` | type | Derived type of `ContentTypes`, only used inside `Server`. `ServerResponse.contentType` stays a `string`, because a provided file can have any MIME type |
+| `RunRequest`, `ProvideRequest`, `ReportWorkerRequest`, `RemoveWorkerRequest` | types | Parameters of the `Server` operations; transport layers pass matching object literals |
+| All error classes (see [Error Handling](#error-handling)) | classes | Callers see `Server` errors as a message and status code in the `ServerResponse`; lifecycle and build errors are only caught generically |
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/configuration` | `ServiceConfiguration`, `GatewayConfiguration`, `WorkerConfiguration`, `RepositoryConfiguration`, `ProxyConfiguration`, `StandaloneConfiguration` |
-| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `Teapot`, `Unauthorized` for status code mapping |
-| `@jitar/execution` | `ExecutionManager`, `Segment`, `Class`, `Request`, `Response`, `Runner`, `RunModes`, `RunMode`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
+| `@jitar/configuration` | `ServiceConfiguration` and the per-service configuration types |
+| `@jitar/errors` | `ServiceUnavailable` and `BadRequest` as bases of the operation errors |
+| `@jitar/execution` | `ExecutionManager`, `ErrorConverter` (status code mapping), `Segment`, `Request`, `Response`, `Runner`, `RunModes`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
 | `@jitar/health` | `HealthManager` |
 | `@jitar/logging` | `Logger`, `LogLevel`, `LogLevels` |
 | `@jitar/middleware` | `Middleware`, `MiddlewareManager`, `NextHandler` |
 | `@jitar/scheduling` | `ScheduleManager` |
 | `@jitar/serialization` | `Serializer`, `SerializerBuilder`, `ClassResolver` |
-| `@jitar/services` | `LocalWorker`, `LocalGateway`, `LocalRepository`, `LocalProxy`, `RemoteGateway`, `RemoteRepository`, `RemoteBuilder`, `RemoteWorkerBuilder`, `Remote`, `RequestPool`, `WorkerManager`, `DummyProvider`, `DummyRunner`, `State`, `States` |
+| `@jitar/services` | `HeaderKeys` (trust key header), local and remote services (`LocalProxy`, `LocalWorker`, `LocalGateway`, `LocalRepository`, `RemoteGateway`, `RemoteRepository`), `RemoteBuilder`, `RemoteWorkerBuilder`, `RequestPool`, `WorkerManager`, `DummyProvider`, `DummyRunner`, `States` |
 | `@jitar/sourcing` | `SourcingManager`, `RemoteSourcingManager`, `File` |
 
 ## Package structure
@@ -40,181 +57,134 @@ All exports come from `src/index.ts` (single entry point), organized by category
 ```
 src/
 ├── client/
-│   ├── errors/                     ← StartingClientFailed, StoppingClientFailed
-│   ├── Client.ts                   ← Client runtime (LocalWorker + RemoteGateway + middleware)
-│   └── ClientBuilder.ts            ← Builds a Client from a RemoteBuilder
+│   ├── errors/                     ← Client lifecycle errors
+│   ├── Client.ts                   ← Client runtime (LocalWorker + middleware)
+│   └── ClientBuilder.ts            ← Builds a Client (and its LocalWorker + RemoteGateway) from a RemoteBuilder
 ├── server/
-│   ├── definitions/                ← ContentTypes, StatusCodes
-│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, UnknownServiceConfigured
-│   ├── types/                      ← Request/response types (RunRequest, AddWorkerRequest, ..., ServerResponse)
+│   ├── definitions/                ← ContentTypes
+│   ├── errors/                     ← Server build, lifecycle and operation errors
+│   ├── types/                      ← Request types and ServerResponse
 │   ├── ResourceManager.ts          ← Runs setUp / tearDown scripts
 │   ├── Server.ts                   ← Server runtime (LocalProxy + middleware + resources)
 │   └── ServerBuilder.ts            ← Builds a Server from a ServiceConfiguration
+├── definitions/                    ← LifecycleStates (shared by Client and Server)
+├── errors/                         ← RuntimeAlreadyRegistered
 ├── ExecutionClassResolver.ts       ← ClassResolver backed by an ExecutionManager
-├── ProcedureRunner.ts              ← Middleware delegating to a Runner
+├── RunnerMiddleware.ts             ← Middleware delegating to a Runner (last link of the chain)
 ├── Runtime.ts                      ← Abstract base class for Client and Server
-├── jitarSegment.ts                 ← Pre-registered '@jitar' segment with execution errors
+├── jitarSegment.ts                 ← Pre-registered '@jitar' segment with the execution errors
 └── index.ts                        ← Public API re-exports
 ```
 
+`client/` and `server/` only depend on the root of `src/`, never on each other.
+
 ## Architecture
 
-### Overview
+### Runtime
 
-#### Abstract Base: `Runtime`
+`Client` and `Server` extend the abstract `Runtime`, which:
 
-Both `Client` and `Server` extend the abstract `Runtime` class, which:
+- Registers the globals `__run` and `ProcedureNotAccessible`, used by the generated remote implementations. The constructor throws `RuntimeAlreadyRegistered` when `__run` is already set.
+- Leaves `getTrustKey()` and `runInternal(request)` to the subclasses.
+- Turns a `__run` call into a `Request` (copying the headers of the source request and adding `HeaderKeys.JITAR_TRUST_KEY` when there is a trust key), runs it with `runInternal`, and throws the result of a non-OK response.
 
-- Initializes global functions (`__run`, `ProcedureNotAccessible`) used by remote implementations, decoupling the runtime from specific remote implementations.
-- Defines abstract methods: `getTrustKey()` and `runInternal(request)`.
-- Provides a private `#run` method that converts FQN-based calls into `Request` objects (copying headers from the source request and adding `X-Jitar-Trust-Key` when a trust key is available) and invokes `runInternal`. Non-OK responses are thrown as their result.
+### Client
 
-#### Client
+- Wraps a `LocalWorker` (connected to a `RemoteGateway`) and a `MiddlewareManager`; has no trust key.
+- `start()` starts the worker and middleware concurrently, then adds a `RunnerMiddleware` and starts the `RequestPool`. When one start fails, it waits for the other, stops both (failures ignored, there is no logger) and rethrows the original error. `stop()` stops the pool, then the middleware and worker concurrently.
+- `run()` goes through the middleware chain; `runInternal()` goes through the `RequestPool`, which calls `run()`, so client middleware also applies to internal (`__run`) calls.
 
-The `Client` wraps a `LocalWorker` with a `RemoteGateway` and supports middleware. Key responsibilities:
+### ClientBuilder
 
-- **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently via `Promise.all`, and starts/stops the `RequestPool`.
-- **`run(request)`** — Delegates to the `MiddlewareManager`, which chains through registered middleware and ultimately the `ProcedureRunner`.
-- **`runInternal(request)`** — Executes via a `RequestPool`.
-- **`getTrustKey()`** — Returns `undefined` (clients do not provide a trust key).
-- **`#setUp()`** — Starts the worker and middleware, then adds a `ProcedureRunner` to the middleware chain.
-- **`#tearDown()`** — Stops the middleware and worker concurrently via `Promise.all`.
+`build({ remoteUrl, middleware?, segments?, logLevel? })` is synchronous and sources everything from the remote server through a `RemoteSourcingManager`. Middleware and segments are passed as objects (bundled by the application), and `jitarSegment` is always added. The log level defaults to `LogLevels.WARN`.
 
-Configuration requires: `remoteUrl`, `remote`, `healthManager`, `middlewareManager`, `executionManager`, `serializer`, `scheduleManager`.
+### Server
 
-#### ClientBuilder
+- Wraps a `LocalProxy` (provider + runner), a `MiddlewareManager`, a `ResourceManager` and a `RemoteWorkerBuilder`; the trust key comes from the proxy.
+- `start()` runs the setUp scripts, then starts the middleware and proxy concurrently and adds a `RunnerMiddleware`. When the middleware or proxy start fails, it waits for both, stops them and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back. `stop()` stops the middleware and proxy concurrently, then runs the tearDown scripts. Start-up logs the url and, for a `LocalWorker` runner, the RPC procedure names.
+- The operations map onto the transport routes (see `HttpServer` in `@jitar/http`): `getHealth()` (`/health`), `isHealthy()` (`/health/status`), `run(RunRequest)` (`/rpc/*procedure`), `addWorker()` (`POST /workers`), `reportWorker()` (`POST /workers/:id/report`), `removeWorker()` (`DELETE /workers/:id`) and `provide(ProvideRequest)` (`GET /:filename`).
+- Every operation responds `ServerNotStarted` (503) unless the server is `started`, because before start (and after stop) the middleware chain has no runner and requests would seem to succeed. `runInternal()` is not guarded: only procedures on a started server use it.
+- `run()` validates the FQN, parses the version (`Version.DEFAULT` when missing) and lowercases the header names before running through the middleware. `runInternal()` runs directly on the proxy.
+- The worker operations require the runner to be a `LocalGateway` (`LocalGatewayNotAvailable` otherwise) and pass the request's trust key on; a gateway with a trust key answers a missing or wrong key with `InvalidTrustKey` (401).
+- Operation errors are never thrown: they are logged as `<description> (<error message>)` at `error` level (`warn` for `provide`) and returned with the status code of the `ErrorConverter` of `@jitar/execution`, the same mapping the execution manager and `HttpRemote` use.
+- The `contentType` is derived from the result value with `ContentTypes`; a provided file keeps its own type. Error results are reduced to their message.
 
-Constructs a `Client` from a `RemoteBuilder`. Internal build pipeline:
+### ServerBuilder
 
-1. Creates a `Remote` via the `RemoteBuilder`.
-2. Creates a `RemoteSourcingManager` for health, middleware, and execution sourcing.
-3. Builds a `HealthManager` from the sourcing manager.
-4. Builds a `MiddlewareManager` from the sourcing manager, optionally adding user-provided middleware.
-5. Builds an `ExecutionManager` from the sourcing manager, optionally adding user-provided segments, and always adding `jitarSegment`.
-6. Builds a `Serializer` using an `ExecutionClassResolver` tied to the execution manager.
-7. Builds a `ScheduleManager` from a `Logger` (log level defaults to `LogLevels.WARN`).
+The constructor takes a `SourcingManager` and a `RemoteBuilder`; `build(configuration, logLevel?)` is async (repositories resolve asset globs, optionally on a fork to the `assetRoot`).
 
-Configuration accepts: `remoteUrl`, optional `middleware[]`, optional `segments[]`, optional `logLevel`.
+- First checks that at most one service type is configured (`MultipleServicesConfigured` otherwise, naming the types). No match throws `NoServiceConfigured`.
+- Every service type becomes a `LocalProxy`, with `DummyProvider` / `DummyRunner` for the unused role:
 
-#### Server
+| Service | Provider | Runner |
+|---|---|---|
+| gateway | `DummyProvider` | `LocalGateway` (with a `WorkerManager`) |
+| worker | `DummyProvider` | `LocalWorker` (registers at the optional remote gateway) |
+| repository | `LocalRepository` | `DummyRunner` |
+| proxy | `RemoteRepository` | `RemoteGateway` |
+| standalone | `LocalRepository` | `LocalWorker` |
 
-The `Server` wraps a `LocalProxy` with a configurable runner and provider service. Key responsibilities:
+- Worker-based services get an `ExecutionManager` loading `./<name>.segment.js` per segment name, plus `jitarSegment`, and a `Serializer` with an `ExecutionClassResolver`.
+- setUp, tearDown, middleware and health check filenames get a `.js` extension when missing.
+- The logger uses the `Logger` default level when no `logLevel` is given.
 
-- **`start()`** / **`stop()`** — Manages lifecycle: runs setUp scripts (`ResourceManager`), starts the middleware and proxy concurrently and adds a `ProcedureRunner` to the middleware chain; stopping reverses this and runs tearDown scripts last. Logs startup/shutdown messages (and the RPC procedure names when the runner is a `LocalWorker`).
-- **`getTrustKey()`** — Delegates to the proxy's trust key.
-- **Request handling** — Exposes one method per operation; the transport layer (e.g. `HttpServer` in `@jitar/http`) maps routes onto them:
-  - `/health` → `getHealth()` — Full health status (JSON)
-  - `/health/status` → `isHealthy()` — Simple health check (boolean)
-  - `/rpc/*procedure` → `run(RunRequest)` — Procedure invocation (validates the FQN, parses the version, runs through middleware)
-  - `POST /workers` → `addWorker(AddWorkerRequest)` — Add worker
-  - `POST /workers/:id/report` → `reportWorker(ReportWorkerRequest)` — Report worker state
-  - `DELETE /workers/:id` → `removeWorker(RemoveWorkerRequest)` — Remove worker
-  - `GET /:filename` → `provide(ProvideRequest)` — File provision
-- **`runInternal(request)`** — Runs directly on the proxy, bypassing middleware.
-- **`#determineStatusCode(error)`** — Maps error types to HTTP-like status codes (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, Teapot→418, Unauthorized→401, all others→500).
-- **`#determineContentType(content)`** — Maps content types (undefined, null, boolean, number, object, string).
-- **`#respondHealth(health)`** — Returns health as JSON.
-- **`#respondHealthy(healthy)`** — Returns health as boolean.
-- **`#respondFile(file)`** — Returns file content.
-- **`#respondResponse(response)`** — Returns procedure response.
-- **`#respondError(error)`** — Returns error response with appropriate status code.
-- **`#respondSuccess(result?)`** — Returns success response.
-- **`#unmapHeaders(headers)`** — Converts `Map<string, string>` to `Record<string, string>`.
-- **`#extractLocalGatewayFromProxy()`** — Validates proxy runner is a `LocalGateway`.
+### ResourceManager
 
-Configuration requires: `proxy`, `sourcingManager`, `remoteWorkerBuilder`, `resourceManager`, `middlewareManager`, `logger`.
-
-#### ServerBuilder (RuntimeBuilder)
-
-Constructs a `Server` from a `ServiceConfiguration` (constructor takes a `SourcingManager` and a `RemoteBuilder`; `build(configuration, logLevel?)` is async). Supports five service types:
-
-| Configuration Type | Description |
-|---|---|
-| `GatewayConfiguration` | Gateway mode: uses `DummyProvider` + `LocalGateway` (with a `WorkerManager` for registered workers) |
-| `WorkerConfiguration` | Worker mode: uses `DummyProvider` + `LocalWorker` (registers at an optional remote gateway) |
-| `RepositoryConfiguration` | Repository mode: uses `LocalRepository` + `DummyRunner` |
-| `ProxyConfiguration` | Proxy mode: composites a remote repository + remote gateway |
-| `StandaloneConfiguration` | Standalone mode: local repository + local worker |
-
-Build pipeline:
-
-1. Extracts configuration: `setUp`, `tearDown`, `middleware`, `healthChecks`.
-2. Creates a `Logger` (uses the `Logger` default level when no `logLevel` is given).
-3. Builds a `HealthManager` from health check filenames (with `.js` extension assured).
-4. Builds a `ScheduleManager` from the logger.
-5. Builds a `LocalProxy` based on the service configuration type (throws `UnknownServiceConfigured` if none matches). For worker-based services this builds an `ExecutionManager` from segment names (mapped to `./<name>.segment.js`), adding `jitarSegment`, and a `Serializer` using an `ExecutionClassResolver`.
-6. Builds a `ResourceManager` from setUp/tearDown scripts (with `.js` extension assured).
-7. Builds a `MiddlewareManager` from middleware filenames (with `.js` extension assured).
-8. Builds a `RemoteWorkerBuilder` with optional `unavailableThreshold` and `stoppedThreshold`.
-
-#### ResourceManager
-
-Manages lifecycle scripts (`setUp` / `tearDown`). On `start()`, imports all setup scripts via the `SourcingManager`. On `stop()`, imports all teardown scripts.
-
-#### ProcedureRunner
-
-A `Middleware` implementation that delegates request handling to a `Runner`. Added to the client's (and server's) middleware chain during setup.
-
-#### ExecutionClassResolver
-
-Implements `ClassResolver` for serialization, mapping classes to their FQN and back via an `ExecutionManager`.
-
-#### jitarSegment
-
-A pre-registered `Segment('@jitar')` that includes all execution-related error types (`ImplementationNotFound`, `InvalidParameterValue`, `InvalidVersionNumber`, `MissingParameterValue`, `ProcedureNotFound`, `UnknownParameter`). Always added to both client and server execution managers.
+Imports the setUp scripts on `start()` and the tearDown scripts on `stop()` through the `SourcingManager`, concurrently (`Promise.all`, no defined order).
 
 ### Decisions
 
 - **Globals for remote implementations**: `__run` and `ProcedureNotAccessible` are set on `globalThis` so remote implementations can be bundled separately from Jitar.
-- **Middleware only on external requests**: `Server.run()` goes through the `MiddlewareManager`; `runInternal()` (used by `__run`) bypasses it.
+- **One runtime per process**: `@jitar/cli` builds one `Server`, and a browser application builds one `Client`. A second runtime throws `RuntimeAlreadyRegistered` instead of silently taking over the remote calls of the first. The globals are never released, not even on stop, so a stopped (or never started) runtime can't be replaced. Releasing them on stop was considered and rejected, because there is no use case for replacing a runtime yet.
+- **Middleware only on external server requests**: `Server.run()` goes through the `MiddlewareManager`; `Server.runInternal()` (used by `__run`) bypasses it.
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
+- **Roll back a failed start**: a failed `start()` stops what did start, so a process that exits after a failed start-up doesn't leave resources open. The tearDown scripts only run when all setUp scripts succeeded, because it's unknown what a failing setUp script did. A proxy (or worker) whose own start failed already counts as stopped in `@jitar/services`, so the roll back can't clean up inside it.
+- **Set up and tear down scripts run in parallel**, in no defined order. Scripts that must run in order are grouped into one script by the application (documented in `documentation/docs/develop/setup-and-teardown.md`). Running them sequentially was considered and rejected.
+- **One-shot lifecycle**: `start()` and `stop()` are called once, at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added (configured segments, `jitarSegment`, configured middleware), and a next `start()` would only reload what comes from files. So a stopped runtime can't be restarted; see [Lifecycle state](#lifecycle-state).
+
+### Lifecycle state
+
+`Client` and `Server` track their state with `LifecycleStates` (`created` → `starting` → `started` → `stopping` → `stopped`), exposed through the `state` getter. They don't use the `States` of `@jitar/services`, which describe availability.
+
+- `start()` only runs from `created`. In `starting` or `started` it does nothing; in `stopped` it throws `ClientRestartNotSupported` / `ServerRestartNotSupported`.
+- `stop()` only runs from `started`; otherwise it does nothing.
+- A failed start or stop ends in `stopped`: the roll back (or the partial tear down) already cleared what the builder configured, so retrying would be the unsupported restart.
 
 ## Coding Conventions
 
-- **Private fields** — Use the `#` private field syntax (e.g., `readonly #url: string`).
-- **Allman brace style** — Opening braces on a new line, except for single-line functions.
-- **Default parameters** — Use the `??` nullish coalescing operator with defaults.
-- **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval. (Existing exception: `ProcedureRunner.handle` uses `@typescript-eslint/no-unused-vars`.)
-- **Export style** — Use `export default` for classes and constants, `export { default as ... }` for named re-exports in `index.ts`.
-- **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files.
-- **Type definitions** — Define configuration types as `readonly` record types with optional fields.
-- **Error classes** — Always extend `Error` and pass `{ cause }` for the underlying error.
-- **Index file** (`src/index.ts`) re-exports all public types organized by category (definitions, client, server).
+The rules of [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) apply. In this package:
 
-## Definitions
-
-| File | Description |
-|---|---|
-| `StatusCodes` | HTTP-like status code constants: `OK` (200), `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `PAYMENT_REQUIRED` (402), `FORBIDDEN` (403), `NOT_FOUND` (404), `TEAPOT` (418), `SERVER_ERROR` (500), `NOT_IMPLEMENTED` (501) |
-| `ContentTypes` | Content type constants: `NULL` (`application/null`), `UNDEFINED` (`application/undefined`), `BOOLEAN` (`application/boolean`), `NUMBER` (`application/number`), `JSON` (`application/json`), `TEXT` (`text/plain`) |
-| `ServerResponse` | Response type: `{ result: unknown, contentType: string, headers: Record<string, string>, status: number }` |
-
-## Request Types
-
-| File | Description |
-|---|---|
-| `RunRequest` | Procedure invocation: `{ fqn, version?, args, headers, mode }` |
-| `AddWorkerRequest` | Worker registration: `{ url, procedureNames, trustKey? }` |
-| `RemoveWorkerRequest` | Worker removal: `{ id }` |
-| `ReportWorkerRequest` | Worker state report: `{ id, state }` |
-| `ProvideRequest` | File provision: `{ filename }` |
+- **Import ordering** — `@jitar/*` packages first, then local files (`../` before `./`), each block sorted alphabetically. Use the inline `type` modifier when a module provides both values and types (`import LifecycleStates, { type LifecycleState } from ...`).
+- **Error classes** — errors returned by the `Server` operations extend the matching `@jitar/errors` base, so they map to the right status code. Build and lifecycle errors extend `Error`, and wrapping errors pass `{ cause }`.
 
 ## Error Handling
 
-| Error | When Thrown |
-|---|---|
-| `StartingClientFailed` | When `Client.start()` fails (wraps the underlying error with `{ cause }`) |
-| `StoppingClientFailed` | When `Client.stop()` fails (wraps the underlying error with `{ cause }`) |
-| `StartingServerFailed` | When `Server.start()` fails (wraps the underlying error with `{ cause }`) |
-| `StoppingServerFailed` | When `Server.stop()` fails (wraps the underlying error with `{ cause }`) |
-| `UnknownServiceConfigured` | When `ServerBuilder` cannot match any service type in the configuration |
+| Error | Base | When |
+|---|---|---|
+| `StartingClientFailed` / `StartingServerFailed` | `Error` | `start()` fails (wraps the error as `cause`) |
+| `StoppingClientFailed` / `StoppingServerFailed` | `Error` | `stop()` fails (wraps the error as `cause`) |
+| `ClientRestartNotSupported` / `ServerRestartNotSupported` | `Error` | `start()` is called after the runtime was stopped |
+| `RuntimeAlreadyRegistered` | `Error` | A `Client` or `Server` is constructed while another runtime has registered the globals, also after that one stopped (thrown by the builders) |
+| `NoServiceConfigured` | `Error` | `ServerBuilder` can't match any service type |
+| `MultipleServicesConfigured` | `Error` | `ServerBuilder` gets more than one service type (the message names them) |
+| `ServerNotStarted` | `ServiceUnavailable` (503) | A `Server` operation is called while the server is not started |
+| `MissingProcedureName` | `BadRequest` (400) | A run request has an empty procedure name |
+| `InvalidProcedureName` | `BadRequest` (400) | A run request's procedure name contains `..` |
+| `InvalidWorkerState` | `BadRequest` (400) | A worker report has a state that isn't one of the `States` of `@jitar/services` |
+| `LocalGatewayNotAvailable` | `BadRequest` (400) | A worker operation is called on a server whose runner isn't a `LocalGateway` |
 
-Operation errors in `Server` (run, provide, health, workers) are not thrown; they are logged and returned as a `ServerResponse` with the mapped status code.
+The errors with a status code are returned in the `ServerResponse`, not thrown.
 
 ## Testing
 
-Tests use Vitest. The package currently only contains a placeholder test (`test/dummy.spec.ts`).
+Tests use Vitest and follow the `write-test` skill. The `test/` folder mirrors `src/`:
+
+- `test/` — `Runtime`, `ExecutionClassResolver`, `RunnerMiddleware` and `jitarSegment`. The shared fixtures in `test/fixtures/` hold the test doubles used by all folders: `MemorySourcingManager` (records imports and forks, serves modules from `MODULES` and globs / files from `ASSETS`), `TestRemote` / `TestRemoteBuilder` (accepts worker registration and removal, so a worker can register at a remote gateway), `TestMiddleware` (marks responses with an `x-middleware` header), `MemoryWriter` (`WRITERS.MEMORY`, records log messages) and a `TestRuntime`. `globals.fixture.ts` reads the globals (`GLOBALS`) and resets them (`resetGlobals()`).
+- `test/client/` — `Client` and `ClientBuilder`.
+- `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. The request inputs are fixtures (`RUN_REQUESTS`, `ADD_WORKER_REQUESTS`, `REPORT_WORKER_REQUESTS`, `REMOVE_WORKER_REQUESTS`); only requests for a worker that a test added are created in the test, because the gateway assigns the id. `TestProvider` maps special filenames to errors to cover the status code mapping, and can fail on start to cover the roll back. `MIDDLEWARES.MEMORY` records the last request and is cleared before each worker server test. Scenarios that assert imports (`START_ROLLBACK`, `SET_UP_FAILING`) use their own `MemorySourcingManager`.
+
+Because a runtime never releases the globals, the `RUNTIMES`, `CLIENTS` and `SERVERS` fixtures are factories: each test (or group, through `beforeAll` / `afterAll`) builds the runtime it needs, stops it if it was started, and calls `resetGlobals()` afterwards, so the next test can build one. The `Server` operations are grouped per server variant (worker, gateway, protected gateway, logging worker, health failing). Most groups share one started server (`useStartedServer`); the gateway groups get a new server per test (`useStartedServer(create, true)`), because added workers would otherwise carry over between tests.
 
 ## Commands
 
@@ -225,7 +195,3 @@ Tests use Vitest. The package currently only contains a placeholder test (`test/
 | `npm run test-coverage` | Run tests with v8 coverage |
 | `npm run lint` | Lint with ESLint |
 | `npm run clean` | Remove `dist/` directory |
-
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.

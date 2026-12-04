@@ -1,5 +1,5 @@
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, Teapot, Unauthorized } from '@jitar/errors';
+import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 
 import StatusCodes from '../definitions/StatusCodes';
 
@@ -12,6 +12,7 @@ export default class ErrorConverter
         if (error instanceof NotFound) return StatusCodes.NOT_FOUND;
         if (error instanceof NotImplemented) return StatusCodes.NOT_IMPLEMENTED;
         if (error instanceof PaymentRequired) return StatusCodes.PAYMENT_REQUIRED;
+        if (error instanceof ServiceUnavailable) return StatusCodes.SERVICE_UNAVAILABLE;
         if (error instanceof Teapot) return StatusCodes.TEAPOT;
         if (error instanceof Unauthorized) return StatusCodes.UNAUTHORIZED;
 
@@ -27,6 +28,7 @@ export default class ErrorConverter
             case StatusCodes.NOT_FOUND: return new NotFound(message);
             case StatusCodes.NOT_IMPLEMENTED: return new NotImplemented(message);
             case StatusCodes.PAYMENT_REQUIRED: return new PaymentRequired(message);
+            case StatusCodes.SERVICE_UNAVAILABLE: return new ServiceUnavailable(message);
             case StatusCodes.TEAPOT: return new Teapot(message);
             case StatusCodes.UNAUTHORIZED: return new Unauthorized(message);
             default: return new ServerError(message);

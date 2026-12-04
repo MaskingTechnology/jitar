@@ -31,6 +31,7 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `LocalProxy`          | class     | Hybrid combining a `ProviderService` and a `RunnerService` |
 | `LocalRepository`     | class     | Serves files from a `SourcingManager` |
 | `RemoteRepository`    | class     | Proxies file requests to a remote |
+| `HeaderKeys`          | object    | Request header names of the services (`JITAR_TRUST_KEY`: `x-jitar-trust-key`); also used by `@jitar/runtime` and `@jitar/http` |
 | `Worker`              | interface | `RunnerService` with `id`, `isAvailable`, `reportState` |
 | `LocalWorker`         | class     | Executes procedures via `ExecutionManager`, optionally registers at a gateway |
 | `RemoteWorker`        | class     | Proxies to a remote worker |
@@ -83,6 +84,7 @@ src/
 │   ├── LocalWorker.ts          ← Executes procedures, handles serialization
 │   ├── RemoteWorker.ts
 │   ├── RemoteWorkerBuilder.ts
+│   ├── definitions/            ← HeaderKeys
 │   └── errors/                 ← RequestNotTrusted
 ├── repository/
 │   ├── Repository.ts           ← Repository interface (extends ProviderService)
@@ -140,7 +142,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Uniform dual interface via the Proxy**: This pattern keeps service construction simple and uniform — all services expose the same dual interface regardless of whether they actually provide or run anything.
 - **Dummy fallbacks over optional services**: `DummyProvider`/`DummyRunner` fill unused roles so `run()`/`provide()` are always available.
 - **Time-based degradation for remote workers**: `ReportedStateManager` derives state from the time since the last report instead of requiring explicit stop messages.
-- **Trust keys**: `LocalGateway` rejects workers with mismatched trust keys; `LocalWorker` rejects untrusted requests to non-public procedures.
+- **Trust keys**: `LocalGateway` rejects adding, reporting and removing workers with a missing or mismatched trust key (when it has one); `LocalWorker` sends its trust key with each of these calls and rejects untrusted requests to non-public procedures.
 - **Round-robin balancing**: `WorkerBalancer` cycles through available workers only.
 
 ## Coding Conventions
@@ -165,7 +167,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 
 - **Do not change the package to public.** It is intentionally private.
 - **Do not modify the root `tsconfig.json`** from this package — it extends the monorepo root.
-- **Trust key validation**: `LocalGateway` rejects workers with mismatched trust keys. `LocalWorker` rejects untrusted requests to non-public procedures. Both throw `Unauthorized`-derived errors.
+- **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors.
 - **Worker lifecycle**: Workers are assigned UUIDs by `WorkerManager` via `IdGenerator`. They are removed when their state degrades to `STOPPED` during monitoring.
 - **Round-robin balancing**: `WorkerBalancer` filters to available workers only, cycling through them. When no workers are available, it throws `NoWorkerAvailable`.
 - **Serialization headers**: The `X-Jitar-Data-Encoding` header is managed by `LocalWorker`. Do not modify this without understanding the serialization contract.

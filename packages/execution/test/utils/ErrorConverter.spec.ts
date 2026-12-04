@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, Teapot, Unauthorized } from '@jitar/errors';
+import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 
 import StatusCodes from '../../src/definitions/StatusCodes';
 import ErrorConverter from '../../src/utils/ErrorConverter';
@@ -22,6 +22,7 @@ describe('utils/ErrorConverter', () =>
             const notImplementedStatus = errorConverter.toStatus(ERRORS.NOT_IMPLEMENTED);
             const paymentRequiredStatus = errorConverter.toStatus(ERRORS.PAYMENT_REQUIRED);
             const serverErrorStatus = errorConverter.toStatus(ERRORS.SERVER_ERROR);
+            const serviceUnavailableStatus = errorConverter.toStatus(ERRORS.SERVICE_UNAVAILABLE);
             const teapotStatus = errorConverter.toStatus(ERRORS.TEAPOT);
             const unauthorizedStatus = errorConverter.toStatus(ERRORS.UNAUTHORIZED);
 
@@ -31,6 +32,7 @@ describe('utils/ErrorConverter', () =>
             expect(notImplementedStatus).toBe(StatusCodes.NOT_IMPLEMENTED);
             expect(paymentRequiredStatus).toBe(StatusCodes.PAYMENT_REQUIRED);
             expect(serverErrorStatus).toBe(StatusCodes.SERVER_ERROR);
+            expect(serviceUnavailableStatus).toBe(StatusCodes.SERVICE_UNAVAILABLE);
             expect(teapotStatus).toBe(StatusCodes.TEAPOT);
             expect(unauthorizedStatus).toBe(StatusCodes.UNAUTHORIZED);
         });
@@ -62,6 +64,7 @@ describe('utils/ErrorConverter', () =>
             const notImplemented = errorConverter.fromStatus(StatusCodes.NOT_IMPLEMENTED, VALUES.ERROR_MESSAGE);
             const paymentRequired = errorConverter.fromStatus(StatusCodes.PAYMENT_REQUIRED, VALUES.ERROR_MESSAGE);
             const serverError = errorConverter.fromStatus(StatusCodes.SERVER_ERROR, VALUES.ERROR_MESSAGE);
+            const serviceUnavailable = errorConverter.fromStatus(StatusCodes.SERVICE_UNAVAILABLE, VALUES.ERROR_MESSAGE);
             const teapot = errorConverter.fromStatus(StatusCodes.TEAPOT, VALUES.ERROR_MESSAGE);
             const unauthorized = errorConverter.fromStatus(StatusCodes.UNAUTHORIZED, VALUES.ERROR_MESSAGE);
 
@@ -71,6 +74,8 @@ describe('utils/ErrorConverter', () =>
             expect(notImplemented).toEqual(new NotImplemented(VALUES.ERROR_MESSAGE));
             expect(paymentRequired).toEqual(new PaymentRequired(VALUES.ERROR_MESSAGE));
             expect(serverError).toEqual(new ServerError(VALUES.ERROR_MESSAGE));
+            expect(serviceUnavailable).toEqual(new ServiceUnavailable(VALUES.ERROR_MESSAGE));
+            expect(serviceUnavailable).toBeInstanceOf(ServiceUnavailable); // toEqual doesn't compare the error class
             expect(teapot).toEqual(new Teapot(VALUES.ERROR_MESSAGE));
             expect(unauthorized).toEqual(new Unauthorized(VALUES.ERROR_MESSAGE));
         });

@@ -66,6 +66,7 @@ src/
 - **Timeout via `Promise.race`**: When a check defines a `timeout`, it races against a timer that resolves to `false`, so slow checks count as unhealthy.
 - **Failures are unhealthy, not errors**: Throwing health checks never propagate from `isHealthy()` / `getHealth()`; they result in `false`.
 - **Idempotent lifecycle**: `start()` and `stop()` return silently when not in the expected state, and roll back the state on failure.
+- **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding service starts and stops. `stop()` is a clean-up, not a pause: it clears **all** health checks, including those added with `addHealthCheck()`, and a next `start()` only reloads the health check files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
 
 ## Coding Conventions
 

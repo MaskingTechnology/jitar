@@ -1,25 +1,28 @@
 
-import { GatewayConfiguration, ProxyConfiguration, RepositoryConfiguration, ServiceConfiguration, StandaloneConfiguration, WorkerConfiguration } from '@jitar/configuration';
+import type { GatewayConfiguration, ProxyConfiguration, RepositoryConfiguration, ServiceConfiguration, StandaloneConfiguration, WorkerConfiguration } from '@jitar/configuration';
 import { ExecutionManager } from '@jitar/execution';
 import { HealthManager } from '@jitar/health';
-import { Logger, LogLevel } from '@jitar/logging';
+import { Logger, type LogLevel } from '@jitar/logging';
 import { MiddlewareManager } from '@jitar/middleware';
 import { ScheduleManager } from '@jitar/scheduling';
-import { Serializer, SerializerBuilder } from '@jitar/serialization';
-import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, LocalProxy, RemoteBuilder, RemoteWorkerBuilder, RemoteGateway, RemoteRepository, WorkerManager } from '@jitar/services';
-import { SourcingManager } from '@jitar/sourcing';
+import { type Serializer, SerializerBuilder } from '@jitar/serialization';
+import { DummyProvider, DummyRunner, LocalGateway, LocalProxy, LocalRepository, LocalWorker, type RemoteBuilder, RemoteGateway, RemoteRepository, RemoteWorkerBuilder, WorkerManager } from '@jitar/services';
+import type { SourcingManager } from '@jitar/sourcing';
 
 import ExecutionClassResolver from '../ExecutionClassResolver';
 import jitarSegment from '../jitarSegment';
 
-import UnknownServiceConfigured from './errors/UnknownServiceConfigured';
+import MultipleServicesConfigured from './errors/MultipleServicesConfigured';
+import NoServiceConfigured from './errors/NoServiceConfigured';
 import ResourceManager from './ResourceManager';
 import Server from './Server';
 
-export default class RuntimeBuilder
+const SERVICE_TYPES = ['gateway', 'worker', 'repository', 'proxy', 'standalone'] as const;
+
+export default class ServerBuilder
 {
     readonly #sourcingManager: SourcingManager;
-    readonly  #remoteBuilder: RemoteBuilder;
+    readonly #remoteBuilder: RemoteBuilder;
 
     constructor(sourcingManager: SourcingManager, remoteBuilder: RemoteBuilder)
     {
@@ -29,8 +32,10 @@ export default class RuntimeBuilder
 
     async build(configuration: ServiceConfiguration, logLevel?: LogLevel): Promise<Server>
     {
-        const setUp = configuration.setUp;
-        const tearDown = configuration.tearDown;
+        this.#assureSingleService(configuration);
+
+        const setUpScripts = configuration.setUp;
+        const tearDownScripts = configuration.tearDown;
         const middleware = configuration.middleware;
         const healthChecks = configuration.healthChecks;
 
@@ -38,25 +43,35 @@ export default class RuntimeBuilder
 
         const healthManager = this.#buildHealthManager(healthChecks);
         const scheduleManager = this.#buildScheduleManager(logger);
-        const proxy = await this.#buildService(configuration, healthManager, scheduleManager);
+        const proxy = await this.#buildLocalProxy(configuration, healthManager, scheduleManager);
 
-        const sourcingManager = this.#sourcingManager;
-        const resourceManager = this.#buildResourceManager(setUp, tearDown);
+        const resourceManager = this.#buildResourceManager(setUpScripts, tearDownScripts);
         const middlewareManager = this.#buildMiddlewareManager(middleware);
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
-        return new Server({ proxy, sourcingManager, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
+        return new Server({ proxy, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
     }
 
-    #buildService(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    #assureSingleService(configuration: ServiceConfiguration): void
+    {
+        // Without this check, only the first configured service type would be built
+        const serviceTypes = SERVICE_TYPES.filter(type => configuration[type] !== undefined);
+
+        if (serviceTypes.length > 1)
+        {
+            throw new MultipleServicesConfigured([...serviceTypes]);
+        }
+    }
+
+    #buildLocalProxy(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
         if (configuration.gateway !== undefined) return this.#buildGatewayProxy(configuration.url, configuration.gateway, healthManager, scheduleManager);
         if (configuration.worker !== undefined) return this.#buildWorkerProxy(configuration.url, configuration.worker, healthManager, scheduleManager);
         if (configuration.repository !== undefined) return this.#buildRepositoryProxy(configuration.url, configuration.repository, healthManager);
-        if (configuration.proxy !== undefined) return this.#buildProxy(configuration.url, configuration.proxy);
-        if (configuration.standalone !== undefined) return this.#buildStandalone(configuration.url, configuration.standalone, healthManager, scheduleManager);
+        if (configuration.proxy !== undefined) return this.#buildRemoteProxy(configuration.url, configuration.proxy);
+        if (configuration.standalone !== undefined) return this.#buildStandaloneProxy(configuration.url, configuration.standalone, healthManager, scheduleManager);
 
-        throw new UnknownServiceConfigured();
+        throw new NoServiceConfigured();
     }
 
     async #buildGatewayProxy(url: string, configuration: GatewayConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
@@ -102,7 +117,7 @@ export default class RuntimeBuilder
     #buildLocalWorker(url: string, configuration: WorkerConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): LocalWorker
     {
         const trustKey = configuration.trustKey;
-        const gateway = configuration.gateway ? this.#buildRemoteGateway(configuration.gateway) : undefined;
+        const gateway = configuration.gateway !== undefined ? this.#buildRemoteGateway(configuration.gateway) : undefined;
         const reportInterval = configuration.reportInterval;
         const registerAtGateway = gateway !== undefined; // if we have a gateway, the worker needs to register itself at it.
         const executionManager = this.#buildExecutionManager(configuration.segments);
@@ -131,7 +146,7 @@ export default class RuntimeBuilder
         return new RemoteRepository({ url, remote });
     }
 
-    async #buildProxy(url: string, configuration: ProxyConfiguration): Promise<LocalProxy>
+    async #buildRemoteProxy(url: string, configuration: ProxyConfiguration): Promise<LocalProxy>
     {
         const provider = this.#buildRemoteRepository(configuration.repository);
         const runner = this.#buildRemoteGateway(configuration.gateway);
@@ -139,7 +154,7 @@ export default class RuntimeBuilder
         return new LocalProxy({ url, provider, runner });
     }
 
-    async #buildStandalone(url: string, configuration: StandaloneConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    async #buildStandaloneProxy(url: string, configuration: StandaloneConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
         const provider = await this.#buildLocalRepository(url, configuration, healthManager);
         const runner = this.#buildLocalWorker(url, configuration, healthManager, scheduleManager);
@@ -147,26 +162,26 @@ export default class RuntimeBuilder
         return new LocalProxy({ url, provider, runner });
     }
 
-    #buildResourceManager(setUp: string[] = [], tearDown: string[] = []): ResourceManager
+    #buildResourceManager(setUpScripts: string[] = [], tearDownScripts: string[] = []): ResourceManager
     {
-        const translatedSetUp = setUp.map(filename => this.#assureExtension(filename));
-        const translatedTearDown = tearDown.map(filename => this.#assureExtension(filename));
+        const normalizedSetUpScripts = setUpScripts.map(filename => this.#assureExtension(filename));
+        const normalizedTearDownScripts = tearDownScripts.map(filename => this.#assureExtension(filename));
 
-        return new ResourceManager(this.#sourcingManager, translatedSetUp, translatedTearDown);
+        return new ResourceManager(this.#sourcingManager, normalizedSetUpScripts, normalizedTearDownScripts);
     }
 
     #buildHealthManager(filenames: string[] = []): HealthManager
     {
-        const translatedFilenames = filenames.map(filename => this.#assureExtension(filename));
+        const normalizedFilenames = filenames.map(filename => this.#assureExtension(filename));
 
-        return new HealthManager(this.#sourcingManager, translatedFilenames);
+        return new HealthManager(this.#sourcingManager, normalizedFilenames);
     }
 
     #buildMiddlewareManager(filenames: string[] = []): MiddlewareManager
     {
-        const translatedFilenames = filenames.map(filename => this.#assureExtension(filename));
+        const normalizedFilenames = filenames.map(filename => this.#assureExtension(filename));
 
-        return new MiddlewareManager(this.#sourcingManager, translatedFilenames);
+        return new MiddlewareManager(this.#sourcingManager, normalizedFilenames);
     }
 
     #buildExecutionManager(segmentNames: string[] = []): ExecutionManager
@@ -202,7 +217,10 @@ export default class RuntimeBuilder
 
     async #buildAssetSet(sourcingManager: SourcingManager, patterns?: string[]): Promise<Set<string>>
     {
-        if (patterns === undefined) return new Set();
+        if (patterns === undefined)
+        {
+            return new Set();
+        }
 
         const paths = await sourcingManager.glob(...patterns);
 
@@ -212,7 +230,7 @@ export default class RuntimeBuilder
     #assureExtension(filename: string): string
     {
         return filename.endsWith('.js')
-            ? filename 
-            : filename + '.js';
+            ? filename
+            : `${filename}.js`;
     }
 }

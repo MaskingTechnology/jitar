@@ -9,9 +9,10 @@ import type { State } from '../common/definitions/States';
 import Gateway from '../gateway/Gateway';
 import Worker from './Worker';
 
+import HeaderKeys from './definitions/HeaderKeys';
+
 import RequestNotTrusted from './errors/RequestNotTrusted';
 
-const JITAR_TRUST_HEADER_KEY = 'X-Jitar-Trust-Key';
 const JITAR_DATA_ENCODING_KEY = 'X-Jitar-Data-Encoding';
 const JITAR_DATA_ENCODING_VALUE = 'serialized';
 
@@ -103,7 +104,7 @@ export default class LocalWorker implements Worker
                 {
                     this.#reportTask.stop();
 
-                    await this.#gateway.removeWorker(this.#id);
+                    await this.#gateway.removeWorker(this.#id, this.#trustKey);
                 }
 
                 await this.#gateway.stop();
@@ -155,7 +156,7 @@ export default class LocalWorker implements Worker
             return;
         }
 
-        return this.#gateway.reportWorker(this.#id, state);
+        return this.#gateway.reportWorker(this.#id, state, this.#trustKey);
     }
 
     async run(request: Request): Promise<Response>
@@ -216,7 +217,7 @@ export default class LocalWorker implements Worker
         // Public requests are always allowed
         if (implementation.public) return false;
 
-        const trustKey = request.getHeader(JITAR_TRUST_HEADER_KEY);
+        const trustKey = request.getHeader(HeaderKeys.JITAR_TRUST_KEY);
 
         return this.#trustKey !== trustKey;
     }
@@ -229,7 +230,7 @@ export default class LocalWorker implements Worker
 
         if (this.#trustKey !== undefined)
         {
-            request.setHeader(JITAR_TRUST_HEADER_KEY, this.#trustKey);
+            request.setHeader(HeaderKeys.JITAR_TRUST_KEY, this.#trustKey);
         }
 
         const response = await (this.#gateway as Gateway).run(request);

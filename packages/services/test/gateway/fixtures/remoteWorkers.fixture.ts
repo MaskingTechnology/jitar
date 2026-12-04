@@ -30,6 +30,10 @@ const emptyWorker = new RemoteWorker({ url, procedureNames: noProcedureNames, re
 const trustedWorker = new RemoteWorker({ url, procedureNames: noProcedureNames, remote, trustKey: VALUES.VALID_TRUST_KEY });
 const untrustedWorker = new RemoteWorker({ url, procedureNames: noProcedureNames, remote, trustKey: VALUES.INVALID_TRUST_KEY });
 
+// Separate trusted workers, so the report and remove tests don't affect each other
+const reportingWorker = new RemoteWorker({ url, procedureNames: noProcedureNames, remote, trustKey: VALUES.VALID_TRUST_KEY });
+const removingWorker = new RemoteWorker({ url, procedureNames: noProcedureNames, remote, trustKey: VALUES.VALID_TRUST_KEY });
+
 const firstProcedureNames = new Set<string>(['first']);
 const firstWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 await firstWorker.reportState(States.AVAILABLE);
@@ -49,6 +53,8 @@ export const REMOTE_WORKERS =
     EMPTY: emptyWorker,
     TRUSTED: trustedWorker,
     UNTRUSTED: untrustedWorker,
+    REPORTING: reportingWorker,
+    REMOVING: removingWorker,
     FIRST: firstWorker,
     SECOND: secondWorker,
     HEALTHY: healthyWorker,

@@ -84,7 +84,7 @@ Spec files only import fixtures from `'./fixtures'`, never from an individual fi
 
 ### Packages without tests
 
-A package that has a test script but no tests yet keeps a placeholder so `vitest run` does not fail (see `packages/runtime/test/dummy.spec.ts`). Replace it when you add real tests:
+A package that has a test script but no tests yet keeps a placeholder so `vitest run` does not fail (see `packages/scheduling/test/dummy.spec.ts`). Replace it when you add real tests:
 
 ```ts
 

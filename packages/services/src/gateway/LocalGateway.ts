@@ -98,13 +98,23 @@ export default class LocalGateway implements Gateway
         return this.#workerManager.getWorker(id);
     }
 
-    async reportWorker(id: string, state: State): Promise<void>
+    async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
+        if (this.#isInvalidTrustKey(trustKey))
+        {
+            throw new InvalidTrustKey();
+        }
+
         return this.#workerManager.reportWorker(id, state);
     }
 
-    async removeWorker(id: string): Promise<void>
+    async removeWorker(id: string, trustKey?: string): Promise<void>
     {
+        if (this.#isInvalidTrustKey(trustKey))
+        {
+            throw new InvalidTrustKey();
+        }
+
         const worker = this.#workerManager.removeWorker(id);
 
         return worker.stop();

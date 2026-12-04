@@ -8,7 +8,7 @@ This package provides the base HTTP-status-code-inspired error classes for the J
 
 ## Exports
 
-Eight error classes are exported from `src/index.ts`:
+Nine error classes are exported from `src/index.ts`:
 
 | Exported Symbol   | Type  | Description (default message) |
 |-------------------|-------|-------------------------------|
@@ -18,6 +18,7 @@ Eight error classes are exported from `src/index.ts`:
 | `NotImplemented`  | class | "Not implemented"             |
 | `PaymentRequired` | class | "Payment required"            |
 | `ServerError`     | class | "Server error"                |
+| `ServiceUnavailable` | class | "Service unavailable"       |
 | `Teapot`          | class | "I'm a teapot"                |
 | `Unauthorized`    | class | "Unauthorized"                |
 
@@ -35,6 +36,7 @@ src/
 ├── NotImplemented.ts
 ├── PaymentRequired.ts
 ├── ServerError.ts
+├── ServiceUnavailable.ts
 ├── Teapot.ts
 ├── Unauthorized.ts
 └── index.ts              ← Re-exports all errors as named exports
@@ -48,7 +50,7 @@ Each error is a plain class extending `Error` with a default message. Other pack
 
 - **Extend a base error**: `class MyError extends NotFound` (e.g., `ImplementationNotFound extends NotFound`)
 - **Import directly**: `import { NotFound } from '@jitar/errors'`
-- **Re-exported by `jitar`**: Both `lib.ts` and `client.ts` re-export all eight errors.
+- **Re-exported by `jitar`**: Both `lib.ts` and `client.ts` re-export all nine errors.
 
 ### Decisions
 

@@ -17,6 +17,7 @@ export { default as LocalProxy } from './proxy/LocalProxy';
 export { default as LocalRepository } from './repository/LocalRepository';
 export { default as RemoteRepository } from './repository/RemoteRepository';
 
+export { default as HeaderKeys } from './worker/definitions/HeaderKeys';
 export { default as Worker } from './worker/Worker';
 export { default as LocalWorker } from './worker/LocalWorker';
 export { default as RemoteWorker } from './worker/RemoteWorker';
