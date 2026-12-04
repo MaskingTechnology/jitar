@@ -100,6 +100,8 @@ describe('gateway/WorkerBalancer', () =>
             const promise = emptyBalancer.run(REQUESTS.NON_EXISTING);
 
             await expect(promise).rejects.toEqual(new NoWorkerAvailable('nonExisting'));
+            await expect(promise).rejects.toHaveProperty('fqn', 'nonExisting');
+            await expect(promise).rejects.toHaveProperty('name', 'Error');
         });
     });
 });
