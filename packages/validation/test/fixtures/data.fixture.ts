@@ -1,0 +1,96 @@
+
+export const DATA =
+{
+    STRING:
+    {
+        VALID: { string: 'string' },
+        INVALID: { string: 123 },
+        MISSING: { string: undefined }
+    },
+
+    INTEGER:
+    {
+        VALID: { integer: 123 },
+        INVALID: { integer: '123' },
+        FRACTION: { integer: 123.45 },
+        MISSING: { integer: undefined }
+    },
+
+    REAL:
+    {
+        VALID: { real: 123.45 },
+        WHOLE: { real: 123 },
+        INVALID: { real: '123.45' },
+        MISSING: { real: undefined }
+    },
+
+    BOOLEAN:
+    {
+        VALID: { boolean: true },
+        FALSE: { boolean: false }, // Falsy, but not missing
+        INVALID: { boolean: 'true' },
+        MISSING: { boolean: undefined }
+    },
+
+    URL:
+    {
+        VALID: { url: 'https://example.com' },
+        INVALID: { url: 'example.com' },
+        NON_STRING: { url: 123 },
+        MISSING: { url: undefined }
+    },
+
+    OPTIONAL:
+    {
+        UNDEFINED: { string: undefined, integer: undefined, real: undefined, boolean: undefined, url: undefined },
+        ABSENT: {},
+        INVALID: { string: 123 }
+    },
+
+    GROUP:
+    {
+        VALID: { group: { string: 'string', integer: 123, boolean: true } },
+        INVALID: { group: 'group' },
+        NULL: { group: null }, // Type of null is 'object'
+        ARRAY: { group: [] }, // Type of an array is 'object'
+        INVALID_FIELD: { group: { string: 'string', integer: '123', boolean: true } },
+        MISSING_FIELD: { group: { integer: 123, boolean: true } }, // Misses the string
+        EXTRA_FIELD: { group: { string: 'string', integer: 123, boolean: true, extra: 'extra' } },
+        MISSING: { group: undefined }
+    },
+
+    LIST:
+    {
+        VALID: { list: ['item1', 'item2', 'item3'] },
+        EMPTY: { list: [] },
+        INVALID: { list: 'item1' },
+        INVALID_ITEMS: { list: ['item1', 123, 456] },
+        MISSING: { list: undefined }
+    },
+
+    ENUM:
+    {
+        VALID: { enum: 'two' },
+        INVALID: { enum: 'four' },
+        MISSING: { enum: undefined }
+    },
+
+    NUMERIC_ENUM:
+    {
+        VALID: { enum: 2 },
+        STRING: { enum: '2' } // Must not be coerced
+    },
+
+    COMPLEX:
+    {
+        VALID: { complex: { string: 'string', integer: 123, boolean: true, list: ['item1', 'item2', 'item3'] } },
+        INVALID_LIST_ITEM: { complex: { string: 'string', integer: 123, boolean: true, list: ['item1', 123, 'item3'] } }
+    },
+
+    MULTIPLE:
+    {
+        INVALID: { string: 123, integer: undefined, extra: 'extra' }
+    },
+
+    EXTRA: { string: 'string', extra: 'extra' }
+};

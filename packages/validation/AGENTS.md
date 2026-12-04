@@ -35,8 +35,9 @@ src/
     └── ValidationResult.ts     ← Result type (valid: boolean, errors: string[])
 test/
 ├── Validator.spec.ts           ← Validator tests
-└── fixtures/                   ← Test fixtures (schemes, values, messages)
+└── fixtures/                   ← Test fixtures (schemes, data, messages)
     ├── index.ts
+    ├── data.fixture.ts
     ├── validationSchemes.fixture.ts
     └── values.fixture.ts
 ```
@@ -51,13 +52,13 @@ The package is organized into four source files plus a test directory.
 
 | Component | Responsibility |
 |---|---|
-| `Validator` | Core validation engine — validates data against a scheme, supports strict and lenient modes |
+| `Validator` | Core validation engine — validates data against a scheme and rejects unknown fields |
 | `ValidationScheme` | Type definition for validation schemes — describes expected fields, types, and constraints |
 | `ValidationResult` | Type definition for validation results — contains `valid` boolean and `errors` array |
 
 #### Validator Class
 
-The `Validator` class is the central component. It accepts a `strict` boolean in its constructor (default `true`):
+The `Validator` class is the central component. It is stateless and takes no constructor arguments:
 
 | Method | Description |
 |---|---|
@@ -65,8 +66,7 @@ The `Validator` class is the central component. It accepts a `strict` boolean in
 
 Internal behavior:
 
-- **Strict mode** (default): Rejects fields present in the data but not defined in the scheme.
-- **Lenient mode**: Ignores extra fields not defined in the scheme.
+- Rejects fields present in the data but not defined in the scheme, also in nested groups.
 - Supports nested validation for `group` and `list` types via recursive validation.
 - Composes dot-notation keys for nested error messages (e.g., `group.integer`).
 - All errors are collected (validation does not stop at the first error); `valid` is `true` when the error list is empty.
@@ -80,7 +80,7 @@ Internal behavior:
 | `'real'` | Real (floating-point) numbers | `typeof value === 'number'` |
 | `'boolean'` | Boolean values | `typeof value === 'boolean'` |
 | `'url'` | URL strings | `typeof value === 'string' && value.startsWith('http')` |
-| `'group'` | Nested object with fields | `typeof value === 'object'`, then recursively validates sub-fields |
+| `'group'` | Nested object with fields | `typeof value === 'object'`, not `null` and not an array, then recursively validates sub-fields |
 | `'list'` | Array of items | `Array.isArray(value)`, then validates each item against `items` scheme |
 | `'enum'` | Enumerated values | Value must be one of the `options` array |
 
@@ -112,7 +112,7 @@ type ValidationResult =
 
 ### Decisions
 
-- **Strict by default**: The `strict` constructor parameter defaults to `true` by design; extra fields are rejected unless lenient mode is chosen explicitly.
+- **Always strict**: Unknown fields are always rejected. A lenient mode existed but was removed because nothing used it.
 - **Errors as strings**: Validation returns a result with human-readable messages instead of throwing.
 - **Stable message formats**: Error message formats are fixed; tests assert exact message strings.
 - **Primitive list items only**: `ListValidation.items` is a `PrimitiveValidation`, so lists of groups/enums are not supported.
@@ -139,7 +139,7 @@ type ValidationResult =
 ### Naming
 
 - Class names: `PascalCase` (e.g., `Validator`).
-- Private fields: `#camelCase` (e.g., `#strict`).
+- Private fields: `#camelCase`.
 - Private methods: `#camelCase` (e.g., `#validateData`, `#validateKeys`, `#composeKey`).
 - Type names: `PascalCase` (e.g., `ValidationScheme`, `ValidationResult`).
 
@@ -150,15 +150,19 @@ type ValidationResult =
 - Tests live in `test/` directory.
 - Test file is named `Validator.spec.ts`.
 - Use `vitest` with `describe`, `it`, `expect`.
-- Fixtures live in `test/fixtures/`: `validationSchemes.fixture.ts` (`VALIDATION_SCHEMES`) and `values.fixture.ts` (`VALUES.MESSAGES`, expected error message constants).
+- Fixtures live in `test/fixtures/`:
+  - `validationSchemes.fixture.ts` (`VALIDATION_SCHEMES`)
+  - `data.fixture.ts` (`DATA`, input data grouped per scheme, e.g. `DATA.STRING.VALID`)
+  - `values.fixture.ts` (`VALUES.MESSAGES`, expected error message constants)
 
 ### Test Organization
 
-- Use `describe('Validator')` for class-level tests.
-- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Strict mode', 'Lenient mode').
+- Use `describe('Validator')` for class-level tests, with a nested `describe('.validate(data, scheme)')`.
+- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Unknown fields').
 - Use `it('should <behavior>')` for individual test cases.
-- Create validator instances once at the top of the spec file (e.g., `const strictValidator = new Validator(true)`, `const lenientValidator = new Validator(false)`).
-- Use fixtures imported from `./fixtures` for scheme definitions and expected error messages.
+- The validator is stateless, so create it once at the top of the spec file: `const validator = new Validator();`.
+- Use fixtures imported from `./fixtures` for schemes, input data and expected error messages.
+- Assert the exact error list with `toEqual([...])`, so unexpected extra errors fail the test.
 
 ### Test Coverage
 
@@ -168,10 +172,10 @@ Each validation type should be tested for:
 - Rejecting a missing required value
 
 Additional tests:
-- Optional values (missing values are accepted)
-- Nested/complex group validation
-- Strict mode (rejecting extra fields)
-- Lenient mode (accepting extra fields)
+- Optional values (undefined and absent values are accepted, present values are still validated)
+- Nested/complex group validation, including composed keys (`group.field`, `list.1`)
+- Collecting all errors in one result
+- Unknown fields (rejected, also in groups)
 
 ## Configuration
 
@@ -182,12 +186,9 @@ Additional tests:
 
 ## Key Implementation Details
 
-### Strict vs Lenient Mode
+### Unknown Fields
 
-The `Validator` constructor accepts a `strict` parameter (default `true`):
-
-- **Strict mode**: Checks for extra fields in the data that are not defined in the scheme. These are reported as `Unknown field '<key>'` errors. This also applies to nested groups.
-- **Lenient mode**: Skips extra field checking, only validating fields defined in the scheme.
+Before validating values, the validator checks for fields in the data that are not defined in the scheme. These are reported as `Unknown field '<key>'` errors. This also applies to nested groups.
 
 ### Nested Validation
 
@@ -208,7 +209,7 @@ Error messages follow a consistent format:
 | Invalid URL | `Field '<key>' is not a valid URL` |
 | Wrong type — group | `Field '<key>' is not an object` |
 | Wrong type — list | `Field '<key>' is not a list` |
-| Extra field (strict mode) | `Unknown field '<key>'` |
+| Unknown field | `Unknown field '<key>'` |
 | Invalid list item | `Field '<listKey>.<index>' is not a <type>` (using the item type's message) |
 | Invalid enum value | `Field '<key>' is not one of: <options>` (options joined with `, `) |
 
@@ -218,7 +219,7 @@ Error messages follow a consistent format:
 - The `@jitar/errors` dependency is declared but not yet used in source code.
 - The `Validator` class is the only public class; never expose additional classes without re-exporting them.
 - Do not change error message formats — tests assert exact message strings.
-- Do not change the default `strict` mode; it is `true` by design.
+- Unknown fields are always rejected; do not add an option to skip that check without explicit instruction.
 
 ## Workflow
 

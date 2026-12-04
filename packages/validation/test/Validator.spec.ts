@@ -3,354 +3,399 @@ import { describe, expect, it } from 'vitest';
 
 import { Validator } from '../src';
 
-import { VALIDATION_SCHEMES, VALUES } from './fixtures';
+import { DATA, VALIDATION_SCHEMES, VALUES } from './fixtures';
 
-const strictValidator = new Validator(true);
-const lenientValidator = new Validator(false);
+const validator = new Validator();
 
 describe('Validator', () =>
 {
-    describe('String values', () =>
+    describe('.validate(data, scheme)', () =>
     {
-        it('should accept a valid string', () =>
+        describe('String values', () =>
         {
-            const data = { string: 'string' };
             const scheme = VALIDATION_SCHEMES.STRING;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid string', () =>
+            {
+                const result = validator.validate(DATA.STRING.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid string', () =>
+            {
+                const result = validator.validate(DATA.STRING.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_STRING]);
+            });
+
+            it('should reject a missing required string', () =>
+            {
+                const result = validator.validate(DATA.STRING.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_STRING]);
+            });
         });
 
-        it('should reject an invalid string', () =>
+        describe('Integer values', () =>
         {
-            const data = { string: 123 };
-            const scheme = VALIDATION_SCHEMES.STRING;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_STRING);
-        });
-
-        it('should reject a missing required string', () =>
-        {
-            const data = { string: undefined };
-            const scheme = VALIDATION_SCHEMES.STRING;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_STRING);
-        });
-    });
-
-    describe('Integer values', () =>
-    {
-        it('should accept a valid integer', () =>
-        {
-            const data = { integer: 123 };
             const scheme = VALIDATION_SCHEMES.INTEGER;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid integer', () =>
+            {
+                const result = validator.validate(DATA.INTEGER.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid integer', () =>
+            {
+                const result = validator.validate(DATA.INTEGER.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_INTEGER]);
+            });
+
+            it('should reject a number with a fraction', () =>
+            {
+                const result = validator.validate(DATA.INTEGER.FRACTION, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_INTEGER]);
+            });
+
+            it('should reject a missing required integer', () =>
+            {
+                const result = validator.validate(DATA.INTEGER.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_INTEGER]);
+            });
         });
 
-        it('should reject an invalid integer', () =>
+        describe('Real values', () =>
         {
-            const data = { integer: '123' };
-            const scheme = VALIDATION_SCHEMES.INTEGER;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_INTEGER);
-        });
-
-        it('should reject a missing required integer', () =>
-        {
-            const data = { integer: undefined };
-            const scheme = VALIDATION_SCHEMES.INTEGER;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_INTEGER);
-        });
-    });
-
-    describe('Real values', () =>
-    {
-        it('should accept a valid real', () =>
-        {
-            const data = { real: 123.45 };
             const scheme = VALIDATION_SCHEMES.REAL;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid real', () =>
+            {
+                const result = validator.validate(DATA.REAL.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should accept a whole number as real', () =>
+            {
+                const result = validator.validate(DATA.REAL.WHOLE, scheme);
+
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid real', () =>
+            {
+                const result = validator.validate(DATA.REAL.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_REAL]);
+            });
+
+            it('should reject a missing required real', () =>
+            {
+                const result = validator.validate(DATA.REAL.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_REAL]);
+            });
         });
 
-        it('should reject an invalid real', () =>
+        describe('Boolean values', () =>
         {
-            const data = { real: '123.45' };
-            const scheme = VALIDATION_SCHEMES.REAL;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_REAL);
-        });
-
-        it('should reject a missing required real', () =>
-        {
-            const data = { real: undefined };
-            const scheme = VALIDATION_SCHEMES.REAL;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_REAL);
-        });
-    });
-
-    describe('Boolean values', () =>
-    {
-        it('should accept a valid boolean', () =>
-        {
-            const data = { boolean: true };
             const scheme = VALIDATION_SCHEMES.BOOLEAN;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid boolean', () =>
+            {
+                const resultTrue = validator.validate(DATA.BOOLEAN.VALID, scheme);
+                const resultFalse = validator.validate(DATA.BOOLEAN.FALSE, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(resultTrue.valid).toBeTruthy();
+                expect(resultFalse.valid).toBeTruthy();
+            });
+
+            it('should reject an invalid boolean', () =>
+            {
+                const result = validator.validate(DATA.BOOLEAN.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_BOOLEAN]);
+            });
+
+            it('should reject a missing required boolean', () =>
+            {
+                const result = validator.validate(DATA.BOOLEAN.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_BOOLEAN]);
+            });
         });
 
-        it('should reject an invalid boolean', () =>
+        describe('URL values', () =>
         {
-            const data = { boolean: 'true' };
-            const scheme = VALIDATION_SCHEMES.BOOLEAN;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_BOOLEAN);
-        });
-
-        it('should reject a missing required boolean', () =>
-        {
-            const data = { boolean: undefined };
-            const scheme = VALIDATION_SCHEMES.BOOLEAN;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_BOOLEAN);
-        });
-    });
-
-    describe('URL values', () =>
-    {
-        it('should accept a valid URL', () =>
-        {
-            const data = { url: 'https://example.com' };
             const scheme = VALIDATION_SCHEMES.URL;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid URL', () =>
+            {
+                const result = validator.validate(DATA.URL.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid URL', () =>
+            {
+                const resultInvalid = validator.validate(DATA.URL.INVALID, scheme);
+                const resultNonString = validator.validate(DATA.URL.NON_STRING, scheme);
+
+                expect(resultInvalid.valid).toBeFalsy();
+                expect(resultInvalid.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
+                expect(resultNonString.valid).toBeFalsy();
+                expect(resultNonString.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
+            });
+
+            it('should reject a missing required URL', () =>
+            {
+                const result = validator.validate(DATA.URL.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_URL]);
+            });
         });
 
-        it('should reject an invalid URL', () =>
+        describe('Optional values', () =>
         {
-            const data = { url: 'example.com' };
-            const scheme = VALIDATION_SCHEMES.URL;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_URL);
-        });
-
-        it('should reject a missing required URL', () =>
-        {
-            const data = { url: undefined };
-            const scheme = VALIDATION_SCHEMES.URL;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_URL);
-        });
-    });
-
-    describe('Optional values', () =>
-    {
-        it('should accept missing optional values', () =>
-        {
-            const data = { string: undefined, integer: undefined, real: undefined, boolean: undefined, url: undefined };
             const scheme = VALIDATION_SCHEMES.OPTIONAL;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept undefined optional values', () =>
+            {
+                const result = validator.validate(DATA.OPTIONAL.UNDEFINED, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should accept absent optional values', () =>
+            {
+                const result = validator.validate(DATA.OPTIONAL.ABSENT, scheme);
+
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid optional value', () =>
+            {
+                const result = validator.validate(DATA.OPTIONAL.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_STRING]);
+            });
         });
-    });
 
-    describe('Group values', () =>
-    {
-        it('should accept a valid group', () =>
+        describe('Group values', () =>
         {
-            const data = { group: { string: 'source', integer: 123, boolean: true }};
             const scheme = VALIDATION_SCHEMES.GROUP;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid group', () =>
+            {
+                const result = validator.validate(DATA.GROUP.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid group', () =>
+            {
+                const result = validator.validate(DATA.GROUP.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_GROUP]);
+            });
+
+            it('should reject null as group', () =>
+            {
+                const result = validator.validate(DATA.GROUP.NULL, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_GROUP]);
+            });
+
+            it('should reject a list as group', () =>
+            {
+                const result = validator.validate(DATA.GROUP.ARRAY, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_GROUP]);
+            });
+
+            it('should reject an invalid group field with a composed key', () =>
+            {
+                const result = validator.validate(DATA.GROUP.INVALID_FIELD, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_GROUP_FIELD]);
+            });
+
+            it('should reject a missing required group field with a composed key', () =>
+            {
+                const result = validator.validate(DATA.GROUP.MISSING_FIELD, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_GROUP_FIELD]);
+            });
+
+            it('should reject a missing required group', () =>
+            {
+                const result = validator.validate(DATA.GROUP.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_GROUP]);
+            });
         });
 
-        it('should reject an invalid group', () =>
+        describe('List values', () =>
         {
-            const data = { group: 'group' };
-            const scheme = VALIDATION_SCHEMES.GROUP;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_GROUP);
-        });
-
-        it('should reject a missing required group', () =>
-        {
-            const data = { group: undefined };
-            const scheme = VALIDATION_SCHEMES.GROUP;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_GROUP);
-        });
-    });
-
-    describe('List values', () =>
-    {
-        it('should accept a valid list', () =>
-        {
-            const data = { list: ['item1', 'item2', 'item3'] };
             const scheme = VALIDATION_SCHEMES.LIST;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid list', () =>
+            {
+                const result = validator.validate(DATA.LIST.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should accept an empty list', () =>
+            {
+                const result = validator.validate(DATA.LIST.EMPTY, scheme);
+
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid list', () =>
+            {
+                const result = validator.validate(DATA.LIST.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_LIST]);
+            });
+
+            it('should reject every invalid list item with an indexed key', () =>
+            {
+                const result = validator.validate(DATA.LIST.INVALID_ITEMS, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_LIST_ITEM_1, VALUES.MESSAGES.INVALID_LIST_ITEM_2]);
+            });
+
+            it('should reject a missing required list', () =>
+            {
+                const result = validator.validate(DATA.LIST.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_LIST]);
+            });
         });
 
-        it('should reject an invalid list', () =>
+        describe('Enum values', () =>
         {
-            const data = { list: 'item1' };
-            const scheme = VALIDATION_SCHEMES.LIST;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_LIST);
-        });
-
-        it('should reject an invalid list item', () =>
-        {
-            const data = { list: ['item1', 123, 'item3'] };
-            const scheme = VALIDATION_SCHEMES.LIST;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_LIST_ITEM);
-        });
-
-        it('should reject a missing required list', () =>
-        {
-            const data = { list: undefined };
-            const scheme = VALIDATION_SCHEMES.LIST;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_LIST);
-        });
-    });
-
-    describe('Enum values', () =>
-    {
-        it('should accept a valid enum value', () =>
-        {
-            const data = { enum: 'two' };
             const scheme = VALIDATION_SCHEMES.ENUM;
+            const numericScheme = VALIDATION_SCHEMES.NUMERIC_ENUM;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid enum value', () =>
+            {
+                const resultString = validator.validate(DATA.ENUM.VALID, scheme);
+                const resultNumeric = validator.validate(DATA.NUMERIC_ENUM.VALID, numericScheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(resultString.valid).toBeTruthy();
+                expect(resultNumeric.valid).toBeTruthy();
+            });
+
+            it('should reject an invalid enum value', () =>
+            {
+                const result = validator.validate(DATA.ENUM.INVALID, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_ENUM_ITEM]);
+            });
+
+            it('should reject an enum value of another type', () =>
+            {
+                const result = validator.validate(DATA.NUMERIC_ENUM.STRING, numericScheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_NUMERIC_ENUM_ITEM]);
+            });
+
+            it('should reject a missing required enum value', () =>
+            {
+                const result = validator.validate(DATA.ENUM.MISSING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.MISSING_ENUM]);
+            });
         });
 
-        it('should reject an invalid enum value', () =>
+        describe('Complex values', () =>
         {
-            const data = { enum: 'four' };
-            const scheme = VALIDATION_SCHEMES.ENUM;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.INVALID_ENUM_ITEM);
-        });
-
-        it('should reject a missing required enum value', () =>
-        {
-            const data = { enum: undefined };
-            const scheme = VALIDATION_SCHEMES.ENUM;
-
-            const result = strictValidator.validate(data, scheme);
-
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.MISSING_ENUM);
-        });
-    });
-
-    describe('Complex values', () =>
-    {
-        it('should accept a valid complex group', () =>
-        {
-            const data = { complex: { source: 'source', integer: 123, boolean: true, list: ['item1', 'item2', 'item3'] }};
             const scheme = VALIDATION_SCHEMES.COMPLEX;
 
-            const result = strictValidator.validate(data, scheme);
+            it('should accept a valid complex group', () =>
+            {
+                const result = validator.validate(DATA.COMPLEX.VALID, scheme);
 
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeTruthy();
+                expect(result.errors).toHaveLength(0);
+            });
+
+            it('should reject an invalid list item in a group with a composed key', () =>
+            {
+                const result = validator.validate(DATA.COMPLEX.INVALID_LIST_ITEM, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_COMPLEX_LIST_ITEM]);
+            });
+
+            it('should collect all errors', () =>
+            {
+                const result = validator.validate(DATA.MULTIPLE.INVALID, VALIDATION_SCHEMES.MULTIPLE);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.EXTRA_FIELD, VALUES.MESSAGES.INVALID_STRING, VALUES.MESSAGES.MISSING_INTEGER]);
+            });
         });
-    });
 
-    describe('Strict mode', () =>
-    {
-        it('should reject extra fields', () =>
+        describe('Unknown fields', () =>
         {
-            const data = { string: 'string', integer: 2, extra: 'extra' };
-            const scheme = VALIDATION_SCHEMES.STRICT;
+            it('should reject unknown fields', () =>
+            {
+                const result = validator.validate(DATA.EXTRA, VALIDATION_SCHEMES.STRING);
 
-            const result = strictValidator.validate(data, scheme);
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.EXTRA_FIELD]);
+            });
 
-            expect(result.valid).toBeFalsy();
-            expect(result.errors).toContain(VALUES.MESSAGES.EXTRA_FIELD);
-        });
-    });
+            it('should reject unknown fields in a group with a composed key', () =>
+            {
+                const result = validator.validate(DATA.GROUP.EXTRA_FIELD, VALIDATION_SCHEMES.GROUP);
 
-    describe('Lenient mode', () =>
-    {
-        it('should accept extra fields', () =>
-        {
-            const data = { string: 'string', extra: 'extra' };
-            const scheme = VALIDATION_SCHEMES.LENIENT;
-
-            const result = lenientValidator.validate(data, scheme);
-
-            expect(result.valid).toBeTruthy();
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.EXTRA_GROUP_FIELD]);
+            });
         });
     });
 });

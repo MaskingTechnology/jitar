@@ -6,13 +6,6 @@ type Data = Record<string, unknown>;
 
 export default class Validator
 {
-    readonly #strict: boolean;
-
-    public constructor(strict = true)
-    {
-        this.#strict = strict;
-    }
-
     validate(data: Data, scheme: ValidationScheme): ValidationResult
     {
         const errors: string[] = [];
@@ -26,11 +19,7 @@ export default class Validator
 
     #validateData(key: string, data: Data, scheme: ValidationScheme, errors: string[]): void
     {
-        if (this.#strict)
-        {
-            this.#validateKeys(key, data, scheme, errors);
-        }
-
+        this.#validateKeys(key, data, scheme, errors);
         this.#validateValues(key, data, scheme, errors);
     }
 
@@ -139,7 +128,7 @@ export default class Validator
 
     #validateGroup(key: string, value: unknown, scheme: GroupValidation, errors: string[]): void
     {
-        if (typeof value !== 'object')
+        if (typeof value !== 'object' || value === null || Array.isArray(value))
         {
             errors.push(`Field '${key}' is not an object`);
 
