@@ -31,6 +31,13 @@ describe('proxy/LocalProxy', () =>
 
             expect(trustKey).toBe(VALUES.TRUST_KEY);
         });
+
+        it('should not have a trust key when its runner is a dummy', () =>
+        {
+            const trustKey = LOCAL_PROXIES.PROVIDING.trustKey;
+
+            expect(trustKey).toBeUndefined();
+        });
     });
 
     describe('.provider', () =>

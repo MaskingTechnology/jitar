@@ -18,10 +18,8 @@ export default class DummyRunner implements RunnerService
         return States.AVAILABLE;
     }
 
-    get trustKey(): string | undefined
-    {
-        throw new NotImplemented();
-    }
+    // Without procedures there is nothing to protect, so it has no trust key
+    get trustKey() { return undefined; }
 
     start(): Promise<void>
     {

@@ -33,11 +33,11 @@ describe('dummy/DummyRunner', () =>
 
     describe('.trustKey', () =>
     {
-        it('should not be implemented', () =>
+        it('should not have a trust key', () =>
         {
-            const run = () => runner.trustKey;
+            const trustKey = runner.trustKey;
 
-            expect(run).toThrow(new NotImplemented());
+            expect(trustKey).toBeUndefined();
         });
     });
 
