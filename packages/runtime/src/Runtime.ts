@@ -1,5 +1,6 @@
 
-import { Request, type Response, RunModes, StatusCodes, VersionParser, ProcedureNotAccessible } from '@jitar/execution';
+import { ProcedureNotAccessible, Request, type Response, RunModes, StatusCodes, VersionParser } from '@jitar/execution';
+import { HeaderKeys } from '@jitar/services';
 
 import RuntimeAlreadyRegistered from './errors/RuntimeAlreadyRegistered';
 
@@ -46,7 +47,7 @@ export default abstract class Runtime
 
         if (trustKey !== undefined)
         {
-            targetRequest.setHeader('X-Jitar-Trust-Key', trustKey);
+            targetRequest.setHeader(HeaderKeys.JITAR_TRUST_KEY, trustKey);
         }
 
         const targetResponse = await this.runInternal(targetRequest);

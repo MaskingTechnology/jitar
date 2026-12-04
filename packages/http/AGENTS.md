@@ -153,7 +153,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 | File | Description |
 |---|---|
 | `Defaults` | Default configuration values (port, body limit, proxied flag) |
-| `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.) |
+| `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.). `JITAR_TRUST_KEY` takes its value from `HeaderKeys` of `@jitar/services`, which owns the trust key and which the runtime uses too |
 | `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
 | `IgnoredHeaderKeys` | Headers to exclude from forwarding (connection, content-length, accept-encoding, user-agent, keep-alive) |
 | `HttpConfiguration` | Configuration type for the HTTP server |

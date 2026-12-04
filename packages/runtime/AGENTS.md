@@ -49,7 +49,7 @@ These members are internal to the package. Don't import them from outside `src/`
 | `@jitar/middleware` | `Middleware`, `MiddlewareManager`, `NextHandler` |
 | `@jitar/scheduling` | `ScheduleManager` |
 | `@jitar/serialization` | `Serializer`, `SerializerBuilder`, `ClassResolver` |
-| `@jitar/services` | `LocalWorker`, `LocalGateway`, `LocalRepository`, `LocalProxy`, `RemoteGateway`, `RemoteRepository`, `RemoteBuilder`, `RemoteWorkerBuilder`, `Remote`, `RequestPool`, `WorkerManager`, `DummyProvider`, `DummyRunner`, `State`, `States` |
+| `@jitar/services` | `HeaderKeys` (trust key header), `LocalWorker`, `LocalGateway`, `LocalRepository`, `LocalProxy`, `RemoteGateway`, `RemoteRepository`, `RemoteBuilder`, `RemoteWorkerBuilder`, `Remote`, `RequestPool`, `WorkerManager`, `DummyProvider`, `DummyRunner`, `State`, `States` |
 | `@jitar/sourcing` | `SourcingManager`, `RemoteSourcingManager`, `File` |
 
 ## Package structure
@@ -86,7 +86,7 @@ Both `Client` and `Server` extend the abstract `Runtime` class, which:
 
 - Registers global functions (`__run`, `ProcedureNotAccessible`) used by remote implementations, decoupling the runtime from specific remote implementations. The constructor throws `RuntimeAlreadyRegistered` when `__run` is already set. The globals are never released, not even on stop (see [One runtime per process](#decisions)).
 - Defines abstract methods: `getTrustKey()` and `runInternal(request)`.
-- Provides a private `#run` method that converts FQN-based calls into `Request` objects (copying headers from the source request and adding `X-Jitar-Trust-Key` when a trust key is available) and invokes `runInternal`. Non-OK responses are thrown as their result.
+- Provides a private `#run` method that converts FQN-based calls into `Request` objects (copying headers from the source request and adding the `HeaderKeys.JITAR_TRUST_KEY` header of `@jitar/services` when a trust key is available) and invokes `runInternal`. Non-OK responses are thrown as their result.
 
 #### Client
 
