@@ -9,7 +9,7 @@ This package provides the service layer for the Jitar runtime. It implements:
 - **Runner services**: `Worker` (executes procedures locally, delegates to remote gateway) and `Gateway` (routes requests to appropriate workers).
 - **Provider services**: `Repository` (stores and serves files by filename).
 - **Hybrid services**: `Proxy` (combines runner and provider capabilities).
-- **Fallback services**: `DummyProvider` and `DummyRunner` — lightweight no-op implementations used by the `Proxy` when a service does not need to provide files or run procedures.
+- **Fallback services**: `DummyProvider` and `DummyRunner` — lightweight no-op implementations used by the `LocalProxy` when a server does not need to provide files or run procedures.
 
 The package is **private** (`"private": true`) — it is not published and is consumed only by other monorepo packages (e.g., `@jitar/runtime`).
 
@@ -107,7 +107,7 @@ src/
 | `src/worker/` | Worker implementations: `LocalWorker` (executes procedures via `ExecutionManager`, optionally registers at a gateway), `RemoteWorker` (proxies to a remote), `RemoteWorkerBuilder`. |
 | `src/repository/` | Repository implementations: `LocalRepository` (serves files from `SourcingManager`), `RemoteRepository` (proxies to a remote). |
 | `src/proxy/` | `LocalProxy` — hybrid combining a `ProviderService` and a `RunnerService`. |
-| `src/dummy/` | Fallback services: `DummyProvider`, `DummyRunner` — no-op implementations used by the `Proxy` when a service does not need to provide files or run procedures. |
+| `src/dummy/` | Fallback services: `DummyProvider`, `DummyRunner` — no-op implementations used by the `LocalProxy` when a server does not need to provide files or run procedures. |
 
 #### Top-level interfaces
 
@@ -121,14 +121,17 @@ src/
 
 #### The Proxy Pattern
 
-Every service is built with an internal `Proxy`. The `Proxy` holds both a `RunnerService` and a `ProviderService`, giving every service a consistent interface with both `run()` and `provide()` endpoints. These endpoints are always implemented and return appropriate status codes.
+The services don't contain a proxy themselves. `@jitar/runtime` (`ServerBuilder`) wraps the service of every server in a `LocalProxy`, which holds a `RunnerService` and a `ProviderService`, so every server has both `run()` and `provide()` endpoints. A role the server doesn't fill gets a dummy:
 
-- **Standalone services** (e.g., a standalone gateway): The `Proxy` contains real runner and provider services that actively handle requests and serve files.
-- **Worker services**: The `Proxy` uses `DummyProvider` since workers do not serve files. The runner delegates to a gateway for remote execution.
+- **Gateway**: `LocalGateway` runner, `DummyProvider`.
+- **Worker**: `LocalWorker` runner (delegates to a `RemoteGateway` when it has one), `DummyProvider`.
+- **Repository**: `DummyRunner`, `LocalRepository` provider.
+- **Proxy**: `RemoteGateway` runner, `RemoteRepository` provider.
+- **Standalone**: `LocalWorker` runner (without gateway), `LocalRepository` provider.
 
 #### State machine
 
-All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering. A stop always ends in `stopped`, also when its task fails (the error is rethrown), so the service can be started again. A failed start stops the dependencies the service already started (`LocalProxy`, `LocalGateway`, `LocalWorker`) and rethrows the start error, because the service ends `stopped` and its `stop()` would do nothing. A service that stops several dependencies (`LocalProxy`, `LocalGateway`, `LocalWorker`) stops all of them and rethrows the first failure; only the start rollback ignores stop failures, so the start error is the one rethrown.
+All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The dummies are the exception: `DummyProvider` and `DummyRunner` are always `available`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering. A stop always ends in `stopped`, also when its task fails (the error is rethrown), so the service can be started again. A failed start stops the dependencies the service already started (`LocalProxy`, `LocalGateway`, `LocalWorker`) and rethrows the start error, because the service ends `stopped` and its `stop()` would do nothing. A service that stops several dependencies (`LocalProxy`, `LocalGateway`, `LocalWorker`) stops all of them and rethrows the first failure; only the start rollback ignores stop failures, so the start error is the one rethrown.
 
 #### Serialization
 
@@ -136,7 +139,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 
 ### Decisions
 
-- **Uniform dual interface via the Proxy**: This pattern keeps service construction simple and uniform — all services expose the same dual interface regardless of whether they actually provide or run anything.
+- **Uniform dual interface via the Proxy**: Wrapping every service in a `LocalProxy` keeps server construction simple and uniform — every server exposes the same dual interface regardless of whether it actually provides or runs anything.
 - **Dummy fallbacks over optional services**: `DummyProvider`/`DummyRunner` fill unused roles so `run()`/`provide()` are always available.
 - **Time-based degradation for remote workers**: `ReportedStateManager` derives state from the time since the last report instead of requiring explicit stop messages.
 - **Registration counts as the first report**: a worker only registers once it is ready, so the gateway routes to it right away instead of waiting for its first scheduled report (one report interval, 5 s by default).
@@ -152,7 +155,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Configuration objects**: Constructors accept a single configuration object with a `Configuration` type, not individual parameters (utility classes such as `RequestPool`, `WorkerManager`, `ReportedStateManager`, and `RemoteWorkerBuilder` take plain parameters).
 - **Interface-first**: Interfaces are defined in their own `.ts` files (e.g., `Worker.ts`, `Gateway.ts`), implementations follow in separate files (e.g., `LocalWorker.ts`).
 - **Error classes**: Extend base error types from `@jitar/errors` (e.g., `ServerError`, `Unauthorized`). Package-specific errors live in `src/<domain>/errors/`.
-- **State management**: All services embed a `StateManager` (or `ReportedStateManager` for remote workers) and delegate lifecycle methods through it.
+- **State management**: All services except the dummies embed a `StateManager` (or `ReportedStateManager` for remote workers) and delegate lifecycle methods through it.
 - **`eslint-disable-next-line`**: Only used for `@typescript-eslint/no-unused-vars` on unused parameters in interface implementations (e.g., `DummyProvider`, `DummyRunner`, `RemoteGateway`). `Repository.ts` additionally uses a file-level `eslint-disable` for `@typescript-eslint/no-empty-object-type`.
 
 ## Testing
