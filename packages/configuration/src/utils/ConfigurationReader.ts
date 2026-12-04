@@ -49,7 +49,7 @@ export default class ConfigurationReader
 
             if (value === undefined)
             {
-                throw new EnvironmentVariableNotSet(key, filename);
+                throw new EnvironmentVariableNotSet(match, filename);
             }
 
             return this.#escapeJsonString(value);

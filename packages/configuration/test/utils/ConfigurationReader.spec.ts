@@ -44,7 +44,7 @@ describe('utils/ConfigurationReader', () =>
 
             const promise = configurationReader.read(FILENAMES.ENV_MISSING);
 
-            await expect(promise).rejects.toEqual(new EnvironmentVariableNotSet(ENVIRONMENTS.MISSING.KEY, FILENAMES.ENV_MISSING));
+            await expect(promise).rejects.toEqual(new EnvironmentVariableNotSet(ENVIRONMENTS.MISSING.PLACEHOLDER, FILENAMES.ENV_MISSING));
 
             vi.unstubAllEnvs();
         });

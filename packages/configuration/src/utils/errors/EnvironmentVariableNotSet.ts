@@ -1,8 +1,8 @@
 
 export default class EnvironmentVariableNotSet extends Error
 {
-    constructor(name: string, filename: string)
+    constructor(placeholder: string, filename: string)
     {
-        super(`Environment variable '${name}' used in '${filename}' is not set`);
+        super(`Environment variable for '${placeholder}' in '${filename}' is not set`);
     }
 }
