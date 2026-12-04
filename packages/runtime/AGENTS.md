@@ -8,10 +8,12 @@ This package provides the client and server runtimes for Jitar. The `Client` run
 
 ## Exports
 
-All exports come from `src/index.ts` (single entry point), organized by category (client, server).
+All exports come from `src/index.ts` (single entry point), organized by category (definitions, client, server).
 
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
+| `LifecycleStates` | const | Lifecycle state constants of `Client` and `Server` (`CREATED`, `STARTING`, `STARTED`, `STOPPING`, `STOPPED`) |
+| `LifecycleState` | type | Union type of the lifecycle state values |
 | `Client` | class | Client runtime class |
 | `ClientBuilder` | class | Builds a `Client` from a `RemoteBuilder` and client configuration |
 | `ContentTypes` | const | Content type constants |
@@ -25,7 +27,7 @@ All exports come from `src/index.ts` (single entry point), organized by category
 | Package | Usage |
 | --- | --- |
 | `@jitar/configuration` | `ServiceConfiguration`, `GatewayConfiguration`, `WorkerConfiguration`, `RepositoryConfiguration`, `ProxyConfiguration`, `StandaloneConfiguration` |
-| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `Teapot`, `Unauthorized` for status code mapping |
+| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServiceUnavailable`, `Teapot`, `Unauthorized` for status code mapping; `ServiceUnavailable` as base of `ServerNotStarted` |
 | `@jitar/execution` | `ExecutionManager`, `Segment`, `Class`, `Request`, `Response`, `Runner`, `RunModes`, `RunMode`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
 | `@jitar/health` | `HealthManager` |
 | `@jitar/logging` | `Logger`, `LogLevel`, `LogLevels` |
@@ -40,16 +42,17 @@ All exports come from `src/index.ts` (single entry point), organized by category
 ```
 src/
 ├── client/
-│   ├── errors/                     ← StartingClientFailed, StoppingClientFailed
+│   ├── errors/                     ← StartingClientFailed, StoppingClientFailed, ClientRestartNotSupported
 │   ├── Client.ts                   ← Client runtime (LocalWorker + RemoteGateway + middleware)
 │   └── ClientBuilder.ts            ← Builds a Client from a RemoteBuilder
 ├── server/
 │   ├── definitions/                ← ContentTypes
-│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, NoServiceConfigured
+│   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured
 │   ├── types/                      ← Request/response types (RunRequest, AddWorkerRequest, ..., ServerResponse)
 │   ├── ResourceManager.ts          ← Runs setUp / tearDown scripts
 │   ├── Server.ts                   ← Server runtime (LocalProxy + middleware + resources)
 │   └── ServerBuilder.ts            ← Builds a Server from a ServiceConfiguration
+├── definitions/                    ← LifecycleStates (shared by Client and Server)
 ├── ExecutionClassResolver.ts       ← ClassResolver backed by an ExecutionManager
 ├── RunnerMiddleware.ts             ← Middleware delegating to a Runner
 ├── Runtime.ts                      ← Abstract base class for Client and Server
@@ -73,7 +76,7 @@ Both `Client` and `Server` extend the abstract `Runtime` class, which:
 
 The `Client` wraps a `LocalWorker` with a `RemoteGateway` and supports middleware. Key responsibilities:
 
-- **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently, and starts/stops the `RequestPool`.
+- **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently, and starts/stops the `RequestPool`. Tracks its state (see [Lifecycle state](#lifecycle-state)), exposed through the `state` getter.
 - **`run(request)`** — Delegates to the `MiddlewareManager`, which chains through registered middleware and ultimately the `RunnerMiddleware`.
 - **`runInternal(request)`** — Executes via a `RequestPool`.
 - **`getTrustKey()`** — Returns `undefined` (clients do not provide a trust key).
@@ -100,7 +103,8 @@ Configuration accepts: `remoteUrl`, optional `middleware[]`, optional `segments[
 
 The `Server` wraps a `LocalProxy` with a configurable runner and provider service. Key responsibilities:
 
-- **`start()`** / **`stop()`** — Manages lifecycle: runs setUp scripts (`ResourceManager`), starts the middleware and proxy concurrently and adds a `RunnerMiddleware` to the middleware chain; stopping reverses this and runs tearDown scripts last. When starting the middleware or proxy fails, the start is rolled back: it waits for both starts, stops the middleware and proxy and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back and the tearDown scripts don't run. Logs startup/shutdown messages (and the RPC procedure names when the runner is a `LocalWorker`).
+- **`start()`** / **`stop()`** — Manages lifecycle: runs setUp scripts (`ResourceManager`), starts the middleware and proxy concurrently and adds a `RunnerMiddleware` to the middleware chain; stopping reverses this and runs tearDown scripts last. When starting the middleware or proxy fails, the start is rolled back: it waits for both starts, stops the middleware and proxy and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back and the tearDown scripts don't run. Logs startup/shutdown messages (and the RPC procedure names when the runner is a `LocalWorker`). Tracks its state (see [Lifecycle state](#lifecycle-state)), exposed through the `state` getter.
+- **Not started** — All operations below (run, provide, health, worker management) respond `ServerNotStarted` (503) when the server is not in the `started` state, because before start (and after stop) the middleware chain has no runner and requests would seem to succeed. `runInternal()` is not guarded: it's only used by procedures that run on a started server.
 - **`getTrustKey()`** — Delegates to the proxy's trust key.
 - **Request handling** — Exposes one method per operation; the transport layer (e.g. `HttpServer` in `@jitar/http`) maps routes onto them:
   - `/health` → `getHealth()` — Full health status (JSON)
@@ -111,7 +115,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
   - `DELETE /workers/:id` → `removeWorker(RemoveWorkerRequest)` — Remove worker
   - `GET /:filename` → `provide(ProvideRequest)` — File provision
 - **`runInternal(request)`** — Runs directly on the proxy, bypassing middleware.
-- **`#determineStatusCode(error)`** — Maps error types to HTTP-like status codes (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, Teapot→418, Unauthorized→401, all others→500).
+- **`#determineStatusCode(error)`** — Maps error types to HTTP-like status codes (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, ServiceUnavailable→503, Teapot→418, Unauthorized→401, all others→500).
 - **`#determineContentType(content)`** — Maps content types (undefined, null, boolean, number, object, string).
 - **`#respondHealth(health)`** — Returns health as JSON.
 - **`#respondHealthStatus(healthy)`** — Returns health as boolean.
@@ -170,7 +174,7 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 - **Transport-agnostic server**: `Server` returns plain `ServerResponse` objects; HTTP specifics live in `@jitar/http`.
 - **Roll back a failed start**: A failed `start()` stops what did start, so a process that exits after a failed start-up doesn't leave resources open. The tearDown scripts only run when all setUp scripts succeeded, because it's unknown what a failing setUp script did. A proxy (or worker) whose own start failed already counts as stopped in `@jitar/services`, so the roll back can't clean up inside it.
 - **Builders assemble everything**: `Client` and `Server` receive fully built dependencies; all wiring lives in `ClientBuilder` / `ServerBuilder`.
-- **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted; build a new one instead.
+- **One-shot lifecycle**: `start()` and `stop()` are called once per runtime: at the start and end of the process (`@jitar/cli` through `HttpServer`) or of the application that uses the client. `stop()` is a clean-up, not a pause: the managers clear everything they hold, including what the builders added before start (the configured segments, `jitarSegment` and the configured middleware), and a next `start()` only reloads what comes from files. A stopped `Client` or `Server` can't be restarted; build a new one instead. This is enforced, see [Lifecycle state](#lifecycle-state).
 
 ## Coding Conventions
 
@@ -209,9 +213,20 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 | `StoppingClientFailed` | When `Client.stop()` fails (wraps the underlying error with `{ cause }`) |
 | `StartingServerFailed` | When `Server.start()` fails (wraps the underlying error with `{ cause }`) |
 | `StoppingServerFailed` | When `Server.stop()` fails (wraps the underlying error with `{ cause }`) |
+| `ClientRestartNotSupported` | When `Client.start()` is called after the client was stopped (extends `Error`) |
+| `ServerRestartNotSupported` | When `Server.start()` is called after the server was stopped (extends `Error`) |
+| `ServerNotStarted` | When a `Server` operation is called while the server is not started (extends `ServiceUnavailable`, so status 503; returned, not thrown) |
 | `NoServiceConfigured` | When `ServerBuilder` cannot match any service type in the configuration |
 
 Operation errors in `Server` (run, provide, health, workers) are not thrown; they are logged and returned as a `ServerResponse` with the mapped status code.
+
+### Lifecycle state
+
+`Client` and `Server` track their state with `LifecycleStates`: `created` → `starting` → `started` → `stopping` → `stopped`. (They don't use the `States` of `@jitar/services`, which describe availability.)
+
+- `start()` only runs from `created`. In `starting` or `started` it does nothing; in `stopped` it throws `ClientRestartNotSupported` / `ServerRestartNotSupported` (one-shot lifecycle).
+- `stop()` only runs from `started`; otherwise it does nothing.
+- A failed start or stop ends in `stopped`: the roll back (or the partial tear down) already cleared what the builder configured, so retrying would be the unsupported restart.
 
 ## Testing
 

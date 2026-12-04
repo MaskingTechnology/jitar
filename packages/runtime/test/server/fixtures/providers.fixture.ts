@@ -25,13 +25,14 @@ const errors: Record<string, unknown> =
 
 type Failures =
 {
-    health?: boolean;
     start?: boolean;
 };
 
 export class TestProvider implements ProviderService
 {
     readonly #failures: Failures;
+
+    #unhealthy = false;
 
     constructor(failures: Failures = {})
     {
@@ -49,16 +50,22 @@ export class TestProvider implements ProviderService
 
     async stop(): Promise<void> { }
 
+    // A proxy checks the health while starting, so a provider can only fail its health checks after the start
+    becomeUnhealthy(): void
+    {
+        this.#unhealthy = true;
+    }
+
     async isHealthy(): Promise<boolean>
     {
-        if (this.#failures.health) throw ERRORS.HEALTH;
+        if (this.#unhealthy) throw ERRORS.HEALTH;
 
         return true;
     }
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        if (this.#failures.health) throw ERRORS.HEALTH;
+        if (this.#unhealthy) throw ERRORS.HEALTH;
 
         return new Map([['provider', true]]);
     }
@@ -83,7 +90,7 @@ export class TestProvider implements ProviderService
 export const PROVIDERS =
 {
     GENERAL: new TestProvider(),
-    HEALTH_FAILING: new TestProvider({ health: true }),
+    HEALTH_FAILING: new TestProvider(), // Becomes unhealthy after the server has started (see Server.spec)
     START_FAILING: new TestProvider({ start: true })
 };
 

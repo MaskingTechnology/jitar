@@ -4,11 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Request, RunModes, StatusCodes, Version } from '@jitar/execution';
 import { ModuleNotLoaded } from '@jitar/sourcing';
 
+import LifecycleStates from '../../src/definitions/LifecycleStates';
 import ContentTypes from '../../src/server/definitions/ContentTypes';
+import ServerRestartNotSupported from '../../src/server/errors/ServerRestartNotSupported';
 import StartingServerFailed from '../../src/server/errors/StartingServerFailed';
 import StoppingServerFailed from '../../src/server/errors/StoppingServerFailed';
 
-import { ERRORS, FILES, SERVERS, SOURCING_MANAGERS, VALUES, MIDDLEWARES } from './fixtures';
+import { ERRORS, FILES, PROVIDERS, SERVERS, SOURCING_MANAGERS, VALUES, MIDDLEWARES } from './fixtures';
 
 const workerServer = SERVERS.WORKER;
 const gatewayServer = SERVERS.GATEWAY;
@@ -24,23 +26,49 @@ describe('server/Server', () =>
 {
     beforeAll(async () =>
     {
-        await Promise.all([workerServer.start(), gatewayServer.start()]);
+        await Promise.all([workerServer.start(), gatewayServer.start(), healthFailingServer.start()]);
+
+        PROVIDERS.HEALTH_FAILING.becomeUnhealthy();
     });
 
     afterAll(async () =>
     {
-        await Promise.all([workerServer.stop(), gatewayServer.stop()]);
+        await Promise.all([workerServer.stop(), gatewayServer.stop(), healthFailingServer.stop()]);
     });
 
     describe('.start()', () =>
     {
         // Successful starting is already done in the beforeAll
 
-        it('should throw when the set up fails', async () =>
+        it('should throw and be stopped when the set up fails', async () =>
         {
             const promise = resourcesFailingServer.start();
 
             await expect(promise).rejects.toEqual(new StartingServerFailed(new ModuleNotLoaded('unknown.js', undefined)));
+            expect(resourcesFailingServer.state).toBe(LifecycleStates.STOPPED);
+        });
+
+        it('should only start once when started twice', async () =>
+        {
+            const doubleStartServer = SERVERS.DOUBLE_START;
+            await doubleStartServer.start();
+
+            await doubleStartServer.start();
+
+            expect(doubleStartServer.state).toBe(LifecycleStates.STARTED);
+            expect(SOURCING_MANAGERS.DOUBLE_START.imported).toEqual(['setUp.js']);
+        });
+
+        it('should refuse to restart after stopping', async () =>
+        {
+            const restartServer = SERVERS.RESTART;
+            await restartServer.start();
+            await restartServer.stop();
+
+            const promise = restartServer.start();
+
+            await expect(promise).rejects.toEqual(new ServerRestartNotSupported());
+            expect(restartServer.state).toBe(LifecycleStates.STOPPED);
         });
 
         it('should roll back and run the tear down scripts when the proxy fails to start', async () =>
@@ -65,11 +93,68 @@ describe('server/Server', () =>
     {
         // Successful stopping is already done in the afterAll
 
-        it('should throw when the tear down fails', async () =>
+        it('should throw and be stopped when the tear down fails', async () =>
         {
-            const promise = resourcesFailingServer.stop();
+            const tearDownFailingServer = SERVERS.TEAR_DOWN_FAILING;
+            await tearDownFailingServer.start();
+
+            const promise = tearDownFailingServer.stop();
 
             await expect(promise).rejects.toEqual(new StoppingServerFailed(new ModuleNotLoaded('unknown.js', undefined)));
+            expect(tearDownFailingServer.state).toBe(LifecycleStates.STOPPED);
+        });
+
+        it('should only stop once when stopped twice', async () =>
+        {
+            const doubleStopServer = SERVERS.DOUBLE_STOP;
+            await doubleStopServer.start();
+            await doubleStopServer.stop();
+
+            await doubleStopServer.stop();
+
+            expect(doubleStopServer.state).toBe(LifecycleStates.STOPPED);
+            expect(SOURCING_MANAGERS.DOUBLE_STOP.imported).toEqual(['setUp.js', 'tearDown.js']);
+        });
+
+        it('should not stop a server that is not started', async () =>
+        {
+            const notStartedServer = SERVERS.NOT_STARTED;
+
+            await notStartedServer.stop();
+
+            expect(notStartedServer.state).toBe(LifecycleStates.CREATED);
+        });
+    });
+
+    describe('operations when not started', () =>
+    {
+        it('should respond service unavailable to all operations before starting', async () =>
+        {
+            const notStartedServer = SERVERS.NOT_STARTED;
+            const expected = { result: 'Server is not started', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.SERVICE_UNAVAILABLE };
+
+            const responses = await Promise.all([
+                notStartedServer.run(createRunRequest('greet', { name: 'Jitar' })),
+                notStartedServer.provide({ filename: 'index.html' }),
+                notStartedServer.getHealth(),
+                notStartedServer.isHealthy(),
+                notStartedServer.addWorker({ url: VALUES.WORKER_URL, procedureNames: ['remote'] }),
+                notStartedServer.reportWorker({ id: 'unknown', state: 'available' }),
+                notStartedServer.removeWorker({ id: 'unknown' })
+            ]);
+
+            responses.forEach(response => expect(response).toEqual(expected));
+        });
+
+        it('should respond service unavailable to a run after stopping', async () =>
+        {
+            const stoppedServer = SERVERS.STOPPED;
+            await stoppedServer.start();
+            await stoppedServer.stop();
+
+            const response = await stoppedServer.run(createRunRequest('greet', { name: 'Jitar' }));
+
+            expect(response).toEqual({ result: 'Server is not started', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.SERVICE_UNAVAILABLE });
         });
     });
 

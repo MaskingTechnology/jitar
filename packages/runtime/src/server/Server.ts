@@ -1,5 +1,5 @@
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, Teapot, Unauthorized } from '@jitar/errors';
+import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 import type { Response } from '@jitar/execution';
 import { Request, StatusCodes, Version, VersionParser } from '@jitar/execution';
 import { Logger } from '@jitar/logging';
@@ -7,11 +7,15 @@ import type { MiddlewareManager } from '@jitar/middleware';
 import { LocalGateway, LocalWorker, LocalProxy, RemoteWorkerBuilder, State, States } from '@jitar/services';
 import type { File, SourcingManager } from '@jitar/sourcing';
 
+import LifecycleStates from '../definitions/LifecycleStates';
+import type { LifecycleState } from '../definitions/LifecycleStates';
 import RunnerMiddleware from '../RunnerMiddleware';
 import Runtime from '../Runtime';
 
 import ContentTypes from './definitions/ContentTypes';
 
+import ServerNotStarted from './errors/ServerNotStarted';
+import ServerRestartNotSupported from './errors/ServerRestartNotSupported';
 import StartingServerFailed from './errors/StartingServerFailed';
 import StoppingServerFailed from './errors/StoppingServerFailed';
 
@@ -44,6 +48,8 @@ export default class Server extends Runtime
     readonly #logger: Logger;
     readonly #versionParser = new VersionParser();
 
+    #state: LifecycleState = LifecycleStates.CREATED;
+
     constructor(configuration: Configuration)
     {
         super();
@@ -58,6 +64,8 @@ export default class Server extends Runtime
 
     get proxy() { return this.#proxy; }
 
+    get state() { return this.#state; }
+
     getTrustKey(): string | undefined
     {
         return this.#proxy.trustKey;
@@ -65,9 +73,24 @@ export default class Server extends Runtime
 
     async start(): Promise<void>
     {
+        // The lifecycle is one-shot: stopping (or a failed start or stop) clears what the builder configured
+        if (this.#state === LifecycleStates.STOPPED)
+        {
+            throw new ServerRestartNotSupported();
+        }
+
+        if (this.#state !== LifecycleStates.CREATED)
+        {
+            return;
+        }
+
+        this.#state = LifecycleStates.STARTING;
+
         try
         {
             await this.#setUp();
+
+            this.#state = LifecycleStates.STARTED;
 
             this.#logger.info(`Server started at ${this.#proxy.url}`);
 
@@ -78,12 +101,21 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
+            this.#state = LifecycleStates.STOPPED;
+
             throw new StartingServerFailed(error);
         }
     }
 
     async stop(): Promise<void>
     {
+        if (this.#state !== LifecycleStates.STARTED)
+        {
+            return;
+        }
+
+        this.#state = LifecycleStates.STOPPING;
+
         try
         {
             await this.#tearDown();
@@ -94,12 +126,18 @@ export default class Server extends Runtime
         {
             throw new StoppingServerFailed(error);
         }
+        finally
+        {
+            this.#state = LifecycleStates.STOPPED;
+        }
     }
 
     async getHealth(): Promise<ServerResponse>
     {
         try
         {
+            this.#assureStarted();
+
             const health = await this.#proxy.getHealth();
 
             this.#logger.debug('Got health');
@@ -120,6 +158,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const healthy = await this.#proxy.isHealthy();
 
             this.#logger.debug('Got health status');
@@ -140,6 +180,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const file = await this.#proxy.provide(provideRequest.filename);
 
             const fileInfo = file.path !== provideRequest.filename
@@ -164,6 +206,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const request = this.#transformRunRequest(runRequest);
 
             // Middleware is only executed on external requests.
@@ -193,6 +237,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const gateway = this.#extractLocalGatewayFromProxy();
 
             const worker = this.#remoteWorkerBuilder.build(addRequest.url, addRequest.procedureNames, addRequest.trustKey);
@@ -217,6 +263,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const state = this.#parseState(reportRequest.state);
 
             const gateway = this.#extractLocalGatewayFromProxy();
@@ -241,6 +289,8 @@ export default class Server extends Runtime
     {
         try
         {
+            this.#assureStarted();
+
             const gateway = this.#extractLocalGatewayFromProxy();
 
             await gateway.removeWorker(removeRequest.id);
@@ -471,6 +521,7 @@ export default class Server extends Runtime
         if (error instanceof NotFound) return StatusCodes.NOT_FOUND;
         if (error instanceof NotImplemented) return StatusCodes.NOT_IMPLEMENTED;
         if (error instanceof PaymentRequired) return StatusCodes.PAYMENT_REQUIRED;
+        if (error instanceof ServiceUnavailable) return StatusCodes.SERVICE_UNAVAILABLE;
         if (error instanceof Teapot) return StatusCodes.TEAPOT;
         if (error instanceof Unauthorized) return StatusCodes.UNAUTHORIZED;
 
@@ -487,5 +538,14 @@ export default class Server extends Runtime
         }
 
         return runner;
+    }
+
+    #assureStarted(): void
+    {
+        // Before starting (and after stopping) the middleware chain has no runner, so requests would seem to succeed
+        if (this.#state !== LifecycleStates.STARTED)
+        {
+            throw new ServerNotStarted();
+        }
     }
 }

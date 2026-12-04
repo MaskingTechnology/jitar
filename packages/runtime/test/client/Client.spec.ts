@@ -5,8 +5,10 @@ import { Request, RunModes, Version } from '@jitar/execution';
 import { States } from '@jitar/middleware';
 import { LocalWorker } from '@jitar/services';
 
+import ClientRestartNotSupported from '../../src/client/errors/ClientRestartNotSupported';
 import StartingClientFailed from '../../src/client/errors/StartingClientFailed';
 import StoppingClientFailed from '../../src/client/errors/StoppingClientFailed';
+import LifecycleStates from '../../src/definitions/LifecycleStates';
 
 import { CLIENT_MIDDLEWARE_MANAGERS, CLIENTS, ERRORS, VALUES } from './fixtures';
 
@@ -46,6 +48,32 @@ describe('client/Client', () =>
             await expect(promise).rejects.toEqual(new StartingClientFailed(ERRORS.CONNECT));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.CONNECT);
             expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(States.STOPPED);
+            expect(CLIENTS.START_FAILING.state).toBe(LifecycleStates.STOPPED);
+        });
+
+        it('should only start once when started twice', async () =>
+        {
+            const doubleStartClient = CLIENTS.DOUBLE_START;
+            await doubleStartClient.start();
+
+            const promise = doubleStartClient.start();
+
+            await expect(promise).resolves.toBeUndefined();
+            const state = doubleStartClient.state;
+            await doubleStartClient.stop();
+            expect(state).toBe(LifecycleStates.STARTED);
+        });
+
+        it('should refuse to restart after stopping', async () =>
+        {
+            const restartClient = CLIENTS.RESTART;
+            await restartClient.start();
+            await restartClient.stop();
+
+            const promise = restartClient.start();
+
+            await expect(promise).rejects.toEqual(new ClientRestartNotSupported());
+            expect(restartClient.state).toBe(LifecycleStates.STOPPED);
         });
     });
 
@@ -53,7 +81,7 @@ describe('client/Client', () =>
     {
         // Successful stopping is already done in the afterAll
 
-        it('should throw when the tear down fails', async () =>
+        it('should throw and be stopped when the tear down fails', async () =>
         {
             const stopFailingClient = CLIENTS.STOP_FAILING;
             await stopFailingClient.start();
@@ -61,6 +89,19 @@ describe('client/Client', () =>
             const promise = stopFailingClient.stop();
 
             await expect(promise).rejects.toEqual(new StoppingClientFailed(ERRORS.DISCONNECT));
+            expect(stopFailingClient.state).toBe(LifecycleStates.STOPPED);
+        });
+
+        it('should only stop once when stopped twice', async () =>
+        {
+            const doubleStopClient = CLIENTS.DOUBLE_STOP;
+            await doubleStopClient.start();
+            await doubleStopClient.stop();
+
+            const promise = doubleStopClient.stop();
+
+            await expect(promise).resolves.toBeUndefined();
+            expect(doubleStopClient.state).toBe(LifecycleStates.STOPPED);
         });
     });
 

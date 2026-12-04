@@ -285,6 +285,7 @@ Here's the complete list of error classes you can use.
 | NotFound        | 404              |
 | Teapot          | 418              |
 | NotImplemented  | 501              |
+| ServiceUnavailable | 503           |
 
 Although there are many more status codes, we've started with the most important ones. If you need another code, don't hesitate to [contact us](../community/get-help) or create a new [feature request](https://github.com/MaskingTechnology/jitar/issues/new?assignees=&labels=feature,runtime&projects=&template=feature_request.md&title=New%20runtime%20error).
 

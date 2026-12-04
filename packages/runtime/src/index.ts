@@ -1,4 +1,6 @@
 
+export { default as LifecycleStates, type LifecycleState } from './definitions/LifecycleStates';
+
 export { default as Client } from './client/Client';
 export { default as ClientBuilder } from './client/ClientBuilder';
 

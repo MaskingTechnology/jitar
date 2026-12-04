@@ -6,9 +6,12 @@ import type { ScheduleManager } from '@jitar/scheduling';
 import type { Serializer } from '@jitar/serialization';
 import { LocalWorker, RemoteGateway, Remote, RequestPool } from '@jitar/services';
 
+import ClientRestartNotSupported from './errors/ClientRestartNotSupported';
 import StartingClientFailed from './errors/StartingClientFailed';
 import StoppingClientFailed from './errors/StoppingClientFailed';
 
+import LifecycleStates from '../definitions/LifecycleStates';
+import type { LifecycleState } from '../definitions/LifecycleStates';
 import RunnerMiddleware from '../RunnerMiddleware';
 import Runtime from '../Runtime';
 
@@ -29,6 +32,8 @@ export default class Client extends Runtime
     readonly #middlewareManager: MiddlewareManager;
 
     readonly #requestPool = new RequestPool(this);
+
+    #state: LifecycleState = LifecycleStates.CREATED;
 
     constructor(configuration: Configuration)
     {
@@ -51,22 +56,48 @@ export default class Client extends Runtime
 
     get worker() { return this.#worker; }
 
+    get state() { return this.#state; }
+
     async start(): Promise<void>
     {
+        // The lifecycle is one-shot: stopping (or a failed start or stop) clears what the builder configured
+        if (this.#state === LifecycleStates.STOPPED)
+        {
+            throw new ClientRestartNotSupported();
+        }
+
+        if (this.#state !== LifecycleStates.CREATED)
+        {
+            return;
+        }
+
+        this.#state = LifecycleStates.STARTING;
+
         try
         {
             await this.#setUp();
 
             this.#requestPool.start();
+
+            this.#state = LifecycleStates.STARTED;
         }
         catch (error: unknown)
         {
+            this.#state = LifecycleStates.STOPPED;
+
             throw new StartingClientFailed(error);
         }
     }
 
     async stop(): Promise<void>
     {
+        if (this.#state !== LifecycleStates.STARTED)
+        {
+            return;
+        }
+
+        this.#state = LifecycleStates.STOPPING;
+
         try
         {
             this.#requestPool.stop();
@@ -76,6 +107,10 @@ export default class Client extends Runtime
         catch (error: unknown)
         {
             throw new StoppingClientFailed(error);
+        }
+        finally
+        {
+            this.#state = LifecycleStates.STOPPED;
         }
     }
 

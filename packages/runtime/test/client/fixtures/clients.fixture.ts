@@ -44,5 +44,8 @@ export const CLIENTS =
 {
     GENERAL: createClient(),
     START_FAILING: createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING),
-    STOP_FAILING: createClient({ disconnect: true })
+    STOP_FAILING: createClient({ disconnect: true }),
+    DOUBLE_START: createClient(),
+    DOUBLE_STOP: createClient(),
+    RESTART: createClient()
 };

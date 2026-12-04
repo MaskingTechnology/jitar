@@ -16,7 +16,7 @@ All exports come from `src/index.ts` (single entry point, `"exports": "./dist/in
 | `AccessLevel` | type | Union type of the access level values |
 | `RunModes` | const | Run mode constants (`NORMAL`, `DRY`) |
 | `RunMode` | type | Union type of the run mode values |
-| `StatusCodes` | const | HTTP-like status code constants (`OK`, `BAD_REQUEST`, `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TEAPOT`, `SERVER_ERROR`, `NOT_IMPLEMENTED`) |
+| `StatusCodes` | const | HTTP-like status code constants (`OK`, `BAD_REQUEST`, `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TEAPOT`, `SERVER_ERROR`, `NOT_IMPLEMENTED`, `SERVICE_UNAVAILABLE`) |
 | `ImplementationNotFound` | class | Error: no implementation matches the requested version |
 | `InvalidParameterValue` | class | Error: a (rest) parameter value has an invalid type |
 | `InvalidVersionNumber` | class | Error: a version string cannot be parsed |
@@ -248,6 +248,7 @@ When `Procedure.getImplementation(version)` is called:
 - `Forbidden` → 403
 - `NotFound` → 404
 - `NotImplemented` → 501
+- `ServiceUnavailable` → 503
 - `PaymentRequired` → 402
 - `Teapot` → 418
 - `Unauthorized` → 401

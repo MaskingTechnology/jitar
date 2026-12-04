@@ -49,5 +49,7 @@ export const SOURCING_MANAGERS =
 
     // Own instances, so the imports of a failing start can be asserted without the imports of other tests
     START_ROLLBACK: new MemorySourcingManager(),
-    SET_UP_FAILING: new MemorySourcingManager()
+    SET_UP_FAILING: new MemorySourcingManager(),
+    DOUBLE_START: new MemorySourcingManager(),
+    DOUBLE_STOP: new MemorySourcingManager()
 };

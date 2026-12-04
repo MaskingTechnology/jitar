@@ -1,5 +1,5 @@
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, Teapot, Unauthorized } from '@jitar/errors';
+import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 
 import ProcedureNotFound from '../../../src/errors/ProcedureNotFound';
 
@@ -15,6 +15,7 @@ export const ERRORS =
     NOT_IMPLEMENTED: new NotImplemented(message),
     PAYMENT_REQUIRED: new PaymentRequired(message),
     SERVER_ERROR: new ServerError(message),
+    SERVICE_UNAVAILABLE: new ServiceUnavailable(message),
     TEAPOT: new Teapot(message),
     UNAUTHORIZED: new Unauthorized(message),
     DERIVED: new ProcedureNotFound('fqn'), // Extends NotFound
