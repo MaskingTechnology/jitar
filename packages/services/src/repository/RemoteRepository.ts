@@ -9,8 +9,8 @@ import type Repository from './Repository';
 
 type Configuration =
 {
-    url: string;
-    remote: Remote;
+    readonly url: string;
+    readonly remote: Remote;
 };
 
 export default class RemoteRepository implements Repository

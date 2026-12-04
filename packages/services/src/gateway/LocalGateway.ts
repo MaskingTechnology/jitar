@@ -13,10 +13,10 @@ import type WorkerManager from './WorkerManager';
 import InvalidTrustKey from './errors/InvalidTrustKey';
 
 type Configuration = {
-    url: string;
-    trustKey?: string;
-    healthManager: HealthManager;
-    workerManager: WorkerManager;
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly healthManager: HealthManager;
+    readonly workerManager: WorkerManager;
 };
 
 export default class LocalGateway implements Gateway

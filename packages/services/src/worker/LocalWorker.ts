@@ -21,15 +21,15 @@ const JITAR_DATA_ENCODING_VALUE = 'serialized';
 
 type Configuration =
 {
-    url: string;
-    trustKey?: string;
-    gateway?: Gateway;
-    registerAtGateway?: boolean;
-    reportInterval?: number;
-    executionManager: ExecutionManager;
-    serializer: Serializer;
-    healthManager: HealthManager;
-    scheduleManager: ScheduleManager;
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly gateway?: Gateway;
+    readonly registerAtGateway?: boolean;
+    readonly reportInterval?: number;
+    readonly executionManager: ExecutionManager;
+    readonly serializer: Serializer;
+    readonly healthManager: HealthManager;
+    readonly scheduleManager: ScheduleManager;
 };
 
 export default class LocalWorker implements Worker

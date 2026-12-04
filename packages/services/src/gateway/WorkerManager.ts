@@ -158,18 +158,18 @@ export default class WorkerManager implements Runner
 
     async #monitor(): Promise<void>
     {
-        const promises = this.workers.map(worker => this.#checkWorker(worker));
+        const promises = [...this.#workers].map(([id, worker]) => this.#checkWorker(id, worker));
 
         await Promise.allSettled(promises);
     }
 
-    async #checkWorker(worker: Worker): Promise<void>
+    async #checkWorker(id: string, worker: Worker): Promise<void>
     {
         const state = await worker.updateState();
-        
+
         if (state === States.STOPPED)
         {
-            this.removeWorker(worker.id as string);
+            this.removeWorker(id);
 
             // Like a removal through the gateway, so its remote gets disconnected
             await worker.stop();

@@ -10,12 +10,12 @@ import type Worker from './Worker';
 
 type Configuration =
 {
-    url: string;
-    trustKey?: string;
-    procedureNames: Set<string>;
-    remote: Remote;
-    unavailableThreshold?: number;
-    stoppedThreshold?: number;
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly procedureNames: Set<string>;
+    readonly remote: Remote;
+    readonly unavailableThreshold?: number;
+    readonly stoppedThreshold?: number;
 };
 
 export default class RemoteWorker implements Worker

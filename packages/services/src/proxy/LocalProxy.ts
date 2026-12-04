@@ -9,9 +9,9 @@ import type { State } from '../common/definitions/States';
 
 type Configuration =
 {
-    url: string;
-    provider: ProviderService;
-    runner: RunnerService;
+    readonly url: string;
+    readonly provider: ProviderService;
+    readonly runner: RunnerService;
 };
 
 export default class LocalProxy implements ProviderService, RunnerService

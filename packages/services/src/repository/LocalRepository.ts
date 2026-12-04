@@ -9,12 +9,12 @@ import type Repository from './Repository';
 
 type Configuration =
 {
-    url: string;
-    assets: Set<string>;
-    healthManager: HealthManager;
-    sourcingManager: SourcingManager;
-    directoryIndex?: string;
-    fallback?: string;
+    readonly url: string;
+    readonly assets: Set<string>;
+    readonly healthManager: HealthManager;
+    readonly sourcingManager: SourcingManager;
+    readonly directoryIndex?: string;
+    readonly fallback?: string;
 };
 
 const DEFAULT_DIRECTORY_INDEX = 'index.html';

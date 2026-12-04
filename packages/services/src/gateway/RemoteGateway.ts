@@ -11,8 +11,8 @@ import type Gateway from './Gateway';
 
 type Configuration =
 {
-    url: string;
-    remote: Remote;
+    readonly url: string;
+    readonly remote: Remote;
 };
 
 export default class RemoteGateway implements Gateway
