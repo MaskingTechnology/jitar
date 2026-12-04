@@ -1,5 +1,6 @@
 
 import type RemoteBuilder from '../common/RemoteBuilder';
+
 import RemoteWorker from './RemoteWorker';
 
 export default class RemoteWorkerBuilder

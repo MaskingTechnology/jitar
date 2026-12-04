@@ -1,8 +1,8 @@
 
 import type { File } from '@jitar/sourcing';
 
-import StateManager from '../common/StateManager';
 import type Remote from '../common/Remote';
+import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 
 import type Repository from './Repository';

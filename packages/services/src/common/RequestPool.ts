@@ -3,6 +3,7 @@ import type { Request, Response, Runner } from '@jitar/execution';
 
 import PoolStates from './definitions/PoolStates';
 import type { PoolState } from './definitions/PoolStates';
+
 import InvalidPoolSize from './errors/InvalidPoolSize';
 import RequestCancelled from './errors/RequestCancelled';
 

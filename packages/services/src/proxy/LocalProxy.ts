@@ -2,8 +2,8 @@
 import type { Request, Response } from '@jitar/execution';
 import type { File } from '@jitar/sourcing';
 
-import type RunnerService from '../RunnerService';
 import type ProviderService from '../ProviderService';
+import type RunnerService from '../RunnerService';
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 

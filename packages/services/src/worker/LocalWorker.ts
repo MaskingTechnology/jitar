@@ -9,6 +9,7 @@ import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 import TrustKeyComparer from '../common/utils/TrustKeyComparer';
 import type Gateway from '../gateway/Gateway';
+
 import type Worker from './Worker';
 
 import HeaderKeys from './definitions/HeaderKeys';

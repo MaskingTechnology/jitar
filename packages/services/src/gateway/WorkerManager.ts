@@ -7,8 +7,10 @@ import type { State } from '../common/definitions/States';
 import type Worker from '../worker/Worker';
 
 import WorkerBalancer from './WorkerBalancer';
-import IdGenerator from './utils/IdGenerator';
+
 import UnknownWorker from './errors/UnknownWorker';
+
+import IdGenerator from './utils/IdGenerator';
 
 export default class WorkerManager implements Runner
 {
