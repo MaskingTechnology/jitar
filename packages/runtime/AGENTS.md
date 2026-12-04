@@ -139,6 +139,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
 - **`#respondHealthStatus(healthy)`** — Returns health as boolean.
 - **`#respondFile(file)`** — Returns file content.
 - **`#respondRunResult(response)`** — Returns procedure response.
+- **`#handleError(error, description, level)`** — Shared `catch` handling of the operations: logs `<description> (<error message>)` at `error` level (`warn` for `provide`) and returns `#respondError(error)`.
 - **`#respondError(error)`** — Returns error response with appropriate status code.
 - **`#respondSuccess(result?)`** — Returns success response.
 - **`#toHeaderRecord(headers)`** — Converts `Map<string, string>` to `Record<string, string>`.
@@ -263,7 +264,7 @@ Tests use Vitest and follow the `write-test` skill. The `test/` folder mirrors `
 - `test/client/` — `Client` and `ClientBuilder`.
 - `test/server/` — `Server`, `ServerBuilder` and `ResourceManager`. The request inputs are fixtures (`RUN_REQUESTS`, `ADD_WORKER_REQUESTS`, `REPORT_WORKER_REQUESTS`, `REMOVE_WORKER_REQUESTS`); only requests for a worker that a test added are created in the test, because the gateway assigns the id. `TestProvider` maps special filenames to errors to cover the status code mapping, and can fail on start to cover the roll back. `MIDDLEWARES.MEMORY` records the last request and is cleared before each worker server test. Scenarios that assert imports (`START_ROLLBACK`, `SET_UP_FAILING`) use their own `MemorySourcingManager`.
 
-Because only one runtime can be registered per process and a runtime never releases the globals, the `RUNTIMES`, `CLIENTS` and `SERVERS` fixtures are factories: each test (or group, through `beforeAll` / `afterAll`) builds the runtime it needs, stops it if it was started, and calls `resetGlobals()` afterwards (in an `afterEach` or `afterAll`), so the next test can build one. The `Server` operations are grouped per server variant (worker, gateway, protected gateway, health failing). Most groups share one started server (`useStartedServer`); the gateway groups get a new server per test (`useStartedServer(create, true)`), because added workers would otherwise carry over between tests.
+Because only one runtime can be registered per process and a runtime never releases the globals, the `RUNTIMES`, `CLIENTS` and `SERVERS` fixtures are factories: each test (or group, through `beforeAll` / `afterAll`) builds the runtime it needs, stops it if it was started, and calls `resetGlobals()` afterwards (in an `afterEach` or `afterAll`), so the next test can build one. The `Server` operations are grouped per server variant (worker, gateway, protected gateway, logging worker, health failing). Most groups share one started server (`useStartedServer`); the gateway groups get a new server per test (`useStartedServer(create, true)`), because added workers would otherwise carry over between tests.
 
 Note that `Client.runInternal` runs through the request pool back into `Client.run`, so client middleware also applies to internal (`__run`) calls, while `Server.runInternal` bypasses the middleware.
 

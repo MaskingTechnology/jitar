@@ -555,6 +555,40 @@ describe('server/Server', () =>
         });
     });
 
+    describe('logging worker server', () =>
+    {
+        const loggingWorkerServer = useStartedServer(SERVERS.LOGGING_WORKER);
+
+        beforeEach(() =>
+        {
+            WRITERS.MEMORY.clear();
+        });
+
+        describe('.provide(provideRequest)', () =>
+        {
+            it('should log a failure as a warning', async () =>
+            {
+                await loggingWorkerServer().provide({ filename: 'not-found' });
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain(`[WARN] Failed to provide file: not-found (${ERRORS.NOT_FOUND.message})`);
+            });
+        });
+
+        describe('.run(runRequest)', () =>
+        {
+            it('should log a failure as an error', async () =>
+            {
+                await loggingWorkerServer().run(RUN_REQUESTS.PATH_TRAVERSAL);
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain(`[ERROR] Failed run request: ../greet (${new InvalidProcedureName('../greet').message})`);
+            });
+        });
+    });
+
     describe('health failing server', () =>
     {
         const healthFailingServer = useStartedServer(SERVERS.HEALTH_FAILING);

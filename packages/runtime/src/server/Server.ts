@@ -147,11 +147,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed to get health (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, 'Failed to get health');
         }
     }
 
@@ -169,11 +165,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed to get health status (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, 'Failed to get health status');
         }
     }
 
@@ -195,11 +187,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.warn(`Failed to provide file: ${provideRequest.filename} (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, `Failed to provide file: ${provideRequest.filename}`, 'warn');
         }
     }
 
@@ -220,11 +208,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed run request: ${runRequest.fqn} (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, `Failed run request: ${runRequest.fqn}`);
         }
     }
 
@@ -252,11 +236,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed to add worker: ${addRequest.url} (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, `Failed to add worker: ${addRequest.url}`);
         }
     }
 
@@ -278,11 +258,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed to report worker: ${reportRequest.id} (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, `Failed to report worker: ${reportRequest.id}`);
         }
     }
 
@@ -302,11 +278,7 @@ export default class Server extends Runtime
         }
         catch (error: unknown)
         {
-            const message = error instanceof Error ? error.message : String(error);
-
-            this.#logger.error(`Failed to remove worker: ${removeRequest.id} (${message})`);
-
-            return this.#respondError(error);
+            return this.#handleError(error, `Failed to remove worker: ${removeRequest.id}`);
         }
     }
 
@@ -478,6 +450,15 @@ export default class Server extends Runtime
         const status = response.status;
 
         return { result, contentType, headers, status };
+    }
+
+    #handleError(error: unknown, description: string, level: 'warn' | 'error' = 'error'): ServerResponse
+    {
+        const message = error instanceof Error ? error.message : String(error);
+
+        this.#logger[level](`${description} (${message})`);
+
+        return this.#respondError(error);
     }
 
     #respondError(error: unknown): ServerResponse
