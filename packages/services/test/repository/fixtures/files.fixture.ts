@@ -4,5 +4,7 @@ import { File } from '@jitar/sourcing';
 export const FILES =
 {
     HTML: new File('index.html', 'text/html', Buffer.from('Hello, world!')),
-    PNG: new File('logo.png', 'image/png', Buffer.from('Fake image'))
+    DIR_HTML: new File('dir/index.html', 'text/html', Buffer.from('Hello, directory!')),
+    PNG: new File('logo.png', 'image/png', Buffer.from('Fake image')),
+    REMOTE: new File('remote.txt', 'text/plain', 'Hello, remote!')
 };

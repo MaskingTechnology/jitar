@@ -5,7 +5,7 @@ import { File, FileNotFound, LocalSourcingManager } from '@jitar/sourcing';
 import { FILENAMES } from './filenames.fixture';
 import { FILES } from './files.fixture';
 
-class DummySourcingManager extends LocalSourcingManager
+class MockSourcingManager extends LocalSourcingManager
 {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     glob(pattern: string): Promise<string[]>
@@ -25,7 +25,7 @@ class DummySourcingManager extends LocalSourcingManager
         {
             case FILENAMES.HTML: return FILES.HTML;
             case FILENAMES.PNG: return FILES.PNG;
-            case FILENAMES.DIR_INDEX: return FILES.HTML;
+            case FILENAMES.DIR_INDEX: return FILES.DIR_HTML;
             default: throw new FileNotFound(filename);
         }
     }
@@ -37,4 +37,4 @@ class DummySourcingManager extends LocalSourcingManager
     }
 }
 
-export const sourcingManager = new DummySourcingManager('');
+export const sourcingManager = new MockSourcingManager('');

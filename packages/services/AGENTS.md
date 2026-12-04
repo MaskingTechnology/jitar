@@ -160,8 +160,9 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Commands**:
   - `npm run test` — run all tests.
   - `npm run test-coverage` — run with coverage.
-- **Test structure**: Tests mirror source directories (`test/gateway/`, `test/worker/`, `test/repository/`). Fixtures are organized in `test/<domain>/fixtures/` with an `index.ts` re-exporting all fixtures.
-- **Fixture pattern**: Create pre-configured instances exported as named constants (e.g., `LOCAL_WORKERS.PUBLIC`, `LOCAL_GATEWAYS.PROTECTED`).
+- **Test structure**: Tests mirror source directories (`test/common/`, `test/dummy/`, `test/gateway/`, `test/proxy/`, `test/repository/`, `test/worker/`). Fixtures are organized in `test/<domain>/fixtures/` with an `index.ts` re-exporting all fixtures.
+- **Shared fixtures**: `test/fixtures/` holds the test doubles and values used by several domains: `TestRemote` (records the calls it gets), `TestRemoteBuilder`, `TestHealthManager` (fixed health), `TestScheduleManager` (its tasks never run on their own; tests call `lastTask.execute()`), the module importer and `VALUES`. Domain fixtures import them from `'../../fixtures'`, and domain indexes re-export what the specs need.
+- **Fixture pattern**: Create pre-configured instances exported as named constants (e.g., `LOCAL_WORKERS.PUBLIC`, `LOCAL_GATEWAYS.PROTECTED`). Services keep state, so give each lifecycle scenario (starting, stopping, registering) its own instance, and its own remote or schedule manager when the test inspects it. A stopped `ExecutionManager` loses its segments, so every `LocalWorker` fixture has its own.
 
 ## Constraints and Important Considerations
 

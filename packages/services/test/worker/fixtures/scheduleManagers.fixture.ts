@@ -1,0 +1,10 @@
+
+import { TestScheduleManager } from '../../fixtures';
+
+export const SCHEDULE_MANAGERS =
+{
+    GENERAL: new TestScheduleManager(),
+    REGISTERING: new TestScheduleManager(),
+    STOPPING: new TestScheduleManager(),
+    REPORTING: new TestScheduleManager()
+};

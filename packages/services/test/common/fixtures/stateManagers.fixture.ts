@@ -1,0 +1,26 @@
+
+import StateManager from '../../../src/common/StateManager';
+
+const stoppedManager = new StateManager();
+
+const startingManager = new StateManager();
+
+const failingStartManager = new StateManager();
+
+const startedManager = new StateManager();
+startedManager.setAvailable();
+
+const stoppingManager = new StateManager();
+stoppingManager.setAvailable();
+
+const settingManager = new StateManager();
+
+export const STATE_MANAGERS =
+{
+    STOPPED: stoppedManager,
+    STARTING: startingManager,
+    FAILING_START: failingStartManager,
+    STARTED: startedManager,
+    STOPPING: stoppingManager,
+    SETTING: settingManager
+};

@@ -1,19 +1,39 @@
 
 import LocalRepository from '../../../src/repository/LocalRepository';
 
-import { healthManager } from './healthManager.fixture';
-import { sourcingManager } from './sourcingManager.fixture';
+import { TestHealthManager, VALUES } from '../../fixtures';
 
-const url = 'http://localhost:80';
-const assets = new Set(['index.html', 'logo.png', 'dir/index.html']);
-const directoryIndex = 'index.html';
-const fallback = 'index.html';
+import { FILENAMES } from './filenames.fixture';
+import { sourcingManager } from './sourcingManagers.fixture';
 
-const fileRepository = new LocalRepository({ url, assets, healthManager, sourcingManager });
-const webRepository = new LocalRepository({ url, assets, healthManager, sourcingManager, directoryIndex, fallback });
+const url = VALUES.URL;
+const assets = new Set([FILENAMES.HTML, FILENAMES.PNG, FILENAMES.DIR_INDEX]);
+const directoryIndex = FILENAMES.HTML;
+const fallback = FILENAMES.HTML;
+
+function createRepository(healthy = true, repositoryFallback?: string): LocalRepository
+{
+    const healthManager = new TestHealthManager(healthy);
+
+    return new LocalRepository({ url, assets, healthManager, sourcingManager, directoryIndex, fallback: repositoryFallback });
+}
+
+const fileRepository = createRepository();
+const webRepository = createRepository(true, fallback);
+const missingFallbackRepository = createRepository(true, FILENAMES.MISSING_FALLBACK);
+
+const startingRepository = createRepository();
+const unhealthyRepository = createRepository(false);
+
+const stoppingRepository = createRepository();
+await stoppingRepository.start();
 
 export const LOCAL_REPOSITORIES =
 {
     FILE: fileRepository,
-    WEB: webRepository
+    WEB: webRepository,
+    MISSING_FALLBACK: missingFallbackRepository,
+    STARTING: startingRepository,
+    UNHEALTHY: unhealthyRepository,
+    STOPPING: stoppingRepository
 };

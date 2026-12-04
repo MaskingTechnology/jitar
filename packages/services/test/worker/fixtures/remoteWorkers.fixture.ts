@@ -1,0 +1,40 @@
+
+import RemoteWorker from '../../../src/worker/RemoteWorker';
+import States from '../../../src/common/definitions/States';
+
+import { VALUES } from '../../fixtures';
+
+import { REMOTES } from './remotes.fixture';
+
+const url = VALUES.URL;
+const trustKey = VALUES.TRUST_KEY;
+const procedureNames = new Set<string>(['first', 'second']);
+
+const generalWorker = new RemoteWorker({ url, trustKey, procedureNames, remote: REMOTES.WORKER });
+await generalWorker.reportState(States.AVAILABLE);
+
+const publicWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.WORKER });
+
+const startingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.STARTING_WORKER });
+
+const stoppingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.STOPPING_WORKER });
+await stoppingWorker.start();
+
+const unhealthyWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.UNHEALTHY_WORKER });
+
+const reportingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.WORKER });
+
+// The thresholds of zero make it stopped when updated
+const expiredWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.WORKER, unavailableThreshold: 0, stoppedThreshold: 0 });
+await expiredWorker.reportState(States.AVAILABLE);
+
+export const REMOTE_WORKERS =
+{
+    GENERAL: generalWorker,
+    PUBLIC: publicWorker,
+    STARTING: startingWorker,
+    STOPPING: stoppingWorker,
+    UNHEALTHY: unhealthyWorker,
+    REPORTING: reportingWorker,
+    EXPIRED: expiredWorker
+};

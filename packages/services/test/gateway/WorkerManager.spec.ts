@@ -1,39 +1,72 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Request, Response, RunModes, StatusCodes, Version, ProcedureNotFound } from '@jitar/execution';
+import { ProcedureNotFound, Response, StatusCodes } from '@jitar/execution';
 
-import { WORKER_MANAGERS, REMOTE_WORKERS, VALUES, WORKER_ID } from './fixtures';
-
+import States from '../../src/common/definitions/States';
 import UnknownWorker from '../../src/gateway/errors/UnknownWorker';
+
+import { REMOTE_WORKERS, REQUESTS, SCHEDULE_MANAGERS, VALUES, WORKER_MANAGERS } from './fixtures';
 
 const filledManager = WORKER_MANAGERS.FILLED;
 
 describe('gateway/WorkerManager', () =>
 {
+    describe('.workers', () =>
+    {
+        it('should get all workers', () =>
+        {
+            const workers = filledManager.workers;
+
+            expect(workers).toEqual([REMOTE_WORKERS.MANAGED_FIRST, REMOTE_WORKERS.MANAGED_SECOND]);
+        });
+    });
+
+    describe('.start()', () =>
+    {
+        it('should start monitoring the workers', () =>
+        {
+            WORKER_MANAGERS.STARTING.start();
+
+            expect(SCHEDULE_MANAGERS.STARTING.lastTask.started).toBeTruthy();
+        });
+    });
+
+    describe('.stop()', () =>
+    {
+        it('should stop monitoring the workers', () =>
+        {
+            WORKER_MANAGERS.STOPPING.stop();
+
+            expect(SCHEDULE_MANAGERS.STOPPING.lastTask.started).toBeFalsy();
+        });
+    });
+
     describe('.getProcedureNames()', () =>
     {
         it('should get the unique procedure names', () =>
         {
             const procedureNames = filledManager.getProcedureNames();
+
             expect(procedureNames).toEqual(['first', 'second']);
         });
     });
 
-    describe('.hasProcedure()', () =>
+    describe('.hasProcedure(fqn)', () =>
     {
         it('should confirm containing existing procedure names', () =>
         {
             const hasFirst = filledManager.hasProcedure('first');
-            expect(hasFirst).toBeTruthy();
-
             const hasSecond = filledManager.hasProcedure('second');
+
+            expect(hasFirst).toBeTruthy();
             expect(hasSecond).toBeTruthy();
         });
 
         it('should deny containing non-existing procedure names', () =>
         {
             const hasThird = filledManager.hasProcedure('third');
+
             expect(hasThird).toBeFalsy();
         });
     });
@@ -41,20 +74,22 @@ describe('gateway/WorkerManager', () =>
     describe('.addWorker(worker)', () =>
     {
         // The workers are already added in the fixtures
-        // thus we only need to test the balancers.
-        
-        it('should create balancers for added workers', () =>
+
+        it('should assign an id to added workers', () =>
+        {
+            const id = REMOTE_WORKERS.MANAGED_FIRST.id;
+
+            expect(id).toBeDefined();
+            expect(id).not.toBe(REMOTE_WORKERS.MANAGED_SECOND.id);
+        });
+
+        it('should create balancers for the procedures of added workers', () =>
         {
             const balancers = filledManager.balancers;
+
             expect(balancers.size).toBe(2);
-
-            const firstBalancer = balancers.get('first');
-            expect(firstBalancer).toBeDefined();
-            expect(firstBalancer?.workers).toEqual([REMOTE_WORKERS.FIRST, REMOTE_WORKERS.SECOND]);
-
-            const secondBalancer = balancers.get('second');
-            expect(secondBalancer).toBeDefined();
-            expect(secondBalancer?.workers).toEqual([REMOTE_WORKERS.SECOND]);
+            expect(balancers.get('first')?.workers).toEqual([REMOTE_WORKERS.MANAGED_FIRST, REMOTE_WORKERS.MANAGED_SECOND]);
+            expect(balancers.get('second')?.workers).toEqual([REMOTE_WORKERS.MANAGED_SECOND]);
         });
     });
 
@@ -62,16 +97,61 @@ describe('gateway/WorkerManager', () =>
     {
         it('should get a known worker by id', () =>
         {
-            const worker = filledManager.getWorker(WORKER_ID);
+            const worker = filledManager.getWorker(REMOTE_WORKERS.MANAGED_FIRST.id as string);
 
-            expect(worker).toEqual(REMOTE_WORKERS.FIRST);
+            expect(worker).toBe(REMOTE_WORKERS.MANAGED_FIRST);
         });
 
         it('should throw an error when worker id is unknown', () =>
         {
-            const result = () => filledManager.getWorker(VALUES.UNKNOWN_WORKER_ID);
+            const run = () => filledManager.getWorker(VALUES.UNKNOWN_WORKER_ID);
 
-            expect(result).toThrow(UnknownWorker);
+            expect(run).toThrow(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
+        });
+    });
+
+    describe('.reportWorker(id, state)', () =>
+    {
+        const reportingManager = WORKER_MANAGERS.REPORTING;
+
+        it('should report the state to a known worker', () =>
+        {
+            const reportedWorker = REMOTE_WORKERS.REPORTED;
+
+            reportingManager.reportWorker(reportedWorker.id as string, States.UNAVAILABLE);
+
+            expect(reportedWorker.state).toBe(States.UNAVAILABLE);
+        });
+
+        it('should throw an error when worker id is unknown', () =>
+        {
+            const run = () => reportingManager.reportWorker(VALUES.UNKNOWN_WORKER_ID, States.AVAILABLE);
+
+            expect(run).toThrow(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
+        });
+    });
+
+    describe('.removeWorker(id)', () =>
+    {
+        const removingManager = WORKER_MANAGERS.REMOVING;
+
+        it('should remove a known worker and its balancing', () =>
+        {
+            const removedWorker = REMOTE_WORKERS.REMOVED;
+
+            const worker = removingManager.removeWorker(removedWorker.id as string);
+
+            expect(worker).toBe(removedWorker);
+            expect(removingManager.workers).toEqual([]);
+            expect(removingManager.balancers.get('first')?.workers).toEqual([]);
+            expect(removingManager.balancers.get('second')?.workers).toEqual([]);
+        });
+
+        it('should throw an error when worker id is unknown', () =>
+        {
+            const run = () => removingManager.removeWorker(VALUES.UNKNOWN_WORKER_ID);
+
+            expect(run).toThrow(new UnknownWorker(VALUES.UNKNOWN_WORKER_ID));
         });
     });
 
@@ -79,20 +159,29 @@ describe('gateway/WorkerManager', () =>
     {
         it('should run an existing procedure', async () =>
         {
-            const request = new Request('first', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
+            const promise = filledManager.run(REQUESTS.FIRST);
 
-            const promise = filledManager.run(request);
-
-            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'test'));
+            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, VALUES.REMOTE_RESULT));
         });
 
         it('should not run a non-existing procedure', async () =>
         {
-            const request = new Request('nonExisting', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
-
-            const promise = filledManager.run(request);
+            const promise = filledManager.run(REQUESTS.NON_EXISTING);
 
             await expect(promise).rejects.toEqual(new ProcedureNotFound('nonExisting'));
+        });
+    });
+
+    describe('monitoring', () =>
+    {
+        it('should remove the stopped workers and keep the others', async () =>
+        {
+            const monitoringManager = WORKER_MANAGERS.MONITORING;
+
+            await SCHEDULE_MANAGERS.MONITORING.lastTask.execute();
+
+            expect(monitoringManager.workers).toEqual([REMOTE_WORKERS.ACTIVE]);
+            expect(REMOTE_WORKERS.ACTIVE.state).toBe(States.AVAILABLE);
         });
     });
 });

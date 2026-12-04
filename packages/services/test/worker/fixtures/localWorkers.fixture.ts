@@ -1,19 +1,81 @@
 
+import { ExecutionManager } from '@jitar/execution';
+import { SerializerBuilder } from '@jitar/serialization';
+
+import type Remote from '../../../src/common/Remote';
+import RemoteGateway from '../../../src/gateway/RemoteGateway';
 import LocalWorker from '../../../src/worker/LocalWorker';
 
-import { executionManager } from './executionManager.fixture';
-import { healthManager } from './healthManager.fixture';
-import { scheduleManager } from './scheduleManager.fixture';
-import { VALUES } from './values.fixture';
+import { sourcingManager, TestHealthManager, TestScheduleManager, VALUES } from '../../fixtures';
+
+import { REMOTES } from './remotes.fixture';
+import { SCHEDULE_MANAGERS } from './scheduleManagers.fixture';
+import { SEGMENTS } from './segments.fixture';
+
+type Options =
+{
+    trustKey?: string;
+    remote?: Remote;
+    registerAtGateway?: boolean;
+    healthy?: boolean;
+    scheduleManager?: TestScheduleManager;
+};
 
 const url = VALUES.URL;
 const trustKey = VALUES.TRUST_KEY;
+const serializer = SerializerBuilder.build();
 
-const publicWorker = new LocalWorker({ url, executionManager, healthManager, scheduleManager });
-const protectedWorker = new LocalWorker({ url, trustKey, executionManager, healthManager, scheduleManager });
+// Every worker gets its own execution manager, because stopping a worker clears its segments
+function createWorker(options: Options = {}): LocalWorker
+{
+    const executionManager = new ExecutionManager(sourcingManager);
+    executionManager.addSegment(SEGMENTS.FIRST);
+    executionManager.addSegment(SEGMENTS.SECOND);
+
+    const gateway = options.remote === undefined
+        ? undefined
+        : new RemoteGateway({ url: VALUES.GATEWAY_URL, remote: options.remote });
+
+    const healthManager = new TestHealthManager(options.healthy);
+    const scheduleManager = options.scheduleManager ?? SCHEDULE_MANAGERS.GENERAL;
+
+    return new LocalWorker({
+        url,
+        trustKey: options.trustKey,
+        gateway,
+        registerAtGateway: options.registerAtGateway,
+        executionManager,
+        serializer,
+        healthManager,
+        scheduleManager
+    });
+}
+
+const publicWorker = createWorker();
+const protectedWorker = createWorker({ trustKey });
+const unhealthyWorker = createWorker({ healthy: false });
+
+const remoteWorker = createWorker({ trustKey, remote: REMOTES.GATEWAY });
+const publicRemoteWorker = createWorker({ remote: REMOTES.PUBLIC_GATEWAY });
+
+const registeringWorker = createWorker({ trustKey, remote: REMOTES.REGISTERING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.REGISTERING });
+const notRegisteringWorker = createWorker({ trustKey, remote: REMOTES.NOT_REGISTERING_GATEWAY });
+
+const stoppingWorker = createWorker({ trustKey, remote: REMOTES.STOPPING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.STOPPING });
+await stoppingWorker.start();
+
+const reportingWorker = createWorker({ trustKey, remote: REMOTES.REPORTING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.REPORTING });
+await reportingWorker.start();
 
 export const LOCAL_WORKERS =
 {
     PUBLIC: publicWorker,
-    PROTECTED: protectedWorker
+    PROTECTED: protectedWorker,
+    UNHEALTHY: unhealthyWorker,
+    REMOTE: remoteWorker,
+    PUBLIC_REMOTE: publicRemoteWorker,
+    REGISTERING: registeringWorker,
+    NOT_REGISTERING: notRegisteringWorker,
+    STOPPING: stoppingWorker,
+    REPORTING: reportingWorker
 };
