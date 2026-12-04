@@ -38,7 +38,8 @@ export default class ArrayBufferSerializer extends ValueSerializer
     async serialize(array: TypedArray): Promise<SerializedTypedArray>
     {
         const type = array.constructor.name;
-        const view = new DataView(array.buffer);
+        // The array can be a view on a part of the buffer, so only that part is serialized.
+        const view = new DataView(array.buffer, array.byteOffset, array.byteLength);
         const bytes: number[] = [];
 
         for (let index = 0; index < view.byteLength; index++)

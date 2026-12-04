@@ -33,12 +33,13 @@ export default class ErrorSerializer extends ValueSerializer
         return error instanceof Object
             && error.serialized === true
             && error.name === 'Error'
-            && error.type in globalThis;  
+            && error.type in globalThis
+            && (error.errors === undefined || error.errors instanceof Array);
     }
 
     async serialize(error: Error): Promise<SerializedError>
     {
-        return {
+        const serialized: SerializedError = {
             serialized: true,
             name: 'Error',
             type: error.constructor.name,
@@ -46,15 +47,51 @@ export default class ErrorSerializer extends ValueSerializer
             message: error.message,
             cause: error.cause
         };
+
+        if (error instanceof AggregateError)
+        {
+            serialized.errors = await this.#serializeErrors(error.errors);
+        }
+
+        return serialized;
     }
 
     async deserialize(object: SerializedError): Promise<Error>
     {
-        const clazz = (globalThis as Record<string, unknown>)[object.type] as (new (message: string, options?: ErrorOptions) => Error);
+        const options = { cause: object.cause };
 
-        const error = new clazz(object.message, { cause: object.cause });
+        // The AggregateError has a different constructor signature, with the errors as first argument.
+
+        const error = object.type === 'AggregateError'
+            ? new AggregateError(await this.#deserializeErrors(object.errors ?? []), object.message, options)
+            : this.#createError(object.type, object.message, options);
+
         error.stack = object.stack;
 
         return error;
+    }
+
+    #createError(type: string, message: string, options: ErrorOptions): Error
+    {
+        const clazz = (globalThis as Record<string, unknown>)[type] as (new (message: string, options?: ErrorOptions) => Error);
+
+        return new clazz(message, options);
+    }
+
+    async #serializeErrors(errors: unknown[]): Promise<unknown[]>
+    {
+        const values: unknown[] = [];
+
+        for (const error of errors)
+        {
+            values.push(await this.serializeOther(error));
+        }
+
+        return values;
+    }
+
+    async #deserializeErrors(errors: unknown[]): Promise<unknown[]>
+    {
+        return Promise.all(errors.map(async (error) => this.deserializeOther(error)));
     }
 }

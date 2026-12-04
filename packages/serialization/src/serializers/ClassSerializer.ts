@@ -154,7 +154,7 @@ export default class ClassSerializer extends ValueSerializer
         const constructor = model.construct;
         const parameters = constructor?.parameters ?? [];
 
-        const values = parameters.map((_, index) =>
+        const promises = parameters.map((_, index) =>
         {
             const key = index.toString();
             const value = args[key];
@@ -162,7 +162,23 @@ export default class ClassSerializer extends ValueSerializer
             return this.deserializeOther(value);
         });
 
-        return Promise.all(values);
+        const values = await Promise.all(promises);
+        const lastParameter = parameters.at(-1);
+
+        if (lastParameter?.binding instanceof ESBindingRest)
+        {
+            // A rest parameter is serialized as a single array, but needs to be
+            // passed to the constructor as separate arguments.
+
+            const restValues = values.pop();
+
+            if (restValues instanceof Array)
+            {
+                values.push(...restValues);
+            }
+        }
+
+        return values;
     }
 
     async #getClass(resolvable: Resolvable): Promise<unknown>
