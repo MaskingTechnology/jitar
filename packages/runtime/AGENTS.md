@@ -43,8 +43,8 @@ All exports come from `src/index.ts` (single entry point), organized by category
 src/
 ├── client/
 │   ├── errors/                     ← StartingClientFailed, StoppingClientFailed, ClientRestartNotSupported
-│   ├── Client.ts                   ← Client runtime (LocalWorker + RemoteGateway + middleware)
-│   └── ClientBuilder.ts            ← Builds a Client from a RemoteBuilder
+│   ├── Client.ts                   ← Client runtime (LocalWorker + middleware)
+│   └── ClientBuilder.ts            ← Builds a Client (and its LocalWorker + RemoteGateway) from a RemoteBuilder
 ├── server/
 │   ├── definitions/                ← ContentTypes
 │   ├── errors/                     ← StartingServerFailed, StoppingServerFailed, ServerRestartNotSupported, ServerNotStarted, NoServiceConfigured
@@ -75,7 +75,7 @@ Both `Client` and `Server` extend the abstract `Runtime` class, which:
 
 #### Client
 
-The `Client` wraps a `LocalWorker` with a `RemoteGateway` and supports middleware. Key responsibilities:
+The `Client` wraps a `LocalWorker` (connected to a `RemoteGateway`, both built by `ClientBuilder`) and supports middleware. Key responsibilities:
 
 - **`start()`** / **`stop()`** — Manages lifecycle: starts/stops the worker and middleware manager concurrently, and starts/stops the `RequestPool`. Tracks its state (see [Lifecycle state](#lifecycle-state)), exposed through the `state` getter.
 - **`run(request)`** — Delegates to the `MiddlewareManager`, which chains through registered middleware and ultimately the `RunnerMiddleware`.
@@ -84,7 +84,7 @@ The `Client` wraps a `LocalWorker` with a `RemoteGateway` and supports middlewar
 - **`#setUp()`** — Starts the worker and middleware, then adds a `RunnerMiddleware` to the middleware chain. When one of the two starts fails, it waits for the other, stops both (best effort, failures ignored) and rethrows the original error.
 - **`#tearDown()`** — Stops the middleware and worker concurrently via `Promise.all`.
 
-Configuration requires: `remoteUrl`, `remote`, `healthManager`, `middlewareManager`, `executionManager`, `serializer`, `scheduleManager`.
+Configuration requires: `worker`, `middlewareManager`.
 
 #### ClientBuilder
 
@@ -97,6 +97,7 @@ Constructs a `Client` from a `RemoteBuilder`. Internal build pipeline:
 5. Builds an `ExecutionManager` from the sourcing manager, optionally adding user-provided segments, and always adding `jitarSegment`.
 6. Builds a `Serializer` using an `ExecutionClassResolver` tied to the execution manager.
 7. Builds a `ScheduleManager` from a `Logger` (log level defaults to `LogLevels.WARN`).
+8. Builds a `RemoteGateway` for the remote url and `Remote`, and a `LocalWorker` for the remote url that uses the gateway and the managers above.
 
 Configuration accepts: `remoteUrl`, optional `middleware[]`, optional `segments[]`, optional `logLevel`.
 

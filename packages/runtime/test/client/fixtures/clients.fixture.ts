@@ -5,6 +5,7 @@ import { Logger, LogLevels } from '@jitar/logging';
 import { MiddlewareManager } from '@jitar/middleware';
 import { ScheduleManager } from '@jitar/scheduling';
 import { SerializerBuilder } from '@jitar/serialization';
+import { LocalWorker, RemoteGateway } from '@jitar/services';
 
 import Client from '../../../src/client/Client';
 import ExecutionClassResolver from '../../../src/ExecutionClassResolver';
@@ -21,8 +22,9 @@ type Failures =
 
 function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager)): Client
 {
-    const remoteUrl = VALUES.REMOTE_URL;
+    const url = VALUES.REMOTE_URL;
     const remote = new TestRemote(failures);
+    const gateway = new RemoteGateway({ url, remote });
     const healthManager = new HealthManager(sourcingManager);
     const executionManager = new ExecutionManager(sourcingManager);
     const serializer = SerializerBuilder.build(new ExecutionClassResolver(executionManager));
@@ -31,7 +33,9 @@ function createClient(failures: Failures = {}, middlewareManager = new Middlewar
     executionManager.addSegment(SEGMENTS.GENERAL);
     middlewareManager.addMiddleware(new TestMiddleware());
 
-    return new Client({ remoteUrl, remote, healthManager, middlewareManager, executionManager, serializer, scheduleManager });
+    const worker = new LocalWorker({ url, gateway, healthManager, executionManager, serializer, scheduleManager });
+
+    return new Client({ worker, middlewareManager });
 }
 
 // Exposed, so the tests can check that a failed start stops the middleware manager again

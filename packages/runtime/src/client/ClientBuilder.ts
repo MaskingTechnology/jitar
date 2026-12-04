@@ -1,11 +1,11 @@
 
 import { Segment, ExecutionManager } from '@jitar/execution';
-import { RemoteBuilder } from '@jitar/services';
 import { HealthManager } from '@jitar/health';
 import { Logger, LogLevels, LogLevel } from '@jitar/logging';
 import { Middleware, MiddlewareManager } from '@jitar/middleware';
 import { ScheduleManager } from '@jitar/scheduling';
 import { Serializer, SerializerBuilder } from '@jitar/serialization';
+import { LocalWorker, Remote, RemoteBuilder, RemoteGateway } from '@jitar/services';
 import { RemoteSourcingManager } from '@jitar/sourcing';
 
 import ExecutionClassResolver from '../ExecutionClassResolver';
@@ -46,7 +46,9 @@ export default class ClientBuilder
         const serializer = this.#buildSerializer(executionManager);
         const scheduleManager = this.#buildScheduleManager(logger);
 
-        return new Client({ remoteUrl, remote, healthManager, middlewareManager, executionManager, serializer, scheduleManager });
+        const worker = this.#buildWorker(remoteUrl, remote, healthManager, executionManager, serializer, scheduleManager);
+
+        return new Client({ worker, middlewareManager });
     }
 
     #buildHealthManager(sourcingManager: RemoteSourcingManager): HealthManager
@@ -84,5 +86,12 @@ export default class ClientBuilder
     #buildScheduleManager(logger: Logger): ScheduleManager
     {
         return new ScheduleManager(logger);
+    }
+
+    #buildWorker(url: string, remote: Remote, healthManager: HealthManager, executionManager: ExecutionManager, serializer: Serializer, scheduleManager: ScheduleManager): LocalWorker
+    {
+        const gateway = new RemoteGateway({ url, remote });
+
+        return new LocalWorker({ url, gateway, healthManager, executionManager, serializer, scheduleManager });
     }
 }
