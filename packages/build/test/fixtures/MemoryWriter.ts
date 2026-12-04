@@ -8,11 +8,6 @@ export default class MemoryWriter implements Writer
 
     get messages() { return this.#messages; }
 
-    log(message: string): void
-    {
-        this.#messages.push(message);
-    }
-
     debug(message: string): void
     {
         this.#messages.push(message);

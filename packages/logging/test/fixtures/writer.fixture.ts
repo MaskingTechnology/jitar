@@ -21,11 +21,6 @@ class MemoryWriter implements Writer
         return this.#lastMethod;
     }
 
-    log(message: string): void
-    {
-        this.#write('log', message);
-    }
-
     debug(message: string): void
     {
         this.#write('debug', message);

@@ -11,11 +11,6 @@ export class MemoryWriter implements Writer
         return this.#messages;
     }
 
-    log(message: string): void
-    {
-        this.#messages.push(message);
-    }
-
     debug(message: string): void
     {
         this.#messages.push(message);

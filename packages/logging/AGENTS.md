@@ -18,7 +18,7 @@ This package provides a lightweight, extensible logging library for the [Jitar](
 | `LogLevel` | type | Numeric log level type derived from `LogLevels` |
 | `Logger` | class | Main logging class with level filtering and message formatting |
 | `LogLevelParser` | class | Parses a string (case-insensitive) into a `LogLevel` |
-| `Writer` | interface | Output abstraction defining `log`, `debug`, `info`, `warn`, `error` methods |
+| `Writer` | interface | Output abstraction defining `debug`, `info`, `warn`, `error` methods |
 
 ## Dependencies
 
@@ -47,7 +47,7 @@ src/
 |---|---|
 | `src/index.ts` | Re-exports `LogLevel`, `LogLevels`, `Logger`, `LogLevelParser`, and `Writer`. |
 | `src/Logger.ts` | Main class. Accepts a `LogLevel` (default: `INFO`) and a `Writer` (default: `console`). Formats messages with `[timestamp][LEVEL]` prefix. |
-| `src/Writer.ts` | Interface defining `log`, `debug`, `info`, `warn`, `error` methods. |
+| `src/Writer.ts` | Interface defining `debug`, `info`, `warn`, `error` methods. |
 | `src/definitions/LogLevel.ts` | Defines `LogLevels` as a `const` object (`DEBUG: 0` through `FATAL: 4`) and derives the `LogLevel` type from it. |
 | `src/errors/InvalidLogLevel.ts` | Custom `Error` subclass thrown when `LogLevelParser.parse` receives an unrecognized level string. |
 | `src/utils/LogLevelParser.ts` | Parses a string (case-insensitive) into a `LogLevel`. Throws `InvalidLogLevel` for unrecognized values. |
@@ -108,7 +108,7 @@ To add a new log level:
 
 To provide a custom writer:
 
-1. Implement the `Writer` interface (define `log`, `debug`, `info`, `warn`, `error` methods).
+1. Implement the `Writer` interface (define `debug`, `info`, `warn`, `error` methods).
 2. Pass the custom writer to the `Logger` constructor.
 
 ## Commands
