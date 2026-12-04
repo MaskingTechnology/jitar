@@ -283,7 +283,7 @@ describe('server/Server', () =>
 
             const response = await workerServer.addWorker(addRequest);
 
-            expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+            expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
         });
     });
 
@@ -310,7 +310,7 @@ describe('server/Server', () =>
         {
             const response = await workerServer.reportWorker({ id: 'unknown', state: 'available' });
 
-            expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+            expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
         });
     });
 
@@ -330,7 +330,7 @@ describe('server/Server', () =>
         {
             const response = await workerServer.removeWorker({ id: 'unknown' });
 
-            expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+            expect(response).toEqual({ result: 'Worker management requires a local gateway', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.BAD_REQUEST });
         });
     });
 });

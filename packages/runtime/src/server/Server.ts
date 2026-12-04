@@ -483,7 +483,7 @@ export default class Server extends Runtime
 
         if ((runner instanceof LocalGateway) === false)
         {
-            throw new BadRequest('Cannot remove worker from remote gateway');
+            throw new BadRequest('Worker management requires a local gateway');
         }
 
         return runner;
