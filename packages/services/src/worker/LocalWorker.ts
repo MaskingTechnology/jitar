@@ -248,7 +248,6 @@ export default class LocalWorker implements Worker
 
     #requestNotTrusted(request: Request, implementation: Implementation): boolean
     {
-        // Public requests are always allowed
         if (implementation.public)
         {
             return false;
