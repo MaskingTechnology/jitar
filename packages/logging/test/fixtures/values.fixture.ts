@@ -32,6 +32,9 @@ const sharedError = new Error('error');
 const circularArray: unknown[] = ['value'];
 circularArray.push(circularArray);
 
+const circularMap = new Map<string, unknown>([['key', 'value']]);
+circularMap.set('self', circularMap);
+
 export const INPUT =
 {
     STRING: 'value',
@@ -42,6 +45,12 @@ export const INPUT =
     CIRCULAR_OBJECT: circularObject,
     SHARED_REFERENCE_OBJECT: { first: sharedObject, second: sharedObject },
     BIGINT_OBJECT: { key: 1n },
+    ERROR_OBJECT: { key: new Error('error') },
+    MAP: new Map([['key', 'value']]),
+    NESTED_MAP: { key: new Map([['key', 'value']]) },
+    CIRCULAR_MAP: circularMap,
+    SET: new Set(['value1', 'value2']),
+    NESTED_SET: { key: new Set(['value1', 'value2']) },
     ARRAY: ['value1', 'value2'],
     NESTED_ARRAY: ['value', ['value', ['value']]],
     CIRCULAR_ARRAY: circularArray,
@@ -73,6 +82,12 @@ export const OUTPUT =
     CIRCULAR_OBJECT: createPattern('INFO', '{"key":"value","self":"[Circular]"}'),
     SHARED_REFERENCE_OBJECT: createPattern('INFO', '{"first":{"key":"value"},"second":{"key":"value"}}'),
     BIGINT_OBJECT: createPattern('INFO', '{"key":"1"}'),
+    ERROR_OBJECT: createPattern('INFO', '{"key":"error"}'),
+    MAP: createPattern('INFO', '{"key":"value"}'),
+    NESTED_MAP: createPattern('INFO', '{"key":{"key":"value"}}'),
+    CIRCULAR_MAP: createPattern('INFO', '{"key":"value","self":"[Circular]"}'),
+    SET: createPattern('INFO', '["value1","value2"]'),
+    NESTED_SET: createPattern('INFO', '{"key":["value1","value2"]}'),
     ARRAY: createPattern('INFO', '[\n  value1,\n  value2\n]'),
     NESTED_ARRAY: createPattern('INFO', '[\n  value,\n  [\n    value,\n    [\n      value\n    ]\n  ]\n]'),
     CIRCULAR_ARRAY: createPattern('INFO', '[\n  value,\n  [Circular]\n]'),

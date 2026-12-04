@@ -134,6 +134,7 @@ export default class Logger
     #createReplacer(): (this: unknown, key: string, value: unknown) => unknown
     {
         const ancestors: unknown[] = [];
+        const convertObject = (object: object): unknown => this.#convertObject(object);
 
         // A function expression is required here, because JSON.stringify provides the parent object through 'this'
         return function (this: unknown, key: string, value: unknown): unknown
@@ -158,10 +159,33 @@ export default class Logger
                 return '[Circular]';
             }
 
-            ancestors.push(value);
+            const converted = convertObject(value);
 
-            return value;
+            // The converted value becomes the parent ('this') of its children, so it must be on the chain as well
+            ancestors.push(value, converted);
+
+            return converted;
         };
+    }
+
+    #convertObject(object: object): unknown
+    {
+        if (object instanceof Error)
+        {
+            return object.message;
+        }
+
+        if (object instanceof Map)
+        {
+            return Object.fromEntries(object);
+        }
+
+        if (object instanceof Set)
+        {
+            return [...object];
+        }
+
+        return object;
     }
 
     #indent(level: number): string

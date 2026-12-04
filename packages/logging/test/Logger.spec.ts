@@ -198,6 +198,48 @@ describe('Logger', () =>
             expect(writer.lastMessage).toMatch(OUTPUT.BIGINT_OBJECT);
         });
 
+        it('should format an error in an object by its message', () =>
+        {
+            infoLogger.info(INPUT.ERROR_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_OBJECT);
+        });
+
+        it('should format a map as an object of its entries', () =>
+        {
+            infoLogger.info(INPUT.MAP);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.MAP);
+        });
+
+        it('should format a map in an object as an object of its entries', () =>
+        {
+            infoLogger.info(INPUT.NESTED_MAP);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_MAP);
+        });
+
+        it('should format a circular reference in a map as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.CIRCULAR_MAP);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_MAP);
+        });
+
+        it('should format a set as an array of its values', () =>
+        {
+            infoLogger.info(INPUT.SET);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.SET);
+        });
+
+        it('should format a set in an object as an array of its values', () =>
+        {
+            infoLogger.info(INPUT.NESTED_SET);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_SET);
+        });
+
         it('should format an array with indented items', () =>
         {
             infoLogger.info(INPUT.ARRAY);
