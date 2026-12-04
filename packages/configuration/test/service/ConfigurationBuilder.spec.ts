@@ -24,18 +24,18 @@ describe('service/ConfigurationBuilder', () =>
             await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.MINIMAL);
         });
 
-        it('should throw ServiceConfigurationInvalid when the configuration is invalid', async () =>
-        {
-            const promise = configurationBuilder.build(FILENAMES.INVALID);
-
-            await expect(promise).rejects.toEqual(new ServiceConfigurationInvalid(FILENAMES.INVALID, VALIDATION_RESULTS.INVALID));
-        });
-
         it('should throw ConfigurationFileNotFound when the configuration file does not exist', async () =>
         {
             const promise = configurationBuilder.build(FILENAMES.MISSING);
 
             await expect(promise).rejects.toEqual(new ConfigurationFileNotFound(FILENAMES.MISSING));
+        });
+
+        it('should throw ServiceConfigurationInvalid when the configuration is invalid', async () =>
+        {
+            const promise = configurationBuilder.build(FILENAMES.INVALID);
+
+            await expect(promise).rejects.toEqual(new ServiceConfigurationInvalid(FILENAMES.INVALID, VALIDATION_RESULTS.INVALID));
         });
     });
 });

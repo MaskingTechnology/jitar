@@ -7,6 +7,10 @@ const jsonConfiguration = { source: './source', target: './target' };
 const envSetInput = { url: `http://\${${ENVIRONMENTS.HOST.KEY}}:\${${ENVIRONMENTS.PORT.KEY}}` };
 const envSetOutput = { url: `http://${ENVIRONMENTS.HOST.VALUE}:${ENVIRONMENTS.PORT.VALUE}` };
 
+// Uses an unquoted variable as a number value, so the input is raw JSON text
+const envNumberInput = `{ "port": \${${ENVIRONMENTS.PORT.KEY}} }`;
+const envNumberOutput = { port: Number(ENVIRONMENTS.PORT.VALUE) };
+
 // Uses a variable that is not set
 const envMissingInput = { trustKey: `\${${ENVIRONMENTS.MISSING.KEY}}` };
 
@@ -26,6 +30,8 @@ export const CONFIGURATIONS =
     JSON: jsonConfiguration,
     ENV_SET_INPUT: envSetInput,
     ENV_SET_OUTPUT: envSetOutput,
+    ENV_NUMBER_INPUT: envNumberInput,
+    ENV_NUMBER_OUTPUT: envNumberOutput,
     ENV_MISSING_INPUT: envMissingInput,
     ENV_EMPTY_INPUT: envEmptyInput,
     ENV_KEY_INPUT: envKeyInput,

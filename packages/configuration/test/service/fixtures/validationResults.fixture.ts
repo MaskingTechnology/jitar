@@ -7,8 +7,10 @@ const invalidResult: ValidationResult =
     errors:
     [
         "Unknown field 'unknown'",
+        "Field 'url' is required",
         "Field 'proxy.gateway' is not a valid URL",
         "Field 'proxy.repository' is required",
+        "Field 'standalone.segments' is required",
         "Field 'worker.segments' is required"
     ]
 };
