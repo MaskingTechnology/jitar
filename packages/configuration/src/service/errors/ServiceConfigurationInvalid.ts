@@ -9,6 +9,6 @@ export default class ServiceConfigurationInvalid extends Error
     {
         const errorMessages = validation.errors.join(BREAK);
 
-        super(`Invalid server configuration '${filename}'${BREAK}${errorMessages}`);
+        super(`Invalid service configuration '${filename}'${BREAK}${errorMessages}`);
     }
 }

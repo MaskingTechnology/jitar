@@ -131,10 +131,10 @@ Package-specific conventions:
 ## Error Classes
 
 - `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n<error messages joined by '\n'>`.
-- `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid server configuration '<filename>'\n => <error messages joined by '\n => '>`.
+- `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid service configuration '<filename>'\n => <error messages joined by '\n => '>`.
 - `EnvironmentFileNotFound` — thrown when the given environment file does not exist. Message format: `Environment file '<filename>' not found`.
 - `EnvironmentVariableNotSet` — thrown when a configuration file uses a `${VAR}` pattern for a variable that is not set. Message format: `Environment variable '<name>' used in '<filename>' is not set`.
-- `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `<filename> is not a valid configuration file.`
+- `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `Configuration file '<filename>' is not a JSON file`.
 
 ## Testing
 

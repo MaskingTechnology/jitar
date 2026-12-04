@@ -2,7 +2,7 @@
 import type { FileManager } from '@jitar/sourcing';
 
 import EnvironmentVariableNotSet from './errors/EnvironmentVariableNotSet';
-import InvalidFileType from './errors/InvalidConfigurationFile';
+import InvalidConfigurationFile from './errors/InvalidConfigurationFile';
 
 const ENVIRONMENT_VARIABLE_REGEX = /\${([^}]*)}/g;
 
@@ -33,7 +33,7 @@ export default class ConfigurationReader
 
         if (file.type.includes('json') === false)
         {
-            throw new InvalidFileType(filename);
+            throw new InvalidConfigurationFile(filename);
         }
 
         const content = file.content.toString();
