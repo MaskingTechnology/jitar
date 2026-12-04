@@ -201,7 +201,8 @@ flowchart LR
 ```
 
 - Both paths track the **ancestor chain**, not a "seen" set: only real cycles become `[Circular]`; shared (non-cyclic) references are written in full.
-- The replacer is a `function` expression because `JSON.stringify` passes the parent object as `this`; ancestors are popped until the top equals `this`.
+- The replacer starts from the enclosing ancestors of the logger's own recursion, so an object inside an array or error cause that refers back to it becomes `[Circular]`.
+- The replacer is a `function` expression because `JSON.stringify` passes the parent object as `this`; its own ancestors are popped until the top equals `this`.
 - Converted values (e.g. a `Map` turned into an object) are pushed too, since they become the `this` of their children.
 
 ### Writer seam
@@ -224,7 +225,7 @@ flowchart LR
 
 - One error class, `InvalidLogLevel`, extending `Error` directly with message `Invalid log level '<value>'`.
 - Not exported, but surfaces to users as the message of a rejected CLI `--log-level`.
-- Formatting never throws: cycles and `bigint` (which `JSON.stringify` rejects) are handled explicitly.
+- Formatting never throws: cycles and `bigint` (which `JSON.stringify` rejects) are handled explicitly; any other failure (a `Map` key that cannot become a property key, a throwing getter or `toJSON`) makes that value `[Unformattable]`.
 
 ## Design decisions
 

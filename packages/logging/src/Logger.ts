@@ -86,12 +86,20 @@ export default class Logger
 
     #formatValue(value: unknown, level: number, ancestors: unknown[]): string
     {
-        switch (typeof value)
+        // Values like a Map with an object key, a throwing getter or toJSON can make formatting fail
+        try
         {
-            case 'string': return value;
-            case 'object': return this.#interpretObject(value, level + 1, ancestors);
-            case 'function': return 'function';
-            default: return String(value);
+            switch (typeof value)
+            {
+                case 'string': return value;
+                case 'object': return this.#interpretObject(value, level + 1, ancestors);
+                case 'function': return 'function';
+                default: return String(value);
+            }
+        }
+        catch
+        {
+            return '[Unformattable]';
         }
     }
 
@@ -133,10 +141,10 @@ export default class Logger
             return `${description}${cause}`;
         }
 
-        return JSON.stringify(object, this.#createReplacer());
+        return JSON.stringify(object, this.#createReplacer(ancestors));
     }
 
-    #createReplacer(): (this: unknown, key: string, value: unknown) => unknown
+    #createReplacer(enclosingAncestors: unknown[]): (this: unknown, key: string, value: unknown) => unknown
     {
         const ancestors: unknown[] = [];
         const convertObject = (object: object): unknown => this.#convertObject(object);
@@ -159,7 +167,7 @@ export default class Logger
                 ancestors.pop();
             }
 
-            if (ancestors.includes(value))
+            if (enclosingAncestors.includes(value) || ancestors.includes(value))
             {
                 return '[Circular]';
             }

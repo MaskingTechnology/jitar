@@ -35,6 +35,15 @@ circularArray.push(circularArray);
 const circularMap = new Map<string, unknown>([['key', 'value']]);
 circularMap.set('self', circularMap);
 
+const circularArrayObject: unknown[] = [];
+circularArrayObject.push({ back: circularArrayObject });
+
+const errorWithCircularObjectCause = new Error('error');
+errorWithCircularObjectCause.cause = { back: errorWithCircularObjectCause };
+
+// An object key without toString or valueOf cannot be converted to a property key
+const unformattableMap = new Map([[Object.create(null), 'value']]);
+
 export const INPUT =
 {
     STRING: 'value',
@@ -49,11 +58,13 @@ export const INPUT =
     MAP: new Map([['key', 'value']]),
     NESTED_MAP: { key: new Map([['key', 'value']]) },
     CIRCULAR_MAP: circularMap,
+    UNFORMATTABLE_MAP: unformattableMap,
     SET: new Set(['value1', 'value2']),
     NESTED_SET: { key: new Set(['value1', 'value2']) },
     ARRAY: ['value1', 'value2'],
     NESTED_ARRAY: ['value', ['value', ['value']]],
     CIRCULAR_ARRAY: circularArray,
+    CIRCULAR_ARRAY_OBJECT: circularArrayObject,
     SHARED_REFERENCE_ARRAY: [sharedError, sharedError],
     FUNCTION: () => 'value',
     UNDEFINED: undefined,
@@ -64,6 +75,7 @@ export const INPUT =
     ERROR_WITH_NESTED_CAUSE: errorWithNestedCause,
     ERROR_WITH_SELF_CAUSE: errorWithSelfCause,
     ERROR_WITH_LOOPING_CAUSE: errorWithLoopingCause,
+    ERROR_WITH_CIRCULAR_OBJECT_CAUSE: errorWithCircularObjectCause,
     MULTIPLE_VALUES: ['value', 1, true]
 };
 
@@ -87,11 +99,13 @@ export const OUTPUT =
     MAP: createPattern('INFO', '{"key":"value"}'),
     NESTED_MAP: createPattern('INFO', '{"key":{"key":"value"}}'),
     CIRCULAR_MAP: createPattern('INFO', '{"key":"value","self":"[Circular]"}'),
+    UNFORMATTABLE_MAP: createPattern('INFO', '[Unformattable]'),
     SET: createPattern('INFO', '["value1","value2"]'),
     NESTED_SET: createPattern('INFO', '{"key":["value1","value2"]}'),
     ARRAY: createPattern('INFO', '[\n  value1,\n  value2\n]'),
     NESTED_ARRAY: createPattern('INFO', '[\n  value,\n  [\n    value,\n    [\n      value\n    ]\n  ]\n]'),
     CIRCULAR_ARRAY: createPattern('INFO', '[\n  value,\n  [Circular]\n]'),
+    CIRCULAR_ARRAY_OBJECT: createPattern('INFO', '[\n  {"back":"[Circular]"}\n]'),
     SHARED_REFERENCE_ARRAY: createPattern('INFO', '[\n  Error: error,\n  Error: error\n]'),
     FUNCTION: createPattern('INFO', 'function'),
     UNDEFINED: createPattern('INFO', 'undefined'),
@@ -102,5 +116,6 @@ export const OUTPUT =
     ERROR_WITH_NESTED_CAUSE: createPattern('INFO', 'Error: error\n=>    Error: cause\n=>        root cause'),
     ERROR_WITH_SELF_CAUSE: createPattern('INFO', 'Error: error\n=>    [Circular]'),
     ERROR_WITH_LOOPING_CAUSE: createPattern('INFO', 'Error: error\n=>    Error: cause\n=>        [Circular]'),
+    ERROR_WITH_CIRCULAR_OBJECT_CAUSE: createPattern('INFO', 'Error: error\n=>    {"back":"[Circular]"}'),
     MULTIPLE_VALUES: createPattern('INFO', 'value 1 true')
 };

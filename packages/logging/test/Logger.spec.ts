@@ -226,6 +226,13 @@ describe('Logger', () =>
             expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_MAP);
         });
 
+        it('should format a map that cannot be converted as [Unformattable]', () =>
+        {
+            infoLogger.info(INPUT.UNFORMATTABLE_MAP);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.UNFORMATTABLE_MAP);
+        });
+
         it('should format a set as an array of its values', () =>
         {
             infoLogger.info(INPUT.SET);
@@ -259,6 +266,13 @@ describe('Logger', () =>
             infoLogger.info(INPUT.CIRCULAR_ARRAY);
 
             expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_ARRAY);
+        });
+
+        it('should format a reference to an enclosing array in an object as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.CIRCULAR_ARRAY_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_ARRAY_OBJECT);
         });
 
         it('should format a shared reference in an array in full', () =>
@@ -329,6 +343,13 @@ describe('Logger', () =>
             infoLogger.info(INPUT.ERROR_WITH_LOOPING_CAUSE);
 
             expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_LOOPING_CAUSE);
+        });
+
+        it('should format a reference to an enclosing error in an object cause as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.ERROR_WITH_CIRCULAR_OBJECT_CAUSE);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_CIRCULAR_OBJECT_CAUSE);
         });
 
         it('should join multiple values with a space', () =>

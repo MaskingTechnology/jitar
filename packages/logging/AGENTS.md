@@ -6,7 +6,7 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing value formatting, th
 
 ## Invariants
 
-- **Formatting never throws.** Every value yields a string: cycles become `[Circular]`, `bigint` becomes a string. Cycle detection tracks the ancestor chain, so shared non-cyclic references are written in full.
+- **Formatting never throws.** Every value yields a string: cycles become `[Circular]`, `bigint` becomes a string, and a value that still fails to format becomes `[Unformattable]`. Cycle detection tracks the ancestor chain, so shared non-cyclic references are written in full.
 - **Minimal public surface.** `index.ts` exports only `Logger`, `LogLevelParser`, `LogLevels` and `LogLevel`; `@jitar/cli`, `@jitar/runtime` and `@jitar/build` import the level types. `Writer` stays internal as a test seam: test doubles in `build` and `runtime` match it structurally.
 - **`InvalidLogLevel` is user-facing** though internal: its message is what a rejected CLI `--log-level` shows.
 - **`fatal` is never filtered** and writes through `writer.error()`; `Writer` has no `fatal`.
