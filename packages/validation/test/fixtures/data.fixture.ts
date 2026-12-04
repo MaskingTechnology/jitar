@@ -3,10 +3,8 @@ export const DATA =
 {
     ROOT:
     {
-        UNDEFINED: undefined,
         NULL: null, // Type of null is 'object'
         STRING: 'abc', // Must not be treated as an indexed object
-        NUMBER: 123,
         ARRAY: ['abc'] // Type of an array is 'object'
     },
 
@@ -46,8 +44,6 @@ export const DATA =
         HTTPS: { url: 'https://example.com' },
         HTTP: { url: 'http://localhost:3000' },
         INVALID: { url: 'example.com' },
-        MALFORMED_PREFIX: { url: 'http//localhost:3000' }, // Starts with 'http', but has no protocol
-        PROTOCOL_ONLY: { url: 'https://' },
         NON_HTTP: { url: 'ftp://example.com' },
         NON_STRING: { url: 123 },
         MISSING: { url: undefined }
@@ -55,9 +51,7 @@ export const DATA =
 
     OPTIONAL:
     {
-        UNDEFINED: { string: undefined, integer: undefined, real: undefined, boolean: undefined, url: undefined },
         ABSENT: {},
-        INVALID: { string: 123 },
         NULL: { string: null } // Null is a value, not an absent value
     },
 

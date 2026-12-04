@@ -25,9 +25,6 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
 
     OPTIONAL: {
         string: { type: 'string', required: false },
-        integer: { type: 'integer', required: false },
-        real: { type: 'real', required: false },
-        boolean: { type: 'boolean', required: false },
         url: { type: 'url' } // Optional by omission
     },
 

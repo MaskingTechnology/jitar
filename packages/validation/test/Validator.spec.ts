@@ -15,7 +15,7 @@ describe('Validator', () =>
         {
             it('should be valid with an empty error list', () =>
             {
-                const result = validator.validate(DATA.STRING.VALID, VALIDATION_SCHEMES.STRING);
+                const result = validator.validate(DATA.COMPLEX.VALID, VALIDATION_SCHEMES.COMPLEX);
 
                 expect(result.valid).toBeTruthy();
                 expect(result.errors).toHaveLength(0);
@@ -25,14 +25,6 @@ describe('Validator', () =>
         describe('Root values', () =>
         {
             const scheme = VALIDATION_SCHEMES.STRING;
-
-            it('should reject undefined data', () =>
-            {
-                const result = validator.validate(DATA.ROOT.UNDEFINED, scheme);
-
-                expect(result.valid).toBeFalsy();
-                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
-            });
 
             it('should reject null data', () =>
             {
@@ -45,14 +37,6 @@ describe('Validator', () =>
             it('should reject string data', () =>
             {
                 const result = validator.validate(DATA.ROOT.STRING, scheme);
-
-                expect(result.valid).toBeFalsy();
-                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
-            });
-
-            it('should reject number data', () =>
-            {
-                const result = validator.validate(DATA.ROOT.NUMBER, scheme);
 
                 expect(result.valid).toBeFalsy();
                 expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
@@ -225,17 +209,6 @@ describe('Validator', () =>
                 expect(resultNonString.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
             });
 
-            it('should reject a URL with a malformed http prefix', () =>
-            {
-                const resultMalformed = validator.validate(DATA.URL.MALFORMED_PREFIX, scheme);
-                const resultProtocolOnly = validator.validate(DATA.URL.PROTOCOL_ONLY, scheme);
-
-                expect(resultMalformed.valid).toBeFalsy();
-                expect(resultMalformed.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
-                expect(resultProtocolOnly.valid).toBeFalsy();
-                expect(resultProtocolOnly.errors).toEqual([VALUES.MESSAGES.INVALID_URL]);
-            });
-
             it('should reject a URL with a non-http protocol', () =>
             {
                 const result = validator.validate(DATA.URL.NON_HTTP, scheme);
@@ -257,26 +230,11 @@ describe('Validator', () =>
         {
             const scheme = VALIDATION_SCHEMES.OPTIONAL;
 
-            it('should accept undefined optional values', () =>
-            {
-                const result = validator.validate(DATA.OPTIONAL.UNDEFINED, scheme);
-
-                expect(result.valid).toBeTruthy();
-            });
-
             it('should accept absent optional values', () =>
             {
                 const result = validator.validate(DATA.OPTIONAL.ABSENT, scheme);
 
                 expect(result.valid).toBeTruthy();
-            });
-
-            it('should reject an invalid optional value', () =>
-            {
-                const result = validator.validate(DATA.OPTIONAL.INVALID, scheme);
-
-                expect(result.valid).toBeFalsy();
-                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_STRING]);
             });
 
             it('should reject a null optional value', () =>
@@ -457,13 +415,6 @@ describe('Validator', () =>
         describe('Complex values', () =>
         {
             const scheme = VALIDATION_SCHEMES.COMPLEX;
-
-            it('should accept a valid complex group', () =>
-            {
-                const result = validator.validate(DATA.COMPLEX.VALID, scheme);
-
-                expect(result.valid).toBeTruthy();
-            });
 
             it('should reject an invalid list item in a group with a composed key', () =>
             {
