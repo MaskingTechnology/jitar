@@ -1,39 +1,66 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { reader, FILENAMES, CONFIGURATIONS, InvalidConfigurationFile } from "./fixtures";
+import { InvalidConfigurationFile } from '../../src/utils';
 
-describe('ConfigurationReader', () =>
+import { configurationReader, CONFIGURATIONS, ENVIRONMENTS, FILENAMES } from './fixtures';
+
+describe('utils/ConfigurationReader', () =>
 {
-    it('should return an empty configuration for non-existing config file', async () =>
+    describe('.getRootPath()', () =>
     {
-        const configuration = await reader.read(FILENAMES.NON_EXISTING);
+        it('should return the absolute root path of the file manager', () =>
+        {
+            const rootPath = configurationReader.getRootPath();
 
-        expect(configuration).toEqual(CONFIGURATIONS.EMPTY);
+            expect(rootPath).toBe('.');
+        });
     });
 
-    it('should read json configuration', async () =>
+    describe('.read(filename)', () =>
     {
-        const configuration = await reader.read(FILENAMES.CORRECT_TYPE);
+        it('should return an empty configuration when the file does not exist', async () =>
+        {
+            const promise = configurationReader.read(FILENAMES.NON_EXISTING);
 
-        expect(configuration).toEqual(CONFIGURATIONS.RESULT);
-    });
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.EMPTY);
+        });
 
-    it('should read json configuration with environment variables', async () =>
-    {
-        vi.stubEnv(CONFIGURATIONS.ENV_VARIABLES.TARGET_PATH_ENV_UTIL_KEY, CONFIGURATIONS.ENV_VARIABLES.TARGET_PATH_ENV_UTIL_VALUE);
+        it('should read a json configuration file', async () =>
+        {
+            const promise = configurationReader.read(FILENAMES.JSON);
 
-        const configuration = await reader.read(FILENAMES.ENV_VARIABLES);
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.JSON);
+        });
 
-        expect(configuration).toEqual(CONFIGURATIONS.ENV_RESULT);
+        it('should replace environment variables with their values', async () =>
+        {
+            vi.stubEnv(ENVIRONMENTS.HOST.KEY, ENVIRONMENTS.HOST.VALUE);
+            vi.stubEnv(ENVIRONMENTS.PORT.KEY, ENVIRONMENTS.PORT.VALUE);
 
-        vi.unstubAllEnvs();
-    });
+            const promise = configurationReader.read(FILENAMES.ENV_SET);
 
-    it('should not except non-json files', async () =>
-    {
-        const promise = reader.read(FILENAMES.INCORRECT_TYPE);
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_SET_OUTPUT);
 
-        await expect(promise).rejects.toEqual(new InvalidConfigurationFile(FILENAMES.INCORRECT_TYPE));
+            vi.unstubAllEnvs();
+        });
+
+        it('should replace missing environment variables with null', async () =>
+        {
+            vi.stubEnv(ENVIRONMENTS.MISSING.KEY, undefined);
+
+            const promise = configurationReader.read(FILENAMES.ENV_MISSING);
+
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.ENV_MISSING_OUTPUT);
+
+            vi.unstubAllEnvs();
+        });
+
+        it('should throw InvalidConfigurationFile when the file is not json', async () =>
+        {
+            const promise = configurationReader.read(FILENAMES.NON_JSON);
+
+            await expect(promise).rejects.toEqual(new InvalidConfigurationFile(FILENAMES.NON_JSON));
+        });
     });
 });

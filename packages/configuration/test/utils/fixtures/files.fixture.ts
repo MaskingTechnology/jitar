@@ -1,12 +1,13 @@
 
 import { File } from '@jitar/sourcing';
 
+import { CONFIGURATIONS } from './configurations.fixture';
 import { FILENAMES } from './filenames.fixture';
-import { CONFIGURATIONS } from './configuration.fixture';
 
-export const FILES: Record<string, File> = 
+export const FILES =
 {
-    CORRECT_TYPE: new File(FILENAMES.CORRECT_TYPE, 'text/json', JSON.stringify(CONFIGURATIONS.RESULT)),
-    INCORRECT_TYPE: new File(FILENAMES.INCORRECT_TYPE, 'text/plain', 'source: null\ntarget: .jitar'),
-    ENV_VARIABLES: new File(FILENAMES.ENV_VARIABLES, 'text/json', JSON.stringify(CONFIGURATIONS.ENV))
-} as const;
+    JSON: new File(FILENAMES.JSON, 'application/json', JSON.stringify(CONFIGURATIONS.JSON)),
+    NON_JSON: new File(FILENAMES.NON_JSON, 'text/plain', 'source: ./source'),
+    ENV_SET: new File(FILENAMES.ENV_SET, 'application/json', JSON.stringify(CONFIGURATIONS.ENV_SET_INPUT)),
+    ENV_MISSING: new File(FILENAMES.ENV_MISSING, 'application/json', JSON.stringify(CONFIGURATIONS.ENV_MISSING_INPUT))
+};

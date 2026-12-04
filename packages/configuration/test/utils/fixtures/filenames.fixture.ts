@@ -1,8 +1,9 @@
 
 export const FILENAMES =
 {
-    CORRECT_TYPE: 'jitar.json',
-    INCORRECT_TYPE: 'jitar.txt',
-    ENV_VARIABLES: 'jitar-env.json',
-    NON_EXISTING: 'non-existent-file.json'
-} as const;
+    JSON: 'jitar.json',
+    NON_JSON: 'jitar.txt',
+    ENV_SET: 'jitar-env-set.json',
+    ENV_MISSING: 'jitar-env-missing.json',
+    NON_EXISTING: 'non-existing.json'
+};
