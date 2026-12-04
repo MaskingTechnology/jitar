@@ -1,5 +1,5 @@
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, Teapot, Unauthorized } from '@jitar/errors';
+import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 
 export const ERRORS =
 {
@@ -8,6 +8,7 @@ export const ERRORS =
     NOT_FOUND: new NotFound('Not found'),
     NOT_IMPLEMENTED: new NotImplemented('Not implemented'),
     PAYMENT_REQUIRED: new PaymentRequired('Payment required'),
+    SERVICE_UNAVAILABLE: new ServiceUnavailable('Service unavailable'),
     TEAPOT: new Teapot('Teapot'),
     UNAUTHORIZED: new Unauthorized('Unauthorized'),
     GENERIC: new Error('Generic'),

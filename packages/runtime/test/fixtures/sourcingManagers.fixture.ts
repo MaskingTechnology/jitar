@@ -1,12 +1,15 @@
 
-import { LocalSourcingManager, ModuleNotLoaded, type Module } from '@jitar/sourcing';
+import { File, FileNotFound, LocalSourcingManager, ModuleNotLoaded, type Module } from '@jitar/sourcing';
 
+import { ASSETS } from './assets.fixture';
 import { MODULES } from './modules.fixture';
 
-// Records every import and serves modules from the MODULES fixture instead of the file system.
+// Records every import and fork, and serves modules from the MODULES fixture and files from the ASSETS fixture
+// instead of the file system.
 export class MemorySourcingManager extends LocalSourcingManager
 {
     #imported: string[] = [];
+    #forked: string[] = [];
 
     constructor()
     {
@@ -16,6 +19,11 @@ export class MemorySourcingManager extends LocalSourcingManager
     get imported(): string[]
     {
         return this.#imported;
+    }
+
+    get forked(): string[]
+    {
+        return this.#forked;
     }
 
     async import(specifier: string): Promise<Module>
@@ -32,14 +40,34 @@ export class MemorySourcingManager extends LocalSourcingManager
         return module;
     }
 
-    fork(): MemorySourcingManager
+    async glob(...patterns: string[]): Promise<string[]>
     {
+        return patterns.flatMap(pattern => ASSETS.PATTERNS[pattern] ?? []);
+    }
+
+    async read(path: string): Promise<File>
+    {
+        const file = ASSETS.FILES[path];
+
+        if (file === undefined)
+        {
+            throw new FileNotFound(path);
+        }
+
+        return file;
+    }
+
+    fork(path: string): MemorySourcingManager
+    {
+        this.#forked.push(path);
+
         return this;
     }
 
     clear(): void
     {
         this.#imported = [];
+        this.#forked = [];
     }
 }
 

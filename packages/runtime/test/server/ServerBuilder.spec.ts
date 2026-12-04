@@ -1,13 +1,14 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { StatusCodes } from '@jitar/execution';
 import { LogLevels } from '@jitar/logging';
-import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, RemoteGateway, RemoteRepository } from '@jitar/services';
+import { DummyProvider, DummyRunner, LocalGateway, LocalRepository, LocalWorker, RemoteGateway, RemoteRepository, States } from '@jitar/services';
 
 import NoServiceConfigured from '../../src/server/errors/NoServiceConfigured';
 import Server from '../../src/server/Server';
 
-import { SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES, resetGlobals } from './fixtures';
+import { ADD_WORKER_REQUESTS, ASSETS, SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES, resetGlobals } from './fixtures';
 
 const serverBuilder = SERVER_BUILDERS.GENERAL;
 const logLevel = LogLevels.FATAL;
@@ -102,6 +103,50 @@ describe('server/ServerBuilder', () =>
             expect(imported).toContain('tearDown.js');
             expect(imported).toContain('middleware.js');
             expect(imported).toContain('health.js');
+        });
+
+        it('should register a worker at its configured gateway', async () =>
+        {
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER_WITH_GATEWAY, logLevel);
+
+            await server.start();
+
+            const worker = server.proxy.runner as LocalWorker;
+            await server.stop();
+            expect(worker).toBeInstanceOf(LocalWorker);
+            expect(worker.id).toBe(VALUES.WORKER_ID);
+        });
+
+        it('should fork the sourcing manager for the configured asset root', async () =>
+        {
+            await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSET_ROOT, logLevel);
+
+            expect(sourcingManager.forked).toEqual([VALUES.ASSET_ROOT]);
+        });
+
+        it('should provide the assets matching the configured patterns', async () =>
+        {
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSETS, logLevel);
+            await server.start();
+
+            const response = await server.provide({ filename: 'index.html' });
+
+            await server.stop();
+            expect(response).toEqual({ result: ASSETS.INDEX.content, contentType: ASSETS.INDEX.type, headers: {}, status: StatusCodes.OK });
+        });
+
+        it('should apply the configured remote worker thresholds', async () =>
+        {
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.GATEWAY_WITH_THRESHOLDS, logLevel);
+            await server.start();
+            const addResponse = await server.addWorker(ADD_WORKER_REQUESTS.GENERAL);
+            const { id } = addResponse.result as { id: string };
+            const gateway = server.proxy.runner as LocalGateway;
+
+            const state = await gateway.getWorker(id).updateState();
+
+            await server.stop();
+            expect(state).toBe(States.STOPPED);
         });
     });
 });

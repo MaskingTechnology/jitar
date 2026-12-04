@@ -17,6 +17,7 @@ const errors: Record<string, unknown> =
     'not-found': ERRORS.NOT_FOUND,
     'not-implemented': ERRORS.NOT_IMPLEMENTED,
     'payment-required': ERRORS.PAYMENT_REQUIRED,
+    'service-unavailable': ERRORS.SERVICE_UNAVAILABLE,
     'teapot': ERRORS.TEAPOT,
     'unauthorized': ERRORS.UNAUTHORIZED,
     'generic': ERRORS.GENERIC,

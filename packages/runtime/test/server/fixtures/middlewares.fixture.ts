@@ -15,6 +15,11 @@ class MemoryMiddleware implements Middleware
 
         return next();
     }
+
+    clear(): void
+    {
+        this.#lastRequest = undefined;
+    }
 }
 
 export const MIDDLEWARES =

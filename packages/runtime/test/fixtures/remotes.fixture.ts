@@ -5,6 +5,7 @@ import type { Remote, RemoteBuilder, State } from '@jitar/services';
 import type { File } from '@jitar/sourcing';
 
 import { ERRORS } from './errors.fixture';
+import { VALUES } from './values.fixture';
 
 type Failures =
 {
@@ -48,9 +49,10 @@ export class TestRemote implements Remote
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    addWorker(workerUrl: string, procedureNames: string[], trustKey?: string): Promise<string>
+    async addWorker(workerUrl: string, procedureNames: string[], trustKey?: string): Promise<string>
     {
-        throw new NotImplemented();
+        // Accepts every worker, so a worker can register at a remote gateway
+        return VALUES.WORKER_ID;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -60,9 +62,9 @@ export class TestRemote implements Remote
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    removeWorker(id: string, trustKey?: string): Promise<void>
+    async removeWorker(id: string, trustKey?: string): Promise<void>
     {
-        throw new NotImplemented();
+        // Accepts every removal, so a registered worker can stop
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

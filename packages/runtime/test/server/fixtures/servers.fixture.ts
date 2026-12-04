@@ -11,7 +11,7 @@ import ExecutionClassResolver from '../../../src/ExecutionClassResolver';
 import ResourceManager from '../../../src/server/ResourceManager';
 import Server from '../../../src/server/Server';
 
-import { REMOTE_BUILDERS, SEGMENTS, SOURCING_MANAGERS, TestMiddleware, VALUES } from '../../fixtures';
+import { REMOTE_BUILDERS, SEGMENTS, SOURCING_MANAGERS, TestMiddleware, VALUES, WRITERS } from '../../fixtures';
 
 import { MIDDLEWARES } from './middlewares.fixture';
 import { PROVIDERS } from './providers.fixture';
@@ -21,9 +21,10 @@ const sourcingManager = SOURCING_MANAGERS.MEMORY;
 const remoteBuilder = REMOTE_BUILDERS.GENERAL;
 const url = VALUES.URL;
 const logger = new Logger(LogLevels.FATAL);
+const memoryLogger = new Logger(LogLevels.INFO, WRITERS.MEMORY);
 const scheduleManager = new ScheduleManager(logger);
 
-function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = []): Server
+function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger): Server
 {
     const proxy = new LocalProxy({ url, provider, runner });
     const middlewareManager = new MiddlewareManager(sourcingManager);
@@ -32,7 +33,7 @@ function createServer(provider: ProviderService, runner: RunnerService, resource
     middlewareManager.addMiddleware(new TestMiddleware());
     middlewares.forEach(middleware => middlewareManager.addMiddleware(middleware));
 
-    return new Server({ proxy, remoteWorkerBuilder, resourceManager, middlewareManager, logger });
+    return new Server({ proxy, remoteWorkerBuilder, resourceManager, middlewareManager, logger: serverLogger });
 }
 
 function createLocalWorker(): LocalWorker
@@ -71,5 +72,7 @@ export const SERVERS =
     NOT_STARTED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
     STOPPED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
     PROXY_START_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK),
-    SET_UP_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING)
+    SET_UP_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING),
+    LOGGING_WORKER: () => createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [], memoryLogger),
+    ROLLBACK_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.TEAR_DOWN_FAILING, [], memoryLogger)
 };

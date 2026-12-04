@@ -21,6 +21,12 @@ export const SERVICE_CONFIGURATIONS: Record<string, ServiceConfiguration> =
     PROXY: { url, meta, proxy: { gateway: VALUES.REMOTE_URL, repository: VALUES.REMOTE_URL } },
     STANDALONE: { url, meta, standalone: { segments: ['general'] } },
     UNKNOWN: { url, meta },
+    WORKER_WITH_GATEWAY: { url, meta, worker: { segments: ['general'], gateway: VALUES.REMOTE_URL } },
+    REPOSITORY_WITH_ASSET_ROOT: { url, meta, repository: { assetRoot: VALUES.ASSET_ROOT } },
+    REPOSITORY_WITH_ASSETS: { url, meta, repository: { assets: ['*.html'] } },
+
+    // Added workers become stopped right away, instead of after the default thresholds
+    GATEWAY_WITH_THRESHOLDS: { url, meta, gateway: { }, remoteWorker: { unavailableThreshold: 0, stoppedThreshold: 0 } },
 
     // The extensions are missing on purpose, except for the tear down
     RESOURCES: { url, meta, setUp: ['setUp'], tearDown: ['tearDown.js'], middleware: ['middleware'], healthChecks: ['health'], gateway: { } }
