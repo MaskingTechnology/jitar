@@ -47,6 +47,7 @@ await managedSecondWorker.reportState(States.AVAILABLE);
 const reportedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 const removedWorker = new RemoteWorker({ url, procedureNames: firstAndSecondProcedureNames, remote });
 const keptWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
+const readdedWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
 
 // Reported recently, so it stays available when monitored
 const activeWorker = new RemoteWorker({ url, procedureNames: firstProcedureNames, remote });
@@ -72,6 +73,7 @@ export const REMOTE_WORKERS =
     REPORTED: reportedWorker,
     REMOVED: removedWorker,
     KEPT: keptWorker,
+    READDED: readdedWorker,
     ACTIVE: activeWorker,
     EXPIRED: expiredWorker
 };

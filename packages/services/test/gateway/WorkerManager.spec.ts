@@ -91,6 +91,19 @@ describe('gateway/WorkerManager', () =>
             expect(balancers.get('first')?.workers).toEqual([REMOTE_WORKERS.MANAGED_FIRST, REMOTE_WORKERS.MANAGED_SECOND]);
             expect(balancers.get('second')?.workers).toEqual([REMOTE_WORKERS.MANAGED_SECOND]);
         });
+
+        it('should keep the id and a single entry when a worker is added again', () =>
+        {
+            const readdingManager = WORKER_MANAGERS.READDING;
+            const readdedWorker = REMOTE_WORKERS.READDED;
+            const firstId = readdedWorker.id;
+
+            const id = readdingManager.addWorker(readdedWorker);
+
+            expect(id).toBe(firstId);
+            expect(readdingManager.workers).toEqual([readdedWorker]);
+            expect(readdingManager.balancers.get('first')?.workers).toEqual([readdedWorker]);
+        });
     });
 
     describe('.getWorker(id)', () =>

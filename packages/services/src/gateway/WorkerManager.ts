@@ -57,6 +57,12 @@ export default class WorkerManager implements Runner
 
     addWorker(worker: Worker): string
     {
+        // A new id would leave the worker registered under its old id as well
+        if (worker.id !== undefined && this.#workers.get(worker.id) === worker)
+        {
+            return worker.id;
+        }
+
         worker.id = this.#idGenerator.generate();
 
         this.#workers.set(worker.id, worker);
