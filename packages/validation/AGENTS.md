@@ -104,7 +104,7 @@ Where `FieldValidation` is a union of:
 - `PrimitiveValidation` — `{ type: 'string' | 'integer' | 'real' | 'boolean' | 'url', required?: boolean }`
 - `GroupValidation` — `{ type: 'group', required?: boolean, fields: Record<string, FieldValidation> }`
 - `ListValidation` — `{ type: 'list', required?: boolean, items: PrimitiveValidation }`
-- `EnumValidation` — `{ type: 'enum', required?: boolean, options: unknown[] }`
+- `EnumValidation` — `{ type: 'enum', required?: boolean, options: readonly unknown[] }` (`as const` arrays are accepted)
 
 All properties are `readonly`; `required` comes from a shared `BaseValidation` type.
 

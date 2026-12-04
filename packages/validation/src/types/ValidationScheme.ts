@@ -26,7 +26,7 @@ export type ListValidation = BaseValidation &
 export type EnumValidation = BaseValidation &
 {
     readonly type: 'enum';
-    readonly options: unknown[];
+    readonly options: readonly unknown[];
 };
 
 type ValidationScheme = Record<string, FieldValidation>;
