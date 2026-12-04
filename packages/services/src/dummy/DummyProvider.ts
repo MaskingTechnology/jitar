@@ -1,8 +1,8 @@
 
 import { NotImplemented } from '@jitar/errors';
-import { File } from '@jitar/sourcing';
+import type { File } from '@jitar/sourcing';
 
-import ProviderService from '../ProviderService';
+import type ProviderService from '../ProviderService';
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 

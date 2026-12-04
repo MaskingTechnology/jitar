@@ -1,7 +1,7 @@
 
 import { ServerError } from '@jitar/errors';
-import { Request, Response, StatusCodes } from '@jitar/execution';
-import { File, FileNotFound } from '@jitar/sourcing';
+import { type Request, Response, StatusCodes } from '@jitar/execution';
+import { type File, FileNotFound } from '@jitar/sourcing';
 
 import type ProviderService from '../../../src/ProviderService';
 import type RunnerService from '../../../src/RunnerService';

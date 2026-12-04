@@ -1,8 +1,8 @@
 
 import { NotImplemented } from '@jitar/errors';
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
-import RunnerService from '../RunnerService';
+import type RunnerService from '../RunnerService';
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 

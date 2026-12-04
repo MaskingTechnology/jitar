@@ -1,5 +1,5 @@
 
-import { Request, Response, Runner } from '@jitar/execution';
+import type { Request, Response, Runner } from '@jitar/execution';
 
 import PoolStates from './definitions/PoolStates';
 import type { PoolState } from './definitions/PoolStates';

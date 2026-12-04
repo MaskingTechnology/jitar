@@ -1,15 +1,14 @@
 
-import type { Request } from '@jitar/execution';
-import { Response } from '@jitar/execution';
-import { HealthManager } from '@jitar/health';
+import type { Request, Response } from '@jitar/execution';
+import type { HealthManager } from '@jitar/health';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 import TrustKeyComparer from '../common/utils/TrustKeyComparer';
 import type Worker from '../worker/Worker';
 
-import Gateway from './Gateway';
-import WorkerManager from './WorkerManager';
+import type Gateway from './Gateway';
+import type WorkerManager from './WorkerManager';
 
 import InvalidTrustKey from './errors/InvalidTrustKey';
 

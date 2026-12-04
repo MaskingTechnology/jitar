@@ -1,7 +1,7 @@
 
-import { Runner } from '@jitar/execution';
+import type { Runner } from '@jitar/execution';
 
-import Service from './Service';
+import type Service from './Service';
 
 interface RunnerService extends Runner, Service
 {

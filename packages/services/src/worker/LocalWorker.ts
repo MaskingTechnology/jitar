@@ -1,15 +1,15 @@
 
 import { NotFound } from '@jitar/errors';
-import { ExecutionManager, Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
-import { HealthManager } from '@jitar/health';
+import { type ExecutionManager, type Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
+import type { HealthManager } from '@jitar/health';
 import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
 import type { Serializer } from '@jitar/serialization';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 import TrustKeyComparer from '../common/utils/TrustKeyComparer';
-import Gateway from '../gateway/Gateway';
-import Worker from './Worker';
+import type Gateway from '../gateway/Gateway';
+import type Worker from './Worker';
 
 import HeaderKeys from './definitions/HeaderKeys';
 

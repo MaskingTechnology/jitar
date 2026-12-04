@@ -1,5 +1,5 @@
 
-import RunnerService from '../RunnerService';
+import type RunnerService from '../RunnerService';
 import type { State } from '../common/definitions/States';
 
 interface Worker extends RunnerService

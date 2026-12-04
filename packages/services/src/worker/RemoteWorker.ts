@@ -1,12 +1,12 @@
 
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
-import Remote from '../common/Remote';
+import type Remote from '../common/Remote';
 import ReportedStateManager from '../common/ReportedStateManager';
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 
-import Worker from './Worker';
+import type Worker from './Worker';
 
 type Configuration =
 {

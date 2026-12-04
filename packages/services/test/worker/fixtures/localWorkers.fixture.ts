@@ -6,7 +6,7 @@ import type Remote from '../../../src/common/Remote';
 import RemoteGateway from '../../../src/gateway/RemoteGateway';
 import LocalWorker from '../../../src/worker/LocalWorker';
 
-import { sourcingManager, TestHealthManager, TestScheduleManager, VALUES } from '../../fixtures';
+import { sourcingManager, TestHealthManager, type TestScheduleManager, VALUES } from '../../fixtures';
 
 import { REMOTES } from './remotes.fixture';
 import { SCHEDULE_MANAGERS } from './scheduleManagers.fixture';

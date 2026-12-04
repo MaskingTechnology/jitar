@@ -1,13 +1,13 @@
 
 import { NotImplemented } from '@jitar/errors';
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
 import type Remote from '../common/Remote';
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 import type Worker from '../worker/Worker';
 
-import Gateway from './Gateway';
+import type Gateway from './Gateway';
 
 type Configuration =
 {

@@ -1,6 +1,6 @@
 
-export { default as Remote } from './common/Remote';
-export { default as RemoteBuilder } from './common/RemoteBuilder';
+export type { default as Remote } from './common/Remote';
+export type { default as RemoteBuilder } from './common/RemoteBuilder';
 export { default as RequestPool } from './common/RequestPool';
 export { default as States, type State } from './common/definitions/States';
 
@@ -20,5 +20,5 @@ export { default as HeaderKeys } from './worker/definitions/HeaderKeys';
 export { default as LocalWorker } from './worker/LocalWorker';
 export { default as RemoteWorkerBuilder } from './worker/RemoteWorkerBuilder';
 
-export { default as RunnerService } from './RunnerService';
-export { default as ProviderService } from './ProviderService';
+export type { default as RunnerService } from './RunnerService';
+export type { default as ProviderService } from './ProviderService';

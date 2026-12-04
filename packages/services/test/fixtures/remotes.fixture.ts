@@ -1,7 +1,7 @@
 
 import { NotFound, ServerError } from '@jitar/errors';
-import { Request, Response, StatusCodes } from '@jitar/execution';
-import { File, FileNotFound } from '@jitar/sourcing';
+import { type Request, Response, StatusCodes } from '@jitar/execution';
+import { type File, FileNotFound } from '@jitar/sourcing';
 
 import type Remote from '../../src/common/Remote';
 import type RemoteBuilder from '../../src/common/RemoteBuilder';

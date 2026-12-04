@@ -1,5 +1,5 @@
 
-import { Request, Response, Runner, StatusCodes } from '@jitar/execution';
+import { type Request, Response, type Runner, StatusCodes } from '@jitar/execution';
 
 import { ERRORS } from './errors.fixture';
 

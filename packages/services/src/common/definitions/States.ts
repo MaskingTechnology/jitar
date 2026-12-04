@@ -12,4 +12,4 @@ type Keys = keyof typeof States;
 type State = typeof States[Keys];
 
 export default States;
-export { State };
+export type { State };

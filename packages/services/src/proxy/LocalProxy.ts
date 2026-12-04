@@ -2,10 +2,10 @@
 import type { Request, Response } from '@jitar/execution';
 import type { File } from '@jitar/sourcing';
 
-import RunnerService from '../RunnerService';
-import ProviderService from '../ProviderService';
+import type RunnerService from '../RunnerService';
+import type ProviderService from '../ProviderService';
 import StateManager from '../common/StateManager';
-import { State } from '../common/definitions/States';
+import type { State } from '../common/definitions/States';
 
 type Configuration =
 {

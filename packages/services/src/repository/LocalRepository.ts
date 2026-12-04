@@ -1,11 +1,11 @@
 
-import { HealthManager } from '@jitar/health';
-import { File, FileNotFound, SourcingManager } from '@jitar/sourcing';
+import type { HealthManager } from '@jitar/health';
+import { type File, FileNotFound, type SourcingManager } from '@jitar/sourcing';
 
-import Repository from './Repository';
+import type Repository from './Repository';
 
 import StateManager from '../common/StateManager';
-import { State } from '../common/definitions/States';
+import type { State } from '../common/definitions/States';
 
 type Configuration =
 {

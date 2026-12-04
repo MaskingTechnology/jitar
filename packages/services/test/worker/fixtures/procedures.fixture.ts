@@ -1,5 +1,5 @@
 
-import { AccessLevels, Implementation, NamedParameter, Procedure, Request, Version } from '@jitar/execution';
+import { AccessLevels, Implementation, NamedParameter, Procedure, type Request, Version } from '@jitar/execution';
 
 import { DATA_ENCODING } from './dataEncoding.fixture';
 

@@ -1,10 +1,10 @@
 
-import { ProcedureNotFound, Request, Response, Runner } from '@jitar/execution';
+import { ProcedureNotFound, type Request, type Response, type Runner } from '@jitar/execution';
 import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
 
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
-import Worker from '../worker/Worker';
+import type Worker from '../worker/Worker';
 
 import WorkerBalancer from './WorkerBalancer';
 import IdGenerator from './utils/IdGenerator';

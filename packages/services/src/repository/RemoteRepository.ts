@@ -1,11 +1,11 @@
 
-import { File } from '@jitar/sourcing';
+import type { File } from '@jitar/sourcing';
 
 import StateManager from '../common/StateManager';
-import Remote from '../common/Remote';
-import { State } from '../common/definitions/States';
+import type Remote from '../common/Remote';
+import type { State } from '../common/definitions/States';
 
-import Repository from './Repository';
+import type Repository from './Repository';
 
 type Configuration =
 {

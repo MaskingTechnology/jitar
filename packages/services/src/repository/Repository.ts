@@ -1,5 +1,5 @@
 
-import ProviderService from '../ProviderService';
+import type ProviderService from '../ProviderService';
 
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
