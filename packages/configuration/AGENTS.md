@@ -133,13 +133,13 @@ Package-specific conventions:
 - **Framework**: `vitest` (configured via `vitest.config.ts`).
 - **Coverage**: `v8` provider.
 - **Commands**: `npm run test` (run tests), `npm run test-coverage` (run with coverage).
-- **Test files**: Named `<ComponentName>.spec.ts`, placed in `test/<module>/` (service configuration tests live in `test/server/`).
+- **Test files**: Named `<ComponentName>.spec.ts`, placed in `test/<module>/`, mirroring `src/`.
 - **Fixtures**: Organized in `test/<module>/fixtures/` mirroring source structure.
 - **Patterns**:
   - Use `vi.stubEnv()` / `vi.unstubAllEnvs()` for environment variable tests.
   - Use `await expect(promise).resolves.toEqual(...)` for success cases.
   - Use `await expect(promise).rejects.toEqual(new <ErrorClass>(...))` for error cases.
-  - Implement `TestFileManager` in fixtures to mock the `FileManager` interface.
+  - Use the shared `TestFileManager` (`test/fixtures/TestFileManager.ts`) as an in-memory `FileManager` double. Tests never use real files: `EnvironmentConfigurator` and `ConfigurationManager.configureEnvironment()` are not tested (dotenv reads the file system directly), nor is `LocalConfigurationManager` (only creates a `LocalFileManager`).
 
 ## Build and Validation
 

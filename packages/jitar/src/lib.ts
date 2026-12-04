@@ -1,6 +1,6 @@
 
 export { BuildHelper } from '@jitar/build';
-export { ConfigurationManager } from '@jitar/configuration';
+export { LocalConfigurationManager } from '@jitar/configuration';
 export { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServerError, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
 export { Request, Response, Segment, Class, Procedure, Implementation, Version, NamedParameter, ArrayParameter, ObjectParameter } from '@jitar/execution';
 export { Middleware, NextHandler } from '@jitar/middleware';
