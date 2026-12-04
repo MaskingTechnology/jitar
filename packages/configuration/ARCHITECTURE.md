@@ -1,7 +1,7 @@
 
 # @jitar/configuration — Architecture
 
-High-level architecture of the configuration package. For conventions, error messages and commands, see [`AGENTS.md`](./AGENTS.md).
+High-level architecture of the configuration package. For constraints, error messages and testing notes, see [`AGENTS.md`](./AGENTS.md).
 
 ## Purpose
 
