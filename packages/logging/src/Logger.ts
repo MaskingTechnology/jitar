@@ -76,14 +76,14 @@ export default class Logger
         return `[${moment}][${logLevel}] ${message}`;
     }
 
-    #interpretValue(value: unknown, level = 0): string
+    #interpretValue(value: unknown, level = 0, ancestors: unknown[] = []): string
     {
         let result: string;
 
         switch (typeof value)
         {
             case 'string': result = value; break;
-            case 'object': result = this.#interpretObject(value, level + 1); break;
+            case 'object': result = this.#interpretObject(value, level + 1, ancestors); break;
             case 'undefined': result = 'undefined'; break;
             case 'function': result = 'function'; break;
             default: result = String(value); break;
@@ -94,16 +94,23 @@ export default class Logger
         return `${prefix}${result}`;
     }
 
-    #interpretObject(object: unknown, level: number): string
+    #interpretObject(object: unknown, level: number, ancestors: unknown[]): string
     {
         if (object === null)
         {
             return 'null';
         }
 
+        if (ancestors.includes(object))
+        {
+            return '[Circular]';
+        }
+
+        const objectAncestors = [...ancestors, object];
+
         if (Array.isArray(object))
         {
-            const items = object.map(value => this.#interpretValue(value, level)).join(',\n');
+            const items = object.map(value => this.#interpretValue(value, level, objectAncestors)).join(',\n');
 
             const postfix = this.#indent(level - 1);
 
@@ -113,7 +120,7 @@ export default class Logger
         if (object instanceof Error)
         {
             const causeValue = object.cause !== undefined
-                ? this.#interpretValue(object.cause, level + 1)
+                ? this.#interpretValue(object.cause, level + 1, objectAncestors)
                 : undefined;
 
             const cause = causeValue !== undefined ? `\n=>${causeValue}` : '';
@@ -121,7 +128,40 @@ export default class Logger
             return `${object.message}${cause}`;
         }
 
-        return JSON.stringify(object);
+        return JSON.stringify(object, this.#createReplacer());
+    }
+
+    #createReplacer(): (this: unknown, key: string, value: unknown) => unknown
+    {
+        const ancestors: unknown[] = [];
+
+        // A function expression is required here, because JSON.stringify provides the parent object through 'this'
+        return function (this: unknown, key: string, value: unknown): unknown
+        {
+            if (typeof value === 'bigint')
+            {
+                return value.toString();
+            }
+
+            if (typeof value !== 'object' || value === null)
+            {
+                return value;
+            }
+
+            while (ancestors.length > 0 && ancestors.at(-1) !== this)
+            {
+                ancestors.pop();
+            }
+
+            if (ancestors.includes(value))
+            {
+                return '[Circular]';
+            }
+
+            ancestors.push(value);
+
+            return value;
+        };
     }
 
     #indent(level: number): string

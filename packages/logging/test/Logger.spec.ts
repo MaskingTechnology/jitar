@@ -177,6 +177,27 @@ describe('Logger', () =>
             expect(writer.lastMessage).toMatch(OUTPUT.NESTED_OBJECT);
         });
 
+        it('should format a circular reference in an object as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.CIRCULAR_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_OBJECT);
+        });
+
+        it('should format a shared reference in an object in full', () =>
+        {
+            infoLogger.info(INPUT.SHARED_REFERENCE_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.SHARED_REFERENCE_OBJECT);
+        });
+
+        it('should format a bigint in an object as a string', () =>
+        {
+            infoLogger.info(INPUT.BIGINT_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.BIGINT_OBJECT);
+        });
+
         it('should format an array with indented items', () =>
         {
             infoLogger.info(INPUT.ARRAY);
@@ -189,6 +210,20 @@ describe('Logger', () =>
             infoLogger.info(INPUT.NESTED_ARRAY);
 
             expect(writer.lastMessage).toMatch(OUTPUT.NESTED_ARRAY);
+        });
+
+        it('should format a circular reference in an array as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.CIRCULAR_ARRAY);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.CIRCULAR_ARRAY);
+        });
+
+        it('should format a shared reference in an array in full', () =>
+        {
+            infoLogger.info(INPUT.SHARED_REFERENCE_ARRAY);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.SHARED_REFERENCE_ARRAY);
         });
 
         it('should format a function', () =>
@@ -231,6 +266,20 @@ describe('Logger', () =>
             infoLogger.info(INPUT.ERROR_WITH_NESTED_CAUSE);
 
             expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_NESTED_CAUSE);
+        });
+
+        it('should format a self-referencing error cause as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.ERROR_WITH_SELF_CAUSE);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_SELF_CAUSE);
+        });
+
+        it('should format a looping error cause chain as [Circular]', () =>
+        {
+            infoLogger.info(INPUT.ERROR_WITH_LOOPING_CAUSE);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_LOOPING_CAUSE);
         });
 
         it('should join multiple values with a space', () =>

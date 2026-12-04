@@ -16,6 +16,22 @@ const error = new Error('error');
 const errorWithCause = new Error('error', { cause: 'cause' });
 const errorWithNestedCause = new Error('error', { cause: new Error('cause', { cause: 'root cause' }) });
 
+const circularObject: Record<string, unknown> = { key: 'value' };
+circularObject.self = circularObject;
+
+const sharedObject = { key: 'value' };
+
+const errorWithSelfCause = new Error('error');
+errorWithSelfCause.cause = errorWithSelfCause;
+
+const errorWithLoopingCause = new Error('error');
+errorWithLoopingCause.cause = new Error('cause', { cause: errorWithLoopingCause });
+
+const sharedError = new Error('error');
+
+const circularArray: unknown[] = ['value'];
+circularArray.push(circularArray);
+
 export const INPUT =
 {
     STRING: 'value',
@@ -23,14 +39,21 @@ export const INPUT =
     BOOLEAN: true,
     OBJECT: { key: 'value' },
     NESTED_OBJECT: { key: { key: { key: 'value' } } },
+    CIRCULAR_OBJECT: circularObject,
+    SHARED_REFERENCE_OBJECT: { first: sharedObject, second: sharedObject },
+    BIGINT_OBJECT: { key: 1n },
     ARRAY: ['value1', 'value2'],
     NESTED_ARRAY: ['value', ['value', ['value']]],
+    CIRCULAR_ARRAY: circularArray,
+    SHARED_REFERENCE_ARRAY: [sharedError, sharedError],
     FUNCTION: () => 'value',
     UNDEFINED: undefined,
     NULL: null,
     ERROR: error,
     ERROR_WITH_CAUSE: errorWithCause,
     ERROR_WITH_NESTED_CAUSE: errorWithNestedCause,
+    ERROR_WITH_SELF_CAUSE: errorWithSelfCause,
+    ERROR_WITH_LOOPING_CAUSE: errorWithLoopingCause,
     MULTIPLE_VALUES: ['value', 1, true]
 };
 
@@ -47,13 +70,20 @@ export const OUTPUT =
     BOOLEAN: createPattern('INFO', 'true'),
     OBJECT: createPattern('INFO', '{"key":"value"}'),
     NESTED_OBJECT: createPattern('INFO', '{"key":{"key":{"key":"value"}}}'),
+    CIRCULAR_OBJECT: createPattern('INFO', '{"key":"value","self":"[Circular]"}'),
+    SHARED_REFERENCE_OBJECT: createPattern('INFO', '{"first":{"key":"value"},"second":{"key":"value"}}'),
+    BIGINT_OBJECT: createPattern('INFO', '{"key":"1"}'),
     ARRAY: createPattern('INFO', '[\n  value1,\n  value2\n]'),
     NESTED_ARRAY: createPattern('INFO', '[\n  value,\n  [\n    value,\n    [\n      value\n    ]\n  ]\n]'),
+    CIRCULAR_ARRAY: createPattern('INFO', '[\n  value,\n  [Circular]\n]'),
+    SHARED_REFERENCE_ARRAY: createPattern('INFO', '[\n  error,\n  error\n]'),
     FUNCTION: createPattern('INFO', 'function'),
     UNDEFINED: createPattern('INFO', 'undefined'),
     NULL: createPattern('INFO', 'null'),
     ERROR: createPattern('INFO', 'error'),
     ERROR_WITH_CAUSE: createPattern('INFO', 'error\n=>    cause'),
     ERROR_WITH_NESTED_CAUSE: createPattern('INFO', 'error\n=>    cause\n=>        root cause'),
+    ERROR_WITH_SELF_CAUSE: createPattern('INFO', 'error\n=>    [Circular]'),
+    ERROR_WITH_LOOPING_CAUSE: createPattern('INFO', 'error\n=>    cause\n=>        [Circular]'),
     MULTIPLE_VALUES: createPattern('INFO', 'value 1 true')
 };
