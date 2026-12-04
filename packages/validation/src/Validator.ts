@@ -1,20 +1,19 @@
 
-import ValidationResult from './types/ValidationResult';
-import ValidationScheme, { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
+import type ValidationResult from './types/ValidationResult';
+import type ValidationScheme from './types/ValidationScheme';
+import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
 
 type Data = Record<string, unknown>;
 
 export default class Validator
 {
-    readonly #strict: boolean;
-
-    public constructor(strict = true)
+    validate(data: unknown, scheme: ValidationScheme): ValidationResult
     {
-        this.#strict = strict;
-    }
+        if (this.#isObject(data) === false)
+        {
+            return { valid: false, errors: ['Data is not an object'] };
+        }
 
-    validate(data: Data, scheme: ValidationScheme): ValidationResult
-    {
         const errors: string[] = [];
 
         this.#validateData('', data, scheme, errors);
@@ -26,11 +25,7 @@ export default class Validator
 
     #validateData(key: string, data: Data, scheme: ValidationScheme, errors: string[]): void
     {
-        if (this.#strict)
-        {
-            this.#validateKeys(key, data, scheme, errors);
-        }
-
+        this.#validateKeys(key, data, scheme, errors);
         this.#validateValues(key, data, scheme, errors);
     }
 
@@ -79,15 +74,15 @@ export default class Validator
         switch (scheme.type)
         {
             case 'string':
-                return this.#validateString(key, value, scheme, errors);
+                return this.#validateString(key, value, errors);
             case 'integer':
-                return this.#validateInteger(key, value, scheme, errors);
+                return this.#validateInteger(key, value, errors);
             case 'real':
-                return this.#validateReal(key, value, scheme, errors);
+                return this.#validateReal(key, value, errors);
             case 'boolean':
-                return this.#validateBoolean(key, value, scheme, errors);
+                return this.#validateBoolean(key, value, errors);
             case 'url':
-                return this.#validateUrl(key, value, scheme, errors);
+                return this.#validateUrl(key, value, errors);
             case 'group':
                 return this.#validateGroup(key, value, scheme, errors);
             case 'list':
@@ -97,7 +92,7 @@ export default class Validator
         }
     }
 
-    #validateString(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateString(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'string')
         {
@@ -105,7 +100,7 @@ export default class Validator
         }
     }
 
-    #validateInteger(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateInteger(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'number' || Number.isInteger(value) === false)
         {
@@ -113,7 +108,7 @@ export default class Validator
         }
     }
 
-    #validateReal(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateReal(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'number')
         {
@@ -121,7 +116,7 @@ export default class Validator
         }
     }
 
-    #validateBoolean(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateBoolean(key: string, value: unknown, errors: string[]): void
     {
         if (typeof value !== 'boolean')
         {
@@ -129,9 +124,9 @@ export default class Validator
         }
     }
 
-    #validateUrl(key: string, value: unknown, scheme: PrimitiveValidation, errors: string[]): void
+    #validateUrl(key: string, value: unknown, errors: string[]): void
     {
-        if (typeof value !== 'string' || value.startsWith('http') === false)
+        if (typeof value !== 'string' || this.#isHttpUrl(value) === false)
         {
             errors.push(`Field '${key}' is not a valid URL`);
         }
@@ -139,33 +134,32 @@ export default class Validator
 
     #validateGroup(key: string, value: unknown, scheme: GroupValidation, errors: string[]): void
     {
-        if (typeof value !== 'object')
+        if (this.#isObject(value) === false)
         {
             errors.push(`Field '${key}' is not an object`);
 
             return;
         }
 
-        this.#validateData(key, value as Record<string, unknown>, scheme.fields, errors);
+        this.#validateData(key, value, scheme.fields, errors);
     }
 
     #validateList(key: string, value: unknown, scheme: ListValidation, errors: string[]): void
     {
-        if (!Array.isArray(value))
+        if (Array.isArray(value) === false)
         {
             errors.push(`Field '${key}' is not a list`);
 
             return;
         }
 
-        const data = value as unknown[];
+        const itemScheme: PrimitiveValidation = { ...scheme.items, required: true };
 
-        for (const itemIndex in data)
+        for (const [itemIndex, itemValue] of value.entries())
         {
-            const itemKey = this.#composeKey(key, itemIndex);
-            const itemValue = data[itemIndex];
+            const itemKey = this.#composeKey(key, String(itemIndex));
 
-            this.#validateValue(itemKey, itemValue, scheme.items, errors);
+            this.#validateValue(itemKey, itemValue, itemScheme, errors);
         }
     }
 
@@ -177,6 +171,23 @@ export default class Validator
 
             errors.push(`Field '${key}' is not one of: ${options.join(', ')}`);
         }
+    }
+
+    #isObject(value: unknown): value is Data
+    {
+        return typeof value === 'object' && value !== null && Array.isArray(value) === false;
+    }
+
+    #isHttpUrl(value: string): boolean
+    {
+        if (URL.canParse(value) === false)
+        {
+            return false;
+        }
+
+        const protocol = new URL(value).protocol;
+
+        return protocol === 'http:' || protocol === 'https:';
     }
 
     #composeKey(parent: string, key: string): string
