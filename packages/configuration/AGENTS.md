@@ -22,9 +22,8 @@ The package exports the following at its entry point (`dist/index.js`):
 | `WorkerConfiguration` | type | Worker service sub-type definition |
 | `GatewayConfiguration` | type | Gateway service sub-type definition |
 | `RepositoryConfiguration` | type | Repository service sub-type definition |
-| `HttpConfiguration` | type | HTTP service sub-type definition |
 
-`RemoteWorkerConfiguration` is part of `ServiceConfiguration` (and exported from `service/index.ts`) but is not re-exported from the package entry point.
+`HttpConfiguration` and `RemoteWorkerConfiguration` are part of `ServiceConfiguration` (and exported from `service/index.ts`) but are not re-exported from the package entry point, because no other package imports them; they are reached through `ServiceConfiguration.http` and `ServiceConfiguration.remoteWorker`. Only export a sub-type from the entry point when another package needs it.
 
 `ConfigurationManager` itself is not exported from the entry point. It is the base class that takes any `FileManager`; `LocalConfigurationManager` extends it with `constructor(rootPath: string = './')` and only creates the `LocalFileManager`.
 
