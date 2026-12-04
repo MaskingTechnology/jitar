@@ -24,7 +24,6 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `State`               | type      | Type alias for a valid state string |
 | `DummyProvider`       | class     | No-op `ProviderService` |
 | `DummyRunner`         | class     | No-op `RunnerService` |
-| `Gateway`             | interface | `RunnerService` with worker management (`addWorker`, `reportWorker`, `removeWorker`) |
 | `LocalGateway`        | class     | Gateway managing local workers |
 | `RemoteGateway`       | class     | Gateway delegating to a remote |
 | `WorkerManager`       | class     | Worker registry with procedure routing and monitoring |
@@ -32,15 +31,12 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `LocalRepository`     | class     | Serves files from a `SourcingManager` |
 | `RemoteRepository`    | class     | Proxies file requests to a remote |
 | `HeaderKeys`          | object    | Request header names of the services (`JITAR_TRUST_KEY`: `x-jitar-trust-key`); also used by `@jitar/runtime` and `@jitar/http` |
-| `Worker`              | interface | `RunnerService` with `id`, `isAvailable`, `reportState` |
 | `LocalWorker`         | class     | Executes procedures via `ExecutionManager`, optionally registers at a gateway |
-| `RemoteWorker`        | class     | Proxies to a remote worker |
 | `RemoteWorkerBuilder` | class     | Builds `RemoteWorker` instances from a `RemoteBuilder` |
-| `Service`             | interface | Base service lifecycle |
 | `RunnerService`       | interface | `Runner` + `Service` with procedure management |
 | `ProviderService`     | interface | `Service` with `provide(filename)` |
 
-**Not exported** (internal): error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
+**Not exported** (internal): error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, `RemoteWorker` (other packages build it through `RemoteWorkerBuilder`), the `Service`, `Gateway`, `Worker` and `Repository` interfaces, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
 
 ## Dependencies
 
