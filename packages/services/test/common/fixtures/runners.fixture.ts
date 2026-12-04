@@ -48,5 +48,6 @@ export const RUNNERS =
     HOLDING_NOT_STARTED: new HoldingRunner(),
     HOLDING_LIMITED: new HoldingRunner(),
     HOLDING_STOPPING: new HoldingRunner(),
+    HOLDING_STOPPED: new HoldingRunner(),
     FAILING: new FailingRunner()
 };

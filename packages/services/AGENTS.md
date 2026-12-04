@@ -19,7 +19,7 @@ The package is **private** (`"private": true`) — it is not published and is co
 |-----------------------|-----------|-------------|
 | `Remote`              | interface | Network-level abstraction for connect/disconnect, run, provide, worker management, and health |
 | `RemoteBuilder`       | interface | Builds a `Remote` for a URL |
-| `RequestPool`         | class     | `Runner` that queues requests and limits concurrent execution (default pool size 20) |
+| `RequestPool`         | class     | `Runner` that queues requests and limits concurrent execution (default pool size 20, `InvalidPoolSize` below 1). Requests wait for the first `start()`; `stop()` cancels the queue and later requests with `RequestCancelled` until it starts again |
 | `States`              | object    | Service state constants (`starting`, `available`, `unavailable`, `stopping`, `stopped`) |
 | `State`               | type      | Type alias for a valid state string |
 | `DummyProvider`       | class     | No-op `ProviderService` |
@@ -40,7 +40,7 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `RunnerService`       | interface | `Runner` + `Service` with procedure management |
 | `ProviderService`     | interface | `Service` with `provide(filename)` |
 
-**Not exported** (internal): error classes, `IdGenerator`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported), and fixture utilities.
+**Not exported** (internal): error classes, `IdGenerator`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
 
 ## Dependencies
 
@@ -69,8 +69,8 @@ src/
 │   ├── RequestPool.ts          ← Concurrency-limited request queue
 │   ├── StateManager.ts         ← Service state machine
 │   ├── ReportedStateManager.ts ← Time-based state degradation
-│   ├── definitions/            ← States
-│   └── errors/                 ← RequestCancelled
+│   ├── definitions/            ← States, PoolStates
+│   └── errors/                 ← InvalidPoolSize, RequestCancelled
 ├── gateway/
 │   ├── Gateway.ts              ← Gateway interface
 │   ├── LocalGateway.ts         ← Manages local workers

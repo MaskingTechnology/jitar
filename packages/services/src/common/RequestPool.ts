@@ -1,5 +1,9 @@
 
 import { Request, Response, Runner } from '@jitar/execution';
+
+import PoolStates from './definitions/PoolStates';
+import type { PoolState } from './definitions/PoolStates';
+import InvalidPoolSize from './errors/InvalidPoolSize';
 import RequestCancelled from './errors/RequestCancelled';
 
 const DEFAULT_POOL_SIZE = 20;
@@ -18,31 +22,42 @@ export default class RequestPool implements Runner
 
     readonly #queue: QueueItem[] = [];
 
-    #started = false;
+    #state: PoolState = PoolStates.CREATED;
     #activeCount = 0;
 
     constructor(runner: Runner, size = DEFAULT_POOL_SIZE)
     {
+        if (Number.isInteger(size) === false || size < 1)
+        {
+            throw new InvalidPoolSize(size);
+        }
+
         this.#runner = runner;
         this.#size = size;
     }
     
     start(): void
     {
-        this.#started = true;
+        this.#state = PoolStates.STARTED;
 
         this.#update();
     }
 
     stop(): void
     {
-        this.#started = false;
+        this.#state = PoolStates.STOPPED;
 
         this.#cancelAll();
     }
 
     run(request: Request): Promise<Response>
     {
+        // Requests made before the first start wait for it, but nothing restarts a stopped pool by itself
+        if (this.#state === PoolStates.STOPPED)
+        {
+            return Promise.reject(new RequestCancelled());
+        }
+
         return new Promise<Response>((resolve, reject) =>
         {
             this.#queue.push({ request, resolve, reject });
@@ -67,14 +82,14 @@ export default class RequestPool implements Runner
 
     #noUpdateRequired(): boolean
     {
-        return this.#isStopped()
+        return this.#notStarted()
             || this.#queueEmpty()
             || this.#allActive();
     }
 
-    #isStopped(): boolean
+    #notStarted(): boolean
     {
-        return this.#started === false;
+        return this.#state !== PoolStates.STARTED;
     }
 
     #queueEmpty(): boolean

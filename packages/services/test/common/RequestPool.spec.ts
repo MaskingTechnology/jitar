@@ -3,12 +3,31 @@ import { describe, expect, it } from 'vitest';
 
 import { Response, StatusCodes } from '@jitar/execution';
 
+import RequestPool from '../../src/common/RequestPool';
+import InvalidPoolSize from '../../src/common/errors/InvalidPoolSize';
 import RequestCancelled from '../../src/common/errors/RequestCancelled';
 
 import { ERRORS, REQUEST_POOLS, REQUESTS, RUNNERS } from './fixtures';
 
 describe('common/RequestPool', () =>
 {
+    describe('constructor', () =>
+    {
+        it('should not accept a size below 1', () =>
+        {
+            const create = () => new RequestPool(RUNNERS.ECHO, 0);
+
+            expect(create).toThrow(new InvalidPoolSize(0));
+        });
+
+        it('should not accept a size that is not a whole number', () =>
+        {
+            const create = () => new RequestPool(RUNNERS.ECHO, 1.5);
+
+            expect(create).toThrow(new InvalidPoolSize(1.5));
+        });
+    });
+
     describe('.start()', () =>
     {
         it('should run the requests queued before starting', async () =>
@@ -24,6 +43,13 @@ describe('common/RequestPool', () =>
             runner.releaseAll();
             expect(queuedCount).toBe(0);
             expect(activeCount).toBe(1);
+            await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
+        });
+
+        it('should run requests again after a stop', async () =>
+        {
+            const promise = REQUEST_POOLS.RESTARTED.run(REQUESTS.FIRST);
+
             await expect(promise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
         });
     });
@@ -67,6 +93,14 @@ describe('common/RequestPool', () =>
             expect(secondActiveCount).toBe(1);
             await expect(firstPromise).resolves.toEqual(new Response(StatusCodes.OK, 'first'));
             await expect(secondPromise).resolves.toEqual(new Response(StatusCodes.OK, 'second'));
+        });
+
+        it('should cancel a request when stopped', async () =>
+        {
+            const promise = REQUEST_POOLS.STOPPED.run(REQUESTS.FIRST);
+
+            await expect(promise).rejects.toEqual(new RequestCancelled());
+            expect(RUNNERS.HOLDING_STOPPED.activeCount).toBe(0);
         });
 
         it('should reject the request when the runner fails', async () =>
