@@ -1,7 +1,7 @@
 
 import type { File } from '@jitar/sourcing';
 
-import Service from './Service';
+import type Service from './Service';
 
 interface ProviderService extends Service
 {

@@ -1,32 +1,31 @@
 
-import { File } from '@jitar/sourcing';
+import type { File } from '@jitar/sourcing';
 
+import type Remote from '../common/Remote';
 import StateManager from '../common/StateManager';
-import Remote from '../common/Remote';
-import { State } from '../common/definitions/States';
+import type { State } from '../common/definitions/States';
 
-import Repository from './Repository';
+import type Repository from './Repository';
 
 type Configuration =
 {
-    url: string;
-    remote: Remote;
+    readonly url: string;
+    readonly remote: Remote;
 };
 
 export default class RemoteRepository implements Repository
 {
-
     readonly #url: string;
     readonly #remote: Remote;
 
     readonly #stateManager = new StateManager();
-    
+
     constructor(configuration: Configuration)
     {
         this.#url = configuration.url;
         this.#remote = configuration.remote;
     }
-    
+
     get url() { return this.#url; }
 
     get state() { return this.#stateManager.state; }

@@ -1,27 +1,26 @@
 
 import { NotImplemented } from '@jitar/errors';
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
-import RunnerService from '../RunnerService';
+import type RunnerService from '../RunnerService';
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 
 export default class DummyRunner implements RunnerService
 {
+    // Typed, because a getter that only throws is inferred as void
     get url(): string
     {
         throw new NotImplemented();
     }
 
-    get state(): State
+    get state()
     {
         return States.AVAILABLE;
     }
 
-    get trustKey(): string | undefined
-    {
-        throw new NotImplemented();
-    }
+    // Without procedures there is nothing to protect, so it has no trust key
+    get trustKey() { return undefined; }
 
     start(): Promise<void>
     {

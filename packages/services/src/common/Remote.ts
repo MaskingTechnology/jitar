@@ -1,8 +1,8 @@
 
-import { Request, Response as ResultResponse } from '@jitar/execution';
-import { File } from '@jitar/sourcing';
+import type { Request, Response as ResultResponse } from '@jitar/execution';
+import type { File } from '@jitar/sourcing';
 
-import type { State } from '../common/definitions/States';
+import type { State } from './definitions/States';
 
 interface Remote
 {

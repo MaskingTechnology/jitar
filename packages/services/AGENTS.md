@@ -1,188 +1,71 @@
 # @jitar/services
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific rules. Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the structure, service model, server compositions, flows, state machine and error table.
 
 ## Purpose
 
-This package provides the service layer for the Jitar runtime. It implements:
-
-- **Runner services**: `Worker` (executes procedures locally, delegates to remote gateway) and `Gateway` (routes requests to appropriate workers).
-- **Provider services**: `Repository` (stores and serves files by filename).
-- **Hybrid services**: `Proxy` (combines runner and provider capabilities).
-- **Fallback services**: `DummyProvider` and `DummyRunner` — lightweight no-op implementations used by the `Proxy` when a service does not need to provide files or run procedures.
-
-The package is **private** (`"private": true`) — it is not published and is consumed only by other monorepo packages (e.g., `@jitar/runtime`).
+The service layer of the Jitar runtime: runners (`Worker`, `Gateway`), providers (`Repository`), the hybrid `LocalProxy`, and the `DummyProvider` / `DummyRunner` fallbacks that fill unused roles. Each role has a `Local*` and a `Remote*` variant. The package is **private**; it is consumed by `@jitar/runtime` and `@jitar/http`.
 
 ## Exports
 
 | Exported Symbol       | Type      | Description |
 |-----------------------|-----------|-------------|
-| `Remote`              | interface | Network-level abstraction for connect/disconnect, run, provide, worker management, and health |
+| `Remote`              | interface | Network abstraction: connect/disconnect, run, provide, worker management, health |
 | `RemoteBuilder`       | interface | Builds a `Remote` for a URL |
-| `RequestPool`         | class     | `Runner` that queues requests and limits concurrent execution (default pool size 20) |
-| `States`              | object    | Service state constants (`starting`, `available`, `unavailable`, `stopping`, `stopped`) |
-| `State`               | type      | Type alias for a valid state string |
+| `RequestPool`         | class     | `Runner` that queues requests and limits concurrency (default size 20, `InvalidPoolSize` below 1). Requests wait for the first `start()`; `stop()` cancels the queue and later requests with `RequestCancelled` until it starts again |
+| `States`              | object    | Service states (`starting`, `available`, `unavailable`, `stopping`, `stopped`) |
+| `State`               | type      | Union of the `States` values |
 | `DummyProvider`       | class     | No-op `ProviderService` |
 | `DummyRunner`         | class     | No-op `RunnerService` |
-| `Gateway`             | interface | `RunnerService` with worker management (`addWorker`, `reportWorker`, `removeWorker`) |
 | `LocalGateway`        | class     | Gateway managing local workers |
 | `RemoteGateway`       | class     | Gateway delegating to a remote |
 | `WorkerManager`       | class     | Worker registry with procedure routing and monitoring |
-| `LocalProxy`          | class     | Hybrid combining a `ProviderService` and a `RunnerService` |
+| `LocalProxy`          | class     | Combines a `ProviderService` and a `RunnerService` |
 | `LocalRepository`     | class     | Serves files from a `SourcingManager` |
 | `RemoteRepository`    | class     | Proxies file requests to a remote |
-| `HeaderKeys`          | object    | Request header names of the services (`JITAR_TRUST_KEY`: `x-jitar-trust-key`); also used by `@jitar/runtime` and `@jitar/http` |
-| `Worker`              | interface | `RunnerService` with `id`, `isAvailable`, `reportState` |
+| `HeaderKeys`          | object    | `JITAR_DATA_ENCODING` (`x-jitar-data-encoding`), `JITAR_TRUST_KEY` (`x-jitar-trust-key`); the trust key header is also used by `@jitar/runtime` and `@jitar/http` |
 | `LocalWorker`         | class     | Executes procedures via `ExecutionManager`, optionally registers at a gateway |
-| `RemoteWorker`        | class     | Proxies to a remote worker |
 | `RemoteWorkerBuilder` | class     | Builds `RemoteWorker` instances from a `RemoteBuilder` |
-| `Service`             | interface | Base service lifecycle |
 | `RunnerService`       | interface | `Runner` + `Service` with procedure management |
 | `ProviderService`     | interface | `Service` with `provide(filename)` |
 
-**Not exported** (internal): error classes, `IdGenerator`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported), and fixture utilities.
+**Not exported**: error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, `RemoteWorker` (built through `RemoteWorkerBuilder`), the `Service`, `Gateway`, `Worker` and `Repository` interfaces, `PoolStates` (internal to `RequestPool`), `DataEncodings` (no other package sets or reads the encoding header).
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/errors` | Base error classes (`ServerError`, `Unauthorized`, `NotImplemented`) |
-| `@jitar/execution` | Core execution types: `Request`, `Response`, `Runner`, `ExecutionManager`, `Implementation`, `ProcedureNotFound` |
-| `@jitar/health` | `HealthManager` for health checks |
-| `@jitar/scheduling` | `ScheduleManager`, `ScheduledTask` for periodic monitoring/reporting |
-| `@jitar/serialization` | `Serializer` for (de)serializing request/response data |
-| `@jitar/sourcing` | `File`, `SourcingManager`, `FileNotFound` for file serving |
+| `@jitar/errors` | Base error classes (`ServerError`, `NotFound`, `Unauthorized`, `NotImplemented`) |
+| `@jitar/execution` | `Request`, `Response`, `Runner`, `ExecutionManager`, `Implementation`, `ProcedureNotFound` |
+| `@jitar/health` | `HealthManager` |
+| `@jitar/scheduling` | `ScheduleManager`, `ScheduledTask` for worker reports and gateway monitoring |
+| `@jitar/serialization` | `Serializer` for request/response data |
+| `@jitar/sourcing` | `File`, `SourcingManager`, `FileNotFound` |
 
-All intra-monorepo imports use the `@jitar/...` workspace alias. Never use relative paths across `packages/`.
+## Decisions and constraints
 
-## Package structure
+Keep these behaviors; they are deliberate.
 
-```
-src/
-├── index.ts                    ← Public exports
-├── Service.ts                  ← Base service lifecycle interface
-├── ProviderService.ts          ← Service + provide(filename)
-├── RunnerService.ts            ← Runner + Service + procedure management
-├── common/                     ← Shared infrastructure
-│   ├── Remote.ts               ← Network abstraction
-│   ├── RemoteBuilder.ts
-│   ├── RequestPool.ts          ← Concurrency-limited request queue
-│   ├── StateManager.ts         ← Service state machine
-│   ├── ReportedStateManager.ts ← Time-based state degradation
-│   ├── definitions/            ← States
-│   └── errors/                 ← RequestCancelled
-├── gateway/
-│   ├── Gateway.ts              ← Gateway interface
-│   ├── LocalGateway.ts         ← Manages local workers
-│   ├── RemoteGateway.ts        ← Delegates to a remote
-│   ├── WorkerManager.ts        ← Worker registry with procedure routing
-│   ├── WorkerBalancer.ts       ← Round-robin load balancing
-│   ├── errors/                 ← InvalidTrustKey, NoWorkerAvailable, UnknownWorker
-│   └── utils/                  ← IdGenerator
-├── worker/
-│   ├── Worker.ts               ← Worker interface
-│   ├── LocalWorker.ts          ← Executes procedures, handles serialization
-│   ├── RemoteWorker.ts
-│   ├── RemoteWorkerBuilder.ts
-│   ├── definitions/            ← HeaderKeys
-│   └── errors/                 ← RequestNotTrusted
-├── repository/
-│   ├── Repository.ts           ← Repository interface (extends ProviderService)
-│   ├── LocalRepository.ts      ← Serves files from SourcingManager
-│   └── RemoteRepository.ts
-├── proxy/
-│   └── LocalProxy.ts           ← Hybrid provider + runner
-└── dummy/
-    ├── DummyProvider.ts        ← No-op provider
-    └── DummyRunner.ts          ← No-op runner
-```
+- **Browser-safe source**: `jitar/client` bundles `LocalWorker`, `RemoteGateway` and `RequestPool`, so `src/` must not import `node:*`. Use web APIs Node.js also offers, such as `globalThis.crypto` (see `IdGenerator`).
+- **Raw lifecycle errors**: services rethrow the raw error of a failed `start` / `stop`, an exception to the `implementation` skill's `Starting<Component>Failed` / `Stopping<Component>Failed` rule. Services are nested, so per-service wrappers would add a generic line per level to the cause chain; `@jitar/runtime` wraps once (`StartingServerFailed` / `StoppingServerFailed` or the client equivalents). Don't add wrapper errors to `StateManager` or the services.
+- **Lifecycle outcome**: a stop always ends `stopped`, also when its task fails (error rethrown), so the service can restart. A failed start of `LocalProxy`, `LocalGateway` or `LocalWorker` stops the dependencies it already started, ignores those stop failures and rethrows the start error (its own `stop()` would do nothing). Stopping several dependencies stops all of them (`Promise.allSettled`) and rethrows the first failure.
+- **Optional gateway trust key**: without a key, `LocalGateway` accepts every worker registration, report and removal, so local and example setups work. Don't add a check or warning for a missing key; `documentation/docs/fundamentals/runtime-services.md` (Gateway) tells users not to expose such a gateway.
+- **Optional worker trust key**: without a key, `LocalWorker` trusts every request, so protected procedures are as open as public ones. Don't make it fail closed; `documentation/docs/deploy/segmentation.md` (Access protection) covers it, and a `LocalWorker` test pins the behavior.
+- **Trust key checks**: `LocalGateway` checks the key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (optional `trustKey` argument) **before** the worker lookup, so untrusted callers can't probe worker ids. `LocalWorker` reads and sends the key in the `HeaderKeys.JITAR_TRUST_KEY` header. Both compare with `TrustKeyComparer` (no early exit; not guaranteed constant-time, an accepted risk). Don't go back to `===` / `!==` and don't use `node:crypto`'s `timingSafeEqual`.
+- **Registration counts as the first report**: a worker registers only when ready, so the gateway routes to it right away instead of waiting one report interval (5 s by default). `ReportedStateManager` thresholds (6 s unavailable, 18 s stopped) are configurable via its constructor and `RemoteWorkerBuilder`.
+- **Re-registration**: `UnknownWorker` is a `NotFound` (404); a `LocalWorker` whose report fails with `NotFound` registers again and reports with the new id. Other report errors are rethrown (and logged by the scheduled task).
+- **Serialization contract**: only `LocalWorker` handles the data-encoding header (value `DataEncodings.SERIALIZED`): incoming flagged requests are deserialized (and their response serialized) and the header is removed before execution; outgoing requests always set it. Don't change this without understanding both sides.
+- **Do not make the package public.**
 
-## Architecture
+## Coding conventions
 
-### Overview
-
-#### Domain directories
-
-| Directory | Responsibility |
-|---|---|
-| `src/common/` | Shared infrastructure: `Remote` (network abstraction), `RemoteBuilder`, `StateManager`, `RequestPool`, `ReportedStateManager`, state definitions, and common errors. |
-| `src/gateway/` | Gateway implementations: `LocalGateway` (manages local workers), `RemoteGateway` (delegates to a remote), plus `WorkerManager` (worker registry with procedure routing) and `WorkerBalancer` (round-robin load balancing). |
-| `src/worker/` | Worker implementations: `LocalWorker` (executes procedures via `ExecutionManager`, optionally registers at a gateway), `RemoteWorker` (proxies to a remote), `RemoteWorkerBuilder`. |
-| `src/repository/` | Repository implementations: `LocalRepository` (serves files from `SourcingManager`), `RemoteRepository` (proxies to a remote). |
-| `src/proxy/` | `LocalProxy` — hybrid combining a `ProviderService` and a `RunnerService`. |
-| `src/dummy/` | Fallback services: `DummyProvider`, `DummyRunner` — no-op implementations used by the `Proxy` when a service does not need to provide files or run procedures. |
-
-#### Top-level interfaces
-
-- `Service` — base lifecycle (`start`, `stop`, `state`, `isHealthy`, `getHealth`, `updateState`).
-- `ProviderService extends Service` — adds `provide(filename)`.
-- `RunnerService extends Runner, Service` — adds procedure management (`getProcedureNames`, `hasProcedure`, `trustKey`).
-- `Worker extends RunnerService` — adds `id`, `isAvailable`, `reportState`.
-- `Gateway extends RunnerService` — adds worker management (`addWorker`, `reportWorker`, `removeWorker`).
-- `Repository extends ProviderService` — no additional methods (internal).
-- `Remote` — network-level abstraction for connect/disconnect, run, provide, worker management, and health.
-
-#### The Proxy Pattern
-
-Every service is built with an internal `Proxy`. The `Proxy` holds both a `RunnerService` and a `ProviderService`, giving every service a consistent interface with both `run()` and `provide()` endpoints. These endpoints are always implemented and return appropriate status codes.
-
-- **Standalone services** (e.g., a standalone gateway): The `Proxy` contains real runner and provider services that actively handle requests and serve files.
-- **Worker services**: The `Proxy` uses `DummyProvider` since workers do not serve files. The runner delegates to a gateway for remote execution.
-
-#### State machine
-
-All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`).
-
-#### Serialization
-
-The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serialized` header. Incoming requests with this header are deserialized before execution (and their response is serialized); the header is removed before execution. Outgoing (remote) requests always set it, and their response is deserialized.
-
-### Decisions
-
-- **Uniform dual interface via the Proxy**: This pattern keeps service construction simple and uniform — all services expose the same dual interface regardless of whether they actually provide or run anything.
-- **Dummy fallbacks over optional services**: `DummyProvider`/`DummyRunner` fill unused roles so `run()`/`provide()` are always available.
-- **Time-based degradation for remote workers**: `ReportedStateManager` derives state from the time since the last report instead of requiring explicit stop messages.
-- **Trust keys**: `LocalGateway` rejects adding, reporting and removing workers with a missing or mismatched trust key (when it has one); `LocalWorker` sends its trust key with each of these calls and rejects untrusted requests to non-public procedures.
-- **Round-robin balancing**: `WorkerBalancer` cycles through available workers only.
-
-## Coding Conventions
-
-- **Private fields**: Use the `#` prefix for all private class fields and methods (enforced by TypeScript).
-- **Configuration objects**: Constructors accept a single configuration object with a `Configuration` type, not individual parameters (utility classes such as `RequestPool`, `WorkerManager`, `ReportedStateManager`, and `RemoteWorkerBuilder` take plain parameters).
-- **Interface-first**: Interfaces are defined in their own `.ts` files (e.g., `Worker.ts`, `Gateway.ts`), implementations follow in separate files (e.g., `LocalWorker.ts`).
-- **Error classes**: Extend base error types from `@jitar/errors` (e.g., `ServerError`, `Unauthorized`). Package-specific errors live in `src/<domain>/errors/`.
-- **State management**: All services embed a `StateManager` (or `ReportedStateManager` for remote workers) and delegate lifecycle methods through it.
-- **`eslint-disable-next-line`**: Only used for `@typescript-eslint/no-unused-vars` on unused parameters in interface implementations (e.g., `DummyProvider`, `DummyRunner`, `RemoteGateway`). `Repository.ts` additionally uses a file-level `eslint-disable` for `@typescript-eslint/no-empty-object-type`.
+- Service constructors take a single `Configuration` object; the helpers `RequestPool`, `WorkerManager`, `ReportedStateManager` and `RemoteWorkerBuilder` take plain parameters.
+- `Repository.ts` has a file-level `eslint-disable` for `@typescript-eslint/no-empty-object-type` (the interface adds no members), besides the standard `no-unused-vars` exceptions.
 
 ## Testing
 
-- **Framework**: Vitest with v8 coverage provider.
-- **Commands**:
-  - `npm run test` — run all tests.
-  - `npm run test-coverage` — run with coverage.
-- **Test structure**: Tests mirror source directories (`test/gateway/`, `test/worker/`, `test/repository/`). Fixtures are organized in `test/<domain>/fixtures/` with an `index.ts` re-exporting all fixtures.
-- **Fixture pattern**: Create pre-configured instances exported as named constants (e.g., `LOCAL_WORKERS.PUBLIC`, `LOCAL_GATEWAYS.PROTECTED`).
-
-## Constraints and Important Considerations
-
-- **Do not change the package to public.** It is intentionally private.
-- **Do not modify the root `tsconfig.json`** from this package — it extends the monorepo root.
-- **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors.
-- **Worker lifecycle**: Workers are assigned UUIDs by `WorkerManager` via `IdGenerator`. They are removed when their state degrades to `STOPPED` during monitoring.
-- **Round-robin balancing**: `WorkerBalancer` filters to available workers only, cycling through them. When no workers are available, it throws `NoWorkerAvailable`.
-- **Serialization headers**: The `X-Jitar-Data-Encoding` header is managed by `LocalWorker`. Do not modify this without understanding the serialization contract.
-- **Avoid adding new top-level exports** without updating `src/index.ts` and considering whether the type should be public.
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm run build` | Build the package (`tsc -p tsconfig.json`), outputs to `dist/` |
-| `npm run lint` | Lint the package using root `eslint.config.mjs` (Allman brace style, semicolons, custom `jitar` plugin rules) |
-| `npm run test` | Run all tests (`vitest run`) |
-| `npm run test-coverage` | Run tests with coverage report |
-| `npm run clean` | Remove `dist/` directory |
-
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.
+- `test/` mirrors `src/`, including the error classes with a getter (`test/common/errors/`, `test/gateway/errors/`). Run with `npm run test` or `npm run test-coverage`.
+- **Shared fixtures** in `test/fixtures/`: `TestRemote` (records calls; `fail*` options throw `ServerError`), `TestRemoteBuilder`, `TestHealthManager` (fixed health; `failStart` / `failCheck` / `failStop`), `TestScheduleManager` (tasks never run on their own; call `lastTask.execute()`), the module importer, and the stateless values `VALUES`, `REQUESTS`, `RESPONSES` (expected responses of the echoing runners and the test remote), `FILES` and `HEALTH_CHECKS` (the health the test doubles report). Domain fixtures import them from `'../../fixtures'`; domain indexes re-export what the specs need. Don't redefine these per domain.
+- **Delegation**: for a member that only forwards to a dependency (e.g. `LocalGateway.getWorker` to `WorkerManager`, `LocalProxy.provide` to its provider), test that it forwards; the dependency's own spec covers its negative cases.
+- **Lifecycle failures**: every service except the dummies has a start-failure and a stop-failure test (rethrows, ends `stopped`), using the failing options of the test doubles.
+- **Fixture instances**: services keep state, so give each lifecycle scenario (starting, stopping, registering) its own instance (e.g. `LOCAL_WORKERS.PUBLIC`, `LOCAL_GATEWAYS.PROTECTED`), plus its own remote or schedule manager when the test inspects it. A stopped `ExecutionManager` loses its segments, so every `LocalWorker` fixture has its own.

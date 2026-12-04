@@ -1,22 +1,23 @@
 
-import type { Request } from '@jitar/execution';
-import { Response } from '@jitar/execution';
-import { HealthManager } from '@jitar/health';
+import type { Request, Response } from '@jitar/execution';
+import type { HealthManager } from '@jitar/health';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
+import TrustKeyComparer from '../common/utils/TrustKeyComparer';
 import type Worker from '../worker/Worker';
 
-import Gateway from './Gateway';
-import WorkerManager from './WorkerManager';
+import type Gateway from './Gateway';
+import type WorkerManager from './WorkerManager';
 
 import InvalidTrustKey from './errors/InvalidTrustKey';
 
-type Configuration = {
-    url: string;
-    trustKey?: string;
-    healthManager: HealthManager;
-    workerManager: WorkerManager;
+type Configuration =
+{
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly healthManager: HealthManager;
+    readonly workerManager: WorkerManager;
 };
 
 export default class LocalGateway implements Gateway
@@ -27,6 +28,7 @@ export default class LocalGateway implements Gateway
     readonly #workerManager: WorkerManager;
 
     readonly #stateManager = new StateManager();
+    readonly #trustKeyComparer = new TrustKeyComparer();
 
     constructor(configuration: Configuration)
     {
@@ -46,22 +48,34 @@ export default class LocalGateway implements Gateway
     {
         return this.#stateManager.start(async () =>
         {
-            await this.#healthManager.start();
+            try
+            {
+                await this.#healthManager.start();
 
-            this.#workerManager.start();
+                this.#workerManager.start();
 
-            await this.updateState();
+                await this.updateState();
+            }
+            catch (error: unknown)
+            {
+                // Stopping a manager that didn't start does nothing, so both can be stopped
+                await Promise.allSettled([this.#stopManagers()]);
+
+                throw error;
+            }
         });
     }
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
-        {
-            this.#workerManager.stop();
+        return this.#stateManager.stop(() => this.#stopManagers());
+    }
 
-            await this.#healthManager.stop();
-        });
+    async #stopManagers(): Promise<void>
+    {
+        this.#workerManager.stop();
+
+        await this.#healthManager.stop();
     }
 
     async isHealthy(): Promise<boolean>
@@ -137,6 +151,7 @@ export default class LocalGateway implements Gateway
 
     #isInvalidTrustKey(trustKey?: string): boolean
     {
-        return this.#trustKey !== undefined && trustKey !== this.#trustKey;
+        return this.#trustKey !== undefined
+            && this.#trustKeyComparer.equals(this.#trustKey, trustKey) === false;
     }
 }

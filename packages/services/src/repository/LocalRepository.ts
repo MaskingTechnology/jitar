@@ -1,20 +1,20 @@
 
-import { HealthManager } from '@jitar/health';
-import { File, FileNotFound, SourcingManager } from '@jitar/sourcing';
-
-import Repository from './Repository';
+import type { HealthManager } from '@jitar/health';
+import { type File, FileNotFound, type SourcingManager } from '@jitar/sourcing';
 
 import StateManager from '../common/StateManager';
-import { State } from '../common/definitions/States';
+import type { State } from '../common/definitions/States';
+
+import type Repository from './Repository';
 
 type Configuration =
 {
-    url: string;
-    assets: Set<string>;
-    healthManager: HealthManager;
-    sourcingManager: SourcingManager;
-    directoryIndex?: string;
-    fallback?: string;
+    readonly url: string;
+    readonly assets: Set<string>;
+    readonly healthManager: HealthManager;
+    readonly sourcingManager: SourcingManager;
+    readonly directoryIndex?: string;
+    readonly fallback?: string;
 };
 
 const DEFAULT_DIRECTORY_INDEX = 'index.html';
@@ -103,7 +103,7 @@ export default class LocalRepository implements Repository
         throw new FileNotFound(filename);
     }
 
-    #resolveDirectoryIndex(directory: string)
+    #resolveDirectoryIndex(directory: string): string
     {
         if (directory === '' || directory === '/')
         {

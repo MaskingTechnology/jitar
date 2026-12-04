@@ -10,7 +10,7 @@ export default class WorkerBalancer
     readonly #workers: Worker[] = [];
     #currentIndex = 0;
 
-    get workers() { return this.#workers; }
+    get workers() { return [...this.#workers]; }
 
     addWorker(worker: Worker): void
     {
@@ -41,7 +41,7 @@ export default class WorkerBalancer
         if (workers.length === 0)
         {
             this.#currentIndex = 0;
-            
+
             return;
         }
 

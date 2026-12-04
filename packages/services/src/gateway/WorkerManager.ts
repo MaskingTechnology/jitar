@@ -1,14 +1,16 @@
 
-import { ProcedureNotFound, Request, Response, Runner } from '@jitar/execution';
+import { ProcedureNotFound, type Request, type Response, type Runner } from '@jitar/execution';
 import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
 
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
-import Worker from '../worker/Worker';
+import type Worker from '../worker/Worker';
 
 import WorkerBalancer from './WorkerBalancer';
-import IdGenerator from './utils/IdGenerator';
+
 import UnknownWorker from './errors/UnknownWorker';
+
+import IdGenerator from './utils/IdGenerator';
 
 export default class WorkerManager implements Runner
 {
@@ -28,7 +30,7 @@ export default class WorkerManager implements Runner
         return [...this.#workers.values()];
     }
 
-    get balancers() { return this.#balancers; }
+    get balancers() { return new Map(this.#balancers); }
 
     start(): void
     {
@@ -42,21 +44,22 @@ export default class WorkerManager implements Runner
 
     getProcedureNames(): string[]
     {
-        const procedureNames = this.workers.map(worker => worker.getProcedureNames());
-        const uniqueNames = new Set(procedureNames.flat());
-
-        return [...uniqueNames.values()];
+        return [...this.#balancers.keys()];
     }
 
     hasProcedure(fqn: string): boolean
     {
-        const procedureNames = this.getProcedureNames();
-
-        return procedureNames.includes(fqn);
+        return this.#balancers.has(fqn);
     }
 
     addWorker(worker: Worker): string
     {
+        // A new id would leave the worker registered under its old id as well
+        if (worker.id !== undefined && this.#workers.get(worker.id) === worker)
+        {
+            return worker.id;
+        }
+
         worker.id = this.#idGenerator.generate();
 
         this.#workers.set(worker.id, worker);
@@ -71,7 +74,7 @@ export default class WorkerManager implements Runner
         return worker.id;
     }
 
-    getWorker(id: string)
+    getWorker(id: string): Worker
     {
         const worker = this.#workers.get(id);
 
@@ -106,6 +109,12 @@ export default class WorkerManager implements Runner
             }
 
             balancer.removeWorker(worker);
+
+            // Without workers the procedure no longer exists, so a request for it is not found
+            if (balancer.workers.length === 0)
+            {
+                this.#balancers.delete(name);
+            }
         }
 
         return worker;
@@ -144,18 +153,21 @@ export default class WorkerManager implements Runner
 
     async #monitor(): Promise<void>
     {
-        const promises = this.workers.map(worker => this.#checkWorker(worker));
+        const promises = [...this.#workers].map(([id, worker]) => this.#checkWorker(id, worker));
 
         await Promise.allSettled(promises);
     }
 
-    async #checkWorker(worker: Worker): Promise<void>
+    async #checkWorker(id: string, worker: Worker): Promise<void>
     {
         const state = await worker.updateState();
-        
+
         if (state === States.STOPPED)
         {
-            this.removeWorker(worker.id as string);
+            this.removeWorker(id);
+
+            // Like a removal through the gateway, so its remote gets disconnected
+            await worker.stop();
         }
     }
 }

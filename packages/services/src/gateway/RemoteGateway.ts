@@ -1,18 +1,18 @@
 
 import { NotImplemented } from '@jitar/errors';
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
 import type Remote from '../common/Remote';
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
 import type Worker from '../worker/Worker';
 
-import Gateway from './Gateway';
+import type Gateway from './Gateway';
 
 type Configuration =
 {
-    url: string;
-    remote: Remote;
+    readonly url: string;
+    readonly remote: Remote;
 };
 
 export default class RemoteGateway implements Gateway
@@ -33,7 +33,7 @@ export default class RemoteGateway implements Gateway
     get state() { return this.#stateManager.state; }
 
     get trustKey() { return undefined; }
-    
+
     async start(): Promise<void>
     {
         return this.#stateManager.start(async () =>
