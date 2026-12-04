@@ -30,6 +30,6 @@ export default class Configurator
 
         const path = this.#fileManager.getAbsolutePath(filename);
 
-        dotenv.config({ path });
+        dotenv.config({ path, quiet: true });
     }
 }
