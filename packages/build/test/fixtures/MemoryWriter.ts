@@ -1,17 +1,10 @@
 
-import type { Writer } from '@jitar/logging';
-
 // Records all log messages, so the tests can verify what is logged.
-export default class MemoryWriter implements Writer
+export default class MemoryWriter
 {
     #messages: string[] = [];
 
     get messages() { return this.#messages; }
-
-    log(message: string): void
-    {
-        this.#messages.push(message);
-    }
 
     debug(message: string): void
     {

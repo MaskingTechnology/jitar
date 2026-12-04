@@ -1,19 +1,12 @@
 
-import type { Writer } from '@jitar/logging';
-
 // Records every written log message.
-export class MemoryWriter implements Writer
+export class MemoryWriter
 {
     #messages: string[] = [];
 
     get messages(): string[]
     {
         return this.#messages;
-    }
-
-    log(message: string): void
-    {
-        this.#messages.push(message);
     }
 
     debug(message: string): void

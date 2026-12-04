@@ -1,9 +1,10 @@
 
-import type { Writer } from '../../src';
+import type Writer from '../../src/interfaces/Writer';
 
 class MemoryWriter implements Writer
 {
     #messages: string[] = [];
+    #lastMethod: string | undefined;
 
     get messages(): string[]
     {
@@ -15,39 +16,41 @@ class MemoryWriter implements Writer
         return this.#messages[this.#messages.length - 1];
     }
 
-    log(message: string): void
+    get lastMethod(): string | undefined
     {
-        this.#messages.push(message);
+        return this.#lastMethod;
     }
 
     debug(message: string): void
     {
-        this.#messages.push(message);
+        this.#write('debug', message);
     }
 
     info(message: string): void
     {
-        this.#messages.push(message);
+        this.#write('info', message);
     }
 
     warn(message: string): void
     {
-        this.#messages.push(message);
+        this.#write('warn', message);
     }
 
     error(message: string): void
     {
-        this.#messages.push(message);
-    }
-
-    fatal(message: string): void
-    {
-        this.#messages.push(message);
+        this.#write('error', message);
     }
 
     clear(): void
     {
         this.#messages = [];
+        this.#lastMethod = undefined;
+    }
+
+    #write(method: string, message: string): void
+    {
+        this.#messages.push(message);
+        this.#lastMethod = method;
     }
 }
 
