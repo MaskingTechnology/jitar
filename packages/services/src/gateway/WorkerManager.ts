@@ -106,6 +106,12 @@ export default class WorkerManager implements Runner
             }
 
             balancer.removeWorker(worker);
+
+            // Without workers the procedure no longer exists, so a request for it is not found
+            if (balancer.workers.length === 0)
+            {
+                this.#balancers.delete(name);
+            }
         }
 
         return worker;

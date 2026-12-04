@@ -135,16 +135,18 @@ describe('gateway/WorkerManager', () =>
     {
         const removingManager = WORKER_MANAGERS.REMOVING;
 
-        it('should remove a known worker and its balancing', () =>
+        it('should remove a known worker, its balancing and the procedures no worker has any more', async () =>
         {
             const removedWorker = REMOTE_WORKERS.REMOVED;
 
             const worker = removingManager.removeWorker(removedWorker.id as string);
+            const promise = removingManager.run(REQUESTS.SECOND);
 
             expect(worker).toBe(removedWorker);
-            expect(removingManager.workers).toEqual([]);
-            expect(removingManager.balancers.get('first')?.workers).toEqual([]);
-            expect(removingManager.balancers.get('second')?.workers).toEqual([]);
+            expect(removingManager.workers).toEqual([REMOTE_WORKERS.KEPT]);
+            expect(removingManager.balancers.get('first')?.workers).toEqual([REMOTE_WORKERS.KEPT]);
+            expect(removingManager.balancers.has('second')).toBeFalsy();
+            await expect(promise).rejects.toEqual(new ProcedureNotFound('second'));
         });
 
         it('should throw an error when worker id is unknown', () =>

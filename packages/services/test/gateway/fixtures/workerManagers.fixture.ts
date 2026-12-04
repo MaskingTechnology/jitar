@@ -15,6 +15,7 @@ reportingManager.addWorker(REMOTE_WORKERS.REPORTED);
 
 const removingManager = new WorkerManager(scheduleManager);
 removingManager.addWorker(REMOTE_WORKERS.REMOVED);
+removingManager.addWorker(REMOTE_WORKERS.KEPT);
 
 const startingManager = new WorkerManager(SCHEDULE_MANAGERS.STARTING);
 
