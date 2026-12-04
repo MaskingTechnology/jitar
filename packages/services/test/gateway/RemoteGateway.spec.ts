@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { NotImplemented } from '@jitar/errors';
+import { NotImplemented, ServerError } from '@jitar/errors';
 import { Response, StatusCodes } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
@@ -53,6 +53,16 @@ describe('gateway/RemoteGateway', () =>
 
             expect(unhealthyGateway.state).toBe(States.UNAVAILABLE);
         });
+
+        it('should be stopped and rethrow when connecting to the remote fails', async () =>
+        {
+            const failingStartGateway = REMOTE_GATEWAYS.FAILING_START;
+
+            const promise = failingStartGateway.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStartGateway.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>
@@ -65,6 +75,16 @@ describe('gateway/RemoteGateway', () =>
 
             expect(REMOTES.STOPPING_GATEWAY.connected).toBeFalsy();
             expect(stoppingGateway.state).toBe(States.STOPPED);
+        });
+
+        it('should be stopped and rethrow when disconnecting from the remote fails', async () =>
+        {
+            const failingStopGateway = REMOTE_GATEWAYS.FAILING_STOP;
+
+            const promise = failingStopGateway.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStopGateway.state).toBe(States.STOPPED);
         });
     });
 

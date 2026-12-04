@@ -36,7 +36,7 @@ function createWorker(options: Options = {}): LocalWorker
         ? undefined
         : new RemoteGateway({ url: VALUES.GATEWAY_URL, remote: options.remote });
 
-    const healthManager = new TestHealthManager(options.healthy);
+    const healthManager = new TestHealthManager({ healthy: options.healthy });
     const scheduleManager = options.scheduleManager ?? SCHEDULE_MANAGERS.GENERAL;
 
     return new LocalWorker({

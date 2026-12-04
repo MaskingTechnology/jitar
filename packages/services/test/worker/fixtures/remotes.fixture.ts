@@ -23,5 +23,7 @@ export const REMOTES =
     STARTING_WORKER: new TestRemote(),
     STOPPING_WORKER: new TestRemote(),
     DEGRADED_WORKER: new TestRemote(),
+    NOT_CONNECTING_WORKER: new TestRemote({ failConnect: true }),
+    NOT_DISCONNECTING_WORKER: new TestRemote({ failDisconnect: true }),
     UNHEALTHY_WORKER: new TestRemote({ healthy: false })
 };

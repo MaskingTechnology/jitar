@@ -20,6 +20,11 @@ const startingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.S
 const stoppingWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.STOPPING_WORKER });
 await stoppingWorker.start();
 
+const failingStartWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.NOT_CONNECTING_WORKER });
+
+const failingStopWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.NOT_DISCONNECTING_WORKER });
+await failingStopWorker.start();
+
 // The thresholds of zero make it stopped on its first update, while its remote is still connected
 const degradedWorker = new RemoteWorker({ url, procedureNames, remote: REMOTES.DEGRADED_WORKER, unavailableThreshold: 0, stoppedThreshold: 0 });
 await degradedWorker.start();
@@ -44,6 +49,8 @@ export const REMOTE_WORKERS =
     PUBLIC: publicWorker,
     STARTING: startingWorker,
     STOPPING: stoppingWorker,
+    FAILING_START: failingStartWorker,
+    FAILING_STOP: failingStopWorker,
     DEGRADED: degradedWorker,
     COPYING: copyingWorker,
     UNHEALTHY: unhealthyWorker,

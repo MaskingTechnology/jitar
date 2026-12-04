@@ -12,19 +12,28 @@ import { VALUES } from '../../fixtures';
 
 import { FILES } from './files.fixture';
 
+type Options =
+{
+    healthy?: boolean;
+    failStart?: boolean;
+    failStop?: boolean;
+};
+
 abstract class TestService
 {
     readonly #name: string;
     readonly #healthy: boolean;
     readonly #failStart: boolean;
+    readonly #failStop: boolean;
 
     #state: State = States.STOPPED;
 
-    constructor(name: string, healthy: boolean, failStart: boolean)
+    constructor(name: string, options: Options)
     {
         this.#name = name;
-        this.#healthy = healthy;
-        this.#failStart = failStart;
+        this.#healthy = options.healthy ?? true;
+        this.#failStart = options.failStart ?? false;
+        this.#failStop = options.failStop ?? false;
     }
 
     get url() { return VALUES.URL; }
@@ -43,6 +52,11 @@ abstract class TestService
 
     async stop(): Promise<void>
     {
+        if (this.#failStop)
+        {
+            throw new ServerError();
+        }
+
         this.#state = States.STOPPED;
     }
 
@@ -64,9 +78,9 @@ abstract class TestService
 
 export class TestProvider extends TestService implements ProviderService
 {
-    constructor(healthy = true, failStart = false)
+    constructor(options: Options = {})
     {
-        super('provider', healthy, failStart);
+        super('provider', options);
     }
 
     async provide(filename: string): Promise<File>
@@ -82,9 +96,9 @@ export class TestProvider extends TestService implements ProviderService
 
 export class TestRunner extends TestService implements RunnerService
 {
-    constructor(healthy = true, failStart = false)
+    constructor(options: Options = {})
     {
-        super('runner', healthy, failStart);
+        super('runner', options);
     }
 
     get trustKey() { return VALUES.TRUST_KEY; }
@@ -111,8 +125,9 @@ export const PROVIDERS =
     GENERAL: new TestProvider(),
     STARTING: new TestProvider(),
     STOPPING: new TestProvider(),
-    UNHEALTHY: new TestProvider(false),
-    ROLLING_BACK: new TestProvider()
+    UNHEALTHY: new TestProvider({ healthy: false }),
+    ROLLING_BACK: new TestProvider(),
+    STOPPING_BESIDE_FAILURE: new TestProvider()
 };
 
 export const RUNNERS =
@@ -120,6 +135,7 @@ export const RUNNERS =
     GENERAL: new TestRunner(),
     STARTING: new TestRunner(),
     STOPPING: new TestRunner(),
-    UNHEALTHY: new TestRunner(false),
-    FAILING_START: new TestRunner(true, true)
+    UNHEALTHY: new TestRunner({ healthy: false }),
+    FAILING_START: new TestRunner({ failStart: true }),
+    FAILING_STOP: new TestRunner({ failStop: true })
 };

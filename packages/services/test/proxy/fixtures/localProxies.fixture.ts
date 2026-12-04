@@ -20,6 +20,9 @@ await stoppingProxy.start();
 
 const failingStartProxy = new LocalProxy({ url, provider: PROVIDERS.ROLLING_BACK, runner: RUNNERS.FAILING_START });
 
+const failingStopProxy = new LocalProxy({ url, provider: PROVIDERS.STOPPING_BESIDE_FAILURE, runner: RUNNERS.FAILING_STOP });
+await failingStopProxy.start();
+
 const unhealthyProviderProxy = new LocalProxy({ url, provider: PROVIDERS.UNHEALTHY, runner: RUNNERS.GENERAL });
 const unhealthyRunnerProxy = new LocalProxy({ url, provider: PROVIDERS.GENERAL, runner: RUNNERS.UNHEALTHY });
 
@@ -30,6 +33,7 @@ export const LOCAL_PROXIES =
     STARTING: startingProxy,
     STOPPING: stoppingProxy,
     FAILING_START: failingStartProxy,
+    FAILING_STOP: failingStopProxy,
     UNHEALTHY_PROVIDER: unhealthyProviderProxy,
     UNHEALTHY_RUNNER: unhealthyRunnerProxy
 };

@@ -85,6 +85,17 @@ describe('gateway/LocalGateway', () =>
 
             expect(stoppingGateway.state).toBe(States.STOPPED);
         });
+
+        it('should stop monitoring workers, be stopped and rethrow when the health manager fails to stop', async () =>
+        {
+            const failingStopGateway = LOCAL_GATEWAYS.FAILING_STOP;
+
+            const promise = failingStopGateway.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(SCHEDULE_MANAGERS.FAILING_STOP.lastTask.started).toBeFalsy();
+            expect(failingStopGateway.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.isHealthy()', () =>

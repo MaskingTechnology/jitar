@@ -63,8 +63,9 @@ export default class LocalProxy implements ProviderService, RunnerService
             }
             catch (error: unknown)
             {
-                // Stopping a service that didn't start does nothing, so both can be stopped
-                await this.#stopServices();
+                // Stopping a service that didn't start does nothing, so both can be stopped.
+                // A stop failure is ignored, so the start error is rethrown.
+                await Promise.allSettled([this.#stopServices()]);
 
                 throw error;
             }
@@ -78,11 +79,19 @@ export default class LocalProxy implements ProviderService, RunnerService
 
     async #stopServices(): Promise<void>
     {
-        await Promise.allSettled(
+        // Both services get stopped, even when one of them fails
+        const results = await Promise.allSettled(
         [
             this.#runner.stop(),
             this.#provider.stop()
         ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
+        {
+            throw failure.reason;
+        }
     }
 
     async isHealthy(): Promise<boolean>

@@ -5,18 +5,37 @@ import { HealthManager } from '@jitar/health';
 import { sourcingManager } from './sourcingManagers.fixture';
 import { VALUES } from './values.fixture';
 
+type Options =
+{
+    healthy?: boolean;
+    failCheck?: boolean;
+    failStop?: boolean;
+};
+
 // Has a fixed health, so it can be shared and stopped without losing its health checks
 export class TestHealthManager extends HealthManager
 {
     readonly #healthy: boolean;
     readonly #failCheck: boolean;
+    readonly #failStop: boolean;
 
-    constructor(healthy = true, failCheck = false)
+    constructor(options: Options = {})
     {
         super(sourcingManager);
 
-        this.#healthy = healthy;
-        this.#failCheck = failCheck;
+        this.#healthy = options.healthy ?? true;
+        this.#failCheck = options.failCheck ?? false;
+        this.#failStop = options.failStop ?? false;
+    }
+
+    async stop(): Promise<void>
+    {
+        if (this.#failStop)
+        {
+            throw new ServerError();
+        }
+
+        return super.stop();
     }
 
     async isHealthy(): Promise<boolean>

@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { Request, Response, RunModes, StatusCodes, Version } from '@jitar/execution';
 
 import States from '../../src/common/definitions/States';
@@ -67,6 +68,16 @@ describe('worker/RemoteWorker', () =>
             expect(REMOTES.STARTING_WORKER.connected).toBeTruthy();
             expect(startingWorker.state).toBe(States.AVAILABLE);
         });
+
+        it('should be stopped and rethrow when connecting to the remote fails', async () =>
+        {
+            const failingStartWorker = REMOTE_WORKERS.FAILING_START;
+
+            const promise = failingStartWorker.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStartWorker.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>
@@ -89,6 +100,16 @@ describe('worker/RemoteWorker', () =>
 
             expect(REMOTES.DEGRADED_WORKER.connected).toBeFalsy();
             expect(degradedWorker.state).toBe(States.STOPPED);
+        });
+
+        it('should be stopped and rethrow when disconnecting from the remote fails', async () =>
+        {
+            const failingStopWorker = REMOTE_WORKERS.FAILING_STOP;
+
+            const promise = failingStopWorker.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStopWorker.state).toBe(States.STOPPED);
         });
     });
 

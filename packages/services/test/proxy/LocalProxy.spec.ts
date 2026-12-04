@@ -106,6 +106,17 @@ describe('proxy/LocalProxy', () =>
             expect(RUNNERS.STOPPING.state).toBe(States.STOPPED);
             expect(stoppingProxy.state).toBe(States.STOPPED);
         });
+
+        it('should stop the provider, be stopped and rethrow when the runner fails to stop', async () =>
+        {
+            const failingStopProxy = LOCAL_PROXIES.FAILING_STOP;
+
+            const promise = failingStopProxy.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(PROVIDERS.STOPPING_BESIDE_FAILURE.state).toBe(States.STOPPED);
+            expect(failingStopProxy.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.isHealthy()', () =>

@@ -7,5 +7,6 @@ export const SCHEDULE_MANAGERS =
     STARTING: new TestScheduleManager(),
     STOPPING: new TestScheduleManager(),
     MONITORING: new TestScheduleManager(),
-    FAILING_START: new TestScheduleManager()
+    FAILING_START: new TestScheduleManager(),
+    FAILING_STOP: new TestScheduleManager()
 };

@@ -18,6 +18,7 @@ type Options =
     failReport?: boolean;
     failAddWorker?: boolean;
     failRemoveWorker?: boolean;
+    failConnect?: boolean;
     failDisconnect?: boolean;
 };
 
@@ -35,6 +36,7 @@ export class TestRemote implements Remote
     readonly #failReport: boolean;
     readonly #failAddWorker: boolean;
     readonly #failRemoveWorker: boolean;
+    readonly #failConnect: boolean;
     readonly #failDisconnect: boolean;
 
     #connected = false;
@@ -53,6 +55,7 @@ export class TestRemote implements Remote
         this.#failReport = options.failReport ?? false;
         this.#failAddWorker = options.failAddWorker ?? false;
         this.#failRemoveWorker = options.failRemoveWorker ?? false;
+        this.#failConnect = options.failConnect ?? false;
         this.#failDisconnect = options.failDisconnect ?? false;
     }
 
@@ -68,6 +71,11 @@ export class TestRemote implements Remote
 
     async connect(): Promise<void>
     {
+        if (this.#failConnect)
+        {
+            throw new ServerError();
+        }
+
         this.#connected = true;
     }
 

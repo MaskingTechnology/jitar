@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { FileNotFound } from '@jitar/sourcing';
 
 import States from '../../src/common/definitions/States';
@@ -41,6 +42,16 @@ describe('repository/LocalRepository', () =>
 
             expect(unhealthyRepository.state).toBe(States.UNAVAILABLE);
         });
+
+        it('should be stopped and rethrow when the health check fails', async () =>
+        {
+            const failingStartRepository = LOCAL_REPOSITORIES.FAILING_START;
+
+            const promise = failingStartRepository.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStartRepository.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>
@@ -52,6 +63,16 @@ describe('repository/LocalRepository', () =>
             await stoppingRepository.stop();
 
             expect(stoppingRepository.state).toBe(States.STOPPED);
+        });
+
+        it('should be stopped and rethrow when the health manager fails to stop', async () =>
+        {
+            const failingStopRepository = LOCAL_REPOSITORIES.FAILING_STOP;
+
+            const promise = failingStopRepository.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStopRepository.state).toBe(States.STOPPED);
         });
     });
 

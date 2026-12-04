@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { ServerError } from '@jitar/errors';
 import { FileNotFound } from '@jitar/sourcing';
 
 import States from '../../src/common/definitions/States';
@@ -41,6 +42,16 @@ describe('repository/RemoteRepository', () =>
 
             expect(unhealthyRepository.state).toBe(States.UNAVAILABLE);
         });
+
+        it('should be stopped and rethrow when connecting to the remote fails', async () =>
+        {
+            const failingStartRepository = REMOTE_REPOSITORIES.FAILING_START;
+
+            const promise = failingStartRepository.start();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStartRepository.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.stop()', () =>
@@ -53,6 +64,16 @@ describe('repository/RemoteRepository', () =>
 
             expect(REMOTES.STOPPING.connected).toBeFalsy();
             expect(stoppingRepository.state).toBe(States.STOPPED);
+        });
+
+        it('should be stopped and rethrow when disconnecting from the remote fails', async () =>
+        {
+            const failingStopRepository = REMOTE_REPOSITORIES.FAILING_STOP;
+
+            const promise = failingStopRepository.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(failingStopRepository.state).toBe(States.STOPPED);
         });
     });
 
