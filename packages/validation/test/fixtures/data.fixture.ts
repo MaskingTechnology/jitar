@@ -1,6 +1,15 @@
 
 export const DATA =
 {
+    ROOT:
+    {
+        UNDEFINED: undefined,
+        NULL: null, // Type of null is 'object'
+        STRING: 'abc', // Must not be treated as an indexed object
+        NUMBER: 123,
+        ARRAY: ['abc'] // Type of an array is 'object'
+    },
+
     STRING:
     {
         VALID: { string: 'string' },

@@ -11,6 +11,51 @@ describe('Validator', () =>
 {
     describe('.validate(data, scheme)', () =>
     {
+        describe('Root values', () =>
+        {
+            const scheme = VALIDATION_SCHEMES.STRING;
+
+            it('should reject undefined data', () =>
+            {
+                const result = validator.validate(DATA.ROOT.UNDEFINED, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
+            });
+
+            it('should reject null data', () =>
+            {
+                const result = validator.validate(DATA.ROOT.NULL, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
+            });
+
+            it('should reject string data', () =>
+            {
+                const result = validator.validate(DATA.ROOT.STRING, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
+            });
+
+            it('should reject number data', () =>
+            {
+                const result = validator.validate(DATA.ROOT.NUMBER, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
+            });
+
+            it('should reject array data', () =>
+            {
+                const result = validator.validate(DATA.ROOT.ARRAY, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_DATA]);
+            });
+        });
+
         describe('String values', () =>
         {
             const scheme = VALIDATION_SCHEMES.STRING;

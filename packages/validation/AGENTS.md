@@ -62,10 +62,11 @@ The `Validator` class is the central component. It is stateless and takes no con
 
 | Method | Description |
 |---|---|
-| `validate(data, scheme)` | Validates the given data against the scheme. Returns a `ValidationResult`. |
+| `validate(data, scheme)` | Validates the given data against the scheme. Returns a `ValidationResult`; never throws. `data` is `unknown`: anything that is not a plain object (`undefined`, `null`, primitives, arrays) gives the single error `Data is not an object`. |
 
 Internal behavior:
 
+- Checks that the root data is a plain object before anything else (same check as for groups).
 - Rejects fields present in the data but not defined in the scheme, also in nested groups.
 - Supports nested validation for `group` and `list` types via recursive validation.
 - Composes dot-notation keys for nested error messages (e.g., `group.integer`).
@@ -158,7 +159,7 @@ type ValidationResult =
 ### Test Organization
 
 - Use `describe('Validator')` for class-level tests, with a nested `describe('.validate(data, scheme)')`.
-- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Unknown fields').
+- Use `describe('Type values')` for type-grouped sub-describes (e.g., 'Root values', 'String values', 'Integer values', 'Real values', 'Boolean values', 'URL values', 'Optional values', 'Group values', 'List values', 'Enum values', 'Complex values', 'Unknown fields').
 - Use `it('should <behavior>')` for individual test cases.
 - The validator is stateless, so create it once at the top of the spec file: `const validator = new Validator();`.
 - Use fixtures imported from `./fixtures` for schemes, input data and expected error messages.
@@ -201,6 +202,7 @@ Error messages follow a consistent format:
 
 | Scenario | Message Format |
 |---|---|
+| Data is not an object (root) | `Data is not an object` |
 | Missing required field | `Field '<key>' is required` |
 | Wrong type — string | `Field '<key>' is not a string` |
 | Wrong type — integer | `Field '<key>' is not an integer` |

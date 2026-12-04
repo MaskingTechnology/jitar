@@ -6,8 +6,13 @@ type Data = Record<string, unknown>;
 
 export default class Validator
 {
-    validate(data: Data, scheme: ValidationScheme): ValidationResult
+    validate(data: unknown, scheme: ValidationScheme): ValidationResult
     {
+        if (this.#isObject(data) === false)
+        {
+            return { valid: false, errors: ['Data is not an object'] };
+        }
+
         const errors: string[] = [];
 
         this.#validateData('', data, scheme, errors);
@@ -128,14 +133,14 @@ export default class Validator
 
     #validateGroup(key: string, value: unknown, scheme: GroupValidation, errors: string[]): void
     {
-        if (typeof value !== 'object' || value === null || Array.isArray(value))
+        if (this.#isObject(value) === false)
         {
             errors.push(`Field '${key}' is not an object`);
 
             return;
         }
 
-        this.#validateData(key, value as Record<string, unknown>, scheme.fields, errors);
+        this.#validateData(key, value, scheme.fields, errors);
     }
 
     #validateList(key: string, value: unknown, scheme: ListValidation, errors: string[]): void
@@ -166,6 +171,11 @@ export default class Validator
 
             errors.push(`Field '${key}' is not one of: ${options.join(', ')}`);
         }
+    }
+
+    #isObject(value: unknown): value is Data
+    {
+        return typeof value === 'object' && value !== null && Array.isArray(value) === false;
     }
 
     #composeKey(parent: string, key: string): string

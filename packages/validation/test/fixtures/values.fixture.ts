@@ -3,6 +3,7 @@ export const VALUES =
 {
     MESSAGES:
     {
+        INVALID_DATA: `Data is not an object`,
         INVALID_STRING: `Field 'string' is not a string`,
         MISSING_STRING: `Field 'string' is required`,
         INVALID_INTEGER: `Field 'integer' is not an integer`,
