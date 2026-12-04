@@ -89,9 +89,9 @@ test/
 
 ### Fixture Patterns
 
-- **`MemoryWriter`** (`test/fixtures/writer.fixture.ts`): A test double implementing `Writer` that collects messages in an array. Exposes `messages`, `lastMessage`, and `clear()` for test isolation.
-- **`LOGGERS`** (`test/fixtures/loggers.fixture.ts`): Pre-configured `Logger` instances, one per log level, all wired to the `MemoryWriter`.
-- **`INPUT` / `OUTPUT`** (`test/fixtures/values.fixture.ts`): Input values and their expected regex-matched output strings for message formatting tests.
+- **`MemoryWriter`** (`test/fixtures/writer.fixture.ts`): A test double implementing `Writer` that collects messages in an array. Exposes `messages`, `lastMessage`, `lastMethod` (the writer method that was called), and `clear()` for test isolation.
+- **`LOGGERS`** (`test/fixtures/loggers.fixture.ts`): Pre-configured `Logger` instances, one per log level plus one with the default level, all wired to the `MemoryWriter`.
+- **`INPUT` / `OUTPUT`** (`test/fixtures/values.fixture.ts`): Input values and the anchored regex patterns (`^[ISO timestamp][LEVEL] message$`) of their expected log lines.
 
 ## Build & Development
 

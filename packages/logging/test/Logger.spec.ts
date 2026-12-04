@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { INPUT, LOGGERS, OUTPUT, writer } from './fixtures';
 
+const defaultLogger = LOGGERS.DEFAULT;
+const debugLogger = LOGGERS.DEBUG;
+const infoLogger = LOGGERS.INFO;
+const warnLogger = LOGGERS.WARN;
+const errorLogger = LOGGERS.ERROR;
+const fatalLogger = LOGGERS.FATAL;
+
 beforeEach(() =>
 {
     writer.clear();
@@ -10,237 +17,227 @@ beforeEach(() =>
 
 describe('Logger', () =>
 {
+    describe('constructor(logLevel, writer)', () =>
+    {
+        it('should use the INFO log level by default', () =>
+        {
+            defaultLogger.debug(INPUT.STRING);
+            defaultLogger.info(INPUT.STRING);
+
+            expect(writer.messages).toHaveLength(1);
+            expect(writer.lastMessage).toMatch(OUTPUT.INFO_LEVEL);
+        });
+    });
+
     describe('.debug(...message)', () =>
     {
-        const debugLogger = LOGGERS.DEBUG;
-
-        it('should log DEBUG and above when DEBUG level is set', () =>
+        it('should write a DEBUG message to the debug writer at DEBUG level', () =>
         {
             debugLogger.debug(INPUT.STRING);
-            expect(writer.messages).toHaveLength(1);
 
-            debugLogger.info(INPUT.STRING);
-            expect(writer.messages).toHaveLength(2);
-
-            debugLogger.warn(INPUT.STRING);
-            expect(writer.messages).toHaveLength(3);
-
-            debugLogger.error(INPUT.STRING);
-            expect(writer.messages).toHaveLength(4);
-
-            debugLogger.fatal(INPUT.STRING);
-            expect(writer.messages).toHaveLength(5);
+            expect(writer.lastMessage).toMatch(OUTPUT.DEBUG_LEVEL);
+            expect(writer.lastMethod).toBe('debug');
         });
 
-        it('should log [DEBUG] messages', () =>
-        {
-            debugLogger.debug(INPUT.DEBUG_CATEGORY);
-            expect(writer.lastMessage).toMatch(OUTPUT.DEBUG_CATEGORY);
-        });
-    });
-
-    describe('.info(...message)', () => 
-    {
-        const infoLogger = LOGGERS.INFO;
-
-        it('should log INFO and above when INFO level is set', () =>
+        it('should not write when the log level is above DEBUG', () =>
         {
             infoLogger.debug(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
 
+            expect(writer.messages).toHaveLength(0);
+        });
+    });
+
+    describe('.info(...message)', () =>
+    {
+        it('should write an INFO message to the info writer at INFO level', () =>
+        {
             infoLogger.info(INPUT.STRING);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.INFO_LEVEL);
+            expect(writer.lastMethod).toBe('info');
+        });
+
+        it('should write when the log level is below INFO', () =>
+        {
+            debugLogger.info(INPUT.STRING);
+
             expect(writer.messages).toHaveLength(1);
-
-            infoLogger.warn(INPUT.STRING);
-            expect(writer.messages).toHaveLength(2);
-
-            infoLogger.error(INPUT.STRING);
-            expect(writer.messages).toHaveLength(3);
-
-            infoLogger.fatal(INPUT.STRING);
-            expect(writer.messages).toHaveLength(4);
         });
 
-        it('should log [INFO] messages', () =>
+        it('should not write when the log level is above INFO', () =>
         {
-            infoLogger.info(INPUT.INFO_CATEGORY);
-            expect(writer.lastMessage).toMatch(OUTPUT.INFO_CATEGORY);
-        });
-    });
-
-    describe('.warn(...message)', () => 
-    {
-        const warnLogger = LOGGERS.WARN;
-
-        it('should log WARN and above when WARN level is set', () =>
-        {
-            warnLogger.debug(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
             warnLogger.info(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
 
+            expect(writer.messages).toHaveLength(0);
+        });
+    });
+
+    describe('.warn(...message)', () =>
+    {
+        it('should write a WARN message to the warn writer at WARN level', () =>
+        {
             warnLogger.warn(INPUT.STRING);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.WARN_LEVEL);
+            expect(writer.lastMethod).toBe('warn');
+        });
+
+        it('should write when the log level is below WARN', () =>
+        {
+            infoLogger.warn(INPUT.STRING);
+
             expect(writer.messages).toHaveLength(1);
-
-            warnLogger.error(INPUT.STRING);
-            expect(writer.messages).toHaveLength(2);
-
-            warnLogger.fatal(INPUT.STRING);
-            expect(writer.messages).toHaveLength(3);
         });
 
-        it('should log [WARN] messages', () =>
+        it('should not write when the log level is above WARN', () =>
         {
-            warnLogger.warn(INPUT.WARN_CATEGORY);
-            expect(writer.lastMessage).toMatch(OUTPUT.WARN_CATEGORY);
-        });
-    });
-
-    describe('.error(...message)', () => 
-    {
-        const errorLogger = LOGGERS.ERROR;
-
-        it('should log ERROR and above when ERROR level is set', () =>
-        {
-            errorLogger.debug(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
-            errorLogger.info(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
             errorLogger.warn(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
 
+            expect(writer.messages).toHaveLength(0);
+        });
+    });
+
+    describe('.error(...message)', () =>
+    {
+        it('should write an ERROR message to the error writer at ERROR level', () =>
+        {
             errorLogger.error(INPUT.STRING);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_LEVEL);
+            expect(writer.lastMethod).toBe('error');
+        });
+
+        it('should write when the log level is below ERROR', () =>
+        {
+            warnLogger.error(INPUT.STRING);
+
             expect(writer.messages).toHaveLength(1);
-
-            errorLogger.fatal(INPUT.STRING);
-            expect(writer.messages).toHaveLength(2);
         });
 
-        it('should log [ERROR] messages', () =>
+        it('should not write when the log level is above ERROR', () =>
         {
-            errorLogger.error(INPUT.ERROR_CATEGORY);
-            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_CATEGORY);
-        });
-    });
-
-    describe('.fatal(...message)', () => 
-    {
-        const fatalLogger = LOGGERS.FATAL;
-
-        it('should log FATAL and above when FATAL level is set', () =>
-        {
-            fatalLogger.debug(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
-            fatalLogger.info(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
-            fatalLogger.warn(INPUT.STRING);
-            expect(writer.messages).toHaveLength(0);
-
             fatalLogger.error(INPUT.STRING);
+
             expect(writer.messages).toHaveLength(0);
-
-            fatalLogger.fatal(INPUT.STRING);
-            expect(writer.messages).toHaveLength(1);
-        });
-
-        it('should log [FATAL] messages', () =>
-        {
-            fatalLogger.fatal(INPUT.FATAL_CATEGORY);
-            expect(writer.lastMessage).toMatch(OUTPUT.FATAL_CATEGORY);
         });
     });
 
-    describe('Message creation', () =>
+    describe('.fatal(...message)', () =>
     {
-        const logger = LOGGERS.INFO;
-
-        it('should format string message', () =>
+        it('should write a FATAL message to the error writer at FATAL level', () =>
         {
-            logger.info(INPUT.STRING);
+            fatalLogger.fatal(INPUT.STRING);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.FATAL_LEVEL);
+            expect(writer.lastMethod).toBe('error');
+        });
+
+        it('should write when the log level is below FATAL', () =>
+        {
+            debugLogger.fatal(INPUT.STRING);
+
+            expect(writer.messages).toHaveLength(1);
+        });
+    });
+
+    describe('Message formatting', () =>
+    {
+        it('should format a string', () =>
+        {
+            infoLogger.info(INPUT.STRING);
 
             expect(writer.lastMessage).toMatch(OUTPUT.STRING);
         });
 
-        it('should format number message', () =>
+        it('should format a number', () =>
         {
-            logger.info(INPUT.NUMBER);
+            infoLogger.info(INPUT.NUMBER);
 
             expect(writer.lastMessage).toMatch(OUTPUT.NUMBER);
         });
 
-        it('should format boolean message', () =>
+        it('should format a boolean', () =>
         {
-            logger.info(INPUT.BOOLEAN);
+            infoLogger.info(INPUT.BOOLEAN);
 
             expect(writer.lastMessage).toMatch(OUTPUT.BOOLEAN);
         });
 
-        it('should format object message', () =>
+        it('should format an object as JSON', () =>
         {
-            logger.info(INPUT.OBJECT);
+            infoLogger.info(INPUT.OBJECT);
 
             expect(writer.lastMessage).toMatch(OUTPUT.OBJECT);
         });
 
-        it('should format array', () =>
+        it('should format a nested object as JSON', () =>
         {
-            logger.info(INPUT.ARRAY);
+            infoLogger.info(INPUT.NESTED_OBJECT);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_OBJECT);
+        });
+
+        it('should format an array with indented items', () =>
+        {
+            infoLogger.info(INPUT.ARRAY);
 
             expect(writer.lastMessage).toMatch(OUTPUT.ARRAY);
         });
 
-        it('should format function', () =>
+        it('should format a nested array with increasing indentation', () =>
         {
-            logger.info(INPUT.FUNCTION);
+            infoLogger.info(INPUT.NESTED_ARRAY);
+
+            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_ARRAY);
+        });
+
+        it('should format a function', () =>
+        {
+            infoLogger.info(INPUT.FUNCTION);
 
             expect(writer.lastMessage).toMatch(OUTPUT.FUNCTION);
         });
 
         it('should format undefined', () =>
         {
-            logger.info(INPUT.UNDEFINED);
+            infoLogger.info(INPUT.UNDEFINED);
 
             expect(writer.lastMessage).toMatch(OUTPUT.UNDEFINED);
         });
 
         it('should format null', () =>
         {
-            logger.info(INPUT.NULL);
+            infoLogger.info(INPUT.NULL);
 
             expect(writer.lastMessage).toMatch(OUTPUT.NULL);
         });
 
-        it('should format nested object', () =>
+        it('should format an error by its message', () =>
         {
-            logger.info(INPUT.NESTED_OBJECT);
+            infoLogger.info(INPUT.ERROR);
 
-            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_OBJECT);
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR);
         });
 
-        it('should format nested array', () =>
+        it('should format an error with its cause', () =>
         {
-            logger.info(INPUT.NESTED_ARRAY);
+            infoLogger.info(INPUT.ERROR_WITH_CAUSE);
 
-            expect(writer.lastMessage).toMatch(OUTPUT.NESTED_ARRAY);
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_CAUSE);
         });
 
-        it('should format error without stacktrace', () =>
+        it('should format an error with a nested cause', () =>
         {
-            logger.info(INPUT.ERROR_WITHOUT_STACKTRACE);
+            infoLogger.info(INPUT.ERROR_WITH_NESTED_CAUSE);
 
-            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITHOUT_STACKTRACE);
+            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_NESTED_CAUSE);
         });
 
-        it('should format error with stacktrace', () =>
+        it('should join multiple values with a space', () =>
         {
-            logger.info(INPUT.ERROR_WITH_STACKTRACE);
+            infoLogger.info(...INPUT.MULTIPLE_VALUES);
 
-            expect(writer.lastMessage).toMatch(OUTPUT.ERROR_WITH_STACKTRACE);
+            expect(writer.lastMessage).toMatch(OUTPUT.MULTIPLE_VALUES);
         });
     });
 });
