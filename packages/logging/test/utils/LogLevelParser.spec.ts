@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { LogLevels } from '../../src/definitions/LogLevel';
+import { LogLevels } from '../../src';
 import InvalidLogLevel from '../../src/errors/InvalidLogLevel';
 import LogLevelParser from '../../src/utils/LogLevelParser';
 

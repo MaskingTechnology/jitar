@@ -1,6 +1,6 @@
 
-import { LogLevel, LogLevels } from './definitions/LogLevel';
-import type Writer from './Writer';
+import LogLevels, { type LogLevel } from './definitions/LogLevels';
+import type Writer from './interfaces/Writer';
 
 export default class Logger
 {

@@ -1,5 +1,5 @@
 
-import type Writer from '../../src/Writer';
+import type Writer from '../../src/interfaces/Writer';
 
 class MemoryWriter implements Writer
 {

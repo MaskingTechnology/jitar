@@ -29,11 +29,12 @@ This package has no dependencies.
 src/
 ├── index.ts                     ← Public API exports
 ├── Logger.ts                    ← Core logging class
-├── Writer.ts                    ← Writer interface
 ├── definitions/
-│   └── LogLevel.ts              ← LogLevels const + LogLevel type
+│   └── LogLevels.ts             ← LogLevels const + LogLevel type
 ├── errors/
 │   └── InvalidLogLevel.ts       ← Custom error for invalid log level strings
+├── interfaces/
+│   └── Writer.ts                ← Writer interface (internal)
 └── utils/
     └── LogLevelParser.ts        ← String-to-LogLevel parser
 ```
@@ -46,9 +47,9 @@ src/
 |---|---|
 | `src/index.ts` | Re-exports `LogLevel`, `LogLevels`, `Logger` and `LogLevelParser`. |
 | `src/Logger.ts` | Main class. Accepts a `LogLevel` (default: `INFO`) and a `Writer` (default: `console`). Formats messages with `[timestamp][LEVEL]` prefix. |
-| `src/Writer.ts` | Internal interface defining `debug`, `info`, `warn`, `error` methods (not exported). |
-| `src/definitions/LogLevel.ts` | Defines `LogLevels` as a `const` object (`DEBUG: 0` through `FATAL: 4`) and derives the `LogLevel` type from it. |
+| `src/definitions/LogLevels.ts` | Defines `LogLevels` as a `const` object (`DEBUG: 0` through `FATAL: 4`) and derives the `LogLevel` type from it. |
 | `src/errors/InvalidLogLevel.ts` | Custom `Error` subclass thrown when `LogLevelParser.parse` receives an unrecognized level string. |
+| `src/interfaces/Writer.ts` | Internal interface defining `debug`, `info`, `warn`, `error` methods (not exported). |
 | `src/utils/LogLevelParser.ts` | Parses a string (case-insensitive) into a `LogLevel`. Throws `InvalidLogLevel` for unrecognized values. |
 
 ### Decisions
@@ -100,7 +101,7 @@ Always run `npm run lint` after making changes. A full `npm run build:all` must 
 
 To add a new log level:
 
-1. Add the level to `LogLevels` in `src/definitions/LogLevel.ts` with the next numeric value.
+1. Add the level to `LogLevels` in `src/definitions/LogLevels.ts` with the next numeric value.
 2. Add a corresponding method to `Logger.ts` that checks against the new level and calls the appropriate `writer` method.
 3. Add the level string case to `LogLevelParser.parse()`.
 4. Update test fixtures in `test/fixtures/loggers.fixture.ts` and add corresponding tests.
