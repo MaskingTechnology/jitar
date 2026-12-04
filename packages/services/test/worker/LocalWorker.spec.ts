@@ -117,6 +117,28 @@ describe('worker/LocalWorker', () =>
             expect(remote.connected).toBeFalsy();
             expect(stoppingWorker.state).toBe(States.STOPPED);
         });
+
+        it('should stop when removing itself from the gateway fails', async () =>
+        {
+            const goneGatewayWorker = LOCAL_WORKERS.GONE_GATEWAY;
+
+            await goneGatewayWorker.stop();
+
+            expect(REMOTES.GONE_GATEWAY.connected).toBeFalsy();
+            expect(goneGatewayWorker.getProcedureNames()).toEqual([]);
+            expect(goneGatewayWorker.state).toBe(States.STOPPED);
+        });
+
+        it('should stop its managers, be stopped and rethrow when stopping the gateway fails', async () =>
+        {
+            const notDisconnectingWorker = LOCAL_WORKERS.NOT_DISCONNECTING;
+
+            const promise = notDisconnectingWorker.stop();
+
+            await expect(promise).rejects.toEqual(new ServerError());
+            expect(notDisconnectingWorker.getProcedureNames()).toEqual([]);
+            expect(notDisconnectingWorker.state).toBe(States.STOPPED);
+        });
     });
 
     describe('.getProcedureNames()', () =>

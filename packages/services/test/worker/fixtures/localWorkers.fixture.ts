@@ -76,6 +76,13 @@ const failingWorker = createWorker({ trustKey, remote: REMOTES.FAILING_GATEWAY, 
 await failingWorker.start();
 failingWorker.id = VALUES.UNKNOWN_WORKER_ID;
 
+// Their gateways fail when stopping, the first one is already gone
+const goneGatewayWorker = createWorker({ trustKey, remote: REMOTES.GONE_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.GONE });
+await goneGatewayWorker.start();
+
+const notDisconnectingWorker = createWorker({ trustKey, remote: REMOTES.NOT_DISCONNECTING_GATEWAY, registerAtGateway: true, scheduleManager: SCHEDULE_MANAGERS.NOT_DISCONNECTING });
+await notDisconnectingWorker.start();
+
 export const LOCAL_WORKERS =
 {
     PUBLIC: publicWorker,
@@ -88,5 +95,7 @@ export const LOCAL_WORKERS =
     STOPPING: stoppingWorker,
     REPORTING: reportingWorker,
     FORGOTTEN: forgottenWorker,
-    FAILING: failingWorker
+    FAILING: failingWorker,
+    GONE_GATEWAY: goneGatewayWorker,
+    NOT_DISCONNECTING: notDisconnectingWorker
 };

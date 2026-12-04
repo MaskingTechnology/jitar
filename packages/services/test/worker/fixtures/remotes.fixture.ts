@@ -14,6 +14,8 @@ export const REMOTES =
     REPORTING_GATEWAY: new TestRemote(),
     FORGETFUL_GATEWAY: new TestRemote({ unknownWorkerId: VALUES.UNKNOWN_WORKER_ID }),
     FAILING_GATEWAY: new TestRemote({ failReport: true }),
+    GONE_GATEWAY: new TestRemote({ failRemoveWorker: true }),
+    NOT_DISCONNECTING_GATEWAY: new TestRemote({ failDisconnect: true }),
 
     // For remote workers
     WORKER: new TestRemote(),

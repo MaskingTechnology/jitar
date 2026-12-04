@@ -131,7 +131,7 @@ Every service is built with an internal `Proxy`. The `Proxy` holds both a `Runne
 
 #### State machine
 
-All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering.
+All services use `StateManager` with five states: `starting`, `available`, `unavailable`, `stopping`, `stopped`. The `ReportedStateManager` extends this with time-based degradation (unavailable after 6s, stopped after 18s without a report; thresholds are configurable via the constructor and `RemoteWorkerBuilder`). A `RemoteWorker` counts its start (when the gateway adds it) as its first report, so it is `available` right after registering. A stop always ends in `stopped`, also when its task fails (the error is rethrown), so the service can be started again.
 
 #### Serialization
 
@@ -172,6 +172,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 - **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors.
 - **Worker lifecycle**: Workers are assigned UUIDs by `WorkerManager` via `IdGenerator`. They are removed when their state degrades to `STOPPED` during monitoring.
 - **Re-registration**: The gateway forgets a worker id when it restarts or its monitor removes the worker. `UnknownWorker` is a `NotFound` (404), so a `LocalWorker` whose report fails with `NotFound` registers again, takes the new id and reports its state with it. Other report errors are rethrown (and logged by the scheduled task).
+- **Worker stop**: `LocalWorker.stop()` removes itself from the gateway best-effort (the gateway is often gone already, and otherwise its monitor drops the worker), then stops the gateway, health manager and execution manager with `Promise.allSettled` and rethrows the first failure.
 - **Round-robin balancing**: `WorkerBalancer` filters to available workers only, cycling through them. When no workers are available, it throws `NoWorkerAvailable`.
 - **Serialization headers**: The `X-Jitar-Data-Encoding` header is managed by `LocalWorker`. Do not modify this without understanding the serialization contract.
 - **Avoid adding new top-level exports** without updating `src/index.ts` and considering whether the type should be public.

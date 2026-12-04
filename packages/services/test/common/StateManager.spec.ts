@@ -69,6 +69,20 @@ describe('common/StateManager', () =>
 
             expect(TASKS.STOP_STOPPED.called).toBeFalsy();
         });
+
+        it('should be stopped and rethrow when the task fails, and start again afterwards', async () =>
+        {
+            const failingManager = STATE_MANAGERS.FAILING_STOP;
+
+            const promise = failingManager.stop(TASKS.FAILING);
+
+            await expect(promise).rejects.toBe(ERRORS.TASK);
+            expect(failingManager.state).toBe(States.STOPPED);
+
+            await failingManager.start(TASKS.START_AFTER_FAILED_STOP.run);
+
+            expect(TASKS.START_AFTER_FAILED_STOP.called).toBeTruthy();
+        });
     });
 
     describe('.isStarted()', () =>

@@ -20,5 +20,6 @@ export const TASKS =
     START_STARTED: new MemoryTask(),
     STOP: new MemoryTask(),
     STOP_STOPPED: new MemoryTask(),
+    START_AFTER_FAILED_STOP: new MemoryTask(),
     FAILING: async (): Promise<void> => { throw ERRORS.TASK; }
 };

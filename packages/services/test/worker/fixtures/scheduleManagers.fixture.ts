@@ -8,5 +8,7 @@ export const SCHEDULE_MANAGERS =
     STOPPING: new TestScheduleManager(),
     REPORTING: new TestScheduleManager(),
     FORGOTTEN: new TestScheduleManager(),
-    FAILING: new TestScheduleManager()
+    FAILING: new TestScheduleManager(),
+    GONE: new TestScheduleManager(),
+    NOT_DISCONNECTING: new TestScheduleManager()
 };

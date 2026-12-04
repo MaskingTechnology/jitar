@@ -13,6 +13,9 @@ startedManager.setAvailable();
 const stoppingManager = new StateManager();
 stoppingManager.setAvailable();
 
+const failingStopManager = new StateManager();
+failingStopManager.setAvailable();
+
 const settingManager = new StateManager();
 
 export const STATE_MANAGERS =
@@ -22,5 +25,6 @@ export const STATE_MANAGERS =
     FAILING_START: failingStartManager,
     STARTED: startedManager,
     STOPPING: stoppingManager,
+    FAILING_STOP: failingStopManager,
     SETTING: settingManager
 };

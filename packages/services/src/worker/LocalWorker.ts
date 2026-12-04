@@ -99,22 +99,22 @@ export default class LocalWorker implements Worker
     {
         return this.#stateManager.stop(async () =>
         {
-            if (this.#gateway !== undefined)
-            {
-                if (this.#id !== undefined)
-                {
-                    this.#reportTask.stop();
+            await this.#deregister();
 
-                    await this.#gateway.removeWorker(this.#id, this.#trustKey);
-                }
-
-                await this.#gateway.stop();
-            }
-            
-            await Promise.all([
+            // Everything gets stopped, even when one of them fails
+            const results = await Promise.allSettled(
+            [
+                this.#gateway?.stop(),
                 this.#healthManager.stop(),
                 this.#executionManager.stop()
             ]);
+
+            const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+            if (failure !== undefined)
+            {
+                throw failure.reason;
+            }
         });
     }
 
@@ -279,6 +279,26 @@ export default class LocalWorker implements Worker
         const deserializedResult = await this.#serializer.deserialize(response.result);
 
         return new Response(response.status, deserializedResult, response.headers);
+    }
+
+    async #deregister(): Promise<void>
+    {
+        if (this.#gateway === undefined || this.#id === undefined)
+        {
+            return;
+        }
+
+        this.#reportTask.stop();
+
+        try
+        {
+            await this.#gateway.removeWorker(this.#id, this.#trustKey);
+        }
+        catch
+        {
+            // Best-effort: the gateway is often already gone when a cluster shuts down,
+            // and otherwise its monitor removes the worker once it stops reporting
+        }
     }
 
     async #report(): Promise<void>
