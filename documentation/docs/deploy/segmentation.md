@@ -118,6 +118,10 @@ By default a function has private access. This means that the function can only 
 
 Protected functions can be called from outside, but only if the client is trusted. This is useful for functions that need to be called by other segments, but not by external applications.
 
+::: warning KEEP IN MIND
+The protection only works when the worker has a [trust key](#trusted-clients). A worker without a `trustKey` trusts every client, so its protected functions can be called by anyone, just like public functions. Always configure a trust key on workers that load segments with protected functions.
+:::
+
 Functions that need to be accessible from outside need to have the public access level.
 
 ::: tip PRO TIP

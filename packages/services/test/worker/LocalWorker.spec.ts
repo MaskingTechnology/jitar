@@ -295,6 +295,15 @@ describe('worker/LocalWorker', () =>
             await expect(promise).rejects.toEqual(new RequestNotTrusted());
         });
 
+        it('should run a protected procedure without trust key when the worker has none', async () =>
+        {
+            const request = new Request('protected', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
+
+            const response = await publicWorker.run(request);
+
+            expect(response.result).toBe('protected');
+        });
+
         it('should not run a private procedure', async () =>
         {
             const request = new Request('private', Version.DEFAULT, new Map(), new Map(), RunModes.NORMAL);
