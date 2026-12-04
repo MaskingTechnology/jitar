@@ -7,6 +7,7 @@ import type { Serializer } from '@jitar/serialization';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
+import TrustKeyComparer from '../common/utils/TrustKeyComparer';
 import Gateway from '../gateway/Gateway';
 import Worker from './Worker';
 
@@ -44,6 +45,7 @@ export default class LocalWorker implements Worker
     readonly #reportTask: ScheduledTask;
 
     readonly #stateManager = new StateManager();
+    readonly #trustKeyComparer = new TrustKeyComparer();
 
     constructor(configuration: Configuration)
     {
@@ -249,7 +251,7 @@ export default class LocalWorker implements Worker
 
         const trustKey = request.getHeader(HeaderKeys.JITAR_TRUST_KEY);
 
-        return this.#trustKey !== trustKey;
+        return this.#trustKeyComparer.equals(this.#trustKey, trustKey) === false;
     }
 
     async #runRemote(request: Request): Promise<Response>

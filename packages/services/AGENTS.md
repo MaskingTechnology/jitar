@@ -40,7 +40,7 @@ The package is **private** (`"private": true`) — it is not published and is co
 | `RunnerService`       | interface | `Runner` + `Service` with procedure management |
 | `ProviderService`     | interface | `Service` with `provide(filename)` |
 
-**Not exported** (internal): error classes, `IdGenerator`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
+**Not exported** (internal): error classes, `IdGenerator`, `TrustKeyComparer`, `StateManager`, `ReportedStateManager`, `WorkerBalancer`, the `Repository` interface, state definitions (only `States` and the `State` type are exported; `PoolStates` is internal to `RequestPool`), and fixture utilities.
 
 ## Dependencies
 
@@ -70,7 +70,8 @@ src/
 │   ├── StateManager.ts         ← Service state machine
 │   ├── ReportedStateManager.ts ← Time-based state degradation
 │   ├── definitions/            ← States, PoolStates
-│   └── errors/                 ← InvalidPoolSize, RequestCancelled
+│   ├── errors/                 ← InvalidPoolSize, RequestCancelled
+│   └── utils/                  ← TrustKeyComparer
 ├── gateway/
 │   ├── Gateway.ts              ← Gateway interface
 │   ├── LocalGateway.ts         ← Manages local workers
@@ -171,7 +172,7 @@ The `LocalWorker` handles serialization via the `X-Jitar-Data-Encoding: serializ
 
 - **Do not change the package to public.** It is intentionally private.
 - **Do not modify the root `tsconfig.json`** from this package — it extends the monorepo root.
-- **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors.
+- **Trust key validation**: `LocalGateway` checks the trust key on `addWorker` (the worker's key), `reportWorker` and `removeWorker` (the optional `trustKey` argument), and throws `InvalidTrustKey` when it has a key and the given one is missing or different. The check comes before the worker lookup, so an untrusted caller can't probe for worker ids. `LocalWorker` rejects untrusted requests to non-public procedures; it reads and sends the trust key in the `HeaderKeys.JITAR_TRUST_KEY` request header (`src/worker/definitions/HeaderKeys.ts`, exported so the runtime and http use the same name). Both throw `Unauthorized`-derived errors. Both compare keys with `TrustKeyComparer` (`src/common/utils/`), which checks every character instead of stopping at the first difference, so the code doesn't reveal how much of a guessed key is right. It is not guaranteed to be constant-time, because the JavaScript engine can still optimize it into data-dependent timing; this remaining risk is accepted. Don't go back to `!==` or `===`, and don't use `node:crypto`'s `timingSafeEqual`: `LocalWorker` is part of the browser bundle.
 - **Worker lifecycle**: Workers are assigned UUIDs by `WorkerManager` via `IdGenerator`. They are removed when their state degrades to `STOPPED` during monitoring.
 - **Re-registration**: The gateway forgets a worker id when it restarts or its monitor removes the worker. `UnknownWorker` is a `NotFound` (404), so a `LocalWorker` whose report fails with `NotFound` registers again, takes the new id and reports its state with it. Other report errors are rethrown (and logged by the scheduled task).
 - **Worker stop**: `LocalWorker.stop()` removes itself from the gateway best-effort (the gateway is often gone already, and otherwise its monitor drops the worker), then stops the gateway, health manager and execution manager with `Promise.allSettled` and rethrows the first failure.

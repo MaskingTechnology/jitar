@@ -5,6 +5,7 @@ import { HealthManager } from '@jitar/health';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
+import TrustKeyComparer from '../common/utils/TrustKeyComparer';
 import type Worker from '../worker/Worker';
 
 import Gateway from './Gateway';
@@ -27,6 +28,7 @@ export default class LocalGateway implements Gateway
     readonly #workerManager: WorkerManager;
 
     readonly #stateManager = new StateManager();
+    readonly #trustKeyComparer = new TrustKeyComparer();
 
     constructor(configuration: Configuration)
     {
@@ -149,6 +151,7 @@ export default class LocalGateway implements Gateway
 
     #isInvalidTrustKey(trustKey?: string): boolean
     {
-        return this.#trustKey !== undefined && trustKey !== this.#trustKey;
+        return this.#trustKey !== undefined
+            && this.#trustKeyComparer.equals(this.#trustKey, trustKey) === false;
     }
 }
