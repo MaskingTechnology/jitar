@@ -19,30 +19,46 @@ export default class ConfigurationBuilder
 
     async build(filename: string): Promise<ServiceConfiguration>
     {
+        // A service has no default values, so the file is always required.
+        await this.#assertExists(filename);
+
+        const content = await this.#reader.read(filename);
+
+        this.#assertValid(content, filename);
+
+        const configuration = content as Omit<ServiceConfiguration, 'meta'>;
+
+        return this.#createConfiguration(configuration, filename);
+    }
+
+    async #assertExists(filename: string): Promise<void>
+    {
         const fileExists = await this.#reader.exists(filename);
 
-        // A service has no default values, so the file is always required.
         if (fileExists === false)
         {
             throw new ConfigurationFileNotFound(filename);
         }
+    }
 
-        const content = await this.#reader.read(filename);
+    #assertValid(content: Record<string, unknown>, filename: string): void
+    {
         const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
             throw new ServiceConfigurationInvalid(filename, validation);
         }
+    }
 
-        const configuration = content as Omit<ServiceConfiguration, 'meta'>;
-
+    #createConfiguration(configuration: Omit<ServiceConfiguration, 'meta'>, configFile: string): ServiceConfiguration
+    {
         return {
             ...configuration,
             meta:
             {
                 root: this.#reader.getRootPath(),
-                configFile: filename
+                configFile
             }
         };
     }

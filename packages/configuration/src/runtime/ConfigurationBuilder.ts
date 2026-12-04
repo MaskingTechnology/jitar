@@ -28,15 +28,34 @@ export default class ConfigurationBuilder
 
         const configFile = filename ?? DefaultValues.FILENAME;
         const content = await this.#reader.read(configFile);
+
+        this.#assertValid(content, configFile);
+
+        return this.#createConfiguration(content, configFile);
+    }
+
+    async #assertExists(filename: string): Promise<void>
+    {
+        const fileExists = await this.#reader.exists(filename);
+
+        if (fileExists === false)
+        {
+            throw new ConfigurationFileNotFound(filename);
+        }
+    }
+
+    #assertValid(content: Record<string, unknown>, configFile: string): void
+    {
         const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
             throw new RuntimeConfigurationInvalid(configFile, validation);
         }
+    }
 
-        const configuration = content as Partial<RuntimeConfiguration>;
-
+    #createConfiguration(configuration: Partial<RuntimeConfiguration>, configFile: string): RuntimeConfiguration
+    {
         return {
             source: configuration.source ?? DefaultValues.SOURCE,
             target: configuration.target ?? DefaultValues.TARGET,
@@ -52,15 +71,5 @@ export default class ConfigurationBuilder
                 configFile
             }
         };
-    }
-
-    async #assertExists(filename: string): Promise<void>
-    {
-        const fileExists = await this.#reader.exists(filename);
-
-        if (fileExists === false)
-        {
-            throw new ConfigurationFileNotFound(filename);
-        }
     }
 }

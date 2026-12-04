@@ -21,15 +21,20 @@ export default class Configurator
             return;
         }
 
+        await this.#assertExists(filename);
+
+        const path = this.#fileManager.getAbsolutePath(filename);
+
+        dotenv.config({ path, quiet: true });
+    }
+
+    async #assertExists(filename: string): Promise<void>
+    {
         const fileExists = await this.#fileManager.exists(filename);
 
         if (fileExists === false)
         {
             throw new EnvironmentFileNotFound(filename);
         }
-
-        const path = this.#fileManager.getAbsolutePath(filename);
-
-        dotenv.config({ path, quiet: true });
     }
 }
