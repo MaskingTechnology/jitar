@@ -47,18 +47,19 @@ function createLocalWorker(): LocalWorker
     return new LocalWorker({ url, trustKey, executionManager, serializer, healthManager, scheduleManager });
 }
 
-function createLocalGateway(): LocalGateway
+function createLocalGateway(trustKey?: string): LocalGateway
 {
     const healthManager = new HealthManager(sourcingManager);
     const workerManager = new WorkerManager(scheduleManager);
 
-    return new LocalGateway({ url, healthManager, workerManager });
+    return new LocalGateway({ url, trustKey, healthManager, workerManager });
 }
 
 export const SERVERS =
 {
     WORKER: createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [MIDDLEWARES.MEMORY]),
     GATEWAY: createServer(new DummyProvider(), createLocalGateway()),
+    PROTECTED_GATEWAY: createServer(new DummyProvider(), createLocalGateway(VALUES.TRUST_KEY)),
     HEALTH_FAILING: createServer(PROVIDERS.HEALTH_FAILING, new DummyRunner()),
     RESOURCES_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.FAILING),
     TEAR_DOWN_FAILING: createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.TEAR_DOWN_FAILING),

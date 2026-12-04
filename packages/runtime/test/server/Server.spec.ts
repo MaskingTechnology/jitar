@@ -14,6 +14,7 @@ import { ERRORS, FILES, PROVIDERS, SERVERS, SOURCING_MANAGERS, VALUES, MIDDLEWAR
 
 const workerServer = SERVERS.WORKER;
 const gatewayServer = SERVERS.GATEWAY;
+const protectedGatewayServer = SERVERS.PROTECTED_GATEWAY;
 const healthFailingServer = SERVERS.HEALTH_FAILING;
 const resourcesFailingServer = SERVERS.RESOURCES_FAILING;
 
@@ -26,14 +27,14 @@ describe('server/Server', () =>
 {
     beforeAll(async () =>
     {
-        await Promise.all([workerServer.start(), gatewayServer.start(), healthFailingServer.start()]);
+        await Promise.all([workerServer.start(), gatewayServer.start(), protectedGatewayServer.start(), healthFailingServer.start()]);
 
         PROVIDERS.HEALTH_FAILING.becomeUnhealthy();
     });
 
     afterAll(async () =>
     {
-        await Promise.all([workerServer.stop(), gatewayServer.stop(), healthFailingServer.stop()]);
+        await Promise.all([workerServer.stop(), gatewayServer.stop(), protectedGatewayServer.stop(), healthFailingServer.stop()]);
     });
 
     describe('.start()', () =>
@@ -384,6 +385,23 @@ describe('server/Server', () =>
             expect(response).toEqual({ result: undefined, contentType: ContentTypes.UNDEFINED, headers: {}, status: StatusCodes.OK });
         });
 
+        it('should report the state of a known worker with a valid trust key to a protected gateway', async () =>
+        {
+            const addResponse = await protectedGatewayServer.addWorker({ url: VALUES.WORKER_URL, procedureNames: ['remote'], trustKey: VALUES.TRUST_KEY });
+            const { id } = addResponse.result as { id: string };
+
+            const response = await protectedGatewayServer.reportWorker({ id, state: 'available', trustKey: VALUES.TRUST_KEY });
+
+            expect(response).toEqual({ result: undefined, contentType: ContentTypes.UNDEFINED, headers: {}, status: StatusCodes.OK });
+        });
+
+        it('should respond unauthorized for a missing trust key to a protected gateway', async () =>
+        {
+            const response = await protectedGatewayServer.reportWorker({ id: 'unknown', state: 'available' });
+
+            expect(response).toEqual({ result: 'Invalid trust key', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.UNAUTHORIZED });
+        });
+
         it('should respond bad request for an invalid state', async () =>
         {
             const response = await gatewayServer.reportWorker({ id: 'unknown', state: 'invalid' });
@@ -409,6 +427,23 @@ describe('server/Server', () =>
             const response = await gatewayServer.removeWorker({ id });
 
             expect(response).toEqual({ result: undefined, contentType: ContentTypes.UNDEFINED, headers: {}, status: StatusCodes.OK });
+        });
+
+        it('should remove a known worker with a valid trust key from a protected gateway', async () =>
+        {
+            const addResponse = await protectedGatewayServer.addWorker({ url: VALUES.WORKER_URL, procedureNames: ['remote'], trustKey: VALUES.TRUST_KEY });
+            const { id } = addResponse.result as { id: string };
+
+            const response = await protectedGatewayServer.removeWorker({ id, trustKey: VALUES.TRUST_KEY });
+
+            expect(response).toEqual({ result: undefined, contentType: ContentTypes.UNDEFINED, headers: {}, status: StatusCodes.OK });
+        });
+
+        it('should respond unauthorized for an invalid trust key to a protected gateway', async () =>
+        {
+            const response = await protectedGatewayServer.removeWorker({ id: 'unknown', trustKey: 'invalid' });
+
+            expect(response).toEqual({ result: 'Invalid trust key', contentType: ContentTypes.TEXT, headers: {}, status: StatusCodes.UNAUTHORIZED });
         });
 
         it('should respond bad request when the server has no local gateway', async () =>

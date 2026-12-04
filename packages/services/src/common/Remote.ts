@@ -18,9 +18,9 @@ interface Remote
 
     addWorker(workerUrl: string, procedureNames: string[], trustKey?: string): Promise<string>;
 
-    reportWorker(id: string, state: State): Promise<void>;
+    reportWorker(id: string, state: State, trustKey?: string): Promise<void>;
 
-    removeWorker(id: string): Promise<void>;
+    removeWorker(id: string, trustKey?: string): Promise<void>;
 
     run(request: Request): Promise<ResultResponse>;
 }

@@ -8,7 +8,8 @@ const VALUES = {
         IS_UNHEALTHY: 'https://is.unhealthy',
         ADD_WORKER_VALID: 'https://valid.add.worker.remote',
         ADD_WORKER_INVALID_ID: 'https://invalid.add.worker.id.remote',
-        ADD_WORKER_INVALID_REQUEST: 'https://invalid.add.worker.request.remote'
+        ADD_WORKER_INVALID_REQUEST: 'https://invalid.add.worker.request.remote',
+        MANAGE_WORKER: 'https://manage.worker.remote'
     },
 
     URI: {
@@ -20,6 +21,8 @@ const VALUES = {
         ADD_WORKER_VALID: 'https://valid.add.worker.remote/workers',
         ADD_WORKER_INVALID_ID: 'https://invalid.add.worker.id.remote/workers',
         ADD_WORKER_INVALID_REQUEST: 'https://invalid.add.worker.request.remote/workers',
+        REPORT_WORKER: 'https://manage.worker.remote/workers/1/report',
+        REMOVE_WORKER: 'https://manage.worker.remote/workers/1',
         RUN_VALID: 'https://dummy.remote/rpc/helloWorld',
         RUN_BAD_REQUEST: 'https://dummy.remote/rpc/badRequest'
     },
@@ -28,6 +31,9 @@ const VALUES = {
         FILE_WITH_CONTENT_TYPE: 'index.html',
         FILE_WITH_DEFAULT_CONTENT_TYPE: 'index.bin',
         ADD_WORKER: 'https://worker.remote',
+        WORKER_ID: '1',
+        WORKER_STATE: 'available' as const,
+        TRUST_KEY: 'trust-key',
         RUN_VALID: new Request(
             'helloWorld', 
             new Version(1, 0, 0),
@@ -83,6 +89,16 @@ const VALUES = {
         ADD_WORKER_INVALID_REQUEST: new Response(
             '123',
             { status: 200, headers: { 'Content-Type': 'text/plain' } }
+        ),
+
+        REPORT_WORKER: new Response(
+            null,
+            { status: 200 }
+        ),
+
+        REMOVE_WORKER: new Response(
+            null,
+            { status: 200 }
         ),
 
         RUN_VALID: new Response(

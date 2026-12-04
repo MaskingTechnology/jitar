@@ -269,7 +269,7 @@ export default class Server extends Runtime
 
             const gateway = this.#extractLocalGatewayFromProxy();
 
-            await gateway.reportWorker(reportRequest.id, state);
+            await gateway.reportWorker(reportRequest.id, state, reportRequest.trustKey);
 
             this.#logger.debug(`Reported worker: ${reportRequest.id}`);
 
@@ -293,7 +293,7 @@ export default class Server extends Runtime
 
             const gateway = this.#extractLocalGatewayFromProxy();
 
-            await gateway.removeWorker(removeRequest.id);
+            await gateway.removeWorker(removeRequest.id, removeRequest.trustKey);
 
             this.#logger.info(`Removed worker: ${removeRequest.id}`);
 

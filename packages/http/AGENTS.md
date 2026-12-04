@@ -69,8 +69,10 @@ Implements the `Remote` interface. Key responsibilities:
 - **`provide(filename)`** — Retrieves a static file from the server, inferring the content type from the response headers (defaults to `application/octet-stream`).
 - **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
 - **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
-- **`reportWorker(id, state)`** — Reports a worker's state.
-- **`removeWorker(id)`** — Removes a registered worker.
+- **`reportWorker(id, state, trustKey?)`** — Reports a worker's state.
+- **`removeWorker(id, trustKey?)`** — Removes a registered worker.
+
+Both send the trust key (when given) in the `x-jitar-trust-key` header, because a DELETE request has no body. `addWorker` sends it in the body.
 
 Error handling: Responses with status codes outside 200–399 trigger an `ErrorConverter` to produce an appropriate error. The `#callRemote` method has a `throwOnError` parameter to control this behavior.
 
@@ -106,8 +108,8 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
   - `GET /health/status` — Simple health check (`true`/`false`)
   - `GET/POST/OPTIONS /rpc/*procedure` — Procedure invocation (GET via query parameters, POST via body, OPTIONS performs a dry run via `RunModes.DRY`)
   - `POST /workers` — Add a worker
-  - `POST /workers/:id/report` — Report worker state
-  - `DELETE /workers/:id` — Remove a worker
+  - `POST /workers/:id/report` — Report worker state (trust key from the `x-jitar-trust-key` header)
+  - `DELETE /workers/:id` — Remove a worker (trust key from the `x-jitar-trust-key` header)
   - Fallback (any unmatched request) — File serving (static file provision)
 
 - **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces body size limits, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
@@ -151,7 +153,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 | File | Description |
 |---|---|
 | `Defaults` | Default configuration values (port, body limit, proxied flag) |
-| `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, etc.) |
+| `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.) |
 | `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
 | `IgnoredHeaderKeys` | Headers to exclude from forwarding (connection, content-length, accept-encoding, user-agent, keep-alive) |
 | `HttpConfiguration` | Configuration type for the HTTP server |

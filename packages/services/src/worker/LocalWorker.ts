@@ -103,7 +103,7 @@ export default class LocalWorker implements Worker
                 {
                     this.#reportTask.stop();
 
-                    await this.#gateway.removeWorker(this.#id);
+                    await this.#gateway.removeWorker(this.#id, this.#trustKey);
                 }
 
                 await this.#gateway.stop();
@@ -155,7 +155,7 @@ export default class LocalWorker implements Worker
             return;
         }
 
-        return this.#gateway.reportWorker(this.#id, state);
+        return this.#gateway.reportWorker(this.#id, state, this.#trustKey);
     }
 
     async run(request: Request): Promise<Response>

@@ -54,13 +54,13 @@ export class TestRemote implements Remote
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    async reportWorker(id: string, state: State): Promise<void>
+    async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
         // Accepts every report
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    removeWorker(id: string): Promise<void>
+    removeWorker(id: string, trustKey?: string): Promise<void>
     {
         throw new NotImplemented();
     }

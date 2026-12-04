@@ -113,6 +113,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
   - `POST /workers` → `addWorker(AddWorkerRequest)` — Add worker
   - `POST /workers/:id/report` → `reportWorker(ReportWorkerRequest)` — Report worker state
   - `DELETE /workers/:id` → `removeWorker(RemoveWorkerRequest)` — Remove worker
+  - The worker operations pass the request's trust key to the gateway; a gateway with a trust key answers a missing or wrong key with `InvalidTrustKey` (401).
   - `GET /:filename` → `provide(ProvideRequest)` — File provision
 - **`runInternal(request)`** — Runs directly on the proxy, bypassing middleware.
 - **`#determineStatusCode(error)`** — Maps error types to HTTP-like status codes (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, ServiceUnavailable→503, Teapot→418, Unauthorized→401, all others→500).
@@ -201,8 +202,8 @@ A pre-registered `Segment('@jitar')` that includes all execution-related error t
 |---|---|
 | `RunRequest` | Procedure invocation: `{ fqn, version?, args, headers, mode }` |
 | `AddWorkerRequest` | Worker registration: `{ url, procedureNames, trustKey? }` |
-| `RemoveWorkerRequest` | Worker removal: `{ id }` |
-| `ReportWorkerRequest` | Worker state report: `{ id, state }` |
+| `RemoveWorkerRequest` | Worker removal: `{ id, trustKey? }` |
+| `ReportWorkerRequest` | Worker state report: `{ id, state, trustKey? }` |
 | `ProvideRequest` | File provision: `{ filename }` |
 
 ## Error Handling

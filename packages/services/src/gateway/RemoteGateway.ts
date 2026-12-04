@@ -85,14 +85,14 @@ export default class RemoteGateway implements Gateway
         return this.#remote.addWorker(worker.url, worker.getProcedureNames(), worker.trustKey);
     }
 
-    reportWorker(id: string, state: State): Promise<void>
+    reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
-        return this.#remote.reportWorker(id, state);
+        return this.#remote.reportWorker(id, state, trustKey);
     }
 
-    removeWorker(id: string): Promise<void>
+    removeWorker(id: string, trustKey?: string): Promise<void>
     {
-        return this.#remote.removeWorker(id);
+        return this.#remote.removeWorker(id, trustKey);
     }
 
     run(request: Request): Promise<Response>

@@ -6,6 +6,7 @@ const HeaderKeys =
     CONTENT_TYPE_OPTIONS: 'x-content-type-options',
     JITAR_CONTENT_TYPE: 'x-jitar-content-type',
     JITAR_PROCEDURE_VERSION: 'x-jitar-procedure-version',
+    JITAR_TRUST_KEY: 'x-jitar-trust-key',
     X_FORWARDED_PROTO: 'x-forwarded-proto',
     X_FORWARDED_HOST: 'x-forwarded-host',
     X_FORWARDED_FOR: 'x-forwarded-for',

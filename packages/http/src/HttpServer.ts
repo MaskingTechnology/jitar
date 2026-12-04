@@ -198,12 +198,18 @@ export default class HttpServer
 
     async #reportWorker(request: Request, response: Response): Promise<Response>
     {
-        const args = { id: request.params.id, state: request.body.state };
+        const args =
+        {
+            id: request.params.id,
+            state: request.body.state,
+            trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY]
+        };
 
         const validation = this.#validator.validate(args,
         {
             id: { type: 'string', required: true },
-            state: { type: 'string', required: true }
+            state: { type: 'string', required: true },
+            trustKey: { type: 'string', required: false }
         });
 
         if (validation.valid === false)
@@ -213,10 +219,11 @@ export default class HttpServer
 
         const id = args.id as string;
         const state = args.state as string;
+        const trustKey = args.trustKey as string | undefined;
 
         try
         {
-            const serverResponse = await this.#server.reportWorker({ id, state });
+            const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
 
             return this.#transformResponse(response, serverResponse);
         }
@@ -230,11 +237,12 @@ export default class HttpServer
 
     async #removeWorker(request: Request, response: Response): Promise<Response>
     {
-        const args = { id: request.params.id };
+        const args = { id: request.params.id, trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY] };
 
         const validation = this.#validator.validate(args,
         {
             id: { type: 'string', required: true },
+            trustKey: { type: 'string', required: false }
         });
 
         if (validation.valid === false)
@@ -243,10 +251,11 @@ export default class HttpServer
         }
 
         const id = args.id as string;
+        const trustKey = args.trustKey as string | undefined;
 
         try
         {
-            const serverResponse = await this.#server.removeWorker({ id });
+            const serverResponse = await this.#server.removeWorker({ id, trustKey });
 
             return this.#transformResponse(response, serverResponse);
         }
