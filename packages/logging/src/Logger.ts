@@ -78,20 +78,21 @@ export default class Logger
 
     #interpretValue(value: unknown, level = 0, ancestors: unknown[] = []): string
     {
-        let result: string;
-
-        switch (typeof value)
-        {
-            case 'string': result = value; break;
-            case 'object': result = this.#interpretObject(value, level + 1, ancestors); break;
-            case 'undefined': result = 'undefined'; break;
-            case 'function': result = 'function'; break;
-            default: result = String(value); break;
-        }
-
         const prefix = this.#indent(level);
+        const result = this.#formatValue(value, level, ancestors);
 
         return `${prefix}${result}`;
+    }
+
+    #formatValue(value: unknown, level: number, ancestors: unknown[]): string
+    {
+        switch (typeof value)
+        {
+            case 'string': return value;
+            case 'object': return this.#interpretObject(value, level + 1, ancestors);
+            case 'function': return 'function';
+            default: return String(value);
+        }
     }
 
     #interpretObject(object: unknown, level: number, ancestors: unknown[]): string
