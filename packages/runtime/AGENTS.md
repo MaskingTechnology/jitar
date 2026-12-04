@@ -42,8 +42,8 @@ These members are internal to the package. Don't import them from outside `src/`
 | Package | Usage |
 | --- | --- |
 | `@jitar/configuration` | `ServiceConfiguration`, `GatewayConfiguration`, `WorkerConfiguration`, `RepositoryConfiguration`, `ProxyConfiguration`, `StandaloneConfiguration` |
-| `@jitar/errors` | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServiceUnavailable`, `Teapot`, `Unauthorized` for status code mapping; `ServiceUnavailable` as base of `ServerNotStarted`; `BadRequest` as base of `MissingProcedureName`, `InvalidProcedureName`, `InvalidWorkerState` and `LocalGatewayNotAvailable` |
-| `@jitar/execution` | `ExecutionManager`, `Segment`, `Class`, `Request`, `Response`, `Runner`, `RunModes`, `RunMode`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
+| `@jitar/errors` | `ServiceUnavailable` as base of `ServerNotStarted`; `BadRequest` as base of `MissingProcedureName`, `InvalidProcedureName`, `InvalidWorkerState` and `LocalGatewayNotAvailable` |
+| `@jitar/execution` | `ExecutionManager`, `ErrorConverter` (status code mapping), `Segment`, `Class`, `Request`, `Response`, `Runner`, `RunModes`, `RunMode`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
 | `@jitar/health` | `HealthManager` |
 | `@jitar/logging` | `Logger`, `LogLevel`, `LogLevels` |
 | `@jitar/middleware` | `Middleware`, `MiddlewareManager`, `NextHandler` |
@@ -133,7 +133,7 @@ The `Server` wraps a `LocalProxy` with a configurable runner and provider servic
   - The worker operations pass the request's trust key to the gateway; a gateway with a trust key answers a missing or wrong key with `InvalidTrustKey` (401).
   - `GET /:filename` → `provide(ProvideRequest)` — File provision
 - **`runInternal(request)`** — Runs directly on the proxy, bypassing middleware.
-- **`#determineStatusCode(error)`** — Maps error types to HTTP-like status codes (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, ServiceUnavailable→503, Teapot→418, Unauthorized→401, all others→500).
+- **Status codes** — `#respondError` maps errors to HTTP-like status codes with the `ErrorConverter` of `@jitar/execution` (BadRequest→400, Forbidden→403, NotFound→404, NotImplemented→501, PaymentRequired→402, ServiceUnavailable→503, Teapot→418, Unauthorized→401, all others→500), the same mapping the execution manager and `HttpRemote` use.
 - **`#determineContentType(content)`** — Maps content types (undefined, null, boolean, number, object, string).
 - **`#respondHealth(health)`** — Returns health as JSON.
 - **`#respondHealthStatus(healthy)`** — Returns health as boolean.

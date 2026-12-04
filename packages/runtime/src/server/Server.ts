@@ -1,6 +1,5 @@
 
-import { BadRequest, Forbidden, NotFound, NotImplemented, PaymentRequired, ServiceUnavailable, Teapot, Unauthorized } from '@jitar/errors';
-import { Request, type Response, StatusCodes, Version, VersionParser } from '@jitar/execution';
+import { ErrorConverter, Request, type Response, StatusCodes, Version, VersionParser } from '@jitar/execution';
 import type { Logger } from '@jitar/logging';
 import type { MiddlewareManager } from '@jitar/middleware';
 import { LocalGateway, type LocalProxy, LocalWorker, type RemoteWorkerBuilder, type State, States } from '@jitar/services';
@@ -48,6 +47,7 @@ export default class Server extends Runtime
 
     readonly #logger: Logger;
     readonly #versionParser = new VersionParser();
+    readonly #errorConverter = new ErrorConverter();
 
     #state: LifecycleState = LifecycleStates.CREATED;
 
@@ -485,7 +485,7 @@ export default class Server extends Runtime
         const result = error instanceof Error ? error.message : String(error);
         const contentType = this.#determineContentType(result);
         const headers = {};
-        const status = this.#determineStatusCode(error);
+        const status = this.#errorConverter.toStatus(error);
 
         return { result, contentType, headers, status };
     }
@@ -516,20 +516,6 @@ export default class Server extends Runtime
     #toHeaderRecord(headers: Map<string, string>): Record<string, string>
     {
         return Object.fromEntries(headers);
-    }
-
-    #determineStatusCode(error: unknown): number
-    {
-        if (error instanceof BadRequest) return StatusCodes.BAD_REQUEST;
-        if (error instanceof Forbidden) return StatusCodes.FORBIDDEN;
-        if (error instanceof NotFound) return StatusCodes.NOT_FOUND;
-        if (error instanceof NotImplemented) return StatusCodes.NOT_IMPLEMENTED;
-        if (error instanceof PaymentRequired) return StatusCodes.PAYMENT_REQUIRED;
-        if (error instanceof ServiceUnavailable) return StatusCodes.SERVICE_UNAVAILABLE;
-        if (error instanceof Teapot) return StatusCodes.TEAPOT;
-        if (error instanceof Unauthorized) return StatusCodes.UNAUTHORIZED;
-
-        return StatusCodes.SERVER_ERROR;
     }
 
     #extractLocalGatewayFromProxy(): LocalGateway
