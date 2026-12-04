@@ -1,9 +1,11 @@
 
 import type { GatewayConfiguration, HttpConfiguration, ProxyConfiguration, RemoteWorkerConfiguration, RepositoryConfiguration, ServiceConfiguration, StandaloneConfiguration, WorkerConfiguration } from '../../../src/service';
 
+import { PATHS } from '../../fixtures/paths.fixture';
+
 import { FILENAMES } from './filenames.fixture';
 
-const root = '.';
+const root = PATHS.ROOT;
 const url = 'https://server';
 const fallback = 'index.html';
 const assetRoot = './assets';

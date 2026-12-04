@@ -2,8 +2,9 @@
 import type { RuntimeConfiguration, ServiceConfiguration } from '../../src';
 
 import { FILENAMES } from './filenames.fixture';
+import { PATHS } from './paths.fixture';
 
-const root = '.';
+const root = PATHS.ROOT;
 
 const runtimeInput = { source: './source' };
 

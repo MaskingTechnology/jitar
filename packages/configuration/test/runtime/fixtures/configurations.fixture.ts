@@ -1,9 +1,11 @@
 
 import type { RuntimeConfiguration } from '../../../src/runtime';
 
+import { PATHS } from '../../fixtures/paths.fixture';
+
 import { FILENAMES } from './filenames.fixture';
 
-const root = '.';
+const root = PATHS.ROOT;
 
 // Only the source differs from the default values
 const defaultInput = { source: './default-source' };

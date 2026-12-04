@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EnvironmentVariableNotSet, InvalidConfigurationContent, InvalidConfigurationFile } from '../../src/utils';
 
+import { PATHS } from '../fixtures/paths.fixture';
+
 import { configurationReader, CONFIGURATIONS, ENVIRONMENTS, FILENAMES } from './fixtures';
 
 describe('utils/ConfigurationReader', () =>
@@ -13,7 +15,7 @@ describe('utils/ConfigurationReader', () =>
         {
             const rootPath = configurationReader.getRootPath();
 
-            expect(rootPath).toBe('.');
+            expect(rootPath).toBe(PATHS.ROOT);
         });
     });
 
