@@ -147,7 +147,7 @@ export default class RequestPool implements Runner
         }
     }
 
-    #cancel(item: QueueItem)
+    #cancel(item: QueueItem): void
     {
         item.reject(new RequestCancelled());
     }

@@ -79,7 +79,7 @@ export default class WorkerManager implements Runner
         return worker.id;
     }
 
-    getWorker(id: string)
+    getWorker(id: string): Worker
     {
         const worker = this.#workers.get(id);
 

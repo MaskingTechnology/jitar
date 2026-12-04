@@ -63,11 +63,12 @@ export default class LocalWorker implements Worker
         this.#reportTask = scheduleManager.create(() => this.#report(), configuration.reportInterval);
     }
 
+    // Typed, because without it the getter takes the type of the setter's parameter (string)
     get id(): string | undefined { return this.#id; }
 
     set id(id: string) { this.#id = id; }
 
-    get state(): State { return this.#stateManager.state; }
+    get state() { return this.#stateManager.state; }
 
     get url() { return this.#url; }
 

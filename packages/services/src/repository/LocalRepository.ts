@@ -103,7 +103,7 @@ export default class LocalRepository implements Repository
         throw new FileNotFound(filename);
     }
 
-    #resolveDirectoryIndex(directory: string)
+    #resolveDirectoryIndex(directory: string): string
     {
         if (directory === '' || directory === '/')
         {

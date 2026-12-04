@@ -39,6 +39,7 @@ export default class RemoteWorker implements Worker
         this.#stateManager = new ReportedStateManager(configuration.unavailableThreshold, configuration.stoppedThreshold);
     }
 
+    // Typed, because without it the getter takes the type of the setter's parameter (string)
     get id(): string | undefined { return this.#id; }
 
     set id(id: string) { this.#id = id; }

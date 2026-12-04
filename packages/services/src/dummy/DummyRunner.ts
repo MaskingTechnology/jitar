@@ -8,12 +8,13 @@ import type { State } from '../common/definitions/States';
 
 export default class DummyRunner implements RunnerService
 {
+    // Typed, because a getter that only throws is inferred as void
     get url(): string
     {
         throw new NotImplemented();
     }
 
-    get state(): State
+    get state()
     {
         return States.AVAILABLE;
     }
