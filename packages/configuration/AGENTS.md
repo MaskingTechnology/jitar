@@ -81,14 +81,14 @@ src/
 | `EnvironmentConfigurator` | Does nothing without a filename; otherwise checks that the given environment file exists (through the file manager), throws `EnvironmentFileNotFound` when it doesn't, and loads it via `dotenv`; throws `EnvironmentFileNotLoaded` when `dotenv` returns an error |
 | `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON, `InvalidConfigurationContent` for malformed JSON and `EnvironmentVariableNotSet` for missing variables |
 | `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile); requires a given file to exist |
-| `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta`; always requires the file to exist |
+| `ServiceConfigurationBuilder` | Builds `ServiceConfiguration`, adds `meta`; always requires the file to exist. All service types (`gateway`, `worker`, etc.) are optional here; that exactly one is set is checked by the `ServerBuilder` in `@jitar/runtime` (`NoServiceConfigured`, `MultipleServicesConfigured`) |
 | `RuntimeConfiguration` | Type + validation scheme for build-time configuration |
 | `ServiceConfiguration` | Type + validation scheme for runtime service configuration (aggregates all sub-types) |
 
 #### Key Data Flow
 
 1. `LocalConfigurationManager` is instantiated with an optional `rootPath` (defaults to `'./'`), creates a `LocalFileManager` for it, and passes that to the `ConfigurationManager` constructor.
-2. `ConfigurationManager` creates a shared `ConfigurationReader` (around the file manager) and a shared `Validator`, and composes an `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` with them.
+2. `ConfigurationManager` creates an `EnvironmentConfigurator` with the file manager, and a shared `ConfigurationReader` (around the file manager) and `Validator` for the `RuntimeConfigurationBuilder` and `ServiceConfigurationBuilder`.
 3. `configureEnvironment()` checks that the environment file exists and loads it (via `dotenv`), resolving the path through the file manager.
 4. `getRuntimeConfiguration()` / `getServiceConfiguration()` delegate to their respective builders.
 5. Each builder uses a `ConfigurationReader` (which reads JSON, interpolates env vars) and a `Validator` (from `@jitar/validation`).

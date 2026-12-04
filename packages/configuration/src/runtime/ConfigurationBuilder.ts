@@ -21,7 +21,7 @@ export default class ConfigurationBuilder
     {
         const isDefault = filename === undefined;
         const configFile = filename ?? DefaultValues.FILENAME;
-        
+
         const content = await this.#read(configFile, isDefault);
 
         this.#assertValid(content, configFile);
