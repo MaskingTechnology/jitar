@@ -15,35 +15,35 @@ describe('utils/LogLevelParser', () =>
         {
             const logLevel = logLevelParser.parse('DEBUG');
 
-            expect(logLevel).toEqual(LogLevels.DEBUG);
+            expect(logLevel).toBe(LogLevels.DEBUG);
         });
 
         it('should parse an info log level', () =>
         {
             const logLevel = logLevelParser.parse('INFO');
 
-            expect(logLevel).toEqual(LogLevels.INFO);
+            expect(logLevel).toBe(LogLevels.INFO);
         });
 
         it('should parse a warn log level', () =>
         {
             const logLevel = logLevelParser.parse('WARN');
 
-            expect(logLevel).toEqual(LogLevels.WARN);
+            expect(logLevel).toBe(LogLevels.WARN);
         });
 
         it('should parse an error log level', () =>
         {
             const logLevel = logLevelParser.parse('ERROR');
 
-            expect(logLevel).toEqual(LogLevels.ERROR);
+            expect(logLevel).toBe(LogLevels.ERROR);
         });
 
         it('should parse a fatal log level', () =>
         {
             const logLevel = logLevelParser.parse('FATAL');
 
-            expect(logLevel).toEqual(LogLevels.FATAL);
+            expect(logLevel).toBe(LogLevels.FATAL);
         });
 
         it('should parse log levels case insensitive', () =>
@@ -51,8 +51,8 @@ describe('utils/LogLevelParser', () =>
             const lowerCaseLogLevel = logLevelParser.parse('fatal');
             const mixedCaseLogLevel = logLevelParser.parse('Warn');
 
-            expect(lowerCaseLogLevel).toEqual(LogLevels.FATAL);
-            expect(mixedCaseLogLevel).toEqual(LogLevels.WARN);
+            expect(lowerCaseLogLevel).toBe(LogLevels.FATAL);
+            expect(mixedCaseLogLevel).toBe(LogLevels.WARN);
         });
 
         it('should throw an invalid log level error for an unknown log level', () =>

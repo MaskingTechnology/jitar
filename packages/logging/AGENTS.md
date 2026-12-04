@@ -7,7 +7,7 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with information speci
 This package provides a lightweight, extensible logging library for the [Jitar](https://jitar.dev) runtime. It offers:
 
 - **Level-based filtering**: Log levels (DEBUG, INFO, WARN, ERROR, FATAL) with numeric comparison for filtering.
-- **Message formatting**: Automatic timestamp injection (`[ISO-8601][LEVEL]`) and intelligent value interpretation (strings, numbers, booleans, objects, arrays, functions, `undefined`, `null`, `Error` objects).
+- **Message formatting**: Automatic timestamp injection (`[ISO-8601][LEVEL]`) and value interpretation (strings, numbers, booleans, objects, arrays, functions, `undefined`, `null`, `Error` objects). Formatting never throws: circular references are written as `[Circular]` and `bigint` values as strings.
 - **Writer seam**: An internal `Writer` interface that decouples log output from the logger. In production the writer is always `console`; tests pass a memory writer to capture the output.
 
 ## Exports
@@ -18,6 +18,8 @@ This package provides a lightweight, extensible logging library for the [Jitar](
 | `LogLevel` | type | Numeric log level type derived from `LogLevels` |
 | `Logger` | class | Main logging class with level filtering and message formatting |
 | `LogLevelParser` | class | Parses a string (case-insensitive) into a `LogLevel` |
+
+Not exported: `InvalidLogLevel` (internal error; it still reaches users of `@jitar/cli` as the message of a rejected `--log-level`) and `Writer` (internal test seam).
 
 ## Dependencies
 
@@ -59,15 +61,16 @@ src/
 - **No `null` values**: The codebase uses `undefined` exclusively (per CODING_STANDARDS.md). `null` is handled as a special case in message formatting.
 - **Private fields via `#`**: All private state and methods use the JavaScript `#` syntax (CODING_STANDARDS.md).
 - **Default writer is `console`**: When no writer is provided, the logger falls back to the global `console` object, which satisfies the `Writer` interface.
+- **Value formatting**: Top-level values, arrays and error causes are formatted by the logger's own recursion; errors are written as `Name: message` (or the name only when the message is empty), without stack. Other objects are written as JSON through a replacer that converts nested `Error` to its message, `Map` to an object, `Set` to an array and `bigint` to a string. Both paths track the ancestor chain, so only real cycles become `[Circular]`; shared references are written in full.
 
 ## Coding Conventions
 
 Follow the monorepo-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Additional package-specific notes:
 
 - **1 file per logical component**: Each class, interface, or error gets its own file.
-- **Do not export types unless shared**: `LogLevel` and `LogLevels` are exported because they are consumed by `Logger` and `LogLevelParser`. `Writer` is not exported: it is an internal test seam. Test doubles in other packages (`build`, `runtime`) match it structurally without importing it.
+- **Do not export types unless shared**: `LogLevel` and `LogLevels` are exported because other packages use them (`@jitar/cli`, `@jitar/runtime` and `@jitar/build`). `Writer` is not exported: it is an internal test seam. Test doubles in other packages (`build`, `runtime`) match it structurally without importing it.
 - **Private methods use `#`**: E.g., `#createMessage`, `#interpretValue`, `#interpretObject`, `#indent`.
-- **Imports order**: External dependencies first (none in this package), then core (parent package types), then runtime types (e.g., `Writer` interface).
+- **Imports order**: As in `CODING_STANDARDS.md`: external, core and runtime dependencies first, types last with `import type` (e.g., the `Writer` interface in `Logger.ts`).
 - **Brace style**: Allman style with `allowSingleLine: true` per the eslint config.
 - **String literals**: Single quotes for string literals; backticks for template literals with interpolations.
 
