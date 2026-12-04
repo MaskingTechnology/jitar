@@ -19,20 +19,23 @@ export default class ConfigurationBuilder
 
     async build(filename: string): Promise<ServiceConfiguration>
     {
-        const configuration = await this.#reader.read(filename) as ServiceConfiguration;
-        const validation = this.#validator.validate(configuration, validationScheme);
+        const content = await this.#reader.read(filename);
+        const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
             throw new ServiceConfigurationInvalid(filename, validation);
         }
 
-        configuration.meta =
-        {
-            root: this.#reader.getRootPath(),
-            configFile: filename
-        };
+        const configuration = content as ServiceConfiguration;
 
-        return configuration;
+        return {
+            ...configuration,
+            meta:
+            {
+                root: this.#reader.getRootPath(),
+                configFile: filename
+            }
+        };
     }
 }

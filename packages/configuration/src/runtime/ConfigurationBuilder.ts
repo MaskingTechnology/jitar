@@ -19,27 +19,30 @@ export default class ConfigurationBuilder
 
     async build(filename: string = DefaultValues.FILENAME): Promise<RuntimeConfiguration>
     {
-        const configuration = await this.#reader.read(filename) as RuntimeConfiguration;
-        const validation = this.#validator.validate(configuration, validationScheme);
+        const content = await this.#reader.read(filename);
+        const validation = this.#validator.validate(content, validationScheme);
 
         if (validation.valid === false)
         {
             throw new RuntimeConfigurationInvalid(filename, validation);
         }
 
-        configuration.source ??= DefaultValues.SOURCE;
-        configuration.target ??= DefaultValues.TARGET;
-        configuration.segments ??= DefaultValues.SEGMENTS;
-        configuration.resources ??= DefaultValues.RESOURCES;
-        configuration.build ??= DefaultValues.BUILD;
-        configuration.build.ignore ??= DefaultValues.BUILD_IGNORE;
+        const configuration = content as Partial<RuntimeConfiguration>;
 
-        configuration.meta =
-        {
-            root: this.#reader.getRootPath(),
-            configFile: filename
+        return {
+            source: configuration.source ?? DefaultValues.SOURCE,
+            target: configuration.target ?? DefaultValues.TARGET,
+            segments: configuration.segments ?? DefaultValues.SEGMENTS,
+            resources: configuration.resources ?? DefaultValues.RESOURCES,
+            build:
+            {
+                ignore: configuration.build?.ignore ?? [...DefaultValues.BUILD_IGNORE]
+            },
+            meta:
+            {
+                root: this.#reader.getRootPath(),
+                configFile: filename
+            }
         };
-
-        return configuration;
     }
 }
