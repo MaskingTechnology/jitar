@@ -1,6 +1,6 @@
 
 import type { RuntimeConfiguration } from '@jitar/configuration';
-import { Logger, LogLevel } from '@jitar/logging';
+import { Logger, type LogLevel } from '@jitar/logging';
 
 import { ApplicationReader } from './source';
 import { ApplicationBuilder } from './target';

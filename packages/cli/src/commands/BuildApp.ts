@@ -1,7 +1,7 @@
 
 import { BuildManager } from '@jitar/build';
 import { LocalConfigurationManager } from '@jitar/configuration';
-import { LogLevel, LogLevelParser } from '@jitar/logging';
+import { type LogLevel, LogLevelParser } from '@jitar/logging';
 
 import ArgumentProcessor from '../ArgumentProcessor';
 import Command from '../Command';
