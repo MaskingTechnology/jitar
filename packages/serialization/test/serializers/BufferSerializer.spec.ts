@@ -87,11 +87,25 @@ describe('serializers/BufferSerializer', () =>
             expect(resultValidBuffer).toStrictEqual(BUFFERS.VALID);
         });
 
-        it('should ignore invalid characters in buffer string', async () =>
+        it('should deserialize an empty buffer', async () =>
         {
-            const resultInvalidBuffer = await serializer.deserialize(BUFFERS.INVALID_BUFFER_STRING);
+            const resultEmptyBuffer = await serializer.deserialize(BUFFERS.EMPTY_SERIALIZED);
 
-            expect(resultInvalidBuffer).toStrictEqual(BUFFERS.VALID);
+            expect(resultEmptyBuffer).toStrictEqual(BUFFERS.EMPTY);
+        });
+
+        it('should not deserialize a buffer with invalid characters', async () =>
+        {
+            const promise = serializer.deserialize(BUFFERS.INVALID_BUFFER_STRING);
+
+            await expect(promise).rejects.toEqual(new InvalidBufferString(BUFFERS.INVALID_BUFFER_STRING.base64));
+        });
+
+        it('should not deserialize a buffer with missing padding', async () =>
+        {
+            const promise = serializer.deserialize(BUFFERS.UNPADDED_BUFFER_STRING);
+
+            await expect(promise).rejects.toEqual(new InvalidBufferString(BUFFERS.UNPADDED_BUFFER_STRING.base64));
         });
 
         it('should deserialize a buffer to bytes in a runtime without Buffer', async () =>
