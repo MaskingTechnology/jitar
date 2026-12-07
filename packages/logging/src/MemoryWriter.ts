@@ -9,7 +9,7 @@ export default class MemoryWriter implements Writer
 
     get messages(): string[]
     {
-        return this.#messages;
+        return [...this.#messages];
     }
 
     get lastMessage(): string | undefined

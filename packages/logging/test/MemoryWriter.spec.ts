@@ -12,6 +12,18 @@ describe('MemoryWriter', () =>
 {
     // The debug, info, warn and error methods are covered by the Logger tests
 
+    describe('.messages', () =>
+    {
+        it('should return a copy that does not change the recorded messages', () =>
+        {
+            writer.info('message');
+
+            writer.messages.push('added');
+
+            expect(writer.messages).toEqual(['message']);
+        });
+    });
+
     describe('.lastMessage', () =>
     {
         it('should return the last written message', () =>
