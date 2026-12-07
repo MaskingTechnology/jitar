@@ -1,17 +1,29 @@
 
 import { describe, expect, it } from 'vitest';
 
+import ClassNotFound from '../../src/errors/ClassNotFound';
+import InvalidClass from '../../src/errors/InvalidClass';
 import Serializer from '../../src/Serializer';
+import ClassSerializer from '../../src/serializers/ClassSerializer';
 import ErrorSerializer from '../../src/serializers/ErrorSerializer';
 import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
-import { ERRORS } from './fixtures';
+import { ERRORS, classResolver } from './fixtures';
 
 const serializer = new ErrorSerializer();
 const parent = new Serializer();
 
 parent.addSerializer(serializer);
 parent.addSerializer(new PrimitiveSerializer());
+
+// Custom errors are constructed by a class serializer, which needs its own parent
+const classSerializer = new ClassSerializer(classResolver);
+const customSerializer = new ErrorSerializer(classSerializer);
+const customParent = new Serializer();
+
+customParent.addSerializer(new PrimitiveSerializer());
+customParent.addSerializer(classSerializer);
+customParent.addSerializer(customSerializer);
 
 describe('serializers/ErrorSerializer', () =>
 {
@@ -48,6 +60,15 @@ describe('serializers/ErrorSerializer', () =>
             expect(supportsCustomError).toBeFalsy();
             expect(supportsOtherClass).toBeFalsy();
         });
+
+        it('should tell it can serialize a custom error with a class serializer', () =>
+        {
+            const supportsCustomError = customSerializer.canSerialize(ERRORS.MESSAGE_CUSTOM);
+            const supportsBuiltInError = customSerializer.canSerialize(ERRORS.PLAIN);
+
+            expect(supportsCustomError).toBeTruthy();
+            expect(supportsBuiltInError).toBeTruthy();
+        });
     });
 
     describe('.canDeserialize(value)', () =>
@@ -72,6 +93,27 @@ describe('serializers/ErrorSerializer', () =>
             expect(supportsInvalidName).toBeFalsy();
             expect(supportsInvalidType).toBeFalsy();
             expect(supportsInvalidErrors).toBeFalsy();
+        });
+
+        it('should tell it can deserialize a custom error with a class serializer', () =>
+        {
+            const supportsCustomError = customSerializer.canDeserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
+
+            expect(supportsCustomError).toBeTruthy();
+        });
+
+        it('should tell it cannot deserialize a custom error without a class serializer', () =>
+        {
+            const supportsCustomError = serializer.canDeserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
+
+            expect(supportsCustomError).toBeFalsy();
+        });
+
+        it('should tell it cannot deserialize an invalid custom error instance', () =>
+        {
+            const supportsInvalidInstance = customSerializer.canDeserialize(ERRORS.INVALID_INSTANCE);
+
+            expect(supportsInvalidInstance).toBeFalsy();
         });
     });
 
@@ -108,6 +150,31 @@ describe('serializers/ErrorSerializer', () =>
             const resultAggregateError = await serializer.serialize(ERRORS.AGGREGATE);
 
             expect(resultAggregateError).toStrictEqual(ERRORS.AGGREGATE_SERIALIZED);
+        });
+
+        it('should serialize a custom error with its class instance', async () =>
+        {
+            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
+            const resultDefaultMessageError = await customSerializer.serialize(ERRORS.DEFAULT_MESSAGE_CUSTOM);
+            const resultCodeError = await customSerializer.serialize(ERRORS.CODE_CUSTOM);
+
+            expect(resultMessageError).toStrictEqual(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
+            expect(resultDefaultMessageError).toStrictEqual(ERRORS.DEFAULT_MESSAGE_CUSTOM_SERIALIZED);
+            expect(resultCodeError).toStrictEqual(ERRORS.CODE_CUSTOM_SERIALIZED);
+        });
+
+        it('should serialize a custom error with its cause', async () =>
+        {
+            const resultCausedError = await customSerializer.serialize(ERRORS.CAUSED_CUSTOM);
+
+            expect(resultCausedError).toStrictEqual(ERRORS.CAUSED_CUSTOM_SERIALIZED);
+        });
+
+        it('should throw when the custom error class can not be resolved', async () =>
+        {
+            const promise = customSerializer.serialize(ERRORS.CUSTOM);
+
+            await expect(promise).rejects.toEqual(new ClassNotFound('CustomError'));
         });
     });
 
@@ -146,6 +213,46 @@ describe('serializers/ErrorSerializer', () =>
             expect(resultAggregateError).toBeInstanceOf(AggregateError);
             expect(resultAggregateError.message).toBe(ERRORS.AGGREGATE.message);
             expect((resultAggregateError as AggregateError).errors).toStrictEqual(ERRORS.AGGREGATE.errors);
+        });
+
+        it('should deserialize a custom error with its message', async () =>
+        {
+            const resultMessageError = await customSerializer.deserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
+            const resultDefaultMessageError = await customSerializer.deserialize(ERRORS.DEFAULT_MESSAGE_CUSTOM_SERIALIZED);
+            const resultCodeError = await customSerializer.deserialize(ERRORS.CODE_CUSTOM_SERIALIZED);
+
+            expect(resultMessageError).toBeInstanceOf(ERRORS.MessageError);
+            expect(resultMessageError.message).toBe(ERRORS.MESSAGE_CUSTOM.message);
+            expect(resultDefaultMessageError).toBeInstanceOf(ERRORS.DefaultMessageError);
+            expect(resultDefaultMessageError.message).toBe(ERRORS.DEFAULT_MESSAGE_CUSTOM.message);
+            expect(resultCodeError).toBeInstanceOf(ERRORS.CodeError);
+            expect(resultCodeError.message).toBe(ERRORS.CODE_CUSTOM.message);
+            expect((resultCodeError as InstanceType<typeof ERRORS.CodeError>).code).toBe(ERRORS.CODE_CUSTOM.code);
+        });
+
+        it('should deserialize a custom error with its cause', async () =>
+        {
+            const resultCausedError = await customSerializer.deserialize(ERRORS.CAUSED_CUSTOM_SERIALIZED);
+
+            expect(resultCausedError).toBeInstanceOf(ERRORS.MessageError);
+            expect(resultCausedError.cause).toBe(ERRORS.CAUSED_CUSTOM.cause);
+        });
+
+        it('should keep the message of a custom error after a JSON round trip', async () =>
+        {
+            const serialized = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
+            const transported = JSON.parse(JSON.stringify(serialized));
+            const resultMessageError = await customSerializer.deserialize(transported);
+
+            expect(resultMessageError).toBeInstanceOf(ERRORS.MessageError);
+            expect(resultMessageError.message).toBe(ERRORS.MESSAGE_CUSTOM.message);
+        });
+
+        it('should throw when the custom error instance is not an error', async () =>
+        {
+            const promise = customSerializer.deserialize(ERRORS.NON_ERROR_INSTANCE_SERIALIZED);
+
+            await expect(promise).rejects.toEqual(new InvalidClass('Data'));
         });
     });
 });

@@ -92,6 +92,16 @@ describe('SerializerBuilder', () =>
             expect(TEMPORALS.PLAIN_DATE.equals(deserialized as Temporal.PlainDate)).toBeTruthy();
         });
 
+        it('should build a serializer that round-trips custom errors', async () =>
+        {
+            const serialized = await serializer.serialize(ERRORS.MESSAGE_CUSTOM);
+            const deserialized = await serializer.deserialize(serialized);
+
+            expect(serialized).toStrictEqual(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
+            expect(deserialized).toBeInstanceOf(ERRORS.MessageError);
+            expect((deserialized as Error).message).toBe(ERRORS.MESSAGE_CUSTOM.message);
+        });
+
         it('should build a serializer without class support when no class resolver is given', async () =>
         {
             const promise = serializerWithoutResolver.serialize(CLASSES.DATA_INSTANCE);

@@ -90,7 +90,7 @@ Serializers are matched in the order they are added (most recently added = highe
 1. `PrimitiveSerializer` — primitives (bool, number, string, undefined, symbol)
 2. `ObjectSerializer` — plain objects (`value.constructor === Object`)
 3. `ClassSerializer` — class instances (requires `ClassResolver`; only added when one is provided)
-4. `ErrorSerializer` — built-in Error objects
+4. `ErrorSerializer` — built-in Error objects, and custom errors when a `ClassSerializer` is available
 5. `RegExpSerializer` — RegExp objects
 6. `BigIntSerializer` — BigInt values
 7. `UrlSerializer` — URL objects
@@ -109,6 +109,7 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
 - **Conditional serializers**: `BufferSerializer` is only registered when `typeof Buffer !== 'undefined'` (Node.js environments). `TemporalSerializer` is only registered when `typeof Temporal !== 'undefined'`. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
+- **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores them after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
 - **Common serialized shape**: Every serialized representation extends the `Serialized` type (`serialized` flag + `name`) so deserializers can recognize their own output.
 
 ## Coding Conventions
@@ -245,7 +246,7 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | `SerializedMap` | `entries: { keys, values }` |
 | `SerializedSet` | `values` |
 | `SerializedTypedArray` | `type`, `bytes` |
-| `SerializedError` | `type`, `stack?`, `message`, `cause?`, `errors?` (only for `AggregateError`) |
+| `SerializedError` | `type` (nearest built-in error type), `stack?`, `message`, `cause?`, `errors?` (only for `AggregateError`), `instance?` (`SerializedClass`, only for custom errors) |
 | `SerializedRegExp` | `source`, `flags` |
 | `SerializedUrl` | `value` (string) |
 | `SerializedBigInt` | `value` (string) |

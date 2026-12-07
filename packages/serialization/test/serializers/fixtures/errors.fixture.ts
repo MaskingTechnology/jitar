@@ -1,5 +1,36 @@
 
+// Is not known by the class resolver
 class CustomError extends Error {}
+
+class MessageError extends Error
+{
+    constructor(message: string)
+    {
+        super(message);
+    }
+}
+
+class DefaultMessageError extends Error
+{
+    constructor(message = 'Default message')
+    {
+        super(message);
+    }
+}
+
+class CodeError extends Error
+{
+    readonly #code: string;
+
+    constructor(code: string)
+    {
+        super(`Failed with code '${code}'`);
+
+        this.#code = code;
+    }
+
+    get code() { return this.#code; }
+}
 
 const plainError = new Error('plain');
 const evalError = new EvalError('eval');
@@ -23,6 +54,19 @@ causedError.stack = undefined;
 innerError.stack = undefined;
 aggregateError.stack = undefined;
 
+const messageError = new MessageError('custom');
+const defaultMessageError = new DefaultMessageError('custom');
+const codeError = new CodeError('E1');
+const causedMessageError = new MessageError('custom');
+
+// The cause is an own property set by the native constructor, which these classes don't pass on
+Object.defineProperty(causedMessageError, 'cause', { value: 'reason', writable: true, enumerable: false, configurable: true });
+
+messageError.stack = undefined;
+defaultMessageError.stack = undefined;
+codeError.stack = undefined;
+causedMessageError.stack = undefined;
+
 const serializedPlainError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'plain', cause: undefined };
 const serializedEvalError = { serialized: true, name: 'Error', type: 'EvalError', stack: undefined, message: 'eval', cause: undefined };
 const serializedRangeError = { serialized: true, name: 'Error', type: 'RangeError', stack: undefined, message: 'range', cause: undefined };
@@ -34,6 +78,13 @@ const serializedCausedError = { serialized: true, name: 'Error', type: 'Error', 
 const serializedInnerError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'inner', cause: undefined };
 const serializedAggregateError = { serialized: true, name: 'Error', type: 'AggregateError', stack: undefined, message: 'aggregate', cause: undefined, errors: [serializedInnerError] };
 
+// The constructor parameter of a message error isn't a readable member, so only the error part holds the message
+const serializedMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'MessageError', args: { '0': undefined }, fields: {} } };
+const serializedDefaultMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'DefaultMessageError', args: { '0': undefined }, fields: {} } };
+const serializedCodeError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: "Failed with code 'E1'", cause: undefined, instance: { serialized: true, name: 'class', key: 'CodeError', args: { '0': 'E1' }, fields: {} } };
+const serializedCausedMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: 'reason', instance: { serialized: true, name: 'class', key: 'MessageError', args: { '0': undefined }, fields: {} } };
+const serializedNonErrorInstance = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'Data', args: {}, fields: {} } };
+
 const nonObject = 42;
 const customError = new CustomError('hello');
 const otherClass = new Map();
@@ -42,9 +93,21 @@ const notSerialized = { name: 'Error', type: 'Error', stack: undefined, message:
 const invalidName = { serialized: true, name: 'CustomError', type: 'Error', stack: undefined, message: 'error', cause: undefined };
 const invalidType = { serialized: true, name: 'Error', type: 'CustomError', stack: undefined, message: 'error', cause: undefined };
 const invalidErrors = { serialized: true, name: 'Error', type: 'AggregateError', stack: undefined, message: 'error', cause: undefined, errors: {} };
+const invalidInstance = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'error', cause: undefined, instance: { serialized: true, name: 'class', key: 'MessageError' } };
 
 export const ERRORS =
 {
+    MessageError, DefaultMessageError, CodeError,
+    MESSAGE_CUSTOM: messageError,
+    MESSAGE_CUSTOM_SERIALIZED: serializedMessageError,
+    DEFAULT_MESSAGE_CUSTOM: defaultMessageError,
+    DEFAULT_MESSAGE_CUSTOM_SERIALIZED: serializedDefaultMessageError,
+    CODE_CUSTOM: codeError,
+    CODE_CUSTOM_SERIALIZED: serializedCodeError,
+    CAUSED_CUSTOM: causedMessageError,
+    CAUSED_CUSTOM_SERIALIZED: serializedCausedMessageError,
+    NON_ERROR_INSTANCE_SERIALIZED: serializedNonErrorInstance,
+    INVALID_INSTANCE: invalidInstance,
     PLAIN: plainError,
     PLAIN_SERIALIZED: serializedPlainError,
     EVAL: evalError,

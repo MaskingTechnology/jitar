@@ -2,8 +2,12 @@
 import ClassResolver from '../../../src/interfaces/ClassResolver';
 
 import { CLASSES } from './classes.fixture';
+import { ERRORS } from './errors.fixture';
 
 const classes = new Map<string, Function>([
+    ['MessageError', ERRORS.MessageError],
+    ['DefaultMessageError', ERRORS.DefaultMessageError],
+    ['CodeError', ERRORS.CodeError],
     ['Data', CLASSES.Data],
     ['Constructed', CLASSES.Constructed],
     ['Nested', CLASSES.Nested],

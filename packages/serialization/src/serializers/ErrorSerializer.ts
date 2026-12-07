@@ -1,29 +1,34 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedError from '../types/serialized/SerializedError';
+import InvalidClass from '../errors/InvalidClass';
+import type SerializedClass from '../types/serialized/SerializedClass';
+import type SerializedError from '../types/serialized/SerializedError';
+import type ClassSerializer from './ClassSerializer';
+
+// Ordered from most to least specific, so the first match is the nearest built-in ancestor.
+const BUILT_IN_ERRORS: Function[] = [AggregateError, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, Error];
+
+// Own properties set by the native Error constructors. They are not members of the
+// class model, so the class serializer can't restore them and this serializer owns them.
+const NATIVE_PROPERTIES = ['stack', 'message', 'cause'];
 
 export default class ErrorSerializer extends ValueSerializer
 {
+    readonly #classSerializer?: ClassSerializer;
+
+    constructor(classSerializer?: ClassSerializer)
+    {
+        super();
+
+        this.#classSerializer = classSerializer;
+    }
+
     canSerialize(value: unknown): boolean
     {
-        // This serializer only selects built-in Error objects.
-        // Custom error objects are serialized by the class serializer.
+        // Custom errors can only be serialized when there's a class serializer to construct them.
 
-        if (value instanceof Object === false)
-        {
-            return false;
-        }
-
-        const error = value;
-
-        return error.constructor === Error
-            || error.constructor === EvalError
-            || error.constructor === RangeError
-            || error.constructor === ReferenceError
-            || error.constructor === SyntaxError
-            || error.constructor === TypeError
-            || error.constructor === URIError
-            || error.constructor === AggregateError;
+        return value instanceof Error
+            && (this.#isBuiltIn(value) || this.#classSerializer !== undefined);
     }
 
     canDeserialize(value: unknown): boolean
@@ -34,7 +39,8 @@ export default class ErrorSerializer extends ValueSerializer
             && error.serialized === true
             && error.name === 'Error'
             && error.type in globalThis
-            && (error.errors === undefined || error.errors instanceof Array);
+            && (error.errors === undefined || error.errors instanceof Array)
+            && (error.instance === undefined || this.#classSerializer?.canDeserialize(error.instance) === true);
     }
 
     async serialize(error: Error): Promise<SerializedError>
@@ -42,7 +48,7 @@ export default class ErrorSerializer extends ValueSerializer
         const serialized: SerializedError = {
             serialized: true,
             name: 'Error',
-            type: error.constructor.name,
+            type: this.#getBuiltInType(error),
             stack: error.stack,
             message: error.message,
             cause: error.cause
@@ -53,10 +59,49 @@ export default class ErrorSerializer extends ValueSerializer
             serialized.errors = await this.#serializeErrors(error.errors);
         }
 
+        if (this.#isBuiltIn(error) === false && this.#classSerializer !== undefined)
+        {
+            serialized.instance = await this.#serializeInstance(this.#classSerializer, error);
+        }
+
         return serialized;
     }
 
     async deserialize(object: SerializedError): Promise<Error>
+    {
+        return object.instance !== undefined && this.#classSerializer !== undefined
+            ? this.#deserializeCustom(this.#classSerializer, object, object.instance)
+            : this.#deserializeBuiltIn(object);
+    }
+
+    #isBuiltIn(error: Error): boolean
+    {
+        return BUILT_IN_ERRORS.includes(error.constructor);
+    }
+
+    #getBuiltInType(error: Error): string
+    {
+        const clazz = BUILT_IN_ERRORS.find(builtIn => error instanceof builtIn) as Function;
+
+        return clazz.name;
+    }
+
+    async #serializeInstance(classSerializer: ClassSerializer, error: Error): Promise<SerializedClass>
+    {
+        // The class serializer is called directly, because going through the parent
+        // would select this serializer again.
+
+        const instance = await classSerializer.serialize(error);
+
+        for (const name of NATIVE_PROPERTIES)
+        {
+            delete instance.fields[name];
+        }
+
+        return instance;
+    }
+
+    async #deserializeBuiltIn(object: SerializedError): Promise<Error>
     {
         const options = { cause: object.cause };
 
@@ -69,6 +114,36 @@ export default class ErrorSerializer extends ValueSerializer
         error.stack = object.stack;
 
         return error;
+    }
+
+    async #deserializeCustom(classSerializer: ClassSerializer, object: SerializedError, instance: SerializedClass): Promise<Error>
+    {
+        const error = await classSerializer.deserialize(instance);
+
+        if ((error instanceof Error) === false)
+        {
+            throw new InvalidClass(instance.key);
+        }
+
+        // The constructor may have built a different message (for example a default one),
+        // so the native properties are restored after construction.
+
+        this.#setNativeProperty(error, 'message', object.message);
+        this.#setNativeProperty(error, 'stack', object.stack);
+
+        if (object.cause !== undefined)
+        {
+            this.#setNativeProperty(error, 'cause', object.cause);
+        }
+
+        return error;
+    }
+
+    #setNativeProperty(error: Error, name: string, value: unknown): void
+    {
+        // Native error properties are non-enumerable, so they are defined the same way.
+
+        Object.defineProperty(error, name, { value, writable: true, enumerable: false, configurable: true });
     }
 
     #createError(type: string, message: string, options: ErrorOptions): Error

@@ -25,12 +25,18 @@ export default class SerializerBuilder
         serializer.addSerializer(new PrimitiveSerializer());
         serializer.addSerializer(new ObjectSerializer());
 
-        if (classResolver !== undefined)
+        const classSerializer = classResolver !== undefined
+            ? new ClassSerializer(classResolver)
+            : undefined;
+
+        if (classSerializer !== undefined)
         {
-            serializer.addSerializer(new ClassSerializer(classResolver));
+            serializer.addSerializer(classSerializer);
         }
 
-        serializer.addSerializer(new ErrorSerializer());
+        // Custom errors are constructed by the class serializer and completed by the error serializer.
+
+        serializer.addSerializer(new ErrorSerializer(classSerializer));
         serializer.addSerializer(new RegExpSerializer());
         serializer.addSerializer(new BigIntSerializer());
         serializer.addSerializer(new UrlSerializer());
