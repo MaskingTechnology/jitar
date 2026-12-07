@@ -42,6 +42,8 @@ const uriError = new URIError('uri');
 const innerError = new Error('inner');
 const aggregateError = new AggregateError([innerError], 'aggregate');
 const causedError = new Error('caused', { cause: 'reason' });
+const errorCausedError = new Error('caused', { cause: innerError });
+const mapCausedError = new Error('caused', { cause: new Map([[1, 2]]) });
 
 plainError.stack = undefined;
 evalError.stack = undefined;
@@ -51,6 +53,8 @@ syntaxError.stack = undefined;
 typeError.stack = undefined;
 uriError.stack = undefined;
 causedError.stack = undefined;
+errorCausedError.stack = undefined;
+mapCausedError.stack = undefined;
 innerError.stack = undefined;
 aggregateError.stack = undefined;
 
@@ -60,7 +64,7 @@ const codeError = new CodeError('E1');
 const causedMessageError = new MessageError('custom');
 
 // The cause is an own property set by the native constructor, which these classes don't pass on
-Object.defineProperty(causedMessageError, 'cause', { value: 'reason', writable: true, enumerable: false, configurable: true });
+Object.defineProperty(causedMessageError, 'cause', { value: innerError, writable: true, enumerable: false, configurable: true });
 
 messageError.stack = undefined;
 defaultMessageError.stack = undefined;
@@ -77,12 +81,14 @@ const serializedURIError = { serialized: true, name: 'Error', type: 'URIError', 
 const serializedCausedError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'caused', cause: 'reason' };
 const serializedInnerError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'inner', cause: undefined };
 const serializedAggregateError = { serialized: true, name: 'Error', type: 'AggregateError', stack: undefined, message: 'aggregate', cause: undefined, errors: [serializedInnerError] };
+const serializedErrorCausedError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'caused', cause: serializedInnerError };
+const serializedMapCausedError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'caused', cause: { serialized: true, name: 'Map', entries: { keys: [1], values: [2] } } };
 
 // The constructor parameter of a message error isn't a readable member, so only the error part holds the message
 const serializedMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'MessageError', args: { '0': undefined }, fields: {} } };
 const serializedDefaultMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'DefaultMessageError', args: { '0': undefined }, fields: {} } };
 const serializedCodeError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: "Failed with code 'E1'", cause: undefined, instance: { serialized: true, name: 'class', key: 'CodeError', args: { '0': 'E1' }, fields: {} } };
-const serializedCausedMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: 'reason', instance: { serialized: true, name: 'class', key: 'MessageError', args: { '0': undefined }, fields: {} } };
+const serializedCausedMessageError = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: serializedInnerError, instance: { serialized: true, name: 'class', key: 'MessageError', args: { '0': undefined }, fields: {} } };
 const serializedNonErrorInstance = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'custom', cause: undefined, instance: { serialized: true, name: 'class', key: 'Data', args: {}, fields: {} } };
 
 const nonObject = 42;
@@ -126,6 +132,10 @@ export const ERRORS =
     AGGREGATE_SERIALIZED: serializedAggregateError,
     CAUSED: causedError,
     CAUSED_SERIALIZED: serializedCausedError,
+    ERROR_CAUSED: errorCausedError,
+    ERROR_CAUSED_SERIALIZED: serializedErrorCausedError,
+    MAP_CAUSED: mapCausedError,
+    MAP_CAUSED_SERIALIZED: serializedMapCausedError,
     NON_OBJECT: nonObject,
     CUSTOM: customError,
     OTHER_CLASS: otherClass,

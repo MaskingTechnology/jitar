@@ -51,7 +51,7 @@ export default class ErrorSerializer extends ValueSerializer
             type: this.#getBuiltInType(error),
             stack: error.stack,
             message: error.message,
-            cause: error.cause
+            cause: await this.serializeOther(error.cause)
         };
 
         if (error instanceof AggregateError)
@@ -103,7 +103,11 @@ export default class ErrorSerializer extends ValueSerializer
 
     async #deserializeBuiltIn(object: SerializedError): Promise<Error>
     {
-        const options = { cause: object.cause };
+        const cause = await this.deserializeOther(object.cause);
+
+        // Passing an undefined cause would still create an own cause property.
+
+        const options = cause !== undefined ? { cause } : undefined;
 
         // The AggregateError has a different constructor signature, with the errors as first argument.
 
@@ -131,9 +135,11 @@ export default class ErrorSerializer extends ValueSerializer
         this.#setNativeProperty(error, 'message', object.message);
         this.#setNativeProperty(error, 'stack', object.stack);
 
-        if (object.cause !== undefined)
+        const cause = await this.deserializeOther(object.cause);
+
+        if (cause !== undefined)
         {
-            this.#setNativeProperty(error, 'cause', object.cause);
+            this.#setNativeProperty(error, 'cause', cause);
         }
 
         return error;
@@ -146,7 +152,7 @@ export default class ErrorSerializer extends ValueSerializer
         Object.defineProperty(error, name, { value, writable: true, enumerable: false, configurable: true });
     }
 
-    #createError(type: string, message: string, options: ErrorOptions): Error
+    #createError(type: string, message: string, options?: ErrorOptions): Error
     {
         const clazz = (globalThis as Record<string, unknown>)[type] as (new (message: string, options?: ErrorOptions) => Error);
 

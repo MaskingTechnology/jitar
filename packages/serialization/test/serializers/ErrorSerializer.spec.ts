@@ -6,6 +6,7 @@ import InvalidClass from '../../src/errors/InvalidClass';
 import Serializer from '../../src/Serializer';
 import ClassSerializer from '../../src/serializers/ClassSerializer';
 import ErrorSerializer from '../../src/serializers/ErrorSerializer';
+import MapSerializer from '../../src/serializers/MapSerializer';
 import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
 import { ERRORS, classResolver } from './fixtures';
@@ -15,6 +16,7 @@ const parent = new Serializer();
 
 parent.addSerializer(serializer);
 parent.addSerializer(new PrimitiveSerializer());
+parent.addSerializer(new MapSerializer());
 
 // Custom errors are constructed by a class serializer, which needs its own parent
 const classSerializer = new ClassSerializer(classResolver);
@@ -141,8 +143,12 @@ describe('serializers/ErrorSerializer', () =>
         it('should serialize an error with its cause', async () =>
         {
             const resultCausedError = await serializer.serialize(ERRORS.CAUSED);
+            const resultErrorCausedError = await serializer.serialize(ERRORS.ERROR_CAUSED);
+            const resultMapCausedError = await serializer.serialize(ERRORS.MAP_CAUSED);
 
             expect(resultCausedError).toStrictEqual(ERRORS.CAUSED_SERIALIZED);
+            expect(resultErrorCausedError).toStrictEqual(ERRORS.ERROR_CAUSED_SERIALIZED);
+            expect(resultMapCausedError).toStrictEqual(ERRORS.MAP_CAUSED_SERIALIZED);
         });
 
         it('should serialize an aggregate error with its errors', async () =>
@@ -202,8 +208,31 @@ describe('serializers/ErrorSerializer', () =>
         it('should deserialize an error with its cause', async () =>
         {
             const resultCausedError = await serializer.deserialize(ERRORS.CAUSED_SERIALIZED);
+            const resultErrorCausedError = await serializer.deserialize(ERRORS.ERROR_CAUSED_SERIALIZED);
+            const resultMapCausedError = await serializer.deserialize(ERRORS.MAP_CAUSED_SERIALIZED);
 
             expect(resultCausedError).toStrictEqual(ERRORS.CAUSED);
+            expect(resultErrorCausedError).toStrictEqual(ERRORS.ERROR_CAUSED);
+            expect(resultErrorCausedError.cause).toStrictEqual(ERRORS.ERROR_CAUSED.cause);
+            expect(resultMapCausedError).toStrictEqual(ERRORS.MAP_CAUSED);
+            expect(resultMapCausedError.cause).toStrictEqual(ERRORS.MAP_CAUSED.cause);
+        });
+
+        it('should keep the cause of an error after a JSON round trip', async () =>
+        {
+            const serialized = await serializer.serialize(ERRORS.ERROR_CAUSED);
+            const transported = JSON.parse(JSON.stringify(serialized));
+            const resultErrorCausedError = await serializer.deserialize(transported);
+
+            expect(resultErrorCausedError.cause).toBeInstanceOf(Error);
+            expect((resultErrorCausedError.cause as Error).message).toBe((ERRORS.ERROR_CAUSED.cause as Error).message);
+        });
+
+        it('should not create a cause property for an error without a cause', async () =>
+        {
+            const resultPlainError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED);
+
+            expect(Object.hasOwn(resultPlainError, 'cause')).toBeFalsy();
         });
 
         it('should deserialize an aggregate error with its errors', async () =>
@@ -235,7 +264,8 @@ describe('serializers/ErrorSerializer', () =>
             const resultCausedError = await customSerializer.deserialize(ERRORS.CAUSED_CUSTOM_SERIALIZED);
 
             expect(resultCausedError).toBeInstanceOf(ERRORS.MessageError);
-            expect(resultCausedError.cause).toBe(ERRORS.CAUSED_CUSTOM.cause);
+            expect(resultCausedError.cause).toBeInstanceOf(Error);
+            expect(resultCausedError.cause).toStrictEqual(ERRORS.CAUSED_CUSTOM.cause);
         });
 
         it('should keep the message of a custom error after a JSON round trip', async () =>
