@@ -18,11 +18,18 @@ indirectParent.child = indirectChild;
 // The same object in two places is a shared reference, not a cycle
 const shared = { a: 1 };
 const sharedReference = { first: shared, second: [shared] };
-const sharedReferenceSerialized = { first: { a: 1 }, second: [{ a: 1 }] };
+const serializedShared = { serialized: true, name: 'Object', entries: { a: 1 } };
+const sharedReferenceSerialized = { serialized: true, name: 'Object', entries: { first: serializedShared, second: [serializedShared] } };
 
 // Four nested objects reach the maximum depth, five exceed it
 const atMaximumDepth = { a: { b: { c: { d: 1 } } } };
 const overMaximumDepth = { a: { b: { c: { d: { e: 1 } } } } };
+
+// Wraps entries in the serialized form of a plain object
+const serializeObject = (entries: Record<string, unknown>) => ({ serialized: true, name: 'Object', entries });
+
+const atMaximumDepthSerialized = serializeObject({ a: serializeObject({ b: serializeObject({ c: serializeObject({ d: 1 }) }) }) });
+const overMaximumDepthSerialized = serializeObject({ a: serializeObject({ b: serializeObject({ c: serializeObject({ d: serializeObject({ e: 1 }) }) }) }) });
 
 export const NESTING =
 {
@@ -34,5 +41,7 @@ export const NESTING =
     SHARED_REFERENCE: sharedReference,
     SHARED_REFERENCE_SERIALIZED: sharedReferenceSerialized,
     AT_MAXIMUM_DEPTH: atMaximumDepth,
-    OVER_MAXIMUM_DEPTH: overMaximumDepth
+    AT_MAXIMUM_DEPTH_SERIALIZED: atMaximumDepthSerialized,
+    OVER_MAXIMUM_DEPTH: overMaximumDepth,
+    OVER_MAXIMUM_DEPTH_SERIALIZED: overMaximumDepthSerialized
 };

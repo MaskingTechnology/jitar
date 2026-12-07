@@ -18,8 +18,6 @@ This package provides extensible serialization for end-to-end data transportatio
 | `Serializer`        | class          | Root serializer dispatcher                                                  |
 | `SerializerBuilder` | class          | Factory for building a complete `Serializer` with all built-in serializers |
 | `ValueSerializer`   | abstract class | Base class for all serializers                                              |
-| `SerializationContext` | type (class) | Per-call state (path and depth) that serializers pass on to `serializeOther` / `deserializeOther` |
-
 Built-in serializers, the other error classes, and the serialized types are internal and not exported.
 
 ## Dependencies
@@ -90,7 +88,7 @@ ValueSerializer (abstract)
 Serializers are matched in the order they are added (most recently added = highest priority). The `SerializerBuilder` adds serializers in this order (last added = matched first):
 
 1. `PrimitiveSerializer` — primitives (bool, number, string, undefined, symbol)
-2. `ObjectSerializer` — plain objects (`value.constructor === Object`)
+2. `ObjectSerializer` — plain objects (`value.constructor === Object`), always wrapped as `{ serialized: true, name: 'Object', entries }`; also deserializes raw plain objects without a `serialized` key
 3. `ClassSerializer` — class instances (requires `ClassResolver`; only added when one is provided)
 4. `ErrorSerializer` — built-in Error objects, and custom errors when a `ClassSerializer` is available
 5. `RegExpSerializer` — RegExp objects
@@ -114,6 +112,8 @@ Serializers are matched in the order they are added (most recently added = highe
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
 - **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores them after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
 - **Common serialized shape**: Every serialized representation extends the `Serialized` type (`serialized` flag + `name`) so deserializers can recognize their own output.
+- **Plain objects are always marked**: `ObjectSerializer` wraps every plain object as `{ serialized: true, name: 'Object', entries }`. Every object it produces is therefore marked with its type, so application data that looks like a serialized value (for example `{ serialized: true, name: 'BigInt', ... }`) can't be mistaken for one. The cost is a few bytes per object. Serialized data only travels between Jitar runtimes (requests with the `serialized` data encoding); the plain RPC API doesn't use this package.
+- **Raw plain objects are accepted on deserialization**: server middleware runs outside the `LocalWorker` that (de)serializes, so arguments it adds and responses it creates reach the deserializer unserialized (for example a tenant object added as an argument, or returned as a response). `ObjectSerializer` therefore also deserializes a plain object that has **no** own `serialized` key, as a copy of a raw value. An object **with** that key is always a serialized value: a malformed one or one of an unknown type (like a `Buffer` in a runtime without `BufferSerializer`) is rejected with `NoDeserializerFound`. Known limitation: a raw value from middleware that has a `serialized` key, or that contains values other than plain objects, arrays and primitives (a `Date`, a class instance, ...), is not handled correctly.
 
 ## Coding Conventions
 
@@ -250,13 +250,14 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | `SerializedBuffer` | `base64` |
 | `SerializedMap` | `entries: { keys, values }` |
 | `SerializedSet` | `values` |
+| `SerializedObject` | `entries` (plain object) |
 | `SerializedTypedArray` | `type`, `bytes` |
 | `SerializedError` | `type` (nearest built-in error type), `stack?`, `message`, `cause?`, `errors?` (only for `AggregateError`), `instance?` (`SerializedClass`, only for custom errors) |
 | `SerializedRegExp` | `source`, `flags` |
 | `SerializedUrl` | `value` (string) |
 | `SerializedBigInt` | `value` (string) |
 
-The folder also contains `SerializableObject` and `SerializedObject` (both `Record<string, unknown>`), used by `ObjectSerializer` and `ClassSerializer`.
+The folder also contains `SerializableObject` (`Record<string, unknown>`), used by `ObjectSerializer` and `ClassSerializer`.
 
 ## Testing
 

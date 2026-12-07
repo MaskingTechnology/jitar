@@ -38,18 +38,33 @@ describe('serializers/ObjectSerializer', () =>
     {
         it('should tell it can deserialize an object', () =>
         {
-            const supportsObject = serializer.canDeserialize(OBJECTS.EMPTY);
+            const supportsObject = serializer.canDeserialize(OBJECTS.EMPTY_SERIALIZED);
 
             expect(supportsObject).toBeTruthy();
+        });
+
+        it('should tell it can deserialize a raw object without the marker key', () =>
+        {
+            const supportsRawObject = serializer.canDeserialize(OBJECTS.RAW);
+
+            expect(supportsRawObject).toBeTruthy();
         });
 
         it('should tell it cannot deserialize others', () =>
         {
             const supportsNonObject = serializer.canDeserialize(OBJECTS.NON_OBJECT);
             const supportsSpecificObject = serializer.canDeserialize(OBJECTS.SPECIFIC_OBJECT);
+            const supportsInvalidName = serializer.canDeserialize(OBJECTS.INVALID_NAME);
+            const supportsInvalidEntries = serializer.canDeserialize(OBJECTS.INVALID_ENTRIES);
+            const supportsUnknownSerialized = serializer.canDeserialize(OBJECTS.UNKNOWN_SERIALIZED);
+            const supportsMarkerObject = serializer.canDeserialize(OBJECTS.MARKER);
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsSpecificObject).toBeFalsy();
+            expect(supportsInvalidName).toBeFalsy();
+            expect(supportsInvalidEntries).toBeFalsy();
+            expect(supportsUnknownSerialized).toBeFalsy();
+            expect(supportsMarkerObject).toBeFalsy();
         });
     });
 
@@ -61,9 +76,16 @@ describe('serializers/ObjectSerializer', () =>
             const resultMixedObject = await serializer.serialize(OBJECTS.MIXED);
             const resultNestedObject = await serializer.serialize(OBJECTS.NESTED);
 
-            expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY);
-            expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED);
-            expect(resultNestedObject).toStrictEqual(OBJECTS.NESTED);
+            expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY_SERIALIZED);
+            expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED_SERIALIZED);
+            expect(resultNestedObject).toStrictEqual(OBJECTS.NESTED_SERIALIZED);
+        });
+
+        it('should serialize an object that has the shape of a serialized value', async () =>
+        {
+            const resultMarkerObject = await serializer.serialize(OBJECTS.MARKER);
+
+            expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER_SERIALIZED);
         });
     });
 
@@ -71,13 +93,28 @@ describe('serializers/ObjectSerializer', () =>
     {
         it('should deserialize an object', async () =>
         {
-            const resultEmptyObject = await serializer.deserialize(OBJECTS.EMPTY);
-            const resultMixedObject = await serializer.deserialize(OBJECTS.MIXED);
-            const resultNestedObject = await serializer.deserialize(OBJECTS.NESTED);
+            const resultEmptyObject = await serializer.deserialize(OBJECTS.EMPTY_SERIALIZED);
+            const resultMixedObject = await serializer.deserialize(OBJECTS.MIXED_SERIALIZED);
+            const resultNestedObject = await serializer.deserialize(OBJECTS.NESTED_SERIALIZED);
 
             expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY);
             expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED);
             expect(resultNestedObject).toStrictEqual(OBJECTS.NESTED);
+        });
+
+        it('should deserialize an object that has the shape of a serialized value', async () =>
+        {
+            const resultMarkerObject = await serializer.deserialize(OBJECTS.MARKER_SERIALIZED);
+
+            expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER);
+        });
+
+        it('should deserialize a raw object as a copy', async () =>
+        {
+            const resultRawObject = await serializer.deserialize(OBJECTS.RAW);
+
+            expect(resultRawObject).toStrictEqual(OBJECTS.RAW);
+            expect(resultRawObject).not.toBe(OBJECTS.RAW);
         });
     });
 });

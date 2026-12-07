@@ -65,7 +65,7 @@ describe('Serializer', () =>
         {
             const result = await limitedSerializer.serialize(NESTING.AT_MAXIMUM_DEPTH);
 
-            expect(result).toStrictEqual(NESTING.AT_MAXIMUM_DEPTH);
+            expect(result).toStrictEqual(NESTING.AT_MAXIMUM_DEPTH_SERIALIZED);
         });
 
         it('should throw when a value is nested deeper than the maximum depth', async () =>
@@ -103,14 +103,14 @@ describe('Serializer', () =>
 
         it('should deserialize a value nested up to the maximum depth', async () =>
         {
-            const result = await limitedSerializer.deserialize(NESTING.AT_MAXIMUM_DEPTH);
+            const result = await limitedSerializer.deserialize(NESTING.AT_MAXIMUM_DEPTH_SERIALIZED);
 
             expect(result).toStrictEqual(NESTING.AT_MAXIMUM_DEPTH);
         });
 
         it('should throw when a value is nested deeper than the maximum depth', async () =>
         {
-            const promise = limitedSerializer.deserialize(NESTING.OVER_MAXIMUM_DEPTH);
+            const promise = limitedSerializer.deserialize(NESTING.OVER_MAXIMUM_DEPTH_SERIALIZED);
 
             await expect(promise).rejects.toEqual(new MaximumDepthExceeded(NESTING.MAXIMUM_DEPTH));
         });

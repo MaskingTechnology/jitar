@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import CyclicReferenceFound from '../src/errors/CyclicReferenceFound';
+import NoDeserializerFound from '../src/errors/NoDeserializerFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 import SerializerBuilder from '../src/SerializerBuilder';
 
@@ -40,7 +41,7 @@ describe('SerializerBuilder', () =>
             const resultBuffer = await serializer.serialize(BUFFERS.VALID);
 
             expect(resultPrimitive).toBe(PRIMITIVES.STRING);
-            expect(resultObject).toStrictEqual(OBJECTS.NESTED);
+            expect(resultObject).toStrictEqual(OBJECTS.NESTED_SERIALIZED);
             expect(resultArray).toStrictEqual(ARRAYS.NESTED);
             expect(resultClass).toStrictEqual(CLASSES.NESTED_SERIALIZED);
             expect(resultError).toStrictEqual(ERRORS.PLAIN_SERIALIZED);
@@ -57,7 +58,7 @@ describe('SerializerBuilder', () =>
         it('should build a serializer that deserializes all built-in types', async () =>
         {
             const resultPrimitive = await serializer.deserialize(PRIMITIVES.STRING);
-            const resultObject = await serializer.deserialize(OBJECTS.NESTED);
+            const resultObject = await serializer.deserialize(OBJECTS.NESTED_SERIALIZED);
             const resultArray = await serializer.deserialize(ARRAYS.NESTED);
             const resultClass = await serializer.deserialize(CLASSES.NESTED_SERIALIZED);
             const resultError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED);
@@ -103,6 +104,29 @@ describe('SerializerBuilder', () =>
             expect(serialized).toStrictEqual(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
             expect(deserialized).toBeInstanceOf(ERRORS.MessageError);
             expect((deserialized as Error).message).toBe(ERRORS.MESSAGE_CUSTOM.message);
+        });
+
+        it('should build a serializer that round-trips objects shaped like a serialized value', async () =>
+        {
+            const serialized = await serializer.serialize(OBJECTS.MARKER);
+            const transported = JSON.parse(JSON.stringify(serialized));
+            const deserialized = await serializer.deserialize(transported);
+
+            expect(deserialized).toStrictEqual(OBJECTS.MARKER);
+        });
+
+        it('should build a serializer that deserializes raw objects', async () =>
+        {
+            const result = await serializer.deserialize(OBJECTS.RAW);
+
+            expect(result).toStrictEqual(OBJECTS.RAW);
+        });
+
+        it('should build a serializer that rejects serialized values of an unknown type', async () =>
+        {
+            const promise = serializer.deserialize(OBJECTS.UNKNOWN_SERIALIZED);
+
+            await expect(promise).rejects.toEqual(new NoDeserializerFound('object'));
         });
 
         it('should build a serializer that rejects cyclic references', async () =>
