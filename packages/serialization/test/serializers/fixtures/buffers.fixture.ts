@@ -4,6 +4,9 @@ const INVALID_BASE64_DATA = `##${VALID_BASE64_DATA}??`;
 
 const validBuffer = Buffer.from(VALID_BASE64_DATA, 'base64');
 
+// What a runtime without Buffer (like a browser) deserializes the buffer to
+const validBytes = new Uint8Array(validBuffer);
+
 const serializedValidBuffer = { serialized: true, name: 'Buffer', base64: VALID_BASE64_DATA };
 
 const nonObject = 42;
@@ -16,6 +19,7 @@ const invalidBufferString = { serialized: true, name: 'Buffer', base64: INVALID_
 export const BUFFERS =
 {
     VALID: validBuffer,
+    VALID_BYTES: validBytes,
     VALID_SERIALIZED: serializedValidBuffer,
     NON_OBJECT: nonObject,
     NON_BUFFER: nonBuffer,

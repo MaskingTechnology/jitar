@@ -65,12 +65,12 @@ ValueSerializer (abstract)
 ├── BigIntSerializer
 ├── UrlSerializer
 ├── DateSerializer
-├── TemporalSerializer (conditional)
+├── TemporalSerializer
 ├── SetSerializer
 ├── MapSerializer
 ├── ArraySerializer
 ├── TypedArraySerializer
-└── BufferSerializer (conditional)
+└── BufferSerializer
 ```
 
 #### Key Components
@@ -95,12 +95,12 @@ Serializers are matched in the order they are added (most recently added = highe
 6. `BigIntSerializer` — BigInt values
 7. `UrlSerializer` — URL objects
 8. `DateSerializer` — Date objects
-9. `TemporalSerializer` — Temporal objects (`Instant`, `ZonedDateTime`, `PlainDateTime`, `PlainDate`, `PlainTime`, `PlainYearMonth`, `PlainMonthDay`, `Duration`); conditionally, when `Temporal` is defined
+9. `TemporalSerializer` — Temporal objects (`Instant`, `ZonedDateTime`, `PlainDateTime`, `PlainDate`, `PlainTime`, `PlainYearMonth`, `PlainMonthDay`, `Duration`); only serializes when `Temporal` is defined
 10. `SetSerializer` — Set objects
 11. `MapSerializer` — Map objects
 12. `ArraySerializer` — Array objects
 13. `TypedArraySerializer` — TypedArray (Int8Array, Uint8Array, etc.)
-14. `BufferSerializer` — Buffer (conditionally, when `Buffer` is defined)
+14. `BufferSerializer` — Buffer (only serializes when `Buffer` is defined; deserializes to a `Uint8Array` without it)
 
 ### Decisions
 
@@ -108,7 +108,7 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Recursive delegation through the parent**: Nested values are (de)serialized via `serializeOther`/`deserializeOther`, which go back through the parent `Serializer`; calling them without a parent throws `ParentSerializerNotSet`.
 - **Cycle and depth protection in the root**: `Serializer.serialize` / `deserialize` take an optional `SerializationContext` (a new one per top-level call). For every object it checks the context: an object already on the current path throws `CyclicReferenceFound`, and nesting deeper than the maximum depth (constructor argument, default 256) throws `MaximumDepthExceeded`. The context is passed as a parameter, not kept on the instance, because one `Serializer` is shared by concurrent calls. Entering an object creates a new (immutable) context, so siblings (de)serialized in parallel never see each other's objects, and a shared reference that is not a cycle is still allowed (and copied). Every serializer must pass the context it received on to `serializeOther` / `deserializeOther` (and to any serializer it calls directly).
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
-- **Conditional serializers**: `BufferSerializer` is only registered when `typeof Buffer !== 'undefined'` (Node.js environments). `TemporalSerializer` is only registered when `typeof Temporal !== 'undefined'`. `ClassSerializer` is only registered when a `ClassResolver` is provided.
+- **Runtime-specific types are always registered**: a value can be serialized in a runtime that has its type and deserialized in one that doesn't (a `Buffer` from a Node.js worker in the browser, a Temporal value on Node.js 22). `BufferSerializer` and `TemporalSerializer` are therefore registered in every runtime, only serialize when their type exists, and handle the missing type on deserialization: a buffer becomes a `Uint8Array` (a `Buffer` is a `Uint8Array`, so the bytes stay usable, without the Buffer-specific methods), and a Temporal value throws `TemporalNotSupported`, because there is no equivalent to convert it to. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
 - **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores them after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
 - **Common serialized shape**: Every serialized representation extends the `Serialized` type (`serialized` flag + `name`) so deserializers can recognize their own output.
@@ -228,6 +228,7 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 | `InvalidDateString` | Invalid ISO date string during Date deserialization |
 | `InvalidRegExp` | Invalid source/flags during RegExp deserialization |
 | `InvalidUrlString` | Invalid URL string during URL deserialization |
+| `TemporalNotSupported` | A Temporal value is deserialized in a runtime without `Temporal` |
 
 ## Type Definitions
 

@@ -34,28 +34,17 @@ export default class SerializerBuilder
             serializer.addSerializer(classSerializer);
         }
 
-        // Custom errors are constructed by the class serializer and completed by the error serializer.
-
         serializer.addSerializer(new ErrorSerializer(classSerializer));
         serializer.addSerializer(new RegExpSerializer());
         serializer.addSerializer(new BigIntSerializer());
         serializer.addSerializer(new UrlSerializer());
         serializer.addSerializer(new DateSerializer());
-
-        if (typeof Temporal !== 'undefined')
-        {
-            serializer.addSerializer(new TemporalSerializer());
-        }
-
+        serializer.addSerializer(new TemporalSerializer());
         serializer.addSerializer(new SetSerializer());
         serializer.addSerializer(new MapSerializer());
         serializer.addSerializer(new ArraySerializer());
         serializer.addSerializer(new TypedArraySerializer());
-
-        if (typeof Buffer !== 'undefined')
-        {
-            serializer.addSerializer(new BufferSerializer());
-        }
+        serializer.addSerializer(new BufferSerializer());
 
         return serializer;
     }

@@ -1,10 +1,11 @@
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import CyclicReferenceFound from '../src/errors/CyclicReferenceFound';
 import NoDeserializerFound from '../src/errors/NoDeserializerFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 import SerializerBuilder from '../src/SerializerBuilder';
+import TemporalNotSupported from '../src/serializers/errors/TemporalNotSupported';
 
 import { NESTING } from './fixtures';
 
@@ -94,6 +95,27 @@ describe('SerializerBuilder', () =>
             expect(serialized).toStrictEqual(TEMPORALS.PLAIN_DATE_SERIALIZED);
             expect(deserialized).toBeInstanceOf(Temporal.PlainDate);
             expect(TEMPORALS.PLAIN_DATE.equals(deserialized as Temporal.PlainDate)).toBeTruthy();
+        });
+
+        it('should build a serializer that handles buffers and temporals in a runtime without them', async () =>
+        {
+            vi.stubGlobal('Buffer', undefined);
+            vi.stubGlobal('Temporal', undefined);
+
+            try
+            {
+                const browserSerializer = SerializerBuilder.build();
+
+                const resultBuffer = await browserSerializer.deserialize(BUFFERS.VALID_SERIALIZED);
+                const promiseTemporal = browserSerializer.deserialize(TEMPORALS.PLAIN_DATE_SERIALIZED);
+
+                expect(resultBuffer).toStrictEqual(BUFFERS.VALID_BYTES);
+                await expect(promiseTemporal).rejects.toEqual(new TemporalNotSupported('PlainDate'));
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
         });
 
         it('should build a serializer that round-trips custom errors', async () =>
