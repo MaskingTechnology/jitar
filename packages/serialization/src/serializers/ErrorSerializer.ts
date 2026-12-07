@@ -1,4 +1,5 @@
 
+import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
 import InvalidClass from '../errors/InvalidClass';
 import type SerializedClass from '../types/serialized/SerializedClass';
@@ -43,7 +44,7 @@ export default class ErrorSerializer extends ValueSerializer
             && (error.instance === undefined || this.#classSerializer?.canDeserialize(error.instance) === true);
     }
 
-    async serialize(error: Error): Promise<SerializedError>
+    async serialize(error: Error, context: SerializationContext): Promise<SerializedError>
     {
         const serialized: SerializedError = {
             serialized: true,
@@ -51,27 +52,27 @@ export default class ErrorSerializer extends ValueSerializer
             type: this.#getBuiltInType(error),
             stack: error.stack,
             message: error.message,
-            cause: await this.serializeOther(error.cause)
+            cause: await this.serializeOther(error.cause, context)
         };
 
         if (error instanceof AggregateError)
         {
-            serialized.errors = await this.#serializeErrors(error.errors);
+            serialized.errors = await this.#serializeErrors(error.errors, context);
         }
 
         if (this.#isBuiltIn(error) === false && this.#classSerializer !== undefined)
         {
-            serialized.instance = await this.#serializeInstance(this.#classSerializer, error);
+            serialized.instance = await this.#serializeInstance(this.#classSerializer, error, context);
         }
 
         return serialized;
     }
 
-    async deserialize(object: SerializedError): Promise<Error>
+    async deserialize(object: SerializedError, context: SerializationContext): Promise<Error>
     {
         return object.instance !== undefined && this.#classSerializer !== undefined
-            ? this.#deserializeCustom(this.#classSerializer, object, object.instance)
-            : this.#deserializeBuiltIn(object);
+            ? this.#deserializeCustom(this.#classSerializer, object, object.instance, context)
+            : this.#deserializeBuiltIn(object, context);
     }
 
     #isBuiltIn(error: Error): boolean
@@ -86,12 +87,12 @@ export default class ErrorSerializer extends ValueSerializer
         return clazz.name;
     }
 
-    async #serializeInstance(classSerializer: ClassSerializer, error: Error): Promise<SerializedClass>
+    async #serializeInstance(classSerializer: ClassSerializer, error: Error, context: SerializationContext): Promise<SerializedClass>
     {
         // The class serializer is called directly, because going through the parent
         // would select this serializer again.
 
-        const instance = await classSerializer.serialize(error);
+        const instance = await classSerializer.serialize(error, context);
 
         for (const name of NATIVE_PROPERTIES)
         {
@@ -101,9 +102,9 @@ export default class ErrorSerializer extends ValueSerializer
         return instance;
     }
 
-    async #deserializeBuiltIn(object: SerializedError): Promise<Error>
+    async #deserializeBuiltIn(object: SerializedError, context: SerializationContext): Promise<Error>
     {
-        const cause = await this.deserializeOther(object.cause);
+        const cause = await this.deserializeOther(object.cause, context);
 
         // Passing an undefined cause would still create an own cause property.
 
@@ -112,7 +113,7 @@ export default class ErrorSerializer extends ValueSerializer
         // The AggregateError has a different constructor signature, with the errors as first argument.
 
         const error = object.type === 'AggregateError'
-            ? new AggregateError(await this.#deserializeErrors(object.errors ?? []), object.message, options)
+            ? new AggregateError(await this.#deserializeErrors(object.errors ?? [], context), object.message, options)
             : this.#createError(object.type, object.message, options);
 
         error.stack = object.stack;
@@ -120,9 +121,9 @@ export default class ErrorSerializer extends ValueSerializer
         return error;
     }
 
-    async #deserializeCustom(classSerializer: ClassSerializer, object: SerializedError, instance: SerializedClass): Promise<Error>
+    async #deserializeCustom(classSerializer: ClassSerializer, object: SerializedError, instance: SerializedClass, context: SerializationContext): Promise<Error>
     {
-        const error = await classSerializer.deserialize(instance);
+        const error = await classSerializer.deserialize(instance, context);
 
         if ((error instanceof Error) === false)
         {
@@ -135,7 +136,7 @@ export default class ErrorSerializer extends ValueSerializer
         this.#setNativeProperty(error, 'message', object.message);
         this.#setNativeProperty(error, 'stack', object.stack);
 
-        const cause = await this.deserializeOther(object.cause);
+        const cause = await this.deserializeOther(object.cause, context);
 
         if (cause !== undefined)
         {
@@ -159,20 +160,20 @@ export default class ErrorSerializer extends ValueSerializer
         return new clazz(message, options);
     }
 
-    async #serializeErrors(errors: unknown[]): Promise<unknown[]>
+    async #serializeErrors(errors: unknown[], context: SerializationContext): Promise<unknown[]>
     {
         const values: unknown[] = [];
 
         for (const error of errors)
         {
-            values.push(await this.serializeOther(error));
+            values.push(await this.serializeOther(error, context));
         }
 
         return values;
     }
 
-    async #deserializeErrors(errors: unknown[]): Promise<unknown[]>
+    async #deserializeErrors(errors: unknown[], context: SerializationContext): Promise<unknown[]>
     {
-        return Promise.all(errors.map(async (error) => this.deserializeOther(error)));
+        return Promise.all(errors.map(async (error) => this.deserializeOther(error, context)));
     }
 }

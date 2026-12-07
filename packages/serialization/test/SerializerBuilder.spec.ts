@@ -1,8 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import CyclicReferenceFound from '../src/errors/CyclicReferenceFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 import SerializerBuilder from '../src/SerializerBuilder';
+
+import { NESTING } from './fixtures';
 
 import
 {
@@ -100,6 +103,13 @@ describe('SerializerBuilder', () =>
             expect(serialized).toStrictEqual(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
             expect(deserialized).toBeInstanceOf(ERRORS.MessageError);
             expect((deserialized as Error).message).toBe(ERRORS.MESSAGE_CUSTOM.message);
+        });
+
+        it('should build a serializer that rejects cyclic references', async () =>
+        {
+            const promise = serializer.serialize(NESTING.CYCLIC_OBJECT);
+
+            await expect(promise).rejects.toEqual(new CyclicReferenceFound('Object'));
         });
 
         it('should build a serializer without class support when no class resolver is given', async () =>

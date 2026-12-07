@@ -1,13 +1,16 @@
 
 import { describe, expect, it } from 'vitest';
 
+import CyclicReferenceFound from '../src/errors/CyclicReferenceFound';
+import MaximumDepthExceeded from '../src/errors/MaximumDepthExceeded';
 import NoDeserializerFound from '../src/errors/NoDeserializerFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 
-import { SERIALIZERS } from './fixtures';
+import { NESTING, SERIALIZERS } from './fixtures';
 
 const overrideSerializer = SERIALIZERS.OVERRIDE;
 const typeSerializer = SERIALIZERS.TYPE;
+const limitedSerializer = SERIALIZERS.LIMITED;
 
 describe('Serializer', () =>
 {
@@ -37,6 +40,40 @@ describe('Serializer', () =>
 
             await expect(promise).rejects.toEqual(new NoSerializerFound('boolean'));
         });
+
+        it('should throw when a value contains a cyclic reference', async () =>
+        {
+            const promiseObject = limitedSerializer.serialize(NESTING.CYCLIC_OBJECT);
+            const promiseArray = limitedSerializer.serialize(NESTING.CYCLIC_ARRAY);
+            const promiseMap = limitedSerializer.serialize(NESTING.CYCLIC_MAP);
+            const promiseIndirect = limitedSerializer.serialize(NESTING.CYCLIC_INDIRECT);
+
+            await expect(promiseObject).rejects.toEqual(new CyclicReferenceFound('Object'));
+            await expect(promiseArray).rejects.toEqual(new CyclicReferenceFound('Array'));
+            await expect(promiseMap).rejects.toEqual(new CyclicReferenceFound('Map'));
+            await expect(promiseIndirect).rejects.toEqual(new CyclicReferenceFound('Object'));
+        });
+
+        it('should serialize a shared reference that is not cyclic', async () =>
+        {
+            const result = await limitedSerializer.serialize(NESTING.SHARED_REFERENCE);
+
+            expect(result).toStrictEqual(NESTING.SHARED_REFERENCE_SERIALIZED);
+        });
+
+        it('should serialize a value nested up to the maximum depth', async () =>
+        {
+            const result = await limitedSerializer.serialize(NESTING.AT_MAXIMUM_DEPTH);
+
+            expect(result).toStrictEqual(NESTING.AT_MAXIMUM_DEPTH);
+        });
+
+        it('should throw when a value is nested deeper than the maximum depth', async () =>
+        {
+            const promise = limitedSerializer.serialize(NESTING.OVER_MAXIMUM_DEPTH);
+
+            await expect(promise).rejects.toEqual(new MaximumDepthExceeded(NESTING.MAXIMUM_DEPTH));
+        });
     });
 
     describe('.deserialize(value)', () =>
@@ -62,6 +99,20 @@ describe('Serializer', () =>
             const promise = typeSerializer.deserialize(true);
 
             await expect(promise).rejects.toEqual(new NoDeserializerFound('boolean'));
+        });
+
+        it('should deserialize a value nested up to the maximum depth', async () =>
+        {
+            const result = await limitedSerializer.deserialize(NESTING.AT_MAXIMUM_DEPTH);
+
+            expect(result).toStrictEqual(NESTING.AT_MAXIMUM_DEPTH);
+        });
+
+        it('should throw when a value is nested deeper than the maximum depth', async () =>
+        {
+            const promise = limitedSerializer.deserialize(NESTING.OVER_MAXIMUM_DEPTH);
+
+            await expect(promise).rejects.toEqual(new MaximumDepthExceeded(NESTING.MAXIMUM_DEPTH));
         });
     });
 });

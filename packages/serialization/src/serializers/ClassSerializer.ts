@@ -1,6 +1,7 @@
 
 import { ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingPattern } from '@jitar/analysis';
 
+import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';
 import InvalidClass from '../errors/InvalidClass';
@@ -41,7 +42,7 @@ export default class ClassSerializer extends ValueSerializer
             && object.fields.constructor === Object;
     }
 
-    async serialize(object: object): Promise<SerializedClass>
+    async serialize(object: object, context: SerializationContext): Promise<SerializedClass>
     {
         const clazz = reflector.getClass(object);
         const model = reflector.fromClass(clazz, true);
@@ -55,8 +56,8 @@ export default class ClassSerializer extends ValueSerializer
             throw new ClassNotFound(clazz.name);
         }
 
-        const args: SerializableObject = await this.#serializeConstructor(model, parameterNames, object);
-        const fields: SerializableObject = await this.#serializeFields(model, parameterNames, object);
+        const args: SerializableObject = await this.#serializeConstructor(model, parameterNames, object, context);
+        const fields: SerializableObject = await this.#serializeFields(model, parameterNames, object, context);
 
         return { serialized: true, key, name, args, fields };
     }
@@ -79,7 +80,7 @@ export default class ClassSerializer extends ValueSerializer
         return target instanceof ESBindingIdentifier ? target.identifier : undefined;
     }
 
-    async #serializeConstructor(model: ESClass, includeNames: (string | undefined)[], object: object): Promise<SerializableObject>
+    async #serializeConstructor(model: ESClass, includeNames: (string | undefined)[], object: object, context: SerializationContext): Promise<SerializableObject>
     {
         const args: SerializableObject = {};
 
@@ -88,7 +89,7 @@ export default class ClassSerializer extends ValueSerializer
             // Constructor parameters that can't be read make it impossible to fully reconstruct the object.
 
             const value = name !== undefined && model.canRead(name)
-                ? await this.serializeOther((object as SerializableObject)[name])
+                ? await this.serializeOther((object as SerializableObject)[name], context)
                 : undefined;
 
             const key = index.toString();
@@ -99,7 +100,7 @@ export default class ClassSerializer extends ValueSerializer
         return args;
     }
 
-    async #serializeFields(model: ESClass, excludeNames: (string | undefined)[], object: object): Promise<SerializableObject>
+    async #serializeFields(model: ESClass, excludeNames: (string | undefined)[], object: object, context: SerializationContext): Promise<SerializableObject>
     {
         const fields: SerializableObject = {};
 
@@ -114,13 +115,13 @@ export default class ClassSerializer extends ValueSerializer
                 continue;
             }
 
-            fields[name] = await this.serializeOther((object as SerializableObject)[name]);
+            fields[name] = await this.serializeOther((object as SerializableObject)[name], context);
         }
 
         return fields;
     }
 
-    async deserialize(object: SerializedClass): Promise<SerializableObject>
+    async deserialize(object: SerializedClass, context: SerializationContext): Promise<SerializableObject>
     {
         // Classes are only resolved through the resolver, never from the global scope. A key from
         // the input could otherwise construct any global (like Function), or shadow an application class.
@@ -136,7 +137,7 @@ export default class ClassSerializer extends ValueSerializer
             throw new InvalidClass(object.key);
         }
 
-        const args = await this.#deserializeConstructor(clazz, object.args);
+        const args = await this.#deserializeConstructor(clazz, object.args, context);
 
         const instance = reflector.createInstance(clazz, args) as SerializableObject;
 
@@ -144,13 +145,13 @@ export default class ClassSerializer extends ValueSerializer
         {
             const fieldValue = object.fields[name];
 
-            instance[name] = await this.deserializeOther(fieldValue);
+            instance[name] = await this.deserializeOther(fieldValue, context);
         }
 
         return instance;
     }
 
-    async #deserializeConstructor(clazz: Function, args: SerializableObject): Promise<unknown[]>
+    async #deserializeConstructor(clazz: Function, args: SerializableObject, context: SerializationContext): Promise<unknown[]>
     {
         const model = reflector.fromClass(clazz, true);
         const constructor = model.construct;
@@ -161,7 +162,7 @@ export default class ClassSerializer extends ValueSerializer
             const key = index.toString();
             const value = args[key];
 
-            return this.deserializeOther(value);
+            return this.deserializeOther(value, context);
         });
 
         const values = await Promise.all(promises);

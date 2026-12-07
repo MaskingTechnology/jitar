@@ -18,6 +18,7 @@ This package provides extensible serialization for end-to-end data transportatio
 | `Serializer`        | class          | Root serializer dispatcher                                                  |
 | `SerializerBuilder` | class          | Factory for building a complete `Serializer` with all built-in serializers |
 | `ValueSerializer`   | abstract class | Base class for all serializers                                              |
+| `SerializationContext` | type (class) | Per-call state (path and depth) that serializers pass on to `serializeOther` / `deserializeOther` |
 
 Built-in serializers, the other error classes, and the serialized types are internal and not exported.
 
@@ -32,6 +33,7 @@ Built-in serializers, the other error classes, and the serialized types are inte
 ```
 src/
 ├── index.ts                          ← Public exports
+├── SerializationContext.ts           ← Per-call path and depth tracking
 ├── Serializer.ts                     ← Root serializer dispatcher
 ├── SerializerBuilder.ts              ← Factory for building complete serializers
 ├── ValueSerializer.ts                ← Abstract base class for all serializers
@@ -106,6 +108,7 @@ Serializers are matched in the order they are added (most recently added = highe
 
 - **Prepend on add**: `Serializer.addSerializer` uses `unshift`, so the most recently added (most specific) serializer is matched first.
 - **Recursive delegation through the parent**: Nested values are (de)serialized via `serializeOther`/`deserializeOther`, which go back through the parent `Serializer`; calling them without a parent throws `ParentSerializerNotSet`.
+- **Cycle and depth protection in the root**: `Serializer.serialize` / `deserialize` take an optional `SerializationContext` (a new one per top-level call). For every object it checks the context: an object already on the current path throws `CyclicReferenceFound`, and nesting deeper than the maximum depth (constructor argument, default 256) throws `MaximumDepthExceeded`. The context is passed as a parameter, not kept on the instance, because one `Serializer` is shared by concurrent calls. Entering an object creates a new (immutable) context, so siblings (de)serialized in parallel never see each other's objects, and a shared reference that is not a cycle is still allowed (and copied). Every serializer must pass the context it received on to `serializeOther` / `deserializeOther` (and to any serializer it calls directly).
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
 - **Conditional serializers**: `BufferSerializer` is only registered when `typeof Buffer !== 'undefined'` (Node.js environments). `TemporalSerializer` is only registered when `typeof Temporal !== 'undefined'`. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
@@ -134,7 +137,7 @@ Every new serializer must:
    - `canDeserialize(value: unknown): boolean` — returns `true` if this serializer can deserialize the value.
    - `serialize(value: unknown): Promise<unknown>` — serializes the value.
    - `deserialize(value: unknown): Promise<unknown>` — deserializes the value.
-3. **Use `this.serializeOther(value)`** and **`this.deserializeOther(value)`** for recursive serialization of nested values. These methods delegate to the parent `Serializer`, which dispatches to the next applicable serializer.
+3. **Use `this.serializeOther(value, context)`** and **`this.deserializeOther(value, context)`** for recursive serialization of nested values, passing on the `SerializationContext` received by `serialize` / `deserialize`. These methods delegate to the parent `Serializer`, which dispatches to the next applicable serializer. Serializers that don't recurse can leave the `context` parameter out.
 4. **Throw specific error types** for invalid input during deserialization (see existing serializer-specific errors in `src/serializers/errors/`).
 
 ### Serialization Pattern
@@ -213,6 +216,8 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 | `NoSerializerFound` | No serializer matches the value type during serialization |
 | `NoDeserializerFound` | No deserializer matches the value type during deserialization |
 | `ParentSerializerNotSet` | `serializeOther`/`deserializeOther` called without parent set |
+| `CyclicReferenceFound` | An object contains itself (directly or through nested values) |
+| `MaximumDepthExceeded` | A value is nested deeper than the `Serializer`'s maximum depth |
 
 ### Serializer-Specific Errors (`src/serializers/errors/`)
 
