@@ -1,7 +1,7 @@
 
 import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
 import { HttpRemoteBuilder, HttpServer, type HttpConfiguration } from '@jitar/http';
-import { LogLevel, LogLevelParser } from '@jitar/logging';
+import { type LogLevel, LogLevelParser } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 

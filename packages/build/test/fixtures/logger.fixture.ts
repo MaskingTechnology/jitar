@@ -1,7 +1,5 @@
 
-import { Logger, LogLevels } from '@jitar/logging';
-
-import MemoryWriter from './MemoryWriter';
+import { Logger, LogLevels, MemoryWriter } from '@jitar/logging';
 
 export const writer = new MemoryWriter();
 
