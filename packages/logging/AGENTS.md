@@ -7,7 +7,7 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing value formatting, th
 ## Invariants
 
 - **Formatting never throws.** Every value yields a string: cycles become `[Circular]`, `bigint` becomes a string, and a value that still fails to format becomes `[Unformattable]`. Cycle detection tracks the ancestor chain, so shared non-cyclic references are written in full.
-- **Minimal public surface.** `index.ts` exports only `Logger`, `LogLevelParser`, `LogLevels` and `LogLevel`; `@jitar/cli`, `@jitar/runtime` and `@jitar/build` import the level types. `Writer` stays internal as a test seam: test doubles in `build` and `runtime` match it structurally.
+- **Minimal public surface.** `index.ts` exports only `Logger`, `MemoryWriter`, `LogLevelParser`, `LogLevels` and `LogLevel`; `@jitar/cli`, `@jitar/runtime` and `@jitar/build` import the level types. `MemoryWriter` is the shared test writer: `build` and `runtime` use it instead of writing their own. `Writer` stays internal.
 - **`InvalidLogLevel` is user-facing** though internal: its message is what a rejected CLI `--log-level` shows.
 - **`fatal` is never filtered** and writes through `writer.error()`; `Writer` has no `fatal`.
 
@@ -20,4 +20,4 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing value formatting, th
 
 ## Testing
 
-Loggers under test write to the shared `MemoryWriter` (`test/fixtures/writer.fixture.ts`), cleared in `beforeEach`. Assert on `lastMessage` and `lastMethod`; formatted lines match the anchored regexes in `values.fixture.ts`.
+Loggers under test write to a shared `MemoryWriter` instance (`test/fixtures/writer.fixture.ts`), cleared in `beforeEach`. Assert on `lastMessage` and `lastMethod`; formatted lines match the anchored regexes in `values.fixture.ts`.

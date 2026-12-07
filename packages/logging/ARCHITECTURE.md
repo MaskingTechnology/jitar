@@ -48,6 +48,7 @@ flowchart LR
 flowchart TB
     subgraph Public["Public API (index.ts)"]
         L[Logger]
+        MW[MemoryWriter]
         P[LogLevelParser]
         LL[LogLevels / LogLevel]
     end
@@ -59,6 +60,7 @@ flowchart TB
 
     L --> LL
     L -.->|import type| W
+    MW -.->|implements| W
     P --> LL
     P --> E
 ```
@@ -67,13 +69,14 @@ flowchart TB
 | --- | --- | --- |
 | Entry | `src/index.ts` | Barrel; defines the public surface |
 | Core | `src/Logger.ts` | Level filtering, message formatting, writing |
+| Core | `src/MemoryWriter.ts` | In-memory `Writer` for tests in this and other packages |
 | Definitions | `src/definitions/` | `LogLevels` const object + derived `LogLevel` type |
 | Utils | `src/utils/` | `LogLevelParser` (string → `LogLevel`) |
 | Interfaces | `src/interfaces/` | `Writer` output seam (internal) |
 | Errors | `src/errors/` | `InvalidLogLevel` (internal) |
 
 - **One file per component**, default export per file; the barrel re-exports by name.
-- **Minimal public surface** — `Writer` and `InvalidLogLevel` are not exported. Consumers that need a test writer match `Writer` structurally.
+- **Minimal public surface** — `Writer` and `InvalidLogLevel` are not exported. Consumers that need a test writer use the exported `MemoryWriter`.
 - Tests mirror `src/` under `test/`.
 
 ## Domain model
@@ -219,7 +222,8 @@ flowchart LR
 
 - `Writer` is a constructor-injected dependency defaulting to `console`, which satisfies it structurally.
 - Internal for now: it exists to capture output in tests, not as a plugin point for custom sinks.
-- Test fixtures: `MemoryWriter`, one `LOGGERS` entry per level, and `INPUT` / `OUTPUT` pairs with anchored regexes for formatted lines.
+- `MemoryWriter` is the one exported implementation: it records every message plus the last method, and `clear()` resets it. `@jitar/build` and `@jitar/runtime` use it in their test fixtures.
+- Test fixtures: a shared `MemoryWriter`, one `LOGGERS` entry per level, and `INPUT` / `OUTPUT` pairs with anchored regexes for formatted lines.
 
 ### Error handling
 
