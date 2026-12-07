@@ -87,6 +87,12 @@ class Destructured
     get b() { return this.#b; }
 }
 
+// Is known by the class resolver under the name of a global (Event)
+class GlobalNamed
+{
+    a?: number;
+}
+
 // Is not known by the class resolver
 class Unresolvable
 {
@@ -105,6 +111,8 @@ const privateClass = new PrivateFieldClass(1, true);
 const restClass = new Rest(1, 2);
 const destructuredClass = new Destructured({ a: 1, b: 2 });
 const unresolvableClass = new Unresolvable();
+const globalNamedClass = new GlobalNamed();
+globalNamedClass.a = 1;
 
 const serializedDataClass = { serialized: true, name: 'class', key: 'Data', args: {}, fields: { a: 1, b: true } };
 const serializedConstructedClass = { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { c: 'hello' } };
@@ -115,7 +123,9 @@ const serializedRestClass = { serialized: true, name: 'class', key: 'Rest', args
 const serializedDestructuredClass = { serialized: true, name: 'class', key: 'Destructured', args: { '0': undefined }, fields: {} };
 
 const serializedInvalidClass = { serialized: true, name: 'class', key: 'Invalid', args: {}, fields: {} };
-const serializedUnserializableClass = { serialized: true, name: 'class', key: 'Infinity', args: {}, fields: {} };
+const serializedUnserializableClass = { serialized: true, name: 'class', key: 'NotAFunction', args: {}, fields: {} };
+const serializedGlobalNamedClass = { serialized: true, name: 'class', key: 'Event', args: {}, fields: { a: 1 } };
+const serializedGlobalOnlyClass = { serialized: true, name: 'class', key: 'Function', args: { '0': 'return 42' }, fields: {} };
 
 const nonObject = 42;
 const nonClassObject = new Object();
@@ -127,7 +137,7 @@ const invalidFields = { serialized: true, name: 'class', key: 'Invalid', args: {
 
 export const CLASSES =
 {
-    Data, Constructed, Nested, PrivateFieldClass, Rest, Destructured,
+    Data, Constructed, Nested, PrivateFieldClass, Rest, Destructured, GlobalNamed,
     DATA_INSTANCE: dataClass,
     DATA_SERIALIZED: serializedDataClass,
     CONSTRUCTED_INSTANCE: constructedClass,
@@ -143,6 +153,9 @@ export const CLASSES =
     UNRESOLVABLE_INSTANCE: unresolvableClass,
     INVALID_SERIALIZED: serializedInvalidClass,
     UNSERIALIZABLE: serializedUnserializableClass,
+    GLOBAL_NAMED_INSTANCE: globalNamedClass,
+    GLOBAL_NAMED_SERIALIZED: serializedGlobalNamedClass,
+    GLOBAL_ONLY_SERIALIZED: serializedGlobalOnlyClass,
     NON_OBJECT: nonObject,
     NON_CLASS_OBJECT: nonClassObject,
     NOT_SERIALIZED: notSerialized,

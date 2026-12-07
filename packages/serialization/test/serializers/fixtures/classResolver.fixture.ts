@@ -13,7 +13,10 @@ const classes = new Map<string, Function>([
     ['Nested', CLASSES.Nested],
     ['PrivateFieldClass', CLASSES.PrivateFieldClass],
     ['Rest', CLASSES.Rest],
-    ['Destructured', CLASSES.Destructured]
+    ['Destructured', CLASSES.Destructured],
+    ['Event', CLASSES.GlobalNamed],
+    // Resolves to a value that isn't a class
+    ['NotAFunction', 42 as unknown as Function]
 ]);
 
 class MockClassResolver implements ClassResolver

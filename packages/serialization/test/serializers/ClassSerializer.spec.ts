@@ -139,7 +139,22 @@ describe('serializers/ClassSerializer', () =>
         {
             const promise = serializer.deserialize(CLASSES.UNSERIALIZABLE);
 
-            await expect(promise).rejects.toEqual(new InvalidClass('Infinity'));
+            await expect(promise).rejects.toEqual(new InvalidClass('NotAFunction'));
+        });
+
+        it('should deserialize a resolver class named like a global as the resolver class', async () =>
+        {
+            const resultGlobalNamedClass = await serializer.deserialize(CLASSES.GLOBAL_NAMED_SERIALIZED);
+
+            expect(resultGlobalNamedClass).toBeInstanceOf(CLASSES.GlobalNamed);
+            expect(resultGlobalNamedClass).toStrictEqual(CLASSES.GLOBAL_NAMED_INSTANCE);
+        });
+
+        it('should throw when the key only exists as a global', async () =>
+        {
+            const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED);
+
+            await expect(promise).rejects.toEqual(new ClassNotFound('Function'));
         });
     });
 });

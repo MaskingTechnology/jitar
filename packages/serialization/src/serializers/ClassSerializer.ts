@@ -7,7 +7,6 @@ import InvalidClass from '../errors/InvalidClass';
 import ClassResolver from '../interfaces/ClassResolver';
 import SerializableObject from '../types/serialized/SerializableObject';
 import SerializedClass from '../types/serialized/SerializedClass';
-import Resolvable from '../types/Resolvable';
 
 const reflector = new Reflector();
 
@@ -123,7 +122,10 @@ export default class ClassSerializer extends ValueSerializer
 
     async deserialize(object: SerializedClass): Promise<SerializableObject>
     {
-        const clazz = await this.#getClass(object);
+        // Classes are only resolved through the resolver, never from the global scope. A key from
+        // the input could otherwise construct any global (like Function), or shadow an application class.
+
+        const clazz: unknown = this.#classResolver.resolveClass(object.key);
 
         if (clazz === undefined)
         {
@@ -179,11 +181,5 @@ export default class ClassSerializer extends ValueSerializer
         }
 
         return values;
-    }
-
-    async #getClass(resolvable: Resolvable): Promise<unknown>
-    {
-        return (globalThis as SerializableObject)[resolvable.key]
-            ?? this.#classResolver.resolveClass(resolvable.key);
     }
 }
