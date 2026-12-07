@@ -41,6 +41,7 @@ const firstTask = new MemoryTask();
 const secondTask = new MemoryTask();
 const keptTask = new MemoryTask();
 const removableTask = new MemoryTask();
+const singleTask = new MemoryTask();
 
 export const TASKS =
 {
@@ -50,5 +51,6 @@ export const TASKS =
     FIRST: firstTask,
     SECOND: secondTask,
     KEPT: keptTask,
-    REMOVABLE: removableTask
+    REMOVABLE: removableTask,
+    SINGLE: singleTask
 };

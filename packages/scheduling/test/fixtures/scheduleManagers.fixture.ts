@@ -15,11 +15,15 @@ const removeScheduleManager = new ScheduleManager(logger);
 removeScheduleManager.create(TASKS.KEPT.execute, VALUES.CUSTOM_INTERVAL);
 const removableScheduledTask = removeScheduleManager.create(TASKS.REMOVABLE.execute, VALUES.CUSTOM_INTERVAL);
 
+const singleScheduleManager = new ScheduleManager(logger);
+singleScheduleManager.create(TASKS.SINGLE.execute, VALUES.CUSTOM_INTERVAL);
+
 export const SCHEDULE_MANAGERS =
 {
     EMPTY: emptyScheduleManager,
     GENERAL: generalScheduleManager,
-    REMOVE: removeScheduleManager
+    REMOVE: removeScheduleManager,
+    SINGLE: singleScheduleManager
 };
 
 export const REMOVABLE_SCHEDULED_TASK = removableScheduledTask;

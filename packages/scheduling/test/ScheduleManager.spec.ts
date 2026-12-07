@@ -54,12 +54,14 @@ describe('ScheduleManager', () =>
 
         it('should ignore a task that is not registered', async () =>
         {
-            removeScheduleManager.remove(SCHEDULED_TASKS.UNKNOWN);
+            const singleScheduleManager = SCHEDULE_MANAGERS.SINGLE;
 
-            removeScheduleManager.startAll();
+            singleScheduleManager.remove(SCHEDULED_TASKS.UNKNOWN);
+
+            singleScheduleManager.startAll();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
-            expect(TASKS.KEPT.executions).toBe(1);
+            expect(TASKS.SINGLE.executions).toBe(1);
         });
     });
 
