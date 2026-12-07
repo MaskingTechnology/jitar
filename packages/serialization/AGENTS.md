@@ -110,6 +110,7 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
 - **Runtime-specific types are always registered**: a value can be serialized in a runtime that has its type and deserialized in one that doesn't (a `Buffer` from a Node.js worker in the browser, a Temporal value on Node.js 22). `BufferSerializer` and `TemporalSerializer` are therefore registered in every runtime, only serialize when their type exists, and handle the missing type on deserialization: a buffer becomes a `Uint8Array` (a `Buffer` is a `Uint8Array`, so the bytes stay usable, without the Buffer-specific methods), and a Temporal value throws `TemporalNotSupported`, because there is no equivalent to convert it to. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
+- **Invalid dates are values**: an invalid `Date` (for example from parsing user input) has no ISO string, so `DateSerializer` serializes it as `value: null` and deserializes that back to an invalid `Date`. An unparsable string is still rejected with `InvalidDateString`.
 - **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores them after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
 - **Common serialized shape**: Every serialized representation extends the `Serialized` type (`serialized` flag + `name`) so deserializers can recognize their own output.
 - **Plain objects are always marked**: `ObjectSerializer` wraps every plain object as `{ serialized: true, name: 'Object', entries }`. Every object it produces is therefore marked with its type, so application data that looks like a serialized value (for example `{ serialized: true, name: 'BigInt', ... }`) can't be mistaken for one. The cost is a few bytes per object. Serialized data only travels between Jitar runtimes (requests with the `serialized` data encoding); the plain RPC API doesn't use this package.
@@ -247,7 +248,7 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | Type | Properties |
 |---|---|
 | `SerializedClass` | `key`, `args`, `fields` |
-| `SerializedDate` | `value` (ISO string) |
+| `SerializedDate` | `value` (ISO string, or `null` for an invalid date) |
 | `SerializedBuffer` | `base64` |
 | `SerializedMap` | `entries: { keys, values }` |
 | `SerializedSet` | `values` |

@@ -34,8 +34,10 @@ describe('serializers/DateSerializer', () =>
         it('should tell it can deserialize a date', () =>
         {
             const supportsDate = serializer.canDeserialize(DATES.FIXED_SERIALIZED);
+            const supportsInvalidDate = serializer.canDeserialize(DATES.INVALID_SERIALIZED);
 
             expect(supportsDate).toBeTruthy();
+            expect(supportsInvalidDate).toBeTruthy();
         });
 
         it('should tell it cannot deserialize others', () =>
@@ -60,6 +62,13 @@ describe('serializers/DateSerializer', () =>
 
             expect(resultFixedDate).toStrictEqual(DATES.FIXED_SERIALIZED);
         });
+
+        it('should serialize an invalid date', async () =>
+        {
+            const resultInvalidDate = await serializer.serialize(DATES.INVALID);
+
+            expect(resultInvalidDate).toStrictEqual(DATES.INVALID_SERIALIZED);
+        });
     });
 
     describe('.deserialize(object)', () =>
@@ -69,6 +78,14 @@ describe('serializers/DateSerializer', () =>
             const resultFixedDate = await serializer.deserialize(DATES.FIXED_SERIALIZED);
 
             expect(resultFixedDate).toStrictEqual(DATES.FIXED);
+        });
+
+        it('should deserialize an invalid date', async () =>
+        {
+            const resultInvalidDate = await serializer.deserialize(DATES.INVALID_SERIALIZED);
+
+            expect(resultInvalidDate).toBeInstanceOf(Date);
+            expect(resultInvalidDate.getTime()).toBeNaN();
         });
 
         it('should not deserialize a date with an invalid date string', async () =>
