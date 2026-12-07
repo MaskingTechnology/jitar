@@ -126,13 +126,11 @@ A simple type alias for an async function that takes no arguments and returns no
 - Test files are named `<ComponentName>.spec.ts`.
 - Use `vitest` with `describe`, `it`, `expect`.
 
-### Current State
+### Fixtures and Timers
 
-The package currently has a placeholder test (`test/dummy.spec.ts`) with a TODO to add real tests. When adding tests:
-
-- Mirror the `src/` directory structure under `test/`.
-- Create fixtures for `Logger` mocks if needed.
-- Test both success and error paths (e.g., task execution success, task execution failure, start/stop lifecycle).
+- Tasks are `MemoryTask` doubles (`test/fixtures/tasks.fixture.ts`) that count their executions; a failing variant throws after counting.
+- The logger writes to a `MemoryWriter` from `@jitar/logging`, so logged warnings can be asserted.
+- Specs use Vitest fake timers (`vi.useFakeTimers()` / `vi.advanceTimersByTimeAsync()`) and stop every scheduled task in `afterEach`.
 
 ## Configuration
 
