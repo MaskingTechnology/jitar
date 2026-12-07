@@ -67,7 +67,7 @@ Each `ScheduledTask` manages a single recurring task:
 
 | Method | Description |
 |---|---|
-| `start()` | Schedules the next execution using `setTimeout`. |
+| `start()` | Schedules the next execution using `setTimeout`. No-op when already started. |
 | `stop()` | Clears the pending timeout, preventing further executions. |
 
 Internal behavior:
@@ -76,7 +76,7 @@ Internal behavior:
 - Uses `setTimeout` with `.unref()` to allow the process to exit without waiting.
 - After each execution, automatically reschedules the next execution (`#scheduleNextExecution`).
 - Task errors are caught and logged via `#logger.warn` — they do not stop the scheduling loop.
-- A null guard (`#timeout === null`) prevents execution after `stop()` has been called.
+- After an execution, the next one is only scheduled when `#timeout` still holds the timeout that triggered it, so a `stop()` (or `stop()` + `start()`) during execution ends that loop.
 
 #### Task Type
 
@@ -128,7 +128,7 @@ A simple type alias for an async function that takes no arguments and returns no
 
 ### Fixtures and Timers
 
-- Tasks are `MemoryTask` doubles (`test/fixtures/tasks.fixture.ts`) that count their executions; a failing variant throws after counting.
+- Tasks are `MemoryTask` doubles (`test/fixtures/MemoryTask.ts`, instances in `tasks.fixture.ts`) that count their executions; they can optionally throw an error or take a duration.
 - The logger writes to a `MemoryWriter` from `@jitar/logging`, so logged warnings can be asserted.
 - Specs use Vitest fake timers (`vi.useFakeTimers()` / `vi.advanceTimersByTimeAsync()`) and stop every scheduled task in `afterEach`.
 
@@ -149,7 +149,8 @@ The default scheduling interval is **5000ms** (5 seconds). This is defined as a 
 
 - `setTimeout` handles the scheduling of task execution.
 - `.unref()` is called on the timeout handle to prevent it from keeping the Node.js process alive.
-- A null check (`#timeout === null`) in `#scheduleNextExecution` prevents execution after `stop()` has been called.
+- `start()` returns early when `#timeout` is set, so a task never runs in two loops.
+- `#scheduleNextExecution` compares `#timeout` with the timeout that triggered the execution before rescheduling, so stopping during an execution is respected.
 
 ### Error Handling
 

@@ -6,6 +6,7 @@ import { SCHEDULED_TASKS, TASKS, VALUES, writer } from './fixtures';
 const defaultScheduledTask = SCHEDULED_TASKS.DEFAULT;
 const customScheduledTask = SCHEDULED_TASKS.CUSTOM;
 const failingScheduledTask = SCHEDULED_TASKS.FAILING;
+const slowScheduledTask = SCHEDULED_TASKS.SLOW;
 
 beforeEach(() =>
 {
@@ -54,6 +55,16 @@ describe('ScheduledTask', () =>
             expect(TASKS.CUSTOM.executions).toBe(3);
         });
 
+        it('should not schedule the task twice when it is already started', async () =>
+        {
+            customScheduledTask.start();
+            customScheduledTask.start();
+
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            expect(TASKS.CUSTOM.executions).toBe(1);
+        });
+
         it('should use the default interval when no interval is given', async () =>
         {
             defaultScheduledTask.start();
@@ -100,6 +111,29 @@ describe('ScheduledTask', () =>
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 2);
 
             expect(TASKS.CUSTOM.executions).toBe(1);
+        });
+
+        it('should stop executing the task when stopped during its execution', async () =>
+        {
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            slowScheduledTask.stop();
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION + VALUES.CUSTOM_INTERVAL * 2);
+
+            expect(TASKS.SLOW.executions).toBe(1);
+        });
+
+        it('should execute the task once per interval when restarted during its execution', async () =>
+        {
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            slowScheduledTask.stop();
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 2);
+
+            expect(TASKS.SLOW.executions).toBe(2);
         });
 
         it('should not throw when the task is not started', () =>

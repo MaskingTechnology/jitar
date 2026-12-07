@@ -22,6 +22,11 @@ export default class ScheduledTask
 
     start(): void
     {
+        if (this.#timeout !== null)
+        {
+            return;
+        }
+
         this.#scheduleNextExecution();
     }
 
@@ -39,20 +44,23 @@ export default class ScheduledTask
 
     #scheduleNextExecution(): void
     {
-        this.#timeout = setTimeout(async () =>
+        const timeout = setTimeout(async () =>
         {
-            if (this.#timeout === null)
+            await this.#executeTask();
+
+            // The task was stopped (or restarted) during its execution
+            if (this.#timeout !== timeout)
             {
                 return;
             }
-
-            await this.#executeTask();
 
             this.#scheduleNextExecution();
 
         }, this.#interval);
 
-        this.#timeout.unref();
+        timeout.unref();
+
+        this.#timeout = timeout;
     }
 
     async #executeTask(): Promise<void>
