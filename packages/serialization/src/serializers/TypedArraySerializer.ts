@@ -1,27 +1,31 @@
 
-import { Reflector } from '@jitar/analysis';
-
 import ValueSerializer from '../ValueSerializer';
 import SerializedTypedArray from '../types/serialized/SerializedTypedArray';
 import TypedArray from '../types/TypedArray';
+import InvalidTypedArray from './errors/InvalidTypedArray';
 
-const reflector = new Reflector();
+type TypedArrayConstructor = (new (buffer: ArrayBuffer) => TypedArray) & { BYTES_PER_ELEMENT: number };
 
-export default class ArrayBufferSerializer extends ValueSerializer
+// The allow-list of types that can be (de)serialized, so input can't construct any other global.
+const TYPED_ARRAYS: TypedArrayConstructor[] = [
+    Int8Array,
+    Uint8Array,
+    Uint8ClampedArray,
+    Int16Array,
+    Uint16Array,
+    Int32Array,
+    Uint32Array,
+    Float32Array,
+    Float64Array,
+    BigInt64Array,
+    BigUint64Array
+];
+
+export default class TypedArraySerializer extends ValueSerializer
 {
     canSerialize(value: unknown): boolean
     {
-        return (value instanceof Int8Array)
-            || (value instanceof Uint8Array)
-            || (value instanceof Uint8ClampedArray)
-            || (value instanceof Int16Array)
-            || (value instanceof Uint16Array)
-            || (value instanceof Int32Array)
-            || (value instanceof Uint32Array)
-            || (value instanceof Float32Array)
-            || (value instanceof Float64Array)
-            || (value instanceof BigInt64Array)
-            || (value instanceof BigUint64Array);
+        return this.#getType(value) !== undefined;
     }
 
     canDeserialize(value: unknown): boolean
@@ -31,14 +35,18 @@ export default class ArrayBufferSerializer extends ValueSerializer
         return array instanceof Object
             && array.serialized === true
             && array.name === 'TypedArray'
-            && array.type in globalThis
-            && array.bytes instanceof Array;  
+            && this.#findType(array.type) !== undefined
+            && array.bytes instanceof Array;
     }
-    
+
     async serialize(array: TypedArray): Promise<SerializedTypedArray>
     {
-        const type = array.constructor.name;
+        // The type is taken from the allow-list, so a subclass (like a Buffer) is serialized as its base type.
+
+        const type = (this.#getType(array) as TypedArrayConstructor).name;
+
         // The array can be a view on a part of the buffer, so only that part is serialized.
+
         const view = new DataView(array.buffer, array.byteOffset, array.byteLength);
         const bytes: number[] = [];
 
@@ -52,8 +60,19 @@ export default class ArrayBufferSerializer extends ValueSerializer
 
     async deserialize(object: SerializedTypedArray): Promise<TypedArray>
     {
-        const type = object.type;
+        // The type is checked by canDeserialize, so it's always found.
+
+        const clazz = this.#findType(object.type) as TypedArrayConstructor;
         const bytes = object.bytes;
+
+        // DataView.setUint8 silently wraps or zeroes invalid bytes, and the
+        // typed array constructor throws a RangeError for a misaligned length.
+
+        if (this.#isValid(clazz, bytes) === false)
+        {
+            throw new InvalidTypedArray(object.type);
+        }
+
         const buffer = new ArrayBuffer(bytes.length);
         const view = new DataView(buffer);
 
@@ -62,8 +81,22 @@ export default class ArrayBufferSerializer extends ValueSerializer
             view.setUint8(index, bytes[index]);
         }
 
-        const clazz = (globalThis as Record<string, unknown>)[type] as Function;
+        return new clazz(buffer);
+    }
 
-        return reflector.createInstance(clazz, [buffer]) as TypedArray;
+    #getType(value: unknown): TypedArrayConstructor | undefined
+    {
+        return TYPED_ARRAYS.find(type => value instanceof type);
+    }
+
+    #findType(type: unknown): TypedArrayConstructor | undefined
+    {
+        return TYPED_ARRAYS.find(clazz => clazz.name === type);
+    }
+
+    #isValid(clazz: TypedArrayConstructor, bytes: unknown[]): boolean
+    {
+        return bytes.length % clazz.BYTES_PER_ELEMENT === 0
+            && bytes.every(byte => Number.isInteger(byte) && (byte as number) >= 0 && (byte as number) <= 255);
     }
 }

@@ -24,7 +24,7 @@ Built-in serializers, the other error classes, and the serialized types are inte
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/analysis` | `Reflector`, `ESClass`, `ESBindingIdentifier`, `ESBindingRest` and the `ESBindingPattern` type for class reflection in `ClassSerializer`; `Reflector` in `TypedArraySerializer` |
+| `@jitar/analysis` | `Reflector`, `ESClass`, `ESBindingIdentifier`, `ESBindingRest` and the `ESBindingPattern` type for class reflection in `ClassSerializer` |
 
 ## Package structure
 
@@ -110,6 +110,8 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
 - **Runtime-specific types are always registered**: a value can be serialized in a runtime that has its type and deserialized in one that doesn't (a `Buffer` from a Node.js worker in the browser, a Temporal value on Node.js 22). `BufferSerializer` and `TemporalSerializer` are therefore registered in every runtime, only serialize when their type exists, and handle the missing type on deserialization: a buffer becomes a `Uint8Array` (a `Buffer` is a `Uint8Array`, so the bytes stay usable, without the Buffer-specific methods), and a Temporal value throws `TemporalNotSupported`, because there is no equivalent to convert it to. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
+- **Built-in types come from allow-lists**: serialized data can come from HTTP clients, so a `type` from the input is never looked up on `globalThis` (that would let input construct any global, like `Function`). `ErrorSerializer` (`BUILT_IN_ERRORS`) and `TypedArraySerializer` (`TYPED_ARRAYS`) keep a list of constructors, look the type up by name, and use the same list in `canSerialize`, `canDeserialize` and `deserialize`. An unknown type makes `canDeserialize` return `false`. A subclass is serialized as its nearest built-in type.
+- **Typed array bytes are validated**: `DataView.setUint8` silently wraps or zeroes invalid values, so `TypedArraySerializer` checks that every byte is an integer between 0 and 255 and that the length is a multiple of the type's `BYTES_PER_ELEMENT`, and throws `InvalidTypedArray` otherwise.
 - **Invalid dates are values**: an invalid `Date` (for example from parsing user input) has no ISO string, so `DateSerializer` serializes it as `value: null` and deserializes that back to an invalid `Date`. An unparsable string is still rejected with `InvalidDateString`.
 - **Buffers are validated strictly**: `Buffer.from(value, 'base64')` skips invalid characters instead of throwing, so corrupt input would silently become different bytes. Serialization always produces padded base64, so `BufferSerializer` checks the string against a strict, padded pattern before decoding and throws `InvalidBufferString` otherwise, in both the `Buffer` and the `Uint8Array` path.
 - **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores them after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
@@ -229,6 +231,7 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 | `InvalidBufferString` | Invalid (or unpadded) base64 string during Buffer deserialization |
 | `InvalidDateString` | Invalid ISO date string during Date deserialization |
 | `InvalidRegExp` | Invalid source/flags during RegExp deserialization |
+| `InvalidTypedArray` | Bytes out of range (0-255), not integers, or a length that is not a multiple of the element size during TypedArray deserialization |
 | `InvalidUrlString` | Invalid URL string during URL deserialization |
 | `TemporalNotSupported` | A Temporal value is deserialized in a runtime without `Temporal` |
 

@@ -6,8 +6,11 @@ import type SerializedClass from '../types/serialized/SerializedClass';
 import type SerializedError from '../types/serialized/SerializedError';
 import type ClassSerializer from './ClassSerializer';
 
+type BuiltInErrorConstructor = AggregateErrorConstructor | ErrorConstructor;
+
 // Ordered from most to least specific, so the first match is the nearest built-in ancestor.
-const BUILT_IN_ERRORS: Function[] = [AggregateError, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, Error];
+// This is also the allow-list of types that can be deserialized, so input can't construct any other global.
+const BUILT_IN_ERRORS: BuiltInErrorConstructor[] = [AggregateError, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, Error];
 
 // Own properties set by the native Error constructors. They are not members of the
 // class model, so the class serializer can't restore them and this serializer owns them.
@@ -39,7 +42,7 @@ export default class ErrorSerializer extends ValueSerializer
         return error instanceof Object
             && error.serialized === true
             && error.name === 'Error'
-            && error.type in globalThis
+            && this.#findBuiltIn(error.type) !== undefined
             && (error.errors === undefined || error.errors instanceof Array)
             && (error.instance === undefined || this.#classSerializer?.canDeserialize(error.instance) === true);
     }
@@ -77,14 +80,26 @@ export default class ErrorSerializer extends ValueSerializer
 
     #isBuiltIn(error: Error): boolean
     {
-        return BUILT_IN_ERRORS.includes(error.constructor);
+        return BUILT_IN_ERRORS.some(builtIn => builtIn === error.constructor);
     }
 
     #getBuiltInType(error: Error): string
     {
-        const clazz = BUILT_IN_ERRORS.find(builtIn => error instanceof builtIn) as Function;
+        // Every error is an instance of Error, the last in the list, so it's always found.
+
+        const clazz = BUILT_IN_ERRORS.find(builtIn => error instanceof builtIn) as BuiltInErrorConstructor;
 
         return clazz.name;
+    }
+
+    #findBuiltIn(type: unknown): BuiltInErrorConstructor | undefined
+    {
+        return BUILT_IN_ERRORS.find(builtIn => builtIn.name === type);
+    }
+
+    #isAggregate(clazz: BuiltInErrorConstructor): clazz is AggregateErrorConstructor
+    {
+        return clazz === AggregateError;
     }
 
     async #serializeInstance(classSerializer: ClassSerializer, error: Error, context: SerializationContext): Promise<SerializedClass>
@@ -110,11 +125,13 @@ export default class ErrorSerializer extends ValueSerializer
 
         const options = cause !== undefined ? { cause } : undefined;
 
-        // The AggregateError has a different constructor signature, with the errors as first argument.
+        // The type is checked by canDeserialize, so it's always found.
 
-        const error = object.type === 'AggregateError'
-            ? new AggregateError(await this.#deserializeErrors(object.errors ?? [], context), object.message, options)
-            : this.#createError(object.type, object.message, options);
+        const clazz = this.#findBuiltIn(object.type) as BuiltInErrorConstructor;
+
+        const error = this.#isAggregate(clazz)
+            ? new clazz(await this.#deserializeErrors(object.errors ?? [], context), object.message, options)
+            : new clazz(object.message, options);
 
         error.stack = object.stack;
 
@@ -151,13 +168,6 @@ export default class ErrorSerializer extends ValueSerializer
         // Native error properties are non-enumerable, so they are defined the same way.
 
         Object.defineProperty(error, name, { value, writable: true, enumerable: false, configurable: true });
-    }
-
-    #createError(type: string, message: string, options?: ErrorOptions): Error
-    {
-        const clazz = (globalThis as Record<string, unknown>)[type] as (new (message: string, options?: ErrorOptions) => Error);
-
-        return new clazz(message, options);
     }
 
     async #serializeErrors(errors: unknown[], context: SerializationContext): Promise<unknown[]>

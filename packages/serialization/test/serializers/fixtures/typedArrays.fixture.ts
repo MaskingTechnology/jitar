@@ -56,6 +56,24 @@ const invalidName = { serialized: true, name: 'OtherBuffer', type: 'Uint16Array'
 const invalidType = { serialized: true, name: 'TypedArray', type: 'Int42Array', bytes: [] };
 const invalidBytes = { serialized: true, name: 'TypedArray', type: 'Uint16Array', bytes: {} };
 
+// Globals that are not typed arrays (toString is inherited by globalThis), and a type that is not a string
+const globalType = { serialized: true, name: 'TypedArray', type: 'DataView', bytes: [1] };
+const inheritedGlobalType = { serialized: true, name: 'TypedArray', type: 'toString', bytes: [] };
+const nonStringType = { serialized: true, name: 'TypedArray', type: 42, bytes: [] };
+
+// Each byte must be an integer between 0 and 255, and the length a multiple of the element size
+const outOfRangeBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [300] };
+const negativeBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [-1] };
+const fractionBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [1.5] };
+const nonNumberBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: ['a'] };
+const misalignedBytes = { serialized: true, name: 'TypedArray', type: 'Int32Array', bytes: [1, 2, 3] };
+
+// A subclass is serialized as its built-in base type
+class Bytes extends Uint8Array {}
+
+const subclassArray = new Bytes([1, 2]);
+const serializedSubclassArray = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [1, 2] };
+
 export const TYPED_ARRAYS =
 {
     UINT16: viewUint16,
@@ -71,5 +89,15 @@ export const TYPED_ARRAYS =
     NOT_SERIALIZED: notSerialized,
     INVALID_NAME: invalidName,
     INVALID_TYPE: invalidType,
-    INVALID_BYTES: invalidBytes
+    INVALID_BYTES: invalidBytes,
+    GLOBAL_TYPE: globalType,
+    INHERITED_GLOBAL_TYPE: inheritedGlobalType,
+    NON_STRING_TYPE: nonStringType,
+    OUT_OF_RANGE_BYTES: outOfRangeBytes,
+    NEGATIVE_BYTES: negativeBytes,
+    FRACTION_BYTES: fractionBytes,
+    NON_NUMBER_BYTES: nonNumberBytes,
+    MISALIGNED_BYTES: misalignedBytes,
+    SUBCLASS: subclassArray,
+    SUBCLASS_SERIALIZED: serializedSubclassArray
 };

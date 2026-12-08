@@ -98,6 +98,11 @@ const otherClass = new Map();
 const notSerialized = { name: 'Error', type: 'Error', stack: undefined, message: 'error', cause: undefined };
 const invalidName = { serialized: true, name: 'CustomError', type: 'Error', stack: undefined, message: 'error', cause: undefined };
 const invalidType = { serialized: true, name: 'Error', type: 'CustomError', stack: undefined, message: 'error', cause: undefined };
+
+// Globals that are not built-in errors (toString is inherited by globalThis), and a type that is not a string
+const globalType = { serialized: true, name: 'Error', type: 'Object', stack: undefined, message: 'error', cause: undefined };
+const inheritedGlobalType = { serialized: true, name: 'Error', type: 'toString', stack: undefined, message: 'error', cause: undefined };
+const nonStringType = { serialized: true, name: 'Error', type: 42, stack: undefined, message: 'error', cause: undefined };
 const invalidErrors = { serialized: true, name: 'Error', type: 'AggregateError', stack: undefined, message: 'error', cause: undefined, errors: {} };
 const invalidInstance = { serialized: true, name: 'Error', type: 'Error', stack: undefined, message: 'error', cause: undefined, instance: { serialized: true, name: 'class', key: 'MessageError' } };
 
@@ -114,6 +119,9 @@ export const ERRORS =
     CAUSED_CUSTOM_SERIALIZED: serializedCausedMessageError,
     NON_ERROR_INSTANCE_SERIALIZED: serializedNonErrorInstance,
     INVALID_INSTANCE: invalidInstance,
+    GLOBAL_TYPE: globalType,
+    INHERITED_GLOBAL_TYPE: inheritedGlobalType,
+    NON_STRING_TYPE: nonStringType,
     PLAIN: plainError,
     PLAIN_SERIALIZED: serializedPlainError,
     EVAL: evalError,

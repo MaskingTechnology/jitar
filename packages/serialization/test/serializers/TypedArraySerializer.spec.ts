@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import TypedArraySerializer from '../../src/serializers/TypedArraySerializer';
+import InvalidTypedArray from '../../src/serializers/errors/InvalidTypedArray';
 
 import { TYPED_ARRAYS } from './fixtures';
 
@@ -59,6 +60,17 @@ describe('serializers/TypedArraySerializer', () =>
             expect(supportsInvalidType).toBeFalsy();
             expect(supportsInvalidBytes).toBeFalsy();
         });
+
+        it('should tell it cannot deserialize types other than typed arrays', () =>
+        {
+            const supportsGlobalType = serializer.canDeserialize(TYPED_ARRAYS.GLOBAL_TYPE);
+            const supportsInheritedGlobalType = serializer.canDeserialize(TYPED_ARRAYS.INHERITED_GLOBAL_TYPE);
+            const supportsNonStringType = serializer.canDeserialize(TYPED_ARRAYS.NON_STRING_TYPE);
+
+            expect(supportsGlobalType).toBeFalsy();
+            expect(supportsInheritedGlobalType).toBeFalsy();
+            expect(supportsNonStringType).toBeFalsy();
+        });
     });
 
     describe('.serialize(array)', () =>
@@ -80,6 +92,13 @@ describe('serializers/TypedArraySerializer', () =>
 
             expect(resultPartial).toStrictEqual(TYPED_ARRAYS.PARTIAL_SERIALIZED);
         });
+
+        it('should serialize a subclass as its built-in type', async () =>
+        {
+            const resultSubclass = await serializer.serialize(TYPED_ARRAYS.SUBCLASS);
+
+            expect(resultSubclass).toStrictEqual(TYPED_ARRAYS.SUBCLASS_SERIALIZED);
+        });
     });
 
     describe('.deserialize(object)', () =>
@@ -93,6 +112,26 @@ describe('serializers/TypedArraySerializer', () =>
             expect(resultUint16).toStrictEqual(TYPED_ARRAYS.UINT16);
             expect(resultInt8).toStrictEqual(TYPED_ARRAYS.INT8);
             expect(resultBigInt64).toStrictEqual(TYPED_ARRAYS.BIG_INT64);
+        });
+
+        it('should not deserialize a typed array with invalid bytes', async () =>
+        {
+            const outOfRange = serializer.deserialize(TYPED_ARRAYS.OUT_OF_RANGE_BYTES);
+            const negative = serializer.deserialize(TYPED_ARRAYS.NEGATIVE_BYTES);
+            const fraction = serializer.deserialize(TYPED_ARRAYS.FRACTION_BYTES);
+            const nonNumber = serializer.deserialize(TYPED_ARRAYS.NON_NUMBER_BYTES);
+
+            await expect(outOfRange).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(negative).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(fraction).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(nonNumber).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+        });
+
+        it('should not deserialize a typed array with a misaligned length', async () =>
+        {
+            const promise = serializer.deserialize(TYPED_ARRAYS.MISALIGNED_BYTES);
+
+            await expect(promise).rejects.toEqual(new InvalidTypedArray('Int32Array'));
         });
     });
 });

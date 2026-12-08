@@ -97,6 +97,17 @@ describe('serializers/ErrorSerializer', () =>
             expect(supportsInvalidErrors).toBeFalsy();
         });
 
+        it('should tell it cannot deserialize types other than built-in errors', () =>
+        {
+            const supportsGlobalType = serializer.canDeserialize(ERRORS.GLOBAL_TYPE);
+            const supportsInheritedGlobalType = serializer.canDeserialize(ERRORS.INHERITED_GLOBAL_TYPE);
+            const supportsNonStringType = serializer.canDeserialize(ERRORS.NON_STRING_TYPE);
+
+            expect(supportsGlobalType).toBeFalsy();
+            expect(supportsInheritedGlobalType).toBeFalsy();
+            expect(supportsNonStringType).toBeFalsy();
+        });
+
         it('should tell it can deserialize a custom error with a class serializer', () =>
         {
             const supportsCustomError = customSerializer.canDeserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
