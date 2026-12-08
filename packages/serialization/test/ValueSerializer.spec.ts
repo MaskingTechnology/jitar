@@ -20,11 +20,11 @@ describe('ValueSerializer', () =>
             expect(result).toBe('42');
         });
 
-        it('should throw when the parent serializer is not set', () =>
+        it('should reject when the parent serializer is not set', async () =>
         {
-            const run = () => orphanSerializer.serializeOther('42');
+            const promise = orphanSerializer.serializeOther('42');
 
-            expect(run).toThrow(new ParentSerializerNotSet());
+            await expect(promise).rejects.toEqual(new ParentSerializerNotSet());
         });
     });
 
@@ -37,11 +37,11 @@ describe('ValueSerializer', () =>
             expect(result).toBe('42');
         });
 
-        it('should throw when the parent serializer is not set', () =>
+        it('should reject when the parent serializer is not set', async () =>
         {
-            const run = () => orphanSerializer.deserializeOther('42');
+            const promise = orphanSerializer.deserializeOther('42');
 
-            expect(run).toThrow(new ParentSerializerNotSet());
+            await expect(promise).rejects.toEqual(new ParentSerializerNotSet());
         });
     });
 });
