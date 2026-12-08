@@ -24,6 +24,13 @@ describe('serializers/ObjectSerializer', () =>
             expect(supportsObject).toBeTruthy();
         });
 
+        it('should tell it can serialize an object without a prototype', () =>
+        {
+            const supportsNullPrototype = serializer.canSerialize(OBJECTS.NULL_PROTOTYPE);
+
+            expect(supportsNullPrototype).toBeTruthy();
+        });
+
         it('should tell it cannot serialize others', () =>
         {
             const supportsNonObject = serializer.canSerialize(OBJECTS.NON_OBJECT);
@@ -81,6 +88,13 @@ describe('serializers/ObjectSerializer', () =>
             expect(resultNestedObject).toStrictEqual(OBJECTS.NESTED_SERIALIZED);
         });
 
+        it('should serialize an object without a prototype', async () =>
+        {
+            const resultNullPrototype = await serializer.serialize(OBJECTS.NULL_PROTOTYPE);
+
+            expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_SERIALIZED);
+        });
+
         it('should serialize an object that has the shape of a serialized value', async () =>
         {
             const resultMarkerObject = await serializer.serialize(OBJECTS.MARKER);
@@ -107,6 +121,20 @@ describe('serializers/ObjectSerializer', () =>
             const resultMarkerObject = await serializer.deserialize(OBJECTS.MARKER_SERIALIZED);
 
             expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER);
+        });
+
+        it('should deserialize an object without a prototype to a regular object', async () =>
+        {
+            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE_SERIALIZED);
+
+            expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_DESERIALIZED);
+        });
+
+        it('should deserialize a raw object without a prototype', async () =>
+        {
+            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE);
+
+            expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_DESERIALIZED);
         });
 
         it('should deserialize a raw object as a copy', async () =>

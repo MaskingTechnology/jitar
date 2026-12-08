@@ -8,8 +8,7 @@ export default class ObjectSerializer extends ValueSerializer
 {
     canSerialize(value: unknown): boolean
     {
-        return value instanceof Object
-            && value.constructor === Object;
+        return this.#isPlain(value);
     }
 
     canDeserialize(value: unknown): boolean
@@ -25,15 +24,28 @@ export default class ObjectSerializer extends ValueSerializer
         return object instanceof Object
             && object.serialized === true
             && object.name === 'Object'
-            && object.entries instanceof Object
-            && object.entries.constructor === Object;
+            && this.#isPlain(object.entries);
     }
 
     #isRaw(value: unknown): value is SerializableObject
     {
-        return value instanceof Object
-            && value.constructor === Object
+        return this.#isPlain(value)
             && Object.hasOwn(value, 'serialized') === false;
+    }
+
+    #isPlain(value: unknown): value is SerializableObject
+    {
+        if (typeof value !== 'object' || value === null)
+        {
+            return false;
+        }
+
+        // A null prototype is a common dictionary pattern (Object.create(null)).
+
+        const prototype = Object.getPrototypeOf(value);
+
+        return prototype === Object.prototype
+            || prototype === null;
     }
 
     async serialize(object: SerializableObject, context: SerializationContext): Promise<SerializedObject>

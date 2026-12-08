@@ -5,6 +5,8 @@ const stringValue = 'hello';
 const nullValue = null;
 const undefinedValue = undefined;
 const objectValue = {};
+const nullPrototypeValue = Object.create(null);
+const functionValue = () => {};
 
 export const PRIMITIVES =
 {
@@ -13,5 +15,7 @@ export const PRIMITIVES =
     STRING: stringValue,
     NULL: nullValue,
     UNDEFINED: undefinedValue,
-    OBJECT: objectValue
+    OBJECT: objectValue,
+    NULL_PROTOTYPE: nullPrototypeValue,
+    FUNCTION: functionValue
 };

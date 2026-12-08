@@ -137,6 +137,15 @@ describe('SerializerBuilder', () =>
             expect(deserialized).toStrictEqual(OBJECTS.MARKER);
         });
 
+        it('should build a serializer that round-trips objects without a prototype', async () =>
+        {
+            const serialized = await serializer.serialize(OBJECTS.NULL_PROTOTYPE_DATE);
+            const transported = JSON.parse(JSON.stringify(serialized));
+            const deserialized = await serializer.deserialize(transported);
+
+            expect(deserialized).toStrictEqual(OBJECTS.NULL_PROTOTYPE_DATE_DESERIALIZED);
+        });
+
         it('should build a serializer that deserializes raw objects', async () =>
         {
             const result = await serializer.deserialize(OBJECTS.RAW);

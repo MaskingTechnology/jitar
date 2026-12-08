@@ -11,6 +11,15 @@ const serializedMixedObject = { serialized: true, name: 'Object', entries: { a: 
 const serializedNestedObject = { serialized: true, name: 'Object', entries: { a: 1, b: true, c: { serialized: true, name: 'Object', entries: { d: false, e: true } } } };
 const serializedMarkerObject = { serialized: true, name: 'Object', entries: { serialized: true, name: 'BigInt', value: 'abc' } };
 
+// A dictionary without a prototype is still a plain object, but deserializes to a regular object
+const nullPrototypeObject = Object.assign(Object.create(null), { a: 1, b: Object.assign(Object.create(null), { c: 'hello' }) });
+const serializedNullPrototypeObject = { serialized: true, name: 'Object', entries: { a: 1, b: { serialized: true, name: 'Object', entries: { c: 'hello' } } } };
+const deserializedNullPrototypeObject = { a: 1, b: { c: 'hello' } };
+
+// A dictionary without a prototype with a nested value that needs serialization
+const nullPrototypeDateObject = Object.assign(Object.create(null), { date: new Date('2021-01-01T00:00:00.000Z') });
+const deserializedNullPrototypeDateObject = { date: new Date('2021-01-01T00:00:00.000Z') };
+
 const nonObject = 42;
 const specificObject = new Map();
 
@@ -32,6 +41,11 @@ export const OBJECTS =
     NESTED_SERIALIZED: serializedNestedObject,
     MARKER: markerObject,
     MARKER_SERIALIZED: serializedMarkerObject,
+    NULL_PROTOTYPE: nullPrototypeObject,
+    NULL_PROTOTYPE_SERIALIZED: serializedNullPrototypeObject,
+    NULL_PROTOTYPE_DESERIALIZED: deserializedNullPrototypeObject,
+    NULL_PROTOTYPE_DATE: nullPrototypeDateObject,
+    NULL_PROTOTYPE_DATE_DESERIALIZED: deserializedNullPrototypeDateObject,
     NON_OBJECT: nonObject,
     SPECIFIC_OBJECT: specificObject,
     RAW: rawObject,

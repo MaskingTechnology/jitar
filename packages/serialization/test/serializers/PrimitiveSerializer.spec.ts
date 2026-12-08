@@ -29,8 +29,12 @@ describe('serializers/PrimitiveSerializer', () =>
         it('should tell it cannot serialize others', () =>
         {
             const supportsObject = serializer.canSerialize(PRIMITIVES.OBJECT);
+            const supportsNullPrototype = serializer.canSerialize(PRIMITIVES.NULL_PROTOTYPE);
+            const supportsFunction = serializer.canSerialize(PRIMITIVES.FUNCTION);
 
             expect(supportsObject).toBeFalsy();
+            expect(supportsNullPrototype).toBeFalsy();
+            expect(supportsFunction).toBeFalsy();
         });
     });
 
@@ -54,8 +58,12 @@ describe('serializers/PrimitiveSerializer', () =>
         it('should tell it cannot deserialize others', () =>
         {
             const supportsObject = serializer.canDeserialize(PRIMITIVES.OBJECT);
+            const supportsNullPrototype = serializer.canDeserialize(PRIMITIVES.NULL_PROTOTYPE);
+            const supportsFunction = serializer.canDeserialize(PRIMITIVES.FUNCTION);
 
             expect(supportsObject).toBeFalsy();
+            expect(supportsNullPrototype).toBeFalsy();
+            expect(supportsFunction).toBeFalsy();
         });
     });
 
