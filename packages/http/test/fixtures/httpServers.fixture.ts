@@ -9,6 +9,8 @@ const unproxiedServer = new MemoryServer();
 const startableServer = new MemoryServer();
 const stoppableServer = new MemoryServer();
 const portInUseServer = new MemoryServer();
+const failingStartServer = new MemoryServer({ start: true });
+const failingStopServer = new MemoryServer({ stop: true });
 
 export const MEMORY_SERVERS =
 {
@@ -16,7 +18,9 @@ export const MEMORY_SERVERS =
     UNPROXIED: unproxiedServer,
     STARTABLE: startableServer,
     STOPPABLE: stoppableServer,
-    PORT_IN_USE: portInUseServer
+    PORT_IN_USE: portInUseServer,
+    FAILING_START: failingStartServer,
+    FAILING_STOP: failingStopServer
 };
 
 export const HTTP_SERVERS =
@@ -27,5 +31,8 @@ export const HTTP_SERVERS =
     STOPPABLE: new HttpServer(stoppableServer, { port: VALUES.PORTS.STOPPABLE }),
 
     // Uses the port of the default server, which is already listening
-    PORT_IN_USE: new HttpServer(portInUseServer, { port: VALUES.PORTS.DEFAULT })
+    PORT_IN_USE: new HttpServer(portInUseServer, { port: VALUES.PORTS.DEFAULT }),
+
+    FAILING_START: new HttpServer(failingStartServer, { port: VALUES.PORTS.FAILING_START }),
+    FAILING_STOP: new HttpServer(failingStopServer, { port: VALUES.PORTS.FAILING_STOP })
 };

@@ -17,7 +17,7 @@ All exports come from `src/index.ts` (single entry point).
 | `HttpRemoteBuilder` | class | `RemoteBuilder` implementation creating `HttpRemote` instances |
 | `HttpServer` | class | Express-based HTTP server wrapping a Jitar `Server` |
 
-Not exported (internal only): `FetchHttpClient`, `HttpClient`, `InvalidWorkerId`, and the `definitions/` constants.
+Not exported (internal only): `FetchHttpClient`, `HttpClient`, `InvalidWorkerId`, `StartingHttpServerFailed`, `StoppingHttpServerFailed`, and the `definitions/` constants.
 
 ## Dependencies
 
@@ -43,7 +43,9 @@ src/
 │   ├── HttpConfiguration.ts    ← HttpServer configuration type
 │   └── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
 ├── errors/
-│   └── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
+│   ├── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
+│   ├── StartingHttpServerFailed.ts ← Thrown when start() fails
+│   └── StoppingHttpServerFailed.ts ← Thrown when stop() fails
 ├── interfaces/
 │   └── HttpClient.ts           ← HTTP client contract used by HttpRemote
 ├── FetchHttpClient.ts          ← Native fetch implementation of HttpClient
@@ -65,7 +67,7 @@ The client-side provides an HTTP-based implementation of the `Remote` interface,
 
 Implements the `Remote` interface. Key responsibilities:
 
-- **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`.
+- **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`. Redirects are not followed (`redirect: 'manual'`); see the redirect decision below for the browser limitation.
 - **`provide(filename)`** — Retrieves a static file from the server (each path segment of the filename is URL-encoded), inferring the content type from the response headers (defaults to `application/octet-stream`).
 - **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
 - **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
@@ -101,7 +103,7 @@ The server-side exposes an Express.js application that handles incoming HTTP req
 
 ##### `HttpServer`
 
-Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener, and resolves once the listener listens (it rejects with the listen error, for example `EADDRINUSE`, when it cannot); `stop()` stops them in reverse order. Key responsibilities:
+Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener, and resolves once the listener listens. When either fails, it stops the Jitar server again (best effort) and rejects with `StartingHttpServerFailed`, with the original error (for example `EADDRINUSE`) as `cause`. `stop()` stops them in reverse order, rejects with `StoppingHttpServerFailed` when either fails, and does nothing when the listener is already stopped. Key responsibilities:
 
 - **Route setup** — Registers the following routes:
   - `GET /health` — Full health status (JSON)
@@ -140,6 +142,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 - **Jitar content type header**: The original content type is transported in `x-jitar-content-type` so primitive results (boolean, number, null, undefined) can be restored on the client while being sent as `text/plain`.
 - **Proxy-aware by default**: `proxied` defaults to `true`; forwarding headers are only added manually when the server is not behind a reverse proxy.
 - **Dry runs over OPTIONS**: `OPTIONS /rpc/*procedure` maps to `RunModes.DRY`.
+- **Redirects only work for direct browser requests**: `HttpServer` responds with a 302 when a procedure's response has a `location` header, which works when a browser calls `GET /rpc/<fqn>` directly. `HttpRemote.run` does not follow redirects (`redirect: 'manual'`). In Node.js it returns the 302 with its `location` header, but in browsers the Fetch standard returns an opaque redirect instead: status `0` and no readable headers. A procedure that redirects, called through `jitar/client`, therefore gives a `Response` with status `0` and no `location`. This is a known limitation, not verified in a browser; see BUG-07 in `REVIEW_RESULTS.md` for the alternatives (failing with a clear error, or sending the location in a Jitar header).
 
 ## Coding Conventions
 
@@ -165,6 +168,8 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 | Error | When Thrown |
 |---|---|
 | `InvalidWorkerId` | When `addWorker` receives a response that is not valid JSON or lacks a valid `id` field |
+| `StartingHttpServerFailed` | When `start()` fails to start the Jitar server or the HTTP listener (the original error is the `cause`) |
+| `StoppingHttpServerFailed` | When `stop()` fails to close the HTTP listener or stop the Jitar server (the original error is the `cause`) |
 
 ## Testing
 
@@ -178,7 +183,7 @@ Tests use **Vitest** with **v8** coverage provider.
 ### Test Fixtures
 
 - **`TestHttpClient`** — Implements `HttpClient`, returning a clone of the predefined response for the requested URL (a body can only be read once) and exposing `lastUrl` and `lastOptions`.
-- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws). It releases the runtime globals after construction, so several servers can be built in one process.
+- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws), and from `start` or `stop` when constructed with `{ start: true }` or `{ stop: true }`. It releases the runtime globals after construction, so several servers can be built in one process.
 - **`httpRemotes.fixture.ts`** / **`httpServers.fixture.ts`** — The instances under test (`HTTP_REMOTES`, `HTTP_SERVERS`, `MEMORY_SERVERS`).
 - **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
 - **`serverResponses.fixture.ts`** — The `ServerResponse`s of the `MemoryServer`; run responses are selected by fqn.

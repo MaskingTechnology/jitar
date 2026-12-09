@@ -3,6 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { RunModes } from '@jitar/execution';
 
+import StartingHttpServerFailed from '../src/errors/StartingHttpServerFailed';
+import StoppingHttpServerFailed from '../src/errors/StoppingHttpServerFailed';
+
 import { HTTP_SERVERS, MEMORY_SERVERS, VALUES } from './fixtures';
 
 const defaultServer = HTTP_SERVERS.DEFAULT;
@@ -40,12 +43,22 @@ describe('HttpServer', () =>
             expect(response.status).toBe(200);
         });
 
-        it('should reject when the port is already in use', async () =>
+        it('should stop the server again and reject when the port is already in use', async () =>
         {
             const promise = HTTP_SERVERS.PORT_IN_USE.start();
 
-            // The message contains the address the system binds to, so only the code is asserted
-            await expect(promise).rejects.toMatchObject({ code: 'EADDRINUSE' });
+            // The message of the cause contains the address the system binds to, so only its code is asserted
+            await expect(promise).rejects.toBeInstanceOf(StartingHttpServerFailed);
+            await expect(promise).rejects.toMatchObject({ cause: { code: 'EADDRINUSE' } });
+            expect(MEMORY_SERVERS.PORT_IN_USE.started).toBe(false);
+        });
+
+        it('should not listen for requests and reject when the server fails to start', async () =>
+        {
+            const promise = HTTP_SERVERS.FAILING_START.start();
+
+            await expect(promise).rejects.toEqual(new StartingHttpServerFailed(new Error(VALUES.MESSAGES.START_FAILED)));
+            await expect(fetch(`${VALUES.SERVER_URLS.FAILING_START}/health/status`)).rejects.toThrow();
         });
     });
 
@@ -59,6 +72,23 @@ describe('HttpServer', () =>
 
             expect(MEMORY_SERVERS.STOPPABLE.started).toBe(false);
             await expect(promise).rejects.toThrow();
+        });
+
+        it('should do nothing when stopped twice', async () =>
+        {
+            const promise = HTTP_SERVERS.STOPPABLE.stop();
+
+            await expect(promise).resolves.toBeUndefined();
+        });
+
+        it('should stop listening for requests and reject when the server fails to stop', async () =>
+        {
+            await HTTP_SERVERS.FAILING_STOP.start();
+
+            const promise = HTTP_SERVERS.FAILING_STOP.stop();
+
+            await expect(promise).rejects.toEqual(new StoppingHttpServerFailed(new Error(VALUES.MESSAGES.STOP_FAILED)));
+            await expect(fetch(`${VALUES.SERVER_URLS.FAILING_STOP}/health/status`)).rejects.toThrow();
         });
     });
 

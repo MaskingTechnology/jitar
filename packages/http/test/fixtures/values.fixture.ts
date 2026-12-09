@@ -41,6 +41,8 @@ export const VALUES =
         SERVER_ERROR: 'Health check failed',
         INTERNAL_SERVER_ERROR: 'Internal Server Error', // The http server never sends the message of an unexpected error
         BAD_REQUEST_STATUS: 'Bad Request',
+        START_FAILED: 'Start failed',
+        STOP_FAILED: 'Stop failed',
         BAD_REQUEST: 'Unknown parameter "name"'
     },
 
@@ -60,7 +62,9 @@ export const VALUES =
         DEFAULT: '38601',
         UNPROXIED: '38602',
         STARTABLE: '38603',
-        STOPPABLE: '38604'
+        STOPPABLE: '38604',
+        FAILING_START: '38605',
+        FAILING_STOP: '38606'
     },
 
     SERVER_URLS:
@@ -68,7 +72,9 @@ export const VALUES =
         DEFAULT: 'http://127.0.0.1:38601',
         UNPROXIED: 'http://127.0.0.1:38602',
         STARTABLE: 'http://127.0.0.1:38603',
-        STOPPABLE: 'http://127.0.0.1:38604'
+        STOPPABLE: 'http://127.0.0.1:38604',
+        FAILING_START: 'http://127.0.0.1:38605',
+        FAILING_STOP: 'http://127.0.0.1:38606'
     },
 
     BODY_LIMIT: 100, // bytes

@@ -14,14 +14,24 @@ type RemoveWorkerRequest = Parameters<Server['removeWorker']>[0];
 // The http server only calls the overridden methods, so the dependencies of the real server are never used
 const configuration = {} as ServerConfiguration;
 
+type Failures =
+{
+    readonly start?: boolean;
+    readonly stop?: boolean;
+};
+
 export class MemoryServer extends Server
 {
     #started = false;
     #lastRequest?: unknown;
 
-    constructor()
+    readonly #failures: Failures;
+
+    constructor(failures: Failures = {})
     {
         super(configuration);
+
+        this.#failures = failures;
 
         // Only one runtime can be registered per process. The http server never runs internal
         // requests, so the globals are released to allow building multiple servers.
@@ -38,11 +48,21 @@ export class MemoryServer extends Server
 
     async start(): Promise<void>
     {
+        if (this.#failures.start === true)
+        {
+            throw new Error(VALUES.MESSAGES.START_FAILED);
+        }
+
         this.#started = true;
     }
 
     async stop(): Promise<void>
     {
+        if (this.#failures.stop === true)
+        {
+            throw new Error(VALUES.MESSAGES.STOP_FAILED);
+        }
+
         this.#started = false;
     }
 

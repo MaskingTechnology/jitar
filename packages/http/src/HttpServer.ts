@@ -12,6 +12,9 @@ import HeaderValues from './definitions/HeaderValues';
 import { type HttpConfiguration } from './definitions/HttpConfiguration';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
 
+import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
+import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
+
 export default class HttpServer
 {
     readonly #server: Server;
@@ -38,16 +41,30 @@ export default class HttpServer
 
     async start(): Promise<void>
     {
-        await this.#server.start();
+        try
+        {
+            await this.#server.start();
+            await this.#startHttp();
+        }
+        catch (error: unknown)
+        {
+            await this.#rollBackStart();
 
-        return this.#startHttp();
+            throw new StartingHttpServerFailed(error);
+        }
     }
 
     async stop(): Promise<void>
     {
-        await this.#stopHttp();
-
-        return this.#server.stop();
+        try
+        {
+            await this.#stopHttp();
+            await this.#server.stop();
+        }
+        catch (error: unknown)
+        {
+            throw new StoppingHttpServerFailed(error);
+        }
     }
 
     #setupExpress(bodyLimit: number): void
@@ -105,14 +122,39 @@ export default class HttpServer
         });
     }
 
+    async #rollBackStart(): Promise<void>
+    {
+        // Best effort: the error that made the start fail is the one that gets reported.
+        // The Jitar server ignores the stop when it did not start.
+        await this.#server.stop().catch(() => undefined);
+    }
+
     #stopHttp(): Promise<void>
     {
-        if (this.#http === undefined)
+        const http = this.#http;
+
+        if (http === undefined)
         {
             return Promise.resolve();
         }
 
-        return new Promise(resolve => { this.#http!.close(() => resolve()); });
+        // Cleared before closing, so a second stop does not close the listener again
+        this.#http = undefined;
+
+        return new Promise((resolve, reject) =>
+        {
+            http.close(error =>
+            {
+                if (error !== undefined)
+                {
+                    reject(error);
+
+                    return;
+                }
+
+                resolve();
+            });
+        });
     }
 
     #addDefaultHeaders(request: Request, response: Response, next: NextFunction): void
