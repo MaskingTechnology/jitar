@@ -140,7 +140,7 @@ export default class Client extends Runtime
 
     async #tearDown(): Promise<void>
     {
-        // Stopped first, so no scheduled task runs against a stopping service
+        // Stopped first, waiting up to its stop timeout for running tasks before the services stop
         await this.#scheduleManager.stop();
 
         await Promise.all(

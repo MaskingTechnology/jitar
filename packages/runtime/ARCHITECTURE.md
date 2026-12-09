@@ -306,7 +306,7 @@ sequenceDiagram
 
 - **Wait, then roll back**: `Promise.allSettled` ensures nothing is still starting while rolling back.
 - **Best effort**: every roll back step runs; the original error is the one reported (wrapped in `StartingServerFailed`).
-- **Teardown order** is the reverse of start: first the `ScheduleManager` (waits up to 5 s for running tasks, so none runs against a stopping service), then middleware + proxy, then tearDown scripts. A failed start never starts the schedule manager, so the roll back leaves it alone.
+- **Teardown order** is the reverse of start: first the `ScheduleManager` (waits up to its `stopTimeout`, 5 s by default, for running tasks; a task still running after that keeps running while shutdown proceeds), then middleware + proxy, then tearDown scripts. A failed start never starts the schedule manager, so the roll back leaves it alone.
 - `Client` follows the same pattern without resources and without logging (no logger).
 
 ### Error handling

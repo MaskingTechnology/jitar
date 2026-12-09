@@ -237,7 +237,7 @@ sequenceDiagram
 ```
 
 - **Start last**: tasks only run once everything they use is started; a failed start never starts the manager.
-- **Stop first**: no task runs against a stopping service.
+- **Stop first**: the manager waits up to `stopTimeout` (5 s by default) for running tasks before the services stop; a task still running after that keeps running while shutdown proceeds.
 - **Owner removes its task**: e.g. `LocalWorker` removes `worker report` when it deregisters, `WorkerManager` removes `worker monitor` when it stops.
 
 ### Coding patterns

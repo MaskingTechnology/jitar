@@ -145,10 +145,16 @@ describe('ScheduleManager', () =>
             const slowManager = SCHEDULE_MANAGERS.SLOW();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
-            const promise = slowManager.stop();
-            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION);
+            let stopped = false;
+            const promise = slowManager.stop().then(() => { stopped = true; });
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION - 1);
+            const stoppedDuring = stopped;
+
+            await vi.advanceTimersByTimeAsync(1);
             await promise;
 
+            expect(stoppedDuring).toBe(false);
+            expect(stopped).toBe(true);
             expect(slowManager.state).toBe(States.STOPPED);
             expect(writer.messages).toHaveLength(0);
         });
