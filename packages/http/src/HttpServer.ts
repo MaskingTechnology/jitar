@@ -271,10 +271,29 @@ export default class HttpServer
     {
         const path = request.path.substring(1).trim();
         const filename = decodeURIComponent(path);
+        const filename = this.#decodePath(path);
+
+        if (filename === undefined)
+        {
+            return response.status(400).send('Invalid path');
+        }
 
         const serverResponse = await this.#server.provide({ filename });
 
         return this.#transformResponse(response, serverResponse);
+    }
+
+    #decodePath(path: string): string | undefined
+    {
+        try
+        {
+            return decodeURIComponent(path);
+        }
+        catch
+        {
+            // A malformed percent-encoding is a client error, not a server error
+            return undefined;
+        }
     }
 
     #extractFqn(request: Request): string
