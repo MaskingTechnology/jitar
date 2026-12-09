@@ -185,6 +185,18 @@ describe('HttpRemote', () =>
             });
         });
 
+        it('should send a json content type without changing the request', async () =>
+        {
+            const request = REQUESTS.WITH_CONTENT_TYPE;
+
+            await defaultRemote.run(request);
+
+            const sentHeaders = httpClient.lastOptions?.headers as Record<string, string>;
+
+            expect(sentHeaders['content-type']).toBe('application/json');
+            expect(request.getHeader('content-type')).toBe('text/plain');
+        });
+
         it('should return a text result', async () =>
         {
             const response = await defaultRemote.run(REQUESTS.TEXT);

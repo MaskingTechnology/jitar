@@ -133,12 +133,11 @@ export default class HttpRemote implements Remote
 
     async run(request: Request): Promise<ResultResponse>
     {
-        request.setHeader(HeaderKeys.CONTENT_TYPE, HeaderValues.APPLICATION_JSON);
-
+        const versionString = request.version.toString();
         const argsObject = Object.fromEntries(request.args);
         const headersObject = Object.fromEntries(request.headers);
 
-        const versionString = request.version.toString();
+        headersObject[HeaderKeys.CONTENT_TYPE] = HeaderValues.APPLICATION_JSON;
         headersObject[HeaderKeys.JITAR_PROCEDURE_VERSION] = versionString;
 
         const remoteUrl = `${this.#url}/rpc/${request.fqn}`;

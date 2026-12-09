@@ -1,12 +1,15 @@
 
 import { Request, RunModes, Version } from '@jitar/execution';
 
-function createRequest(fqn: string, args = new Map<string, unknown>()): Request
+function createRequest(fqn: string, args = new Map<string, unknown>(), headers = new Map<string, string>()): Request
 {
-    return new Request(fqn, new Version(1, 2, 3), args, new Map(), RunModes.NORMAL);
+    return new Request(fqn, new Version(1, 2, 3), args, headers, RunModes.NORMAL);
 }
 
 const textRequest = createRequest('text', new Map([['name', 'John']]));
+
+// Arrives with a content type of its own, which the remote must not change
+const withContentTypeRequest = createRequest('text', new Map(), new Map([['content-type', 'text/plain']]));
 const jsonRequest = createRequest('json');
 const booleanRequest = createRequest('boolean');
 const numberRequest = createRequest('number');
@@ -19,6 +22,7 @@ const badRequest = createRequest('badRequest');
 export const REQUESTS =
 {
     TEXT: textRequest,
+    WITH_CONTENT_TYPE: withContentTypeRequest,
     JSON: jsonRequest,
     BOOLEAN: booleanRequest,
     NUMBER: numberRequest,
