@@ -1,0 +1,287 @@
+
+# @jitar/http — Architecture
+
+High-level architecture of the http package. For conventions and commands, see [`AGENTS.md`](./AGENTS.md).
+
+## Purpose
+
+- The **HTTP transport layer** of the Jitar runtime: everything that crosses the network between Jitar services goes through this package.
+- **Server side** — `HttpServer` exposes a Jitar `Server` (from `@jitar/runtime`) as an Express application.
+- **Client side** — `HttpRemote` implements the `Remote` interface of `@jitar/services`, so services and clients call other services over HTTP.
+- Contains **no Jitar logic**: it translates HTTP ⇄ Jitar requests/responses and leaves the decisions (access, trust keys, routing) to the runtime.
+
+## Context
+
+```mermaid
+flowchart LR
+    subgraph Consumers
+        CLI["@jitar/cli<br/>StartServer command"]
+        JIT["jitar<br/>client.ts (browser bundle)"]
+    end
+
+    subgraph HTTP["@jitar/http"]
+        HS[HttpServer]
+        HRB[HttpRemoteBuilder]
+    end
+
+    subgraph Dependencies
+        RT["@jitar/runtime<br/>Server, ServerResponse, ContentTypes"]
+        SV["@jitar/services<br/>Remote, RemoteBuilder, State, HeaderKeys"]
+        EX["@jitar/execution<br/>Request, Response, ErrorConverter, RunModes"]
+        ER["@jitar/errors<br/>BadRequest"]
+        VA["@jitar/validation<br/>Validator"]
+        SO["@jitar/sourcing<br/>File"]
+        XP["express + node:http"]
+    end
+
+    CLI --> HS & HRB
+    JIT --> HRB
+    HS --> RT & EX & VA & ER & XP
+    HRB --> SV & EX & VA & SO
+```
+
+- **Dependency inversion** — `@jitar/runtime` and `@jitar/services` only know the `RemoteBuilder` / `Remote` interfaces; they never import this package. The CLI wires them together:
+
+```mermaid
+flowchart LR
+    CLI[StartServer] -->|new| HRB[HttpRemoteBuilder]
+    CLI -->|"new ServerBuilder(sourcing, remoteBuilder)"| SB[ServerBuilder]
+    SB -->|build| S[Server]
+    CLI -->|"new HttpServer(server, configuration)"| HS[HttpServer]
+    SB -.->|"remoteBuilder.build(url)"| HR[HttpRemote]
+```
+
+- **Public surface** — only `HttpServer`, `HttpRemoteBuilder` and the `HttpConfiguration` type leave the package (`src/index.ts`). `HttpRemote`, `FetchHttpClient`, errors and definitions stay internal.
+- **Two runtimes** — `HttpRemoteBuilder`/`HttpRemote` run in Node.js **and** the browser (via `jitar/client`); `HttpServer` is Node.js only.
+
+## Package structure
+
+```mermaid
+flowchart TB
+    subgraph Entry["Entry points (src/*.ts)"]
+        HS[HttpServer]
+        HRB[HttpRemoteBuilder]
+    end
+
+    subgraph Client["Client side"]
+        HR[HttpRemote]
+        HC{{"HttpClient<br/>interfaces/"}}
+        FHC[FetchHttpClient]
+    end
+
+    subgraph Shared["Shared"]
+        DEF["definitions/<br/>Defaults, HeaderKeys, HeaderValues,<br/>IgnoredHeaderKeys, StatusCodes"]
+        ERR["errors/<br/>one class per failure"]
+        TYP["types/<br/>HttpConfiguration"]
+    end
+
+    HRB --> HR --> HC
+    FHC -.implements.-> HC
+    HRB --> FHC
+    HS --> TYP
+    HS & HR --> DEF & ERR
+```
+
+| Folder | Responsibility |
+| --- | --- |
+| `src/*.ts` | The classes: server, remote, remote builder and the default HTTP client |
+| `src/interfaces/` | `HttpClient` — the seam between `HttpRemote` and the actual HTTP implementation |
+| `src/types/` | `HttpConfiguration` (port, body limit, proxied) |
+| `src/definitions/` | `as const` constant objects: defaults, header keys/values, ignored headers, HTTP-only status codes |
+| `src/errors/` | One error class per failure; client errors extend `BadRequest` |
+
+- **Flat layout** — the package is small; no feature folders. Tests mirror the two main classes (`HttpRemote.spec.ts`, `HttpServer.spec.ts`).
+- **Shared wire contract** — `HttpServer` and `HttpRemote` share `definitions/` (header names, content type handling), so both ends speak the same protocol.
+
+## HTTP protocol
+
+```mermaid
+flowchart LR
+    subgraph Remote["HttpRemote (client)"]
+        R1["run(request)"]
+        R2["provide(filename)"]
+        R3["isHealthy() / getHealth()"]
+        R4["addWorker / reportWorker / removeWorker"]
+    end
+
+    subgraph Server["HttpServer (Express routes)"]
+        S1["POST /rpc/*procedure<br/>(also GET, OPTIONS = dry run,<br/>HEAD = 405)"]
+        S2["fallback: GET /&lt;path&gt;"]
+        S3["GET /health/status<br/>GET /health"]
+        S4["POST /workers<br/>POST /workers/:id/report<br/>DELETE /workers/:id"]
+    end
+
+    R1 --> S1
+    R2 --> S2
+    R3 --> S3
+    R4 --> S4
+```
+
+| Route | Server call | Notes |
+| --- | --- | --- |
+| `GET/POST/OPTIONS /rpc/*procedure` | `server.run` | Args from query (GET) or body (POST/OPTIONS); `OPTIONS` → `RunModes.DRY` |
+| `HEAD /rpc/*procedure` | — | 405 + `Allow` header; registered before GET so HEAD never runs a procedure |
+| `GET /health`, `GET /health/status` | `server.getHealth` / `isHealthy` | |
+| `POST /workers` | `server.addWorker` | Trust key in the body |
+| `POST /workers/:id/report`, `DELETE /workers/:id` | `server.reportWorker` / `removeWorker` | Trust key in `x-jitar-trust-key` (DELETE has no body) |
+| any other request | `server.provide` | File serving; malformed percent-encoding → `InvalidPath` (400) |
+
+- **Jitar headers** — `x-jitar-procedure-version` (request), `x-jitar-content-type` (response), `x-jitar-trust-key` (worker calls; name owned by `@jitar/services`).
+- **Path encoding** — fqn and filenames are encoded **per path segment** on the client, so slashes keep their meaning; the server decodes them again.
+
+## Flows
+
+### Procedure call (remote → server)
+
+```mermaid
+sequenceDiagram
+    participant C as Caller (Gateway / Client)
+    participant HR as HttpRemote
+    participant HC as HttpClient
+    participant HS as HttpServer
+    participant S as Jitar Server
+
+    C->>HR: run(Request)
+    HR->>HC: POST /rpc/<fqn><br/>JSON args + headers + version
+    HC->>HS: HTTP
+    HS->>HS: extract fqn, version, args, headers<br/>(drop IgnoredHeaderKeys)
+    HS->>S: run({ fqn, version, args, headers, mode })
+    S-->>HS: ServerResponse
+    HS->>HS: transformResponse<br/>(status, content type, result)
+    HS-->>HC: HTTP response + x-jitar-content-type
+    HC-->>HR: fetch Response
+    HR->>HR: getResponseResult (restore type)
+    HR-->>C: Response(status, result, headers)
+```
+
+- `run` **never throws** on an error status; the status travels back in the `Response` (`throwOnError = false`). All other remote calls throw via `ErrorConverter.fromStatus`.
+- Redirects are not followed (`redirect: 'manual'`); see the design decisions for the browser limitation.
+
+### Server lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Stopped
+    Stopped --> Starting: start()
+    Starting --> Starting: start() again<br/>(returns same pending promise)
+    Starting --> Running: server.start() + listen ok
+    Starting --> Stopped: failure<br/>rollback server.stop()<br/>throw StartingHttpServerFailed
+    Running --> Stopped: stop()<br/>close listener, then server.stop()
+    Starting --> Stopped: stop()<br/>waits for pending start first
+    Stopped --> Stopped: stop() is a no-op
+```
+
+- **Start order**: Jitar `Server` first, then the HTTP listener. **Stop order**: reverse.
+- **Pending start** is memoized (`#pendingStart`), so a stop during startup (for example Ctrl+C) waits instead of racing.
+- Failures are wrapped in `StartingHttpServerFailed` / `StoppingHttpServerFailed` with the original error as `cause`.
+
+## Key patterns
+
+### Adapter
+
+```mermaid
+flowchart LR
+    subgraph In["Inbound adapter"]
+        EXP["Express Request"] -->|extract*| JR["Jitar request object"] --> SRV[Server]
+        SRV --> SR[ServerResponse] -->|transform*| ER["Express Response"]
+    end
+    subgraph Out["Outbound adapter"]
+        RQ["Jitar Request"] --> HRM[HttpRemote] -->|fetch| W[(remote service)]
+        W --> HRM --> RS["Jitar Response"]
+    end
+```
+
+- `HttpServer` adapts Express → `Server`; `HttpRemote` adapts `Remote` → HTTP. Each private method does one step: `#extract…` (input), `#transform…` (output), `#create…` (build headers/objects).
+- Handlers stay thin: extract → (validate) → delegate to `Server` → transform.
+
+### Builder + injectable client
+
+```mermaid
+classDiagram
+    class RemoteBuilder {
+        <<interface>>
+        build(url) Remote
+    }
+    class Remote {
+        <<interface>>
+    }
+    class HttpClient {
+        <<interface>>
+        execute(url, options) Promise~Response~
+    }
+    class HttpRemoteBuilder {
+        -httpClient: HttpClient
+        build(url) Remote
+    }
+    class HttpRemote {
+        -url
+        -httpClient: HttpClient
+    }
+    class FetchHttpClient
+
+    RemoteBuilder <|.. HttpRemoteBuilder
+    Remote <|.. HttpRemote
+    HttpClient <|.. FetchHttpClient
+    HttpRemoteBuilder ..> HttpRemote : creates
+    HttpRemoteBuilder o-- HttpClient
+    HttpRemote o-- HttpClient
+```
+
+- `HttpRemoteBuilder` defaults to `FetchHttpClient`; one client instance is shared by all remotes it builds.
+- The `HttpClient` seam lets tests inject `TestHttpClient` (canned responses per URL) instead of real network calls.
+
+### Content type round trip
+
+Primitive results cannot be sent as their own content type, so the original type travels in a Jitar header.
+
+```mermaid
+flowchart LR
+    A["ServerResponse<br/>contentType: boolean<br/>result: true"] --> B["HttpServer<br/>content-type: text/plain<br/>x-jitar-content-type: boolean<br/>body: 'true'"] --> C["HttpRemote<br/>reads x-jitar-content-type<br/>(fallback content-type)"] --> D["result: true"]
+```
+
+- Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified.
+- Client: `undefined` / `null` / `json` / `boolean` / `number` restored by matching the header; anything else is text.
+- `302 Found` is sent whenever the `ServerResponse` carries a `location` header.
+
+### Validation at the boundary
+
+- Worker routes validate their input inline with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message.
+- `HttpRemote.addWorker` validates the response shape the same way; any invalid body → `InvalidWorkerId` (one error kind for the caller).
+
+### Error handling
+
+```mermaid
+flowchart TD
+    H["Route handler<br/>(returns its promise)"] -->|throws / rejects| EH["#handleError<br/>(registered last)"]
+    BP["Body parsers / Express"] -->|error with .status| EH
+    EH --> Q1{headers already sent?}
+    Q1 -- yes --> N["next(error)<br/>Express ends connection"]
+    Q1 -- no --> Q2{error has .status?}
+    Q2 -- yes --> S1[use error.status]
+    Q2 -- no --> S2["ErrorConverter.toStatus<br/>(BadRequest → 400, unknown → 500)"]
+    S1 & S2 --> Q3{"Jitar client error<br/>(no .status, &lt; 500)?"}
+    Q3 -- yes --> M1[send error.message]
+    Q3 -- no --> M2["send STATUS_CODES text<br/>(hide internals)"]
+    M1 & M2 --> P["always text/plain"]
+```
+
+- **Throw, don't respond** — handlers never write error responses; one central error handler does.
+- **No unhandled rejections** — every handler returns its promise, so Express 5 forwards rejections (an unhandled rejection would end the Node.js process).
+- **No information leaks** — only messages of Jitar client errors (< 500) reach the client; everything else gets the standard status text. `text/plain` prevents HTML injection from echoed input.
+- **Error classes** — one class per failure, co-located in `errors/`; client errors extend `BadRequest` so `ErrorConverter` maps them to 400; lifecycle errors wrap with `{ cause }`.
+
+### Header hygiene
+
+- **Inbound** — request headers are lower-cased and forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded. `host` is kept on purpose.
+- **Proxy awareness** — `proxied: true` (default) trusts the proxy's `x-forwarded-*` headers; `proxied: false` sets them from the socket. Trusting them is the application's responsibility (see the root security boundary).
+- **Outbound** — every response gets `X-Content-Type-Options: nosniff`; `X-Powered-By` is disabled.
+
+## Design decisions
+
+- **Transport only** — security decisions (trust keys, access levels) live in the runtime; this package only carries the values and guards its own surface (error details, path decoding, body limits, HEAD).
+- **Interfaces from `@jitar/services`** — the runtime stays transport-agnostic; another transport could replace this package by implementing `RemoteBuilder` / `Remote`.
+- **Pluggable `HttpClient`** — keeps `HttpRemote` free of `fetch` and testable without a network.
+- **Conservative defaults** — port `3000`, body limit 200 KB, `proxied: true` (`definitions/Defaults.ts`).
+- **Dry runs over `OPTIONS`** — maps to `RunModes.DRY`; `HEAD` is rejected rather than treated as GET.
+- **Known limitation: redirects in browsers** — `run` uses `redirect: 'manual'`; browsers return an opaque redirect (status `0`, no headers), so a redirecting procedure called via `jitar/client` cannot expose its `location`.
+- **Known limitation: `provide` is server-only** — it uses `Buffer` (from the `File` model of `@jitar/sourcing`), which browsers lack. Only server-side proxies call it.
