@@ -2,7 +2,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { type Server as Http, STATUS_CODES } from 'node:http';
 
-import { RunModes } from '@jitar/execution';
+import { type RunMode, RunModes } from '@jitar/execution';
 import { ContentTypes, type Server, type ServerResponse } from '@jitar/runtime';
 import { Validator } from '@jitar/validation';
 
@@ -83,9 +83,9 @@ export default class HttpServer
         this.#app.get('/health', (request, response) => this.#getHealth(request, response));
         this.#app.get('/health/status', (request, response) => this.#isHealthy(request, response));
 
-        this.#app.get('/rpc/*procedure', (request, response) => this.#runGet(request, response));
-        this.#app.post('/rpc/*procedure', (request, response) => this.#runPost(request, response));
-        this.#app.options('/rpc/*procedure', (request, response) => this.#runOptions(request, response));
+        this.#app.get('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractQueryArguments(request), RunModes.NORMAL));
+        this.#app.post('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.NORMAL));
+        this.#app.options('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.DRY));
 
         this.#app.post('/workers', (request, response) => this.#addWorker(request, response));
         this.#app.post('/workers/:id/report', (request, response) => this.#reportWorker(request, response));
@@ -179,39 +179,12 @@ export default class HttpServer
         return this.#transformResponse(response, serverResponse);
     }
 
-    async #runGet(request: Request, response: Response): Promise<Response>
+    // The route decides where the arguments come from (query or body) and how to run (normal or dry)
+    async #run(request: Request, response: Response, args: Record<string, unknown>, mode: RunMode): Promise<Response>
     {
         const fqn = this.#extractFqn(request);
         const version = this.#extractVersion(request);
-        const args = this.#extractQueryArguments(request);
         const headers = this.#extractHeaders(request);
-        const mode = RunModes.NORMAL;
-
-        const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
-
-        return this.#transformResponse(response, serverResponse);
-    }
-
-    async #runPost(request: Request, response: Response): Promise<Response>
-    {
-        const fqn = this.#extractFqn(request);
-        const version = this.#extractVersion(request);
-        const args = this.#extractBodyArguments(request);
-        const headers = this.#extractHeaders(request);
-        const mode = RunModes.NORMAL;
-
-        const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
-
-        return this.#transformResponse(response, serverResponse);
-    }
-
-    async #runOptions(request: Request, response: Response): Promise<Response>
-    {
-        const fqn = this.#extractFqn(request);
-        const version = this.#extractVersion(request);
-        const args = this.#extractBodyArguments(request);
-        const headers = this.#extractHeaders(request);
-        const mode = RunModes.DRY;
 
         const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
 
