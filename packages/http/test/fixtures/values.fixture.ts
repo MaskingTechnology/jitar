@@ -33,7 +33,15 @@ export const VALUES =
         ID: '1',
         STATE: 'available' as const,
         PROCEDURE_NAMES: ['greet'],
-        TRUST_KEY: 'trust-key'
+        TRUST_KEY: 'trust-key',
+        SPECIAL_CHARACTERS_ID: 'id/1#2',
+        SPECIAL_CHARACTERS_ID_ENCODED: 'id%2F1%232'
+    },
+
+    FQNS:
+    {
+        SPECIAL_CHARACTERS: 'domain/my procedure#1?100%',
+        SPECIAL_CHARACTERS_ENCODED: 'domain/my%20procedure%231%3F100%25'
     },
 
     MESSAGES:

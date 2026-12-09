@@ -101,7 +101,7 @@ export default class HttpRemote implements Remote
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
-        const remoteUrl = `${this.#url}/workers/${id}/report`;
+        const remoteUrl = `${this.#url}/workers/${encodeURIComponent(id)}/report`;
         const body = { state };
         const options =
         {
@@ -115,7 +115,7 @@ export default class HttpRemote implements Remote
 
     async removeWorker(id: string, trustKey?: string): Promise<void>
     {
-        const remoteUrl = `${this.#url}/workers/${id}`;
+        const remoteUrl = `${this.#url}/workers/${encodeURIComponent(id)}`;
         const options =
         {
             method: 'DELETE',
@@ -134,7 +134,8 @@ export default class HttpRemote implements Remote
         headersObject[HeaderKeys.CONTENT_TYPE] = HeaderValues.APPLICATION_JSON;
         headersObject[HeaderKeys.JITAR_PROCEDURE_VERSION] = versionString;
 
-        const remoteUrl = `${this.#url}/rpc/${request.fqn}`;
+        const fqn = this.#encodePath(request.fqn);
+        const remoteUrl = `${this.#url}/rpc/${fqn}`;
         const body = JSON.stringify(argsObject);
         const options: RequestInit =
         {
@@ -153,10 +154,10 @@ export default class HttpRemote implements Remote
         return new ResultResponse(status, result, headers);
     }
 
-    #encodePath(filename: string): string
+    #encodePath(path: string): string
     {
         // The segments are encoded separately, so the slashes keep separating them
-        return filename.split('/').map(segment => encodeURIComponent(segment)).join('/');
+        return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
     }
 
     async #callRemote(remoteUrl: string, options: RequestInit, throwOnError = true): Promise<Response>

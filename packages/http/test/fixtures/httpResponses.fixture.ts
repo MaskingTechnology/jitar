@@ -26,6 +26,8 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${MALFORMED_JSON_WORKER_ID}/workers`]: new Response('{ "id": ', { status: 200, headers: JSON_HEADERS }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}/report`]: new Response(null, { status: 200 }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}`]: new Response(null, { status: 200 }),
+    [`${DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}/report`]: new Response(null, { status: 200 }),
+    [`${DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}`]: new Response(null, { status: 200 }),
 
     [`${DEFAULT}/rpc/text`]: new Response('Hello, John!', { status: 200, headers: TEXT_HEADERS }),
     [`${DEFAULT}/rpc/json`]: new Response('{ "name": "John" }', { status: 200, headers: JSON_HEADERS }),
@@ -35,7 +37,8 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${DEFAULT}/rpc/undefined`]: new Response('', { status: 200, headers: { 'Content-Type': 'text/plain', 'x-jitar-content-type': 'application/undefined' } }),
     [`${DEFAULT}/rpc/jitarContentType`]: new Response('{ "name": "John" }', { status: 200, headers: { 'Content-Type': 'text/plain', 'x-jitar-content-type': 'application/json' } }),
     [`${DEFAULT}/rpc/redirect`]: new Response(null, { status: 302, headers: { 'Location': VALUES.REDIRECT_LOCATION } }),
-    [`${DEFAULT}/rpc/badRequest`]: new Response(VALUES.MESSAGES.BAD_REQUEST, { status: 400, headers: TEXT_HEADERS })
+    [`${DEFAULT}/rpc/badRequest`]: new Response(VALUES.MESSAGES.BAD_REQUEST, { status: 400, headers: TEXT_HEADERS }),
+    [`${DEFAULT}/rpc/${VALUES.FQNS.SPECIAL_CHARACTERS_ENCODED}`]: new Response('special', { status: 200, headers: TEXT_HEADERS })
 };
 
 const NOT_FOUND = new Response(VALUES.MESSAGES.NOT_FOUND, { status: 404, headers: TEXT_HEADERS });

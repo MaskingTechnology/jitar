@@ -1,6 +1,8 @@
 
 import { Request, RunModes, Version } from '@jitar/execution';
 
+import { VALUES } from './values.fixture';
+
 function createRequest(fqn: string, args = new Map<string, unknown>(), headers = new Map<string, string>()): Request
 {
     return new Request(fqn, new Version(1, 2, 3), args, headers, RunModes.NORMAL);
@@ -18,6 +20,7 @@ const undefinedRequest = createRequest('undefined');
 const jitarContentTypeRequest = createRequest('jitarContentType');
 const redirectRequest = createRequest('redirect');
 const badRequest = createRequest('badRequest');
+const specialCharactersRequest = createRequest(VALUES.FQNS.SPECIAL_CHARACTERS);
 
 export const REQUESTS =
 {
@@ -30,5 +33,6 @@ export const REQUESTS =
     UNDEFINED: undefinedRequest,
     JITAR_CONTENT_TYPE: jitarContentTypeRequest,
     REDIRECT: redirectRequest,
-    BAD_REQUEST: badRequest
+    BAD_REQUEST: badRequest,
+    SPECIAL_CHARACTERS: specialCharactersRequest
 };

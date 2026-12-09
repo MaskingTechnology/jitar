@@ -161,6 +161,13 @@ describe('HttpRemote', () =>
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
         });
+
+        it('should report a worker with special characters in its id by its encoded id', async () =>
+        {
+            await defaultRemote.reportWorker(VALUES.WORKER.SPECIAL_CHARACTERS_ID, VALUES.WORKER.STATE);
+
+            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}/report`);
+        });
     });
 
     describe('.removeWorker(id, trustKey)', () =>
@@ -182,6 +189,13 @@ describe('HttpRemote', () =>
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
         });
+
+        it('should remove a worker with special characters in its id by its encoded id', async () =>
+        {
+            await defaultRemote.removeWorker(VALUES.WORKER.SPECIAL_CHARACTERS_ID);
+
+            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}`);
+        });
     });
 
     describe('.run(request)', () =>
@@ -197,6 +211,14 @@ describe('HttpRemote', () =>
                 headers: { 'content-type': 'application/json', 'x-jitar-procedure-version': '1.2.3' },
                 body: JSON.stringify({ name: 'John' })
             });
+        });
+
+        it('should run a procedure with special characters in its fqn by its encoded fqn', async () =>
+        {
+            const response = await defaultRemote.run(REQUESTS.SPECIAL_CHARACTERS);
+
+            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/rpc/${VALUES.FQNS.SPECIAL_CHARACTERS_ENCODED}`);
+            expect(response.result).toBe('special');
         });
 
         it('should send a json content type without changing the request', async () =>

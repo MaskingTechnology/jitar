@@ -189,6 +189,13 @@ describe('HttpServer', () =>
 
             expect(defaultMemoryServer.lastRequest).toMatchObject({ fqn: 'domain/greet' });
         });
+
+        it('should decode a procedure name with special characters', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/${VALUES.FQNS.SPECIAL_CHARACTERS_ENCODED}`);
+
+            expect(defaultMemoryServer.lastRequest).toMatchObject({ fqn: VALUES.FQNS.SPECIAL_CHARACTERS });
+        });
     });
 
     describe('HEAD /rpc/*procedure', () =>
@@ -416,6 +423,13 @@ describe('HttpServer', () =>
 
             expect(defaultMemoryServer.lastRequest).toEqual({ id: VALUES.WORKER.ID, trustKey: VALUES.WORKER.TRUST_KEY });
             expect(response.status).toBe(200);
+        });
+
+        it('should remove the worker with the decoded id', async () =>
+        {
+            await fetch(`${defaultUrl}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}`, { method: 'DELETE' });
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ id: VALUES.WORKER.SPECIAL_CHARACTERS_ID, trustKey: undefined });
         });
 
         it('should respond with a server error when removing the worker fails', async () =>

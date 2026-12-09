@@ -103,7 +103,7 @@ export default class HttpServer
 
         this.#app.use((request, response) => this.#provide(request, response));
 
-        // custom error handler for translating our own responses.
+        // Registered last, so it handles the errors of all routes and of the body parsers
         this.#app.use((error: unknown, request: Request, response: Response, next: NextFunction) => this.#handleError(error, response, next));
     }
 
