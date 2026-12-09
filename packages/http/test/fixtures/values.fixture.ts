@@ -42,6 +42,8 @@ export const VALUES =
         SERVER_ERROR: 'Health check failed',
         INTERNAL_SERVER_ERROR: 'Internal Server Error', // The http server never sends the message of an unexpected error
         BAD_REQUEST_STATUS: 'Bad Request',
+        INVALID_PATH: "Invalid path '%'",
+        INVALID_WORKER_URL: "Invalid worker request\n => Field 'url' is not a valid URL",
         START_FAILED: 'Start failed',
         STOP_FAILED: 'Stop failed',
         BAD_REQUEST: 'Unknown parameter "name"'

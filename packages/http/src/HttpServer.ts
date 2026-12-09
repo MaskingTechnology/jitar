@@ -2,7 +2,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { type Server as Http, STATUS_CODES } from 'node:http';
 
-import { type RunMode, RunModes } from '@jitar/execution';
+import { ErrorConverter, type RunMode, RunModes } from '@jitar/execution';
 import { ContentTypes, type Server, type ServerResponse } from '@jitar/runtime';
 import { Validator } from '@jitar/validation';
 
@@ -11,6 +11,8 @@ import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
 
+import InvalidPath from './errors/InvalidPath';
+import InvalidWorkerRequest from './errors/InvalidWorkerRequest';
 import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
 
@@ -25,6 +27,7 @@ export default class HttpServer
     #http?: Http;
 
     readonly #validator = new Validator();
+    readonly #errorConverter = new ErrorConverter();
 
     constructor(server: Server, configuration: HttpConfiguration)
     {
@@ -204,7 +207,7 @@ export default class HttpServer
 
         if (validation.valid === false)
         {
-            return response.status(400).send(validation.errors.join('\n'));
+            throw new InvalidWorkerRequest(validation);
         }
 
         const url = args.url as string;
@@ -234,7 +237,7 @@ export default class HttpServer
 
         if (validation.valid === false)
         {
-            return response.status(400).send(validation.errors.join('\n'));
+            throw new InvalidWorkerRequest(validation);
         }
 
         const id = args.id as string;
@@ -258,7 +261,7 @@ export default class HttpServer
 
         if (validation.valid === false)
         {
-            return response.status(400).send(validation.errors.join('\n'));
+            throw new InvalidWorkerRequest(validation);
         }
 
         const id = args.id as string;
@@ -274,17 +277,12 @@ export default class HttpServer
         const path = request.path.substring(1).trim();
         const filename = this.#decodePath(path);
 
-        if (filename === undefined)
-        {
-            return response.status(400).send('Invalid path');
-        }
-
         const serverResponse = await this.#server.provide({ filename });
 
         return this.#transformResponse(response, serverResponse);
     }
 
-    #decodePath(path: string): string | undefined
+    #decodePath(path: string): string
     {
         try
         {
@@ -293,7 +291,7 @@ export default class HttpServer
         catch
         {
             // A malformed percent-encoding is a client error, not a server error
-            return undefined;
+            throw new InvalidPath(path);
         }
     }
 
@@ -306,21 +304,38 @@ export default class HttpServer
         }
 
         const status = this.#getErrorStatus(error);
-        const message = STATUS_CODES[status] ?? 'Server error';
+        const message = this.#getErrorMessage(error, status);
 
-        // The message of the error is not sent, because it can expose internal details
-        response.status(status).send(message);
+        // Sent as plain text, because send() serves a string as HTML and a message can contain request input
+        response.status(status).type(ContentTypes.TEXT).send(message);
     }
 
     #getErrorStatus(error: unknown): number
     {
         // Errors of Express and its body parsers carry the status to respond with (for example 400 or 413)
-        if (error instanceof Error && 'status' in error && typeof error.status === 'number')
+        if (this.#hasStatus(error))
         {
             return error.status;
         }
 
-        return 500;
+        // Jitar errors get the status of their class (for example BadRequest: 400), any other error 500
+        return this.#errorConverter.toStatus(error);
+    }
+
+    #getErrorMessage(error: unknown, status: number): string
+    {
+        // Only the messages of our own client errors are sent; the others can expose internal details
+        if (error instanceof Error && this.#hasStatus(error) === false && status < 500)
+        {
+            return error.message;
+        }
+
+        return STATUS_CODES[status] ?? 'Server error';
+    }
+
+    #hasStatus(error: unknown): error is Error & { status: number }
+    {
+        return error instanceof Error && 'status' in error && typeof error.status === 'number';
     }
 
     #extractFqn(request: Request): string

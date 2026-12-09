@@ -16,22 +16,21 @@ All exports come from `src/index.ts` (single entry point).
 | `HttpRemoteBuilder` | class | `RemoteBuilder` implementation creating `HttpRemote` instances |
 | `HttpServer` | class | Express-based HTTP server wrapping a Jitar `Server` |
 
-Not exported (internal only): `FetchHttpClient`, `HttpClient`, `HttpRemote` (only created through `HttpRemoteBuilder`), `InvalidWorkerId`, `StartingHttpServerFailed`, `StoppingHttpServerFailed`, and the `definitions/` constants.
+Not exported (internal only): `FetchHttpClient`, `HttpClient`, `HttpRemote` (only created through `HttpRemoteBuilder`), `InvalidPath`, `InvalidWorkerId`, `InvalidWorkerRequest`, `StartingHttpServerFailed`, `StoppingHttpServerFailed`, and the `definitions/` constants.
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/execution` | Core execution types: `Request`, `Response`, `ErrorConverter`, `RunModes` |
+| `@jitar/errors` | `BadRequest`, the base class of `InvalidPath` and `InvalidWorkerRequest` |
+| `@jitar/execution` | Core execution types: `Request`, `Response`, `ErrorConverter` (also maps errors to status codes in the error handler), `RunModes`, `RunMode` |
 | `@jitar/runtime` | Runtime types: `Server`, `ServerResponse`, `ContentTypes`, `AddWorkerRequest` |
 | `@jitar/services` | Service interfaces: `Remote`, `RemoteBuilder`, `State`; `HeaderKeys` for the trust key header name |
 | `@jitar/sourcing` | File management: `File` |
-| `@jitar/validation` | Validation utilities: `Validator` |
+| `@jitar/validation` | Validation utilities: `Validator`, `ValidationResult` |
 | `express` | HTTP server framework (types from dev dependency `@types/express`) |
 
 The Node.js built-in `node:http` is used for the underlying HTTP listener (`Server`) and for the status texts of error responses (`STATUS_CODES`).
-
-`@jitar/errors` is a dev dependency: the tests use its error classes to assert the errors `HttpRemote` throws.
 
 ## Package structure
 
@@ -43,7 +42,9 @@ src/
 │   ├── HeaderValues.ts         ← HTTP header value constants
 │   └── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
 ├── errors/
+│   ├── InvalidPath.ts          ← Thrown on a malformed file path
 │   ├── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
+│   ├── InvalidWorkerRequest.ts ← Thrown on invalid worker requests
 │   ├── StartingHttpServerFailed.ts ← Thrown when start() fails
 │   └── StoppingHttpServerFailed.ts ← Thrown when stop() fails
 ├── interfaces/
@@ -114,13 +115,13 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
   - `POST /workers` — Add a worker
   - `POST /workers/:id/report` — Report worker state (trust key from the `x-jitar-trust-key` header)
   - `DELETE /workers/:id` — Remove a worker (trust key from the `x-jitar-trust-key` header)
-  - Fallback (any unmatched request) — File serving (static file provision). A path with a malformed percent-encoding gets a 400.
+  - Fallback (any unmatched request) — File serving (static file provision). A path with a malformed percent-encoding throws `InvalidPath` (400).
 
-- **Error handling** — Every route handler returns its promise, so Express passes a rejection on to one error handler registered last. That handler responds with the status the error carries (Express and body parser errors, for example 400 or 413), or 500 otherwise, and only sends the standard status text, never the error message. No error may escape as an unhandled rejection, because Node.js ends the process on one.
+- **Error handling** — Handlers never send an error response themselves: they throw, and every route handler returns its promise, so Express passes the rejection on to one error handler registered last. That handler takes the status the error carries (Express and body parser errors, for example 400 or 413), or else the status `ErrorConverter` of `@jitar/execution` maps the error class to (`BadRequest` → 400, any unknown error → 500). It sends the message of Jitar client errors (status below 500, such as `InvalidPath` and `InvalidWorkerRequest`), and only the standard status text for everything else, because those messages can expose internal details. The response is always `text/plain`, because `send()` serves a string as HTML and a message can contain request input. No error may escape as an unhandled rejection, because Node.js ends the process on one.
 
 - **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces `bodyLimit` on both, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
 
-- **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out the headers in `IgnoredHeaderKeys`, so they are never forwarded to a remote worker). Worker requests are validated with `Validator` (400 on validation errors).
+- **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out the headers in `IgnoredHeaderKeys`, so they are never forwarded to a remote worker). Worker requests are validated inline with `Validator`; a failed validation throws `InvalidWorkerRequest` (400) with the validation messages.
 
 - **Response transformation** — Maps the internal `ServerResponse` to an HTTP response, handling content type mapping (boolean, number, undefined, null → `text/plain`), status codes (302 when a `location` header is present), and result serialization. The original content type is always passed in `x-jitar-content-type`.
 
@@ -170,7 +171,9 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 
 | Error | When Thrown |
 |---|---|
+| `InvalidPath` | When a file path has a malformed percent-encoding (extends `BadRequest`, so 400). Message: `Invalid path '<path>'` |
 | `InvalidWorkerId` | When `addWorker` receives a response with a body that is not valid JSON, or without a string `id` |
+| `InvalidWorkerRequest` | When an add, report or remove worker request fails validation (extends `BadRequest`, so 400). Message: `Invalid worker request` followed by each validation error on its own `\n => ` line |
 | `StartingHttpServerFailed` | When `start()` fails to start the Jitar server or the HTTP listener (the original error is the `cause`) |
 | `StoppingHttpServerFailed` | When `stop()` fails to close the HTTP listener or stop the Jitar server (the original error is the `cause`) |
 

@@ -288,6 +288,8 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
 
             expect(response.status).toBe(400);
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(await response.text()).toBe(VALUES.MESSAGES.INVALID_WORKER_URL);
         });
 
         it('should respond with a server error when adding the worker fails', async () =>
@@ -376,7 +378,8 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/%`);
 
             expect(response.status).toBe(400);
-            expect(await response.text()).toBe('Invalid path');
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(await response.text()).toBe(VALUES.MESSAGES.INVALID_PATH);
         });
     });
 
