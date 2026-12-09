@@ -19,6 +19,11 @@ import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
 
 import type HttpConfiguration from './types/HttpConfiguration';
 
+const RPC_PATH = '/rpc/';
+
+// For a status that Node.js has no status text for
+const FALLBACK_ERROR_MESSAGE = 'Server error';
+
 export default class HttpServer
 {
     readonly #server: Server;
@@ -365,7 +370,7 @@ export default class HttpServer
             return error.message;
         }
 
-        return STATUS_CODES[status] ?? 'Server error';
+        return STATUS_CODES[status] ?? FALLBACK_ERROR_MESSAGE;
     }
 
     #hasStatus(error: unknown): error is Error & { status: number }
@@ -377,7 +382,7 @@ export default class HttpServer
     {
         const decodedFqn = decodeURIComponent(request.path.trim());
 
-        return decodedFqn.substring(5).trim();
+        return decodedFqn.substring(RPC_PATH.length).trim();
     }
 
     #extractVersion(request: Request): string | undefined
@@ -453,7 +458,7 @@ export default class HttpServer
     {
         if (serverResponse.headers.location !== undefined)
         {
-            return 302;
+            return StatusCodes.FOUND;
         }
 
         return serverResponse.status;

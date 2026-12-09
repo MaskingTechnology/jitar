@@ -99,7 +99,7 @@ describe('HttpRemote', () =>
             expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers`);
             expect(httpClient.lastOptions).toEqual({
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY })
             });
             expect(id).toBe(VALUES.WORKER.ID);

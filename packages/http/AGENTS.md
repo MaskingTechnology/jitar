@@ -40,7 +40,8 @@ src/
 │   ├── Defaults.ts             ← Default port, body limit, proxied flag
 │   ├── HeaderKeys.ts           ← HTTP header key constants
 │   ├── HeaderValues.ts         ← HTTP header value constants
-│   └── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
+│   ├── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
+│   └── StatusCodes.ts          ← HTTP-only status codes (302, 405)
 ├── errors/
 │   ├── InvalidPath.ts          ← Thrown on a malformed file path
 │   ├── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
@@ -112,6 +113,7 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
   - `GET /health` — Full health status (JSON)
   - `GET /health/status` — Simple health check (`true`/`false`)
   - `GET/POST/OPTIONS /rpc/*procedure` — Procedure invocation (GET via query parameters, POST via body, OPTIONS performs a dry run via `RunModes.DRY`)
+  - `HEAD /rpc/*procedure` — Responds with 405 and an `Allow: GET, POST, OPTIONS` header. Registered before the GET route, because Express otherwise routes HEAD to the GET handler and runs the procedure, while HEAD must have no side effects
   - `POST /workers` — Add a worker
   - `POST /workers/:id/report` — Report worker state (trust key from the `x-jitar-trust-key` header)
   - `DELETE /workers/:id` — Remove a worker (trust key from the `x-jitar-trust-key` header)
@@ -164,8 +166,9 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 |---|---|
 | `Defaults` | Default configuration values (port, body limit, proxied flag) |
 | `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.). `JITAR_TRUST_KEY` takes its value from `HeaderKeys` of `@jitar/services`, which owns the trust key and which the runtime uses too |
-| `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
+| `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff, and the allowed RPC methods) |
 | `IgnoredHeaderKeys` | Headers to exclude from forwarding: connection, content-length, accept-encoding, user-agent, and the hop-by-hop headers (keep-alive, transfer-encoding, te, trailer, upgrade, proxy-connection, expect). `host` is kept on purpose: procedures may read it, and fetch replaces it when forwarding. Typed as `readonly string[]` (not `as const`), so `includes` accepts any header name |
+| `StatusCodes` | HTTP-only status codes that the Jitar errors don't cover (`FOUND`, `METHOD_NOT_ALLOWED`); the others come from `StatusCodes` of `@jitar/execution` |
 
 ## Errors
 

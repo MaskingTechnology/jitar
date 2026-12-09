@@ -77,7 +77,7 @@ export default class HttpRemote implements Remote
         const options =
         {
             method: 'POST',
-            headers: { 'Content-Type': HeaderValues.APPLICATION_JSON },
+            headers: { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON },
             body: JSON.stringify(body)
         };
 
