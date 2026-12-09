@@ -8,17 +8,13 @@ This package provides extensible serialization for end-to-end data transportatio
 
 ## Exports
 
-| Exported Symbol     | Type           | Description                                                                 |
-|---------------------|----------------|-----------------------------------------------------------------------------|
-| `ClassNotFound`     | class (error)  | Thrown when a class key from the input is not found in the resolver (`BadRequest`) |
-| `InvalidClass`      | class (error)  | Thrown when a class key from the input does not resolve to a valid class (`BadRequest`) |
-| `ClassResolver`     | interface      | Resolves classes to/from string keys (`resolveKey`, `resolveClass`)         |
-| `Resolvable`        | type           | `{ key: string }` — base type for resolvable objects                        |
-| `Serialized`        | type           | `{ serialized: boolean, name: string }` — base type for serialized objects  |
-| `Serializer`        | class          | Root serializer dispatcher                                                  |
-| `SerializerBuilder` | class          | Factory for building a complete `Serializer` with all built-in serializers |
-| `ValueSerializer`   | abstract class | Base class for all serializers                                              |
-Built-in serializers, the other error classes, and the serialized types are internal and not exported.
+| Exported Symbol     | Type             | Description                                                                 |
+|---------------------|------------------|-----------------------------------------------------------------------------|
+| `ClassResolver`     | interface (type) | Resolves classes to/from string keys (`resolveKey`, `resolveClass`)         |
+| `Serializer`        | class            | Root serializer dispatcher                                                  |
+| `SerializerBuilder` | class            | Factory for building a complete `Serializer` with all built-in serializers |
+
+The exports are what other packages use (the runtime builds the serializer, `@jitar/services` uses it). Everything else is internal: `ValueSerializer`, `SerializationContext`, the built-in serializers, the error classes and the (serialized) types. `ValueSerializer` is not an extension point, because an application can't register a serializer in the runtime. Callers don't need to catch specific errors: the status code follows from their `@jitar/errors` base (see [Error Classes](#error-classes)). Only export something when another package needs it.
 
 ## Dependencies
 
@@ -212,7 +208,7 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 2. If the serializer needs custom errors, create them in `src/serializers/errors/`.
 3. Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 4. Register the serializer in `SerializerBuilder.build()` — add it **after** less specific serializers (like `ObjectSerializer`) but **before** more generic ones (like `ArraySerializer`).
-5. Export the serializer from `src/index.ts` (note: the built-in serializers are currently not exported; only export when it needs to be public).
+5. Don't export the serializer from `src/index.ts`: the built-in serializers are internal (see [Exports](#exports)).
 
 ## Error Classes
 
