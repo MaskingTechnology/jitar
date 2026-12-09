@@ -1,7 +1,8 @@
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
-import SerializedSet from '../types/serialized/SerializedSet';
+
+import type SerializationContext from '../SerializationContext';
+import type SerializedSet from '../types/serialized/SerializedSet';
 
 export default class SetSerializer extends ValueSerializer
 {

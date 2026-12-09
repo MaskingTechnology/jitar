@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedBuffer from '../types/serialized/SerializedBuffer';
 import InvalidBufferString from './errors/InvalidBufferString';
+
+import type SerializedBuffer from '../types/serialized/SerializedBuffer';
 
 const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 

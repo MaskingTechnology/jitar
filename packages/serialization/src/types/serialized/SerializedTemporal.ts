@@ -1,5 +1,5 @@
 
-import Serialized from '../Serialized';
+import type Serialized from '../Serialized';
 
 type SerializedTemporal = Serialized &
 {

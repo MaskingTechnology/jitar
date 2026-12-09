@@ -1,7 +1,8 @@
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
-import SerializedMap from '../types/serialized/SerializedMap';
+
+import type SerializationContext from '../SerializationContext';
+import type SerializedMap from '../types/serialized/SerializedMap';
 
 export default class MapSerializer extends ValueSerializer
 {

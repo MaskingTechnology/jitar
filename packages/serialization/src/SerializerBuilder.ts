@@ -1,6 +1,5 @@
 
 import Serializer from './Serializer';
-import ClassResolver from './interfaces/ClassResolver';
 import ArraySerializer from './serializers/ArraySerializer';
 import BigIntSerializer from './serializers/BigIntSerializer';
 import BufferSerializer from './serializers/BufferSerializer';
@@ -15,6 +14,8 @@ import SetSerializer from './serializers/SetSerializer';
 import TemporalSerializer from './serializers/TemporalSerializer';
 import TypedArraySerializer from './serializers/TypedArraySerializer';
 import UrlSerializer from './serializers/UrlSerializer';
+
+import type ClassResolver from './interfaces/ClassResolver';
 
 export default class SerializerBuilder
 {

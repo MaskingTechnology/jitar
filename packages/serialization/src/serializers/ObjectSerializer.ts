@@ -1,6 +1,7 @@
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
+
+import type SerializationContext from '../SerializationContext';
 import type SerializableObject from '../types/serialized/SerializableObject';
 import type SerializedObject from '../types/serialized/SerializedObject';
 

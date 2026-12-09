@@ -1,7 +1,8 @@
 
+import ParentSerializerNotSet from './errors/ParentSerializerNotSet';
+
 import type SerializationContext from './SerializationContext';
 import type Serializer from './Serializer';
-import ParentSerializerNotSet from './errors/ParentSerializerNotSet';
 
 export default abstract class ValueSerializer
 {

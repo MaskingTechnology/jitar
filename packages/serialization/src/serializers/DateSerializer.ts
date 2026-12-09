@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedDate from '../types/serialized/SerializedDate';
 import InvalidDateString from './errors/InvalidDateString';
+
+import type SerializedDate from '../types/serialized/SerializedDate';
 
 export default class DateSerializer extends ValueSerializer
 {

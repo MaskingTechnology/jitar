@@ -1,11 +1,12 @@
 
 import SerializationContext from './SerializationContext';
-import ValueSerializer from './ValueSerializer';
 import CyclicReferenceFound from './errors/CyclicReferenceFound';
 import MaximumDepthExceeded from './errors/MaximumDepthExceeded';
 import MaximumInputDepthExceeded from './errors/MaximumInputDepthExceeded';
 import NoDeserializerFound from './errors/NoDeserializerFound';
 import NoSerializerFound from './errors/NoSerializerFound';
+
+import type ValueSerializer from './ValueSerializer';
 
 const DEFAULT_MAXIMUM_DEPTH = 256;
 

@@ -1,8 +1,9 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedTypedArray from '../types/serialized/SerializedTypedArray';
-import TypedArray from '../types/TypedArray';
 import InvalidTypedArray from './errors/InvalidTypedArray';
+
+import type TypedArray from '../types/TypedArray';
+import type SerializedTypedArray from '../types/serialized/SerializedTypedArray';
 
 type TypedArrayConstructor = (new (buffer: ArrayBuffer) => TypedArray) & { BYTES_PER_ELEMENT: number };
 

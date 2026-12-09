@@ -1,7 +1,8 @@
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
 import InvalidClass from '../errors/InvalidClass';
+
+import type SerializationContext from '../SerializationContext';
 import type SerializedClass from '../types/serialized/SerializedClass';
 import type SerializedError from '../types/serialized/SerializedError';
 import type ClassSerializer from './ClassSerializer';

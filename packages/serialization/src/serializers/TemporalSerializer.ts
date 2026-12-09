@@ -1,9 +1,10 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedTemporal from '../types/serialized/SerializedTemporal';
 import InvalidTemporalString from './errors/InvalidTemporalString';
 import InvalidTemporalType from './errors/InvalidTemporalType';
 import TemporalNotSupported from './errors/TemporalNotSupported';
+
+import type SerializedTemporal from '../types/serialized/SerializedTemporal';
 
 const TEMPORAL_TYPES = [
     'Instant',

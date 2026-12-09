@@ -1,6 +1,7 @@
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
+
+import type SerializationContext from '../SerializationContext';
 
 export default class ArraySerializer extends ValueSerializer
 {

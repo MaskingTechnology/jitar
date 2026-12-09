@@ -1,14 +1,15 @@
 
 import { ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingPattern } from '@jitar/analysis';
 
-import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';
 import ClassNotResolvable from '../errors/ClassNotResolvable';
 import InvalidClass from '../errors/InvalidClass';
-import ClassResolver from '../interfaces/ClassResolver';
-import SerializableObject from '../types/serialized/SerializableObject';
-import SerializedClass from '../types/serialized/SerializedClass';
+
+import type SerializationContext from '../SerializationContext';
+import type ClassResolver from '../interfaces/ClassResolver';
+import type SerializableObject from '../types/serialized/SerializableObject';
+import type SerializedClass from '../types/serialized/SerializedClass';
 
 const reflector = new Reflector();
 
