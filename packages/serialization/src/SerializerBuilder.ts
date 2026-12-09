@@ -19,7 +19,7 @@ import type ClassResolver from './interfaces/ClassResolver';
 
 export default class SerializerBuilder
 {
-    public static build(classResolver?: ClassResolver): Serializer
+    static build(classResolver?: ClassResolver): Serializer
     {
         const serializer = new Serializer();
 

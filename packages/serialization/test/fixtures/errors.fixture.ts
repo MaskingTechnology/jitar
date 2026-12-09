@@ -54,3 +54,11 @@ export const ERROR_CATEGORIES =
     UNSUPPORTED: unsupportedErrors,
     SERVER: serverErrors
 };
+
+// Messages quote the value and use the type names as JavaScript writes them (Temporal, URL)
+export const ERROR_MESSAGES =
+{
+    INVALID_TEMPORAL_STRING: { error: new InvalidTemporalString('PlainDate', 'a'), message: "Invalid Temporal 'PlainDate' string 'a'" },
+    INVALID_TEMPORAL_TYPE: { error: new InvalidTemporalType('Unknown'), message: "Invalid Temporal type 'Unknown'" },
+    INVALID_URL_STRING: { error: new InvalidUrlString('a'), message: "Invalid URL string 'a'" }
+};

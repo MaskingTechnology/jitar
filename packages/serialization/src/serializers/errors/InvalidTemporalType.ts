@@ -5,6 +5,6 @@ export default class InvalidTemporalType extends BadRequest
 {
     constructor(type: string)
     {
-        super(`Invalid temporal type '${type}'`);
+        super(`Invalid Temporal type '${type}'`);
     }
 }

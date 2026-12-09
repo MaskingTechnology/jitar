@@ -129,6 +129,7 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Import order**: External dependencies first, core dependencies (`@jitar/*`) second, relative imports third, and type-only imports (`import type`) last, in their own block. Each block is sorted by path. A module that only provides a type is always imported with `import type`, also to avoid runtime import cycles (`Serializer` ↔ `ValueSerializer`). `src/index.ts` re-exports types with `export type` and has no section comments.
 - **Single quotes**: Use single quotes for all strings.
 - **Comments**: Use `//` comments sparingly; explain the *why*, not the *what*.
+- **No `public` keyword**: members are public by default, private members use `#`.
 - **No index-based loops**: use `for...of` (with `entries()` when the index is needed), array methods, or typed array conversions (`Array.from(new Uint8Array(...))`, `new Uint8Array(bytes)`), as `CODING_STANDARDS.md` → General Constructs prefers.
 
 ## Writing New Serializers
@@ -220,6 +221,8 @@ The base class decides the status code a caller gets (`ErrorConverter` in `@jita
 - Errors caused by the **server's own values** (serialization) or programming errors extend `Error` (500).
 
 An error that can have both causes is split per direction (`ClassNotFound` / `ClassNotResolvable`, `MaximumInputDepthExceeded` / `MaximumDepthExceeded`). `test/errors.spec.ts` checks the base of every error.
+
+Messages quote the values from the input (`Invalid URL string '${value}'`) and write type names as JavaScript does (`BigInt`, `Buffer`, `Temporal`, `URL`); `test/errors.spec.ts` pins the ones that were aligned (`ERROR_MESSAGES`).
 
 ### Package-Level Errors (`src/errors/`)
 

@@ -5,6 +5,6 @@ export default class InvalidUrlString extends BadRequest
 {
     constructor(urlString: string)
     {
-        super(`Invalid url string '${urlString}'`);
+        super(`Invalid URL string '${urlString}'`);
     }
 }
