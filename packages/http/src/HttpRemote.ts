@@ -82,15 +82,7 @@ export default class HttpRemote implements Remote
         };
 
         const response = await this.#callRemote(remoteUrl, options);
-
-        const contentType = response.headers.get(HeaderKeys.CONTENT_TYPE);
-
-        if (contentType === null || contentType.includes(HeaderValues.APPLICATION_JSON) === false)
-        {
-            throw new InvalidWorkerId();
-        }
-
-        const result = await response.json();
+        const result = await this.#parseWorkerResponse(response);
 
         const validation = this.#validator.validate(result,
         {
@@ -101,8 +93,8 @@ export default class HttpRemote implements Remote
         {
             throw new InvalidWorkerId();
         }
-
-        return result.id;
+        
+        return (result as { id: string }).id;
     }
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
@@ -177,6 +169,20 @@ export default class HttpRemote implements Remote
         }
 
         return response;
+    }
+
+    // Every response that cannot be parsed as JSON is an invalid worker id, so the caller gets one kind of error.
+    // The content type is not checked: a body that is not JSON fails here, or fails the id validation after.
+    async #parseWorkerResponse(response: Response): Promise<unknown>
+    {
+        try
+        {
+            return await response.json();
+        }
+        catch
+        {
+            throw new InvalidWorkerId();
+        }
     }
 
     #createWorkerHeaders(trustKey?: string): Record<string, string>

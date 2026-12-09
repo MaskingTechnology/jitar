@@ -15,5 +15,6 @@ export const HTTP_REMOTES =
     FAILING: new HttpRemote(urls.FAILING, httpClient),
     INVALID_WORKER_ID: new HttpRemote(urls.INVALID_WORKER_ID, httpClient),
     NON_JSON_WORKER_ID: new HttpRemote(urls.NON_JSON_WORKER_ID, httpClient),
-    MISSING_CONTENT_TYPE_WORKER_ID: new HttpRemote(urls.MISSING_CONTENT_TYPE_WORKER_ID, httpClient)
+    EMPTY_BODY_WORKER_ID: new HttpRemote(urls.EMPTY_BODY_WORKER_ID, httpClient),
+    MALFORMED_JSON_WORKER_ID: new HttpRemote(urls.MALFORMED_JSON_WORKER_ID, httpClient)
 };

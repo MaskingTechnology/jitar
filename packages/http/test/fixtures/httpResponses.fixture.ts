@@ -1,7 +1,7 @@
 
 import { VALUES } from './values.fixture';
 
-const { DEFAULT, UNHEALTHY, FAILING, INVALID_WORKER_ID, NON_JSON_WORKER_ID, MISSING_CONTENT_TYPE_WORKER_ID } = VALUES.REMOTE_URLS;
+const { DEFAULT, UNHEALTHY, FAILING, INVALID_WORKER_ID, NON_JSON_WORKER_ID, EMPTY_BODY_WORKER_ID, MALFORMED_JSON_WORKER_ID } = VALUES.REMOTE_URLS;
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const TEXT_HEADERS = { 'Content-Type': 'text/plain' };
@@ -21,7 +21,8 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${DEFAULT}/workers`]: new Response(`{ "id": "${VALUES.WORKER.ID}" }`, { status: 200, headers: JSON_HEADERS }),
     [`${INVALID_WORKER_ID}/workers`]: new Response('{ "id": null }', { status: 200, headers: JSON_HEADERS }),
     [`${NON_JSON_WORKER_ID}/workers`]: new Response(VALUES.WORKER.ID, { status: 200, headers: TEXT_HEADERS }),
-    [`${MISSING_CONTENT_TYPE_WORKER_ID}/workers`]: new Response(null, { status: 200 }),
+    [`${EMPTY_BODY_WORKER_ID}/workers`]: new Response(null, { status: 200 }),
+    [`${MALFORMED_JSON_WORKER_ID}/workers`]: new Response('{ "id": ', { status: 200, headers: JSON_HEADERS }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}/report`]: new Response(null, { status: 200 }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}`]: new Response(null, { status: 200 }),
 

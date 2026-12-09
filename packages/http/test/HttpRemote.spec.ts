@@ -112,16 +112,23 @@ describe('HttpRemote', () =>
             await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
 
-        it('should throw an invalid worker id error when the response is not json', async () =>
+        it('should throw an invalid worker id error when the response is not a json object', async () =>
         {
             const promise = HTTP_REMOTES.NON_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
             await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
 
-        it('should throw an invalid worker id error when the response has no content type', async () =>
+        it('should throw an invalid worker id error when the response has no body', async () =>
         {
-            const promise = HTTP_REMOTES.MISSING_CONTENT_TYPE_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
+            const promise = HTTP_REMOTES.EMPTY_BODY_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
+
+            await expect(promise).rejects.toEqual(new InvalidWorkerId());
+        });
+
+        it('should throw an invalid worker id error when the json is malformed', async () =>
+        {
+            const promise = HTTP_REMOTES.MALFORMED_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
             await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });

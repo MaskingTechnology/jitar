@@ -72,7 +72,7 @@ Implements the `Remote` interface. Key responsibilities:
 - **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`. Redirects are not followed (`redirect: 'manual'`); see the redirect decision below for the browser limitation.
 - **`provide(filename)`** — Retrieves a static file from the server (each path segment of the filename is URL-encoded), inferring the content type from the response headers (defaults to `application/octet-stream`). Server-only: it creates the content with the Node.js `Buffer`; see the decision below.
 - **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
-- **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
+- **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server and returns its id. Every invalid response (a body that is not valid JSON, or JSON without a string `id`) throws `InvalidWorkerId`, so the caller handles one kind of error. The content type is not checked, because every body that is not JSON fails one of these two checks.
 - **`reportWorker(id, state, trustKey?)`** — Reports a worker's state.
 - **`removeWorker(id, trustKey?)`** — Removes a registered worker.
 
@@ -170,7 +170,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 
 | Error | When Thrown |
 |---|---|
-| `InvalidWorkerId` | When `addWorker` receives a response that is not valid JSON or lacks a valid `id` field |
+| `InvalidWorkerId` | When `addWorker` receives a response with a body that is not valid JSON, or without a string `id` |
 | `StartingHttpServerFailed` | When `start()` fails to start the Jitar server or the HTTP listener (the original error is the `cause`) |
 | `StoppingHttpServerFailed` | When `stop()` fails to close the HTTP listener or stop the Jitar server (the original error is the `cause`) |
 

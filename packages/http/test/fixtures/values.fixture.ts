@@ -8,7 +8,8 @@ export const VALUES =
         FAILING: 'https://failing.remote',
         INVALID_WORKER_ID: 'https://invalid.worker.id.remote',
         NON_JSON_WORKER_ID: 'https://non.json.worker.id.remote',
-        MISSING_CONTENT_TYPE_WORKER_ID: 'https://missing.content.type.worker.id.remote'
+        EMPTY_BODY_WORKER_ID: 'https://empty.body.worker.id.remote',
+        MALFORMED_JSON_WORKER_ID: 'https://malformed.json.worker.id.remote'
     },
 
     FILENAMES:
