@@ -86,11 +86,22 @@ export default class HttpServer
             return Promise.resolve();
         }
 
-        return new Promise((resolve, reject) => 
+        return new Promise((resolve, reject) =>
         {
-            this.#http = this.#app.listen(this.#port, reject);
+            // Express calls back without an error once listening, and with the error when listening fails
+            this.#http = this.#app.listen(this.#port, (error?: Error) =>
+            {
+                if (error !== undefined)
+                {
+                    this.#http = undefined;
 
-            resolve();
+                    reject(error);
+
+                    return;
+                }
+
+                resolve();
+            });
         });
     }
 
