@@ -1,6 +1,6 @@
 
 import express, { Express, NextFunction, Request, Response } from 'express';
-import { Server as Http } from 'node:http';
+import { Server as Http, STATUS_CODES } from 'node:http';
 
 import { RunModes } from '@jitar/execution';
 import { ContentTypes, Server, ServerResponse } from '@jitar/runtime';
@@ -61,18 +61,22 @@ export default class HttpServer
 
     #setupRoutes(): void
     {
-        this.#app.get('/health', (request, response) => { this.#getHealth(request, response); });
-        this.#app.get('/health/status', (request, response) => { this.#isHealthy(request, response); });
+        // The handlers return their promise, so Express passes a rejection on to the error handler
+        this.#app.get('/health', (request, response) => this.#getHealth(request, response));
+        this.#app.get('/health/status', (request, response) => this.#isHealthy(request, response));
 
-        this.#app.get('/rpc/*procedure', (request, response) => { this.#runGet(request, response); });
-        this.#app.post('/rpc/*procedure', (request, response) => { this.#runPost(request, response); });
-        this.#app.options('/rpc/*procedure', (request, response) => { this.#runOptions(request, response); });
+        this.#app.get('/rpc/*procedure', (request, response) => this.#runGet(request, response));
+        this.#app.post('/rpc/*procedure', (request, response) => this.#runPost(request, response));
+        this.#app.options('/rpc/*procedure', (request, response) => this.#runOptions(request, response));
 
-        this.#app.post('/workers', (request, response) => { this.#addWorker(request, response); });
-        this.#app.post('/workers/:id/report', (request, response) => { this.#reportWorker(request, response); });
-        this.#app.delete('/workers/:id', (request, response) => { this.#removeWorker(request, response); });
+        this.#app.post('/workers', (request, response) => this.#addWorker(request, response));
+        this.#app.post('/workers/:id/report', (request, response) => this.#reportWorker(request, response));
+        this.#app.delete('/workers/:id', (request, response) => this.#removeWorker(request, response));
 
-        this.#app.use((request, response) => { this.#provide(request, response); });
+        this.#app.use((request, response) => this.#provide(request, response));
+
+        // custom error handler for translating our own responses.
+        this.#app.use((error: unknown, request: Request, response: Response, next: NextFunction) => this.#handleError(error, response, next));
     }
 
     #startHttp(): Promise<void>
@@ -182,18 +186,9 @@ export default class HttpServer
         const procedureNames = args.procedureNames as string[];
         const trustKey = args.trustKey as string | undefined;
 
-        try
-        {
-            const serverResponse = await this.#server.addWorker({ url, procedureNames, trustKey });
+        const serverResponse = await this.#server.addWorker({ url, procedureNames, trustKey });
 
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
-
-            return response.status(500).send(message);
-        }
+        return this.#transformResponse(response, serverResponse);
     }
 
     async #reportWorker(request: Request, response: Response): Promise<Response>
@@ -221,18 +216,9 @@ export default class HttpServer
         const state = args.state as string;
         const trustKey = args.trustKey as string | undefined;
 
-        try
-        {
-            const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
+        const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
 
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
-
-            return response.status(500).send(message);
-        }
+        return this.#transformResponse(response, serverResponse);
     }
 
     async #removeWorker(request: Request, response: Response): Promise<Response>
@@ -253,24 +239,14 @@ export default class HttpServer
         const id = args.id as string;
         const trustKey = args.trustKey as string | undefined;
 
-        try
-        {
-            const serverResponse = await this.#server.removeWorker({ id, trustKey });
+        const serverResponse = await this.#server.removeWorker({ id, trustKey });
 
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
-
-            return response.status(500).send(message);
-        }
+        return this.#transformResponse(response, serverResponse);
     }
 
     async #provide(request: Request, response: Response): Promise<Response>
     {
         const path = request.path.substring(1).trim();
-        const filename = decodeURIComponent(path);
         const filename = this.#decodePath(path);
 
         if (filename === undefined)
@@ -294,6 +270,32 @@ export default class HttpServer
             // A malformed percent-encoding is a client error, not a server error
             return undefined;
         }
+    }
+
+    #handleError(error: unknown, response: Response, next: NextFunction): void
+    {
+        // Express can only end the connection when the response has already started
+        if (response.headersSent)
+        {
+            return next(error);
+        }
+
+        const status = this.#getErrorStatus(error);
+        const message = STATUS_CODES[status] ?? 'Server error';
+
+        // The message of the error is not sent, because it can expose internal details
+        response.status(status).send(message);
+    }
+
+    #getErrorStatus(error: unknown): number
+    {
+        // Errors of Express and its body parsers carry the status to respond with (for example 400 or 413)
+        if (error instanceof Error && 'status' in error && typeof error.status === 'number')
+        {
+            return error.status;
+        }
+
+        return 500;
     }
 
     #extractFqn(request: Request): string

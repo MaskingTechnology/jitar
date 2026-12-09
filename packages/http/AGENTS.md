@@ -101,7 +101,7 @@ The server-side exposes an Express.js application that handles incoming HTTP req
 
 ##### `HttpServer`
 
-Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener; `stop()` stops them in reverse order. Key responsibilities:
+Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener, and resolves once the listener listens (it rejects with the listen error, for example `EADDRINUSE`, when it cannot); `stop()` stops them in reverse order. Key responsibilities:
 
 - **Route setup** — Registers the following routes:
   - `GET /health` — Full health status (JSON)
@@ -110,7 +110,9 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
   - `POST /workers` — Add a worker
   - `POST /workers/:id/report` — Report worker state (trust key from the `x-jitar-trust-key` header)
   - `DELETE /workers/:id` — Remove a worker (trust key from the `x-jitar-trust-key` header)
-  - Fallback (any unmatched request) — File serving (static file provision)
+  - Fallback (any unmatched request) — File serving (static file provision). A path with a malformed percent-encoding gets a 400.
+
+- **Error handling** — Every route handler returns its promise, so Express passes a rejection on to one error handler registered last. That handler responds with the status the error carries (Express and body parser errors, for example 400 or 413), or 500 otherwise, and only sends the standard status text, never the error message. No error may escape as an unhandled rejection, because Node.js ends the process on one.
 
 - **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces body size limits, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
 
@@ -176,7 +178,7 @@ Tests use **Vitest** with **v8** coverage provider.
 ### Test Fixtures
 
 - **`TestHttpClient`** — Implements `HttpClient`, returning a clone of the predefined response for the requested URL (a body can only be read once) and exposing `lastUrl` and `lastOptions`.
-- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values. It releases the runtime globals after construction, so several servers can be built in one process.
+- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws). It releases the runtime globals after construction, so several servers can be built in one process.
 - **`httpRemotes.fixture.ts`** / **`httpServers.fixture.ts`** — The instances under test (`HTTP_REMOTES`, `HTTP_SERVERS`, `MEMORY_SERVERS`).
 - **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
 - **`serverResponses.fixture.ts`** — The `ServerResponse`s of the `MemoryServer`; run responses are selected by fqn.

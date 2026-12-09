@@ -39,6 +39,14 @@ describe('HttpServer', () =>
             expect(MEMORY_SERVERS.STARTABLE.started).toBe(true);
             expect(response.status).toBe(200);
         });
+
+        it('should reject when the port is already in use', async () =>
+        {
+            const promise = HTTP_SERVERS.PORT_IN_USE.start();
+
+            // The message contains the address the system binds to, so only the code is asserted
+            await expect(promise).rejects.toMatchObject({ code: 'EADDRINUSE' });
+        });
     });
 
     describe('.stop()', () =>
@@ -210,7 +218,7 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
 
             expect(response.status).toBe(500);
-            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+            expect(await response.text()).toBe(VALUES.MESSAGES.INTERNAL_SERVER_ERROR);
         });
     });
 
@@ -234,6 +242,13 @@ describe('HttpServer', () =>
             expect(response.status).toBe(400);
         });
 
+        it('should respond with a bad request without a body', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST' });
+
+            expect(response.status).toBe(400);
+        });
+
         it('should respond with a server error when reporting the worker fails', async () =>
         {
             const body = JSON.stringify({ state: VALUES.WORKER.STATE });
@@ -241,7 +256,7 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers/${VALUES.FAILING_WORKER.ID}/report`, { method: 'POST', headers: JSON_HEADERS, body });
 
             expect(response.status).toBe(500);
-            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+            expect(await response.text()).toBe(VALUES.MESSAGES.INTERNAL_SERVER_ERROR);
         });
     });
 
@@ -262,7 +277,7 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers/${VALUES.FAILING_WORKER.ID}`, { method: 'DELETE' });
 
             expect(response.status).toBe(500);
-            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+            expect(await response.text()).toBe(VALUES.MESSAGES.INTERNAL_SERVER_ERROR);
         });
     });
 
@@ -275,6 +290,14 @@ describe('HttpServer', () =>
             expect(defaultMemoryServer.lastRequest).toEqual({ filename: 'assets/my file.html' });
             expect(response.headers.get('content-type')).toContain(VALUES.CONTENT_TYPES.HTML);
             expect(await response.text()).toBe('<html></html>');
+        });
+
+        it('should respond with a bad request for a malformed path', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/%`);
+
+            expect(response.status).toBe(400);
+            expect(await response.text()).toBe('Invalid path');
         });
     });
 
@@ -348,6 +371,25 @@ describe('HttpServer', () =>
 
             expect(response.status).toBe(302);
             expect(response.headers.get('location')).toBe(VALUES.REDIRECT_LOCATION);
+        });
+    });
+
+    describe('Errors', () =>
+    {
+        it('should respond with the status of a body parser error', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers: JSON_HEADERS, body: '{ invalid' });
+
+            expect(response.status).toBe(400);
+            expect(await response.text()).toBe(VALUES.MESSAGES.BAD_REQUEST_STATUS);
+        });
+
+        it('should respond with a bad request for a malformed procedure name', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/%E0%A4%A`);
+
+            expect(response.status).toBe(400);
+            expect(await response.text()).toBe(VALUES.MESSAGES.BAD_REQUEST_STATUS);
         });
     });
 });

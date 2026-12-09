@@ -37,6 +37,8 @@ export const VALUES =
     {
         NOT_FOUND: 'Not found',
         SERVER_ERROR: 'Health check failed',
+        INTERNAL_SERVER_ERROR: 'Internal Server Error', // The http server never sends the message of an unexpected error
+        BAD_REQUEST_STATUS: 'Bad Request',
         BAD_REQUEST: 'Unknown parameter "name"'
     },
 
