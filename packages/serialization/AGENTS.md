@@ -4,7 +4,7 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific 
 
 ## Purpose
 
-This package provides extensible serialization for end-to-end data transportation within the Jitar runtime. It supports serialization and deserialization of primitives, arrays, maps, sets, objects, classes, dates, Temporal values, typed arrays, and buffers.
+This package provides extensible serialization for end-to-end data transportation within the Jitar runtime. It supports serialization and deserialization of primitives, BigInt, arrays, maps, sets, plain objects, class instances, errors, dates, Temporal values, regular expressions, URLs, typed arrays and buffers (the same list as `README.md`).
 
 ## Exports
 
@@ -41,6 +41,8 @@ src/
 test/
 ├── Serializer.spec.ts                ← Serializer tests
 ├── SerializerBuilder.spec.ts         ← SerializerBuilder tests
+├── ValueSerializer.spec.ts           ← serializeOther / deserializeOther with and without a parent
+├── errors.spec.ts                    ← Base class and message of the error classes
 ├── fixtures/                         ← Test fixtures
 └── serializers/                      ← Serializer-specific tests
     └── fixtures/                     ← Serializer-specific fixtures
@@ -72,7 +74,7 @@ ValueSerializer (abstract)
 
 #### Key Components
 
-- **`Serializer`**: Root class that manages a list of `ValueSerializer` instances. Dispatches `serialize()` and `deserialize()` calls to the first applicable serializer (matched via `canSerialize`/`canDeserialize`). Serializers are added in reverse priority order (most specific first). Throws `NoSerializerFound` / `NoDeserializerFound` when nothing matches.
+- **`Serializer`**: Root class that manages a list of `ValueSerializer` instances. Dispatches `serialize()` and `deserialize()` calls to the first applicable serializer (matched via `canSerialize`/`canDeserialize`). `addSerializer` prepends, so the most recently added serializer is tried first. Throws `NoSerializerFound` / `NoDeserializerFound` when nothing matches.
 
 - **`ValueSerializer`**: Abstract base class defining the serializer contract. Exposes `canSerialize`, `canDeserialize`, `serialize`, and `deserialize` as abstract methods. Provides `serializeOther` and `deserializeOther` for recursive serialization through the parent `Serializer` (set by `Serializer.addSerializer`).
 
@@ -142,8 +144,8 @@ Every new serializer must:
 2. **Implement all four abstract methods**:
    - `canSerialize(value: unknown): boolean` — returns `true` if this serializer handles the value.
    - `canDeserialize(value: unknown): boolean` — returns `true` if this serializer can deserialize the value.
-   - `serialize(value: unknown): Promise<unknown>` — serializes the value.
-   - `deserialize(value: unknown): Promise<unknown>` — deserializes the value.
+   - `serialize(value: unknown, context: SerializationContext): Promise<unknown>` — serializes the value.
+   - `deserialize(value: unknown, context: SerializationContext): Promise<unknown>` — deserializes the value.
 3. **Use `this.serializeOther(value, context)`** and **`this.deserializeOther(value, context)`** for recursive serialization of nested values, passing on the `SerializationContext` received by `serialize` / `deserialize`. These methods delegate to the parent `Serializer`, which dispatches to the next applicable serializer. Serializers that don't recurse can leave the `context` parameter out.
 4. **Throw specific error types** for invalid input during deserialization (see existing serializer-specific errors in `src/serializers/errors/`).
 
@@ -209,7 +211,7 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 1. Create the serializer class in `src/serializers/MySerializer.ts`.
 2. If the serializer needs custom errors, create them in `src/serializers/errors/`.
 3. Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
-4. Register the serializer in `SerializerBuilder.build()` — add it **after** less specific serializers (like `ObjectSerializer`) but **before** more generic ones (like `ArraySerializer`).
+4. Register the serializer in `SerializerBuilder.build()`. The last serializer added is matched first, so add it **after** every serializer that also accepts its values, to be matched before them: `ErrorSerializer` comes after `ClassSerializer` (an error is a class instance), and `BufferSerializer` after `TypedArraySerializer` (a `Buffer` is a `Uint8Array`). The order of serializers whose values don't overlap doesn't matter.
 5. Don't export the serializer from `src/index.ts`: the built-in serializers are internal (see [Exports](#exports)).
 
 ## Error Classes
@@ -277,6 +279,7 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | `SerializedTypedArray` | `type`, `bytes` |
 | `SerializedError` | `type` (nearest built-in error type), `message`, `cause?`, `errors?` (only for `AggregateError`), `instance?` (`SerializedClass`, only for custom errors) |
 | `SerializedRegExp` | `source`, `flags` |
+| `SerializedTemporal` | `type` (the Temporal type name, like `PlainDate`), `value` (ISO string) |
 | `SerializedUrl` | `value` (string) |
 | `SerializedBigInt` | `value` (string) |
 
