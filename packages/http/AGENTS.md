@@ -13,11 +13,10 @@ All exports come from `src/index.ts` (single entry point).
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
 | `HttpConfiguration` | type | Configuration type for `HttpServer` (port, body limit, proxied flag) |
-| `HttpRemote` | class | HTTP implementation of the `Remote` interface |
 | `HttpRemoteBuilder` | class | `RemoteBuilder` implementation creating `HttpRemote` instances |
 | `HttpServer` | class | Express-based HTTP server wrapping a Jitar `Server` |
 
-Not exported (internal only): `FetchHttpClient`, `HttpClient`, `InvalidWorkerId`, `StartingHttpServerFailed`, `StoppingHttpServerFailed`, and the `definitions/` constants.
+Not exported (internal only): `FetchHttpClient`, `HttpClient`, `HttpRemote` (only created through `HttpRemoteBuilder`), `InvalidWorkerId`, `StartingHttpServerFailed`, `StoppingHttpServerFailed`, and the `definitions/` constants.
 
 ## Dependencies
 
