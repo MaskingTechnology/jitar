@@ -144,7 +144,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 - **Private fields** — Use the `#` private field syntax (e.g., `readonly #url: string`).
 - **Allman brace style** — Opening braces on a new line, except for single-line functions.
 - **Default parameters** — Use the `??` nullish coalescing operator with defaults from the `Defaults` constant.
-- **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval. (The one exception is `TestHttpClient.execute` which uses `@typescript-eslint/no-unused-vars`.)
+- **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval.
 - **Export style** — Use `export default` for classes, `export { type ... }` for types, and `export { ... }` for named re-exports in `index.ts`.
 - **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files.
 
@@ -168,14 +168,20 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 
 Tests use **Vitest** with **v8** coverage provider.
 
-- **`HttpRemote.spec.ts`** — Unit tests for `HttpRemote` using a `TestHttpClient` fixture that maps URLs to predefined `Response` objects.
-- **`HttpServer.spec.ts`** — Placeholder tests (server integration requires a running server; currently stubs with `expect(true).toBe(true)`).
+- **`HttpRemote.spec.ts`** — Unit tests for `HttpRemote` using a `TestHttpClient` fixture that maps URLs to predefined `Response` objects and records what was sent.
+- **`HttpServer.spec.ts`** — Tests for `HttpServer` over real HTTP: each server listens on its own fixed local port (`VALUES.PORTS`) and wraps a `MemoryServer`. The tests send requests with `fetch` and check both the request passed on to the Jitar server and the HTTP response.
+
+`HttpRemoteBuilder` and `FetchHttpClient` are not tested, because they only delegate.
 
 ### Test Fixtures
 
-- **`TestHttpClient`** — Implements `HttpClient`, returning predefined responses based on the requested URL.
-- **`values.fixtures.ts`** — Defines input/output test data, including `Request` objects, `Response` objects, and expected outputs.
+- **`TestHttpClient`** — Implements `HttpClient`, returning a clone of the predefined response for the requested URL (a body can only be read once) and exposing `lastUrl` and `lastOptions`.
+- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values. It releases the runtime globals after construction, so several servers can be built in one process.
+- **`httpRemotes.fixture.ts`** / **`httpServers.fixture.ts`** — The instances under test (`HTTP_REMOTES`, `HTTP_SERVERS`, `MEMORY_SERVERS`).
 - **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
+- **`serverResponses.fixture.ts`** — The `ServerResponse`s of the `MemoryServer`; run responses are selected by fqn.
+- **`requests.fixture.ts`** — Jitar `Request`s for `HttpRemote.run`.
+- **`values.fixture.ts`** — URLs, ports, filenames, worker values and messages.
 
 ## Commands
 

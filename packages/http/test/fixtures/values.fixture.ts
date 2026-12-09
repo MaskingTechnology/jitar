@@ -1,0 +1,69 @@
+
+export const VALUES =
+{
+    REMOTE_URLS:
+    {
+        DEFAULT: 'https://default.remote',
+        UNHEALTHY: 'https://unhealthy.remote',
+        FAILING: 'https://failing.remote',
+        INVALID_WORKER_ID: 'https://invalid.worker.id.remote',
+        NON_JSON_WORKER_ID: 'https://non.json.worker.id.remote',
+        MISSING_CONTENT_TYPE_WORKER_ID: 'https://missing.content.type.worker.id.remote'
+    },
+
+    FILENAMES:
+    {
+        WITH_CONTENT_TYPE: 'index.html',
+        WITHOUT_CONTENT_TYPE: 'index.bin',
+        NON_EXISTING: 'missing.txt'
+    },
+
+    CONTENT_TYPES:
+    {
+        HTML: 'text/html',
+        STREAM: 'application/octet-stream'
+    },
+
+    WORKER:
+    {
+        URL: 'https://worker.remote',
+        ID: '1',
+        STATE: 'available' as const,
+        PROCEDURE_NAMES: ['greet'],
+        TRUST_KEY: 'trust-key'
+    },
+
+    MESSAGES:
+    {
+        NOT_FOUND: 'Not found',
+        SERVER_ERROR: 'Health check failed',
+        BAD_REQUEST: 'Unknown parameter "name"'
+    },
+
+    REDIRECT_LOCATION: 'https://other.remote',
+
+    // Every server gets its own port, so they can run side by side
+    PORTS:
+    {
+        DEFAULT: '38601',
+        UNPROXIED: '38602',
+        STARTABLE: '38603',
+        STOPPABLE: '38604'
+    },
+
+    SERVER_URLS:
+    {
+        DEFAULT: 'http://127.0.0.1:38601',
+        UNPROXIED: 'http://127.0.0.1:38602',
+        STARTABLE: 'http://127.0.0.1:38603',
+        STOPPABLE: 'http://127.0.0.1:38604'
+    },
+
+    BODY_LIMIT: 100, // bytes
+
+    FAILING_WORKER:
+    {
+        URL: 'https://failing.worker.remote',
+        ID: 'failing'
+    }
+};

@@ -1,27 +1,353 @@
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { RunModes } from '@jitar/execution';
+
+import { HTTP_SERVERS, MEMORY_SERVERS, VALUES } from './fixtures';
+
+const defaultServer = HTTP_SERVERS.DEFAULT;
+const unproxiedServer = HTTP_SERVERS.UNPROXIED;
+
+const defaultMemoryServer = MEMORY_SERVERS.DEFAULT;
+const unproxiedMemoryServer = MEMORY_SERVERS.UNPROXIED;
+
+const defaultUrl = VALUES.SERVER_URLS.DEFAULT;
+const unproxiedUrl = VALUES.SERVER_URLS.UNPROXIED;
+
+const JSON_HEADERS = { 'content-type': 'application/json' };
 
 describe('HttpServer', () =>
 {
-    describe('start', () =>
+    beforeAll(async () =>
     {
-        it('should start the server', () =>
-        {
-            // The implementation is not tested as it requires a running server.
-            // We might test this in the future with a mock server.
+        await Promise.all([defaultServer.start(), unproxiedServer.start(), HTTP_SERVERS.STOPPABLE.start()]);
+    });
 
-            expect(true).toBe(true);
+    afterAll(async () =>
+    {
+        await Promise.all([defaultServer.stop(), unproxiedServer.stop(), HTTP_SERVERS.STARTABLE.stop()]);
+    });
+
+    describe('.start()', () =>
+    {
+        it('should start the server and listen for requests', async () =>
+        {
+            await HTTP_SERVERS.STARTABLE.start();
+
+            const response = await fetch(`${VALUES.SERVER_URLS.STARTABLE}/health/status`);
+
+            expect(MEMORY_SERVERS.STARTABLE.started).toBe(true);
+            expect(response.status).toBe(200);
         });
     });
 
-    describe('stop', () =>
+    describe('.stop()', () =>
     {
-        it('should stop the server', () =>
+        it('should stop listening for requests and stop the server', async () =>
         {
-            // The implementation is not tested as it requires a running server.
-            // We might test this in the future with a mock server.
+            await HTTP_SERVERS.STOPPABLE.stop();
 
-            expect(true).toBe(true);
+            const promise = fetch(`${VALUES.SERVER_URLS.STOPPABLE}/health/status`);
+
+            expect(MEMORY_SERVERS.STOPPABLE.started).toBe(false);
+            await expect(promise).rejects.toThrow();
+        });
+    });
+
+    describe('GET /health', () =>
+    {
+        it('should respond with the health per health check', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/health`);
+
+            expect(response.status).toBe(200);
+            expect(await response.json()).toEqual({ database: true, filestore: false });
+        });
+    });
+
+    describe('GET /health/status', () =>
+    {
+        it('should respond with the health status', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/health/status`);
+
+            expect(response.status).toBe(200);
+            expect(await response.text()).toBe('true');
+        });
+    });
+
+    describe('GET /rpc/*procedure', () =>
+    {
+        it('should run the procedure with the query arguments', async () =>
+        {
+            const headers = { 'x-jitar-procedure-version': '1.2.3' };
+
+            await fetch(`${defaultUrl}/rpc/domain/greet?name=John`, { headers });
+
+            expect(defaultMemoryServer.lastRequest).toMatchObject({
+                fqn: 'domain/greet',
+                version: '1.2.3',
+                args: { name: 'John' },
+                mode: RunModes.NORMAL
+            });
+        });
+
+        it('should decode the procedure name', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/domain%2Fgreet`);
+
+            expect(defaultMemoryServer.lastRequest).toMatchObject({ fqn: 'domain/greet' });
+        });
+    });
+
+    describe('POST /rpc/*procedure', () =>
+    {
+        it('should run the procedure with the body arguments', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ name: 'John' }) });
+
+            expect(defaultMemoryServer.lastRequest).toMatchObject({
+                fqn: 'greet',
+                version: undefined,
+                args: { name: 'John' },
+                mode: RunModes.NORMAL
+            });
+        });
+
+        it('should pass on the request headers without the connection specific ones', async () =>
+        {
+            const headers = { ...JSON_HEADERS, 'X-Custom': 'value' };
+
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers, body: '{}' });
+
+            const { headers: passedHeaders } = defaultMemoryServer.lastRequest as { headers: Record<string, string> };
+
+            expect(passedHeaders['x-custom']).toBe('value');
+            expect(passedHeaders['content-type']).toBe('application/json');
+            expect(Object.keys(passedHeaders)).not.toContain('connection');
+            expect(Object.keys(passedHeaders)).not.toContain('content-length');
+            expect(Object.keys(passedHeaders)).not.toContain('accept-encoding');
+            expect(Object.keys(passedHeaders)).not.toContain('user-agent');
+        });
+
+        it('should pass on the forwarding headers when proxied', async () =>
+        {
+            const headers = { ...JSON_HEADERS, 'x-forwarded-host': 'proxy.host' };
+
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers, body: '{}' });
+
+            const { headers: passedHeaders } = defaultMemoryServer.lastRequest as { headers: Record<string, string> };
+
+            expect(passedHeaders['x-forwarded-host']).toBe('proxy.host');
+            expect(passedHeaders['x-forwarded-proto']).toBeUndefined();
+        });
+
+        it('should set the forwarding headers when not proxied', async () =>
+        {
+            const headers = { ...JSON_HEADERS, 'x-forwarded-host': 'spoofed.host' };
+
+            await fetch(`${unproxiedUrl}/rpc/greet`, { method: 'POST', headers, body: '{}' });
+
+            const { headers: passedHeaders } = unproxiedMemoryServer.lastRequest as { headers: Record<string, string> };
+
+            expect(passedHeaders['x-forwarded-proto']).toBe('http');
+            expect(passedHeaders['x-forwarded-host']).toBe(`127.0.0.1:${VALUES.PORTS.UNPROXIED}`);
+            expect(passedHeaders['x-forwarded-for']).toContain('127.0.0.1');
+        });
+
+        it('should reject a body that exceeds the body limit', async () =>
+        {
+            const body = JSON.stringify({ name: 'x'.repeat(VALUES.BODY_LIMIT) });
+
+            const response = await fetch(`${unproxiedUrl}/rpc/tooLarge`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.status).toBe(413);
+            expect(unproxiedMemoryServer.lastRequest).not.toMatchObject({ fqn: 'tooLarge' });
+        });
+    });
+
+    describe('OPTIONS /rpc/*procedure', () =>
+    {
+        it('should dry run the procedure with the body arguments', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'OPTIONS', headers: JSON_HEADERS, body: JSON.stringify({ name: 'John' }) });
+
+            expect(defaultMemoryServer.lastRequest).toMatchObject({
+                fqn: 'greet',
+                args: { name: 'John' },
+                mode: RunModes.DRY
+            });
+        });
+    });
+
+    describe('POST /workers', () =>
+    {
+        it('should add the worker and respond with its id', async () =>
+        {
+            const { URL, PROCEDURE_NAMES, TRUST_KEY } = VALUES.WORKER;
+            const body = JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY });
+
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY });
+            expect(response.status).toBe(200);
+            expect(await response.json()).toEqual({ id: VALUES.WORKER.ID });
+        });
+
+        it('should respond with a bad request for an invalid worker', async () =>
+        {
+            const body = JSON.stringify({ url: 'invalid', procedureNames: VALUES.WORKER.PROCEDURE_NAMES });
+
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.status).toBe(400);
+        });
+
+        it('should respond with a server error when adding the worker fails', async () =>
+        {
+            const body = JSON.stringify({ url: VALUES.FAILING_WORKER.URL, procedureNames: VALUES.WORKER.PROCEDURE_NAMES });
+
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.status).toBe(500);
+            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+        });
+    });
+
+    describe('POST /workers/:id/report', () =>
+    {
+        it('should report the worker state with the trust key from the header', async () =>
+        {
+            const headers = { ...JSON_HEADERS, 'x-jitar-trust-key': VALUES.WORKER.TRUST_KEY };
+            const body = JSON.stringify({ state: VALUES.WORKER.STATE });
+
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST', headers, body });
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ id: VALUES.WORKER.ID, state: VALUES.WORKER.STATE, trustKey: VALUES.WORKER.TRUST_KEY });
+            expect(response.status).toBe(200);
+        });
+
+        it('should respond with a bad request without a state', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST', headers: JSON_HEADERS, body: '{}' });
+
+            expect(response.status).toBe(400);
+        });
+
+        it('should respond with a server error when reporting the worker fails', async () =>
+        {
+            const body = JSON.stringify({ state: VALUES.WORKER.STATE });
+
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.FAILING_WORKER.ID}/report`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.status).toBe(500);
+            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+        });
+    });
+
+    describe('DELETE /workers/:id', () =>
+    {
+        it('should remove the worker with the trust key from the header', async () =>
+        {
+            const headers = { 'x-jitar-trust-key': VALUES.WORKER.TRUST_KEY };
+
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}`, { method: 'DELETE', headers });
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ id: VALUES.WORKER.ID, trustKey: VALUES.WORKER.TRUST_KEY });
+            expect(response.status).toBe(200);
+        });
+
+        it('should respond with a server error when removing the worker fails', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.FAILING_WORKER.ID}`, { method: 'DELETE' });
+
+            expect(response.status).toBe(500);
+            expect(await response.text()).toBe(VALUES.MESSAGES.SERVER_ERROR);
+        });
+    });
+
+    describe('Other requests', () =>
+    {
+        it('should provide the decoded file', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ filename: 'assets/my file.html' });
+            expect(response.headers.get('content-type')).toContain(VALUES.CONTENT_TYPES.HTML);
+            expect(await response.text()).toBe('<html></html>');
+        });
+    });
+
+    describe('Responses', () =>
+    {
+        it('should add the default headers', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/health/status`);
+
+            expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+            expect(response.headers.get('x-powered-by')).toBeNull();
+        });
+
+        it('should send a text result as is', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/text`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('text/plain');
+            expect(await response.text()).toBe('Hello, John!');
+        });
+
+        it('should send a json result as json', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/json`);
+
+            expect(response.headers.get('content-type')).toContain('application/json');
+            expect(response.headers.get('x-jitar-content-type')).toBe('application/json');
+            expect(await response.json()).toEqual({ name: 'John' });
+        });
+
+        it('should send a boolean result as text with the original content type', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/boolean`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('application/boolean');
+            expect(await response.text()).toBe('true');
+        });
+
+        it('should send a number result as text with the original content type', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/number`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('application/number');
+            expect(await response.text()).toBe('42');
+        });
+
+        it('should send a null result as empty text with the original content type', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/null`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('application/null');
+            expect(await response.text()).toBe('');
+        });
+
+        it('should send an undefined result as empty text with the original content type', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/undefined`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('application/undefined');
+            expect(await response.text()).toBe('');
+        });
+
+        it('should redirect when the response has a location header', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/redirect`, { redirect: 'manual' });
+
+            expect(response.status).toBe(302);
+            expect(response.headers.get('location')).toBe(VALUES.REDIRECT_LOCATION);
         });
     });
 });
