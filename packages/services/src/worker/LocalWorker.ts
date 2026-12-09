@@ -2,7 +2,7 @@
 import { NotFound } from '@jitar/errors';
 import { type ExecutionManager, type Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
 import type { HealthManager } from '@jitar/health';
-import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
+import type { ScheduleManager } from '@jitar/scheduling';
 import type { Serializer } from '@jitar/serialization';
 
 import StateManager from '../common/StateManager';
@@ -16,6 +16,8 @@ import DataEncodings from './definitions/DataEncodings';
 import HeaderKeys from './definitions/HeaderKeys';
 
 import RequestNotTrusted from './errors/RequestNotTrusted';
+
+const REPORT_TASK_NAME = 'worker report';
 
 type Configuration =
 {
@@ -41,7 +43,8 @@ export default class LocalWorker implements Worker
     readonly #executionManager: ExecutionManager;
     readonly #serializer: Serializer;
     readonly #healthManager: HealthManager;
-    readonly #reportTask: ScheduledTask;
+    readonly #scheduleManager: ScheduleManager;
+    readonly #reportInterval?: number;
 
     readonly #stateManager = new StateManager();
     readonly #trustKeyComparer = new TrustKeyComparer();
@@ -56,9 +59,8 @@ export default class LocalWorker implements Worker
         this.#executionManager = configuration.executionManager;
         this.#serializer = configuration.serializer;
         this.#healthManager = configuration.healthManager;
-
-        const scheduleManager = configuration.scheduleManager;
-        this.#reportTask = scheduleManager.create(() => this.#report(), configuration.reportInterval);
+        this.#scheduleManager = configuration.scheduleManager;
+        this.#reportInterval = configuration.reportInterval;
     }
 
     // Typed, because without it the getter takes the type of the setter's parameter (string)
@@ -125,7 +127,7 @@ export default class LocalWorker implements Worker
         {
             this.#id = await this.#gateway.addWorker(this);
 
-            this.#reportTask.start();
+            this.#scheduleManager.createTask(REPORT_TASK_NAME, () => this.#report(), this.#reportInterval);
         }
     }
 
@@ -311,7 +313,7 @@ export default class LocalWorker implements Worker
             return;
         }
 
-        this.#reportTask.stop();
+        await this.#scheduleManager.removeTask(REPORT_TASK_NAME);
 
         try
         {

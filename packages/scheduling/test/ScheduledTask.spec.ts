@@ -1,12 +1,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SCHEDULED_TASKS, TASKS, VALUES, writer } from './fixtures';
+import TaskStates from '../src/definitions/TaskStates';
 
-const defaultScheduledTask = SCHEDULED_TASKS.DEFAULT;
-const customScheduledTask = SCHEDULED_TASKS.CUSTOM;
-const failingScheduledTask = SCHEDULED_TASKS.FAILING;
-const slowScheduledTask = SCHEDULED_TASKS.SLOW;
+import { SCHEDULED_TASKS, TASKS, VALUES, writer } from './fixtures';
 
 beforeEach(() =>
 {
@@ -19,37 +16,96 @@ beforeEach(() =>
 
 afterEach(() =>
 {
-    Object.values(SCHEDULED_TASKS).forEach(scheduledTask => scheduledTask.stop());
-
+    vi.unstubAllGlobals();
     vi.useRealTimers();
 });
 
 describe('ScheduledTask', () =>
 {
+    describe('.state', () =>
+    {
+        it('should be stopped when not started', () =>
+        {
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
+
+            const state = customScheduledTask.state;
+
+            expect(state).toBe(TaskStates.STOPPED);
+        });
+
+        it('should be scheduled when started', () =>
+        {
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
+            customScheduledTask.start();
+
+            const state = customScheduledTask.state;
+
+            expect(state).toBe(TaskStates.SCHEDULED);
+        });
+
+        it('should be executing during its execution', async () =>
+        {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            const state = slowScheduledTask.state;
+
+            expect(state).toBe(TaskStates.EXECUTING);
+        });
+
+        it('should be scheduled again after its execution', async () =>
+        {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL + VALUES.TASK_DURATION);
+
+            const state = slowScheduledTask.state;
+
+            expect(state).toBe(TaskStates.SCHEDULED);
+        });
+
+        it('should be stopping when stopped during its execution', async () =>
+        {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+            slowScheduledTask.stop();
+
+            const state = slowScheduledTask.state;
+
+            expect(state).toBe(TaskStates.STOPPING);
+        });
+
+        it('should be stopped when stopped', async () =>
+        {
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
+            customScheduledTask.start();
+            await customScheduledTask.stop();
+
+            const state = customScheduledTask.state;
+
+            expect(state).toBe(TaskStates.STOPPED);
+        });
+    });
+
     describe('.start()', () =>
     {
         it('should not execute the task before the interval has passed', async () =>
         {
-            customScheduledTask.start();
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
 
+            customScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL - 1);
 
             expect(TASKS.CUSTOM.executions).toBe(0);
         });
 
-        it('should execute the task when the interval has passed', async () =>
-        {
-            customScheduledTask.start();
-
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.CUSTOM.executions).toBe(1);
-        });
-
         it('should execute the task at every interval', async () =>
         {
-            customScheduledTask.start();
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
 
+            customScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 3);
 
             expect(TASKS.CUSTOM.executions).toBe(3);
@@ -57,9 +113,10 @@ describe('ScheduledTask', () =>
 
         it('should not schedule the task twice when it is already started', async () =>
         {
-            customScheduledTask.start();
-            customScheduledTask.start();
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
 
+            customScheduledTask.start();
+            customScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
             expect(TASKS.CUSTOM.executions).toBe(1);
@@ -67,8 +124,9 @@ describe('ScheduledTask', () =>
 
         it('should use the default interval when no interval is given', async () =>
         {
-            defaultScheduledTask.start();
+            const defaultScheduledTask = SCHEDULED_TASKS.DEFAULT();
 
+            defaultScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.DEFAULT_INTERVAL - 1);
             const executionsBefore = TASKS.DEFAULT.executions;
 
@@ -79,24 +137,56 @@ describe('ScheduledTask', () =>
             expect(executionsAfter).toBe(1);
         });
 
-        it('should log a warning when the task fails', async () =>
+        it('should log a warning with its name when the task fails', async () =>
         {
-            failingScheduledTask.start();
+            const failingScheduledTask = SCHEDULED_TASKS.FAILING();
 
+            failingScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
             expect(writer.lastMethod).toBe('warn');
-            expect(writer.lastMessage).toMatch(`Scheduled task failed Error: ${VALUES.FAILURE_MESSAGE}`);
+            expect(writer.lastMessage).toMatch(`Scheduled task 'failing' failed Error: ${VALUES.FAILURE_MESSAGE}`);
         });
 
         it('should keep executing the task after it has failed', async () =>
         {
-            failingScheduledTask.start();
+            const failingScheduledTask = SCHEDULED_TASKS.FAILING();
 
+            failingScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 2);
 
             expect(TASKS.FAILING.executions).toBe(2);
             expect(writer.messages).toHaveLength(2);
+        });
+
+        it('should execute the task when timeouts are numbers, like in browsers', async () =>
+        {
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
+            const nodeSetTimeout = globalThis.setTimeout;
+            vi.stubGlobal('setTimeout', (handler: () => void, delay: number) => Number(nodeSetTimeout(handler, delay)));
+
+            customScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            expect(TASKS.CUSTOM.executions).toBe(1);
+        });
+
+        it('should not overlap executions when restarted during an execution that outlasts the interval', async () =>
+        {
+            const longScheduledTask = SCHEDULED_TASKS.LONG();
+            longScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+            longScheduledTask.stop();
+
+            longScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.LONG_TASK_DURATION - 1);
+            const executionsDuring = TASKS.LONG.executions;
+
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL + 1);
+            const executionsAfter = TASKS.LONG.executions;
+
+            expect(executionsDuring).toBe(1);
+            expect(executionsAfter).toBe(2);
         });
     });
 
@@ -104,17 +194,32 @@ describe('ScheduledTask', () =>
     {
         it('should stop executing the task', async () =>
         {
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
             customScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
-            customScheduledTask.stop();
+            await customScheduledTask.stop();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 2);
 
             expect(TASKS.CUSTOM.executions).toBe(1);
         });
 
+        it('should wait for a running execution to finish', async () =>
+        {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
+            slowScheduledTask.start();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            const promise = slowScheduledTask.stop();
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION);
+            await promise;
+
+            expect(slowScheduledTask.state).toBe(TaskStates.STOPPED);
+        });
+
         it('should stop executing the task when stopped during its execution', async () =>
         {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
@@ -126,6 +231,7 @@ describe('ScheduledTask', () =>
 
         it('should execute the task once per interval when restarted during its execution', async () =>
         {
+            const slowScheduledTask = SCHEDULED_TASKS.SLOW();
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
@@ -136,11 +242,13 @@ describe('ScheduledTask', () =>
             expect(TASKS.SLOW.executions).toBe(2);
         });
 
-        it('should not throw when the task is not started', () =>
+        it('should do nothing when the task is not started', async () =>
         {
-            const run = () => customScheduledTask.stop();
+            const customScheduledTask = SCHEDULED_TASKS.CUSTOM();
 
-            expect(run).not.toThrow();
+            await customScheduledTask.stop();
+
+            expect(customScheduledTask.state).toBe(TaskStates.STOPPED);
         });
     });
 });

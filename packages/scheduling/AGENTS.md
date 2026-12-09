@@ -4,133 +4,142 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific 
 
 ## Purpose
 
-This package provides task scheduling functionality for the Jitar runtime. It allows developers to create, manage, and execute recurring tasks at configurable intervals.
+This package provides task scheduling for the Jitar runtime: named, recurring tasks that run at a configurable interval, managed by a `ScheduleManager` with a one-shot lifecycle. The runtime uses it for the gateway's worker monitor and the worker's report to its gateway. It is not (yet) available to Jitar users.
 
 ## Exports
 
-Two items are exported from `src/index.ts` (the only entry point, `./dist/index.js`):
+Three items are exported from `src/index.ts` (the only entry point, `./dist/index.js`):
 
-| Exported Symbol   | Type  | Description                                                   |
-|-------------------|-------|---------------------------------------------------------------|
-| `ScheduledTask`   | class | Individual scheduled task with start/stop lifecycle           |
-| `ScheduleManager` | class | Central manager for creating, removing, and controlling tasks |
+| Exported Symbol   | Type     | Description                                                          |
+|-------------------|----------|----------------------------------------------------------------------|
+| `States`          | constant | Lifecycle states of the manager (`CREATED`, `STARTED`, `STOPPING`, `STOPPED`) |
+| `State`           | type     | Union of the `States` values                                         |
+| `ScheduleManager` | class    | Creates, removes, starts and stops named tasks; has its own lifecycle |
 
-The `Task` type is internal and not exported.
+Not exported: `ScheduledTask`, `TaskStates` / `TaskState` and the `Task` type. Callers refer to a task by its name, so they can't change the task itself.
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/logging` | `Logger` interface for logging task execution errors |
+| `@jitar/logging` | `Logger` for task failures and warnings (unknown or duplicate names, a stop that exceeds its limit) |
 
 ## Package structure
 
-The package is organized into three source files plus a types module:
-
 ```
 src/
-├── index.ts               ← Main entry point — re-exports ScheduledTask and ScheduleManager
-├── ScheduleManager.ts     ← Central manager — creates, removes, and controls task lifecycle
-├── ScheduledTask.ts       ← Individual task — handles scheduling, execution, and interval management
+├── definitions/
+│   ├── States.ts          ← Lifecycle states of the manager, with the derived State type
+│   └── TaskStates.ts      ← States of a scheduled task, with the derived TaskState type
+├── index.ts               ← Main entry point — re-exports States and ScheduleManager
+├── ScheduleManager.ts     ← Manager — one-shot lifecycle, named tasks, graceful stop with a time limit
+├── ScheduledTask.ts       ← Single recurring task — scheduling, execution and its state
 └── types/
     └── Task.ts            ← Task type alias: () => Promise<void>
 ```
 
 ## Architecture
 
-### Overview
-
-#### Component Responsibilities
+### Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| `ScheduleManager` | Public facade — creates, removes, starts, and stops scheduled tasks |
-| `ScheduledTask` | Individual task — manages the setTimeout lifecycle, executes the task, and reschedules |
+| `ScheduleManager` | Owns the tasks by name, starts them while it is started, stops them (gracefully, within a time limit) |
+| `ScheduledTask` | Runs one task at its interval with `setTimeout`, tracks whether it is scheduled, executing, stopping or stopped |
 | `Task` | Type alias for an async function with no arguments and no return value |
 
-#### ScheduleManager Class
+### ScheduleManager
 
-The `ScheduleManager` is the central orchestrator. It accepts a `Logger` in its constructor and provides:
+Constructor: `new ScheduleManager(logger, stopTimeout = 5000)`.
 
-| Method | Description |
+| Member | Description |
 |---|---|
-| `create(task, interval?)` | Creates a new `ScheduledTask` and registers it internally. Returns the task instance. |
-| `remove(scheduledTask)` | Removes a `ScheduledTask` from the manager. No-op if the task is not found. |
-| `startAll()` | Starts all registered tasks. |
-| `stopAll()` | Stops all registered tasks, clearing all timeouts. |
+| `state` | `States.CREATED`, `STARTED`, `STOPPING` or `STOPPED`. |
+| `start()` | From `CREATED` only: sets `STARTED` and starts all tasks. Does nothing in any other state. |
+| `stop()` | From `STARTED` only: sets `STOPPING`, stops all tasks (waiting for running executions), then sets `STOPPED`. |
+| `createTask(name, task, interval?)` | Registers a task. On a started manager it starts immediately. A duplicate name logs a warning and keeps the existing task. |
+| `removeTask(name)` | Removes the task and stops it, waiting for a running execution. |
+| `startTask(name)` | Starts a stopped task. Only while the manager is `STARTED`. |
+| `stopTask(name)` | Stops a task, waiting for a running execution. |
+| `startAllTasks()` | Starts all tasks. Only while the manager is `STARTED`. |
+| `stopAllTasks()` | Stops all tasks, waiting for running executions. The manager stays `STARTED`. |
 
-The manager holds a private array `#scheduledTasks: ScheduledTask[]` and tracks tasks by reference.
+- **One-shot lifecycle**: a manager is started once and stopped once. `start()` after `stop()` does nothing, and the start functions have no effect on a manager that is not `STARTED`, including while it is `STOPPING`.
+- **Unknown names** in `removeTask`, `startTask` and `stopTask` log a warning (`Scheduled task '<name>' not found`) instead of throwing.
+- **Graceful stop with a limit**: stopping a task waits for its running execution, at most `stopTimeout` ms. When the limit passes, the manager logs `Scheduled task '<name>' did not stop within <n>ms` and stops waiting; the task then stops when its execution finishes.
 
-#### ScheduledTask Class
+### ScheduledTask
 
-Each `ScheduledTask` manages a single recurring task:
+Constructor: `new ScheduledTask(logger, name, task, interval = 5000)`.
 
-| Method | Description |
+| Member | Description |
 |---|---|
-| `start()` | Schedules the next execution using `setTimeout`. No-op when already started. |
-| `stop()` | Clears the pending timeout, preventing further executions. |
+| `name` | The name it is registered under. |
+| `state` | `TaskStates.SCHEDULED`, `EXECUTING`, `STOPPING` or `STOPPED`. |
+| `start()` | From `STOPPED`: schedules the next execution. From `STOPPING`: back to `EXECUTING`, and the running execution schedules the next one. Otherwise a no-op. |
+| `stop()` | From `SCHEDULED`: clears the timeout. From `EXECUTING`: sets `STOPPING`. Resolves when no execution is running anymore. |
 
-Internal behavior:
+State transitions:
 
-- Default interval is **5000ms** (`DEFAULT_INTERVAL`).
-- Uses `setTimeout` with `.unref()` to allow the process to exit without waiting.
-- After each execution, automatically reschedules the next execution (`#scheduleNextExecution`).
-- Task errors are caught and logged via `#logger.warn` — they do not stop the scheduling loop.
-- After an execution, the next one is only scheduled when `#timeout` still holds the timeout that triggered it, so a `stop()` (or `stop()` + `start()`) during execution ends that loop.
+| From | Event | To |
+|---|---|---|
+| `STOPPED` | `start()` | `SCHEDULED` |
+| `SCHEDULED` | timeout fires | `EXECUTING` |
+| `SCHEDULED` | `stop()` | `STOPPED` |
+| `EXECUTING` | execution finished | `SCHEDULED` |
+| `EXECUTING` | `stop()` | `STOPPING` |
+| `STOPPING` | `start()` | `EXECUTING` |
+| `STOPPING` | execution finished | `STOPPED` |
 
-#### Task Type
+- A single state holds both "should it keep running" and "what is it doing now", so a status overview can read it directly, and `STOPPING` shows a task that is stopped but still finishing its execution.
+- `start()` during an execution never schedules a second loop, so executions never overlap, even when the task takes longer than its interval.
+- Task errors are caught and logged as `Scheduled task '<name>' failed` with the error; they do not stop the loop.
 
-```typescript
-type Task = () => Promise<void>;
-```
+### Use in the runtime
 
-A simple type alias for an async function that takes no arguments and returns nothing.
+- `ServerBuilder` and `ClientBuilder` (`@jitar/runtime`) create and start the manager; `Server` and `Client` stop it first in their `stop()` and in the roll back of a failed start.
+- Services only create a task when it needs to run: `WorkerManager.start()` creates `worker monitor`, a `LocalWorker` creates `worker report` after registering at its gateway. They remove it when they stop or deregister.
 
 ### Decisions
 
-- **`setTimeout` over `setInterval`**: The next execution is only scheduled after the previous one completes, so executions never overlap.
-- **Unref'd timeouts**: `.unref()` prevents scheduled tasks from keeping the Node.js process alive.
-- **Errors don't stop the loop**: Failures are logged as warnings and the task keeps running at its interval.
-- **Tracking by reference**: The manager identifies tasks by object reference (`indexOf`), not by id.
+- **`setTimeout` over `setInterval`**: the next execution is only scheduled after the previous one completes, so executions never overlap.
+- **Unref'd timeouts on Node.js only**: `.unref()` keeps scheduled tasks from holding the Node.js process open. Browsers return a number from `setTimeout`, so `unref` is only called when the timeout is an object; the package is part of the `jitar/client` bundle.
+- **Errors don't stop the loop**: failures are logged as warnings and the task keeps running at its interval.
+- **Tasks by name**: the manager identifies tasks by a unique name and never hands out the `ScheduledTask`, so callers can't change it. The names are the basis for exposing the task list later.
+- **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (the `ClientBuilder` is synchronous too). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail.
+- **Interval validation is deferred**: an interval of `0`, a negative or a too large value makes a task run about every millisecond (see `REVIEW_RESULTS.md` → BUG-01). It will be validated once the manager is available to Jitar users.
 
 ## Coding Conventions
 
 ### File Organization
 
-- **1 file per logical component** (class or type).
-- Shared types live under `src/types/`.
+- **1 file per logical component** (class, type or definition).
+- Definitions live under `src/definitions/`, shared types under `src/types/`.
 - Index file re-exports all public members.
 
 ### Exports
 
-- **Classes**: `export default` (e.g., `export default class ScheduleManager`).
-- **Index files**: Re-export using `export { default as <Name> }` pattern.
-- **Types**: Exported via `export default` when shared (e.g., `Task`).
+- **Classes and definitions**: `export default`.
+- **Index files**: re-export using the `export { default as <Name> }` pattern.
 
 ### Private Fields
 
 - Use JavaScript private syntax (`#`) for all private properties and methods.
 - Private fields are declared at the top of the class body.
 
-### Naming
-
-- Class names: `PascalCase` (e.g., `ScheduleManager`, `ScheduledTask`).
-- Private fields: `#camelCase` (e.g., `#scheduledTasks`, `#logger`).
-- Private methods: `#camelCase` (e.g., `#scheduleNextExecution`, `#executeTask`).
-
 ## Testing Conventions
 
 ### Test Structure
 
-- Tests live in `test/` directory.
-- Test files are named `<ComponentName>.spec.ts`.
+- Tests live in `test/`, named `<ComponentName>.spec.ts`. `ScheduledTask` is tested directly, even though it is internal.
 - Use `vitest` with `describe`, `it`, `expect`.
 
 ### Fixtures and Timers
 
-- Tasks are `MemoryTask` doubles (`test/fixtures/MemoryTask.ts`, instances in `tasks.fixture.ts`) that count their executions; they can optionally throw an error or take a duration.
-- The logger writes to a `MemoryWriter` from `@jitar/logging`, so logged warnings can be asserted.
-- Specs use Vitest fake timers (`vi.useFakeTimers()` / `vi.advanceTimersByTimeAsync()`) and stop every scheduled task in `afterEach`.
+- Tasks are `MemoryTask` doubles (`test/fixtures/MemoryTask.ts`, instances in `tasks.fixture.ts`) that count their executions; they can optionally throw an error or take a duration. Their counters are reset in `beforeEach`.
+- `SCHEDULED_TASKS` and `SCHEDULE_MANAGERS` are factories (`SCHEDULE_MANAGERS.STARTED()`): a manager's lifecycle is one-shot and a stop only finishes when its execution does, so every test builds its own instance.
+- The logger writes to a `MemoryWriter` from `@jitar/logging`, so logged warnings can be asserted. Log lines start with a timestamp, so assert them with `toMatch`.
+- Specs use Vitest fake timers (`vi.useFakeTimers()` / `vi.advanceTimersByTimeAsync()`); browser timeouts are simulated with `vi.stubGlobal('setTimeout', ...)` and `vi.unstubAllGlobals()`.
 
 ## Configuration
 
@@ -139,35 +148,17 @@ A simple type alias for an async function that takes no arguments and returns no
 - TypeScript target: `esnext`, module: `esnext`, moduleResolution: `bundler`.
 - Test coverage uses the `v8` provider via `vitest.config.ts`.
 
-## Key Implementation Details
-
-### Default Interval
-
-The default scheduling interval is **5000ms** (5 seconds). This is defined as a constant `DEFAULT_INTERVAL` in `ScheduledTask.ts`.
-
-### Timeout Management
-
-- `setTimeout` handles the scheduling of task execution.
-- `.unref()` is called on the timeout handle to prevent it from keeping the Node.js process alive.
-- `start()` returns early when `#timeout` is set, so a task never runs in two loops.
-- `#scheduleNextExecution` compares `#timeout` with the timeout that triggered the execution before rescheduling, so stopping during an execution is respected.
-
-### Error Handling
-
-- Task execution errors are caught and logged via `this.#logger.warn('Scheduled task failed', error)`.
-- Errors do **not** stop the scheduling loop — the task continues to execute at the configured interval.
-
 ## Workflow
 
 When working with this package:
 
-1. **Read the source**: Understand the component's role within the package.
-2. **Follow naming conventions**: Class names `PascalCase`, `#` for private, `camelCase` for methods.
-3. **Use workspace aliases**: Import from `@jitar/logging`, never relative paths across packages.
-4. **Export through index files**: Every public class must be re-exported via `src/index.ts`.
-5. **Write tests**: Create tests that verify the full task lifecycle (create, start, stop, error handling).
+1. **Read the source**: understand the component's role within the package.
+2. **Follow naming conventions**: class names `PascalCase`, `#` for private, `camelCase` for methods.
+3. **Use workspace aliases**: import from `@jitar/logging`, never relative paths across packages.
+4. **Export through index files**: every public member must be re-exported via `src/index.ts`.
+5. **Write tests**: cover the state transitions and the manager's lifecycle, including running executions.
 6. **Run `npm run lint`** after making changes.
-7. **Run `npm run test`** to verify all tests pass.
+7. **Run `npm run test`** to verify all tests pass, and `npm run build:all` from the root, because `@jitar/services` and `@jitar/runtime` use this package.
 
 ## Commands
 

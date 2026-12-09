@@ -18,7 +18,7 @@ flowchart LR
         JITAR["jitar<br/>cli.ts"]
         RT["@jitar/runtime<br/>ServerBuilder, ClientBuilder, Server"]
         BU["@jitar/build<br/>BuildManager, Builders"]
-        SC["@jitar/scheduling<br/>ScheduleManager, ScheduledTask"]
+        SC["@jitar/scheduling<br/>ScheduleManager"]
     end
 
     subgraph LOG["@jitar/logging"]

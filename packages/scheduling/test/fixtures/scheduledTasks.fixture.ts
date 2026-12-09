@@ -5,17 +5,13 @@ import { logger } from './logger.fixture';
 import { TASKS } from './tasks.fixture';
 import { VALUES } from './values.fixture';
 
-const defaultScheduledTask = new ScheduledTask(logger, TASKS.DEFAULT.execute);
-const customScheduledTask = new ScheduledTask(logger, TASKS.CUSTOM.execute, VALUES.CUSTOM_INTERVAL);
-const failingScheduledTask = new ScheduledTask(logger, TASKS.FAILING.execute, VALUES.CUSTOM_INTERVAL);
-const slowScheduledTask = new ScheduledTask(logger, TASKS.SLOW.execute, VALUES.CUSTOM_INTERVAL);
-const unknownScheduledTask = new ScheduledTask(logger, TASKS.CUSTOM.execute, VALUES.CUSTOM_INTERVAL);
-
+// A task keeps its state between tests, and a stop can only finish when its execution does,
+// so every test builds its own task
 export const SCHEDULED_TASKS =
 {
-    DEFAULT: defaultScheduledTask,
-    CUSTOM: customScheduledTask,
-    FAILING: failingScheduledTask,
-    SLOW: slowScheduledTask,
-    UNKNOWN: unknownScheduledTask // Not registered at any schedule manager
+    DEFAULT: () => new ScheduledTask(logger, 'default', TASKS.DEFAULT.execute),
+    CUSTOM: () => new ScheduledTask(logger, 'custom', TASKS.CUSTOM.execute, VALUES.CUSTOM_INTERVAL),
+    FAILING: () => new ScheduledTask(logger, 'failing', TASKS.FAILING.execute, VALUES.CUSTOM_INTERVAL),
+    SLOW: () => new ScheduledTask(logger, VALUES.SLOW_NAME, TASKS.SLOW.execute, VALUES.CUSTOM_INTERVAL),
+    LONG: () => new ScheduledTask(logger, 'long', TASKS.LONG.execute, VALUES.CUSTOM_INTERVAL)
 };

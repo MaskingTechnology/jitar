@@ -5,25 +5,39 @@ import { logger } from './logger.fixture';
 import { TASKS } from './tasks.fixture';
 import { VALUES } from './values.fixture';
 
-const emptyScheduleManager = new ScheduleManager(logger);
+function createManager(stopTimeout?: number): ScheduleManager
+{
+    const manager = new ScheduleManager(logger, stopTimeout);
 
-const generalScheduleManager = new ScheduleManager(logger);
-generalScheduleManager.create(TASKS.FIRST.execute, VALUES.CUSTOM_INTERVAL);
-generalScheduleManager.create(TASKS.SECOND.execute, VALUES.CUSTOM_INTERVAL);
+    manager.createTask(VALUES.FIRST_NAME, TASKS.FIRST.execute, VALUES.CUSTOM_INTERVAL);
+    manager.createTask(VALUES.SECOND_NAME, TASKS.SECOND.execute, VALUES.CUSTOM_INTERVAL);
 
-const removeScheduleManager = new ScheduleManager(logger);
-removeScheduleManager.create(TASKS.KEPT.execute, VALUES.CUSTOM_INTERVAL);
-const removableScheduledTask = removeScheduleManager.create(TASKS.REMOVABLE.execute, VALUES.CUSTOM_INTERVAL);
+    return manager;
+}
 
-const singleScheduleManager = new ScheduleManager(logger);
-singleScheduleManager.create(TASKS.SINGLE.execute, VALUES.CUSTOM_INTERVAL);
+function createStartedManager(stopTimeout?: number): ScheduleManager
+{
+    const manager = createManager(stopTimeout);
 
+    manager.start();
+
+    return manager;
+}
+
+function createSlowManager(stopTimeout?: number): ScheduleManager
+{
+    const manager = createStartedManager(stopTimeout);
+
+    manager.createTask(VALUES.SLOW_NAME, TASKS.SLOW.execute, VALUES.CUSTOM_INTERVAL);
+
+    return manager;
+}
+
+// The lifecycle is one-shot, so every test builds its own manager
 export const SCHEDULE_MANAGERS =
 {
-    EMPTY: emptyScheduleManager,
-    GENERAL: generalScheduleManager,
-    REMOVE: removeScheduleManager,
-    SINGLE: singleScheduleManager
+    CREATED: () => createManager(),
+    STARTED: () => createStartedManager(),
+    SLOW: () => createSlowManager(),
+    LIMITED: () => createSlowManager(VALUES.STOP_TIMEOUT)
 };
-
-export const REMOVABLE_SCHEDULED_TASK = removableScheduledTask;

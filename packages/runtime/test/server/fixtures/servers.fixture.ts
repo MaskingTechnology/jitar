@@ -22,9 +22,25 @@ const remoteBuilder = REMOTE_BUILDERS.GENERAL;
 const url = VALUES.URL;
 const logger = new Logger(LogLevels.FATAL);
 const memoryLogger = new Logger(LogLevels.INFO, WRITERS.MEMORY);
+// The runners share a manager that is never started, so their tasks never run
 const scheduleManager = new ScheduleManager(logger);
 
-function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger): Server
+function createScheduleManager(): ScheduleManager
+{
+    const manager = new ScheduleManager(logger);
+    manager.start();
+
+    return manager;
+}
+
+// Exposed, so the tests can check that the server stops its schedule manager
+export const SERVER_SCHEDULE_MANAGERS =
+{
+    STOPPED: createScheduleManager(),
+    START_FAILING: createScheduleManager()
+};
+
+function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger, serverScheduleManager = createScheduleManager()): Server
 {
     const proxy = new LocalProxy({ url, provider, runner });
     const middlewareManager = new MiddlewareManager(sourcingManager);
@@ -33,7 +49,7 @@ function createServer(provider: ProviderService, runner: RunnerService, resource
     middlewareManager.addMiddleware(new TestMiddleware());
     middlewares.forEach(middleware => middlewareManager.addMiddleware(middleware));
 
-    return new Server({ proxy, remoteWorkerBuilder, resourceManager, middlewareManager, logger: serverLogger });
+    return new Server({ proxy, remoteWorkerBuilder, resourceManager, middlewareManager, scheduleManager: serverScheduleManager, logger: serverLogger });
 }
 
 function createLocalWorker(): LocalWorker
@@ -71,7 +87,8 @@ export const SERVERS =
     RESTART: () => createServer(new DummyProvider(), new DummyRunner()),
     NOT_STARTED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
     STOPPED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
-    PROXY_START_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK),
+    SCHEDULE_STOPPING: () => createServer(new DummyProvider(), new DummyRunner(), undefined, undefined, undefined, SERVER_SCHEDULE_MANAGERS.STOPPED),
+    PROXY_START_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK, undefined, undefined, SERVER_SCHEDULE_MANAGERS.START_FAILING),
     SET_UP_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING),
     LOGGING_WORKER: () => createServer(PROVIDERS.GENERAL, createLocalWorker(), undefined, [], memoryLogger),
     ROLLBACK_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.TEAR_DOWN_FAILING, [], memoryLogger)

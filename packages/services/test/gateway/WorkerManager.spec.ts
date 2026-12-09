@@ -46,9 +46,9 @@ describe('gateway/WorkerManager', () =>
 
     describe('.stop()', () =>
     {
-        it('should stop monitoring the workers', () =>
+        it('should stop monitoring the workers', async () =>
         {
-            WORKER_MANAGERS.STOPPING.stop();
+            await WORKER_MANAGERS.STOPPING.stop();
 
             expect(SCHEDULE_MANAGERS.STOPPING.lastTask.started).toBeFalsy();
         });

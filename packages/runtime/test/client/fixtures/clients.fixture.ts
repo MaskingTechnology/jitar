@@ -20,7 +20,15 @@ type Failures =
     disconnect?: boolean;
 };
 
-function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager)): Client
+function createScheduleManager(): ScheduleManager
+{
+    const manager = new ScheduleManager(new Logger(LogLevels.FATAL));
+    manager.start();
+
+    return manager;
+}
+
+function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager), scheduleManager = createScheduleManager()): Client
 {
     const url = VALUES.REMOTE_URL;
     const remote = new TestRemote(failures);
@@ -28,14 +36,13 @@ function createClient(failures: Failures = {}, middlewareManager = new Middlewar
     const healthManager = new HealthManager(sourcingManager);
     const executionManager = new ExecutionManager(sourcingManager);
     const serializer = SerializerBuilder.build(new ExecutionClassResolver(executionManager));
-    const scheduleManager = new ScheduleManager(new Logger(LogLevels.FATAL));
 
     executionManager.addSegment(SEGMENTS.GENERAL);
     middlewareManager.addMiddleware(new TestMiddleware());
 
     const worker = new LocalWorker({ url, gateway, healthManager, executionManager, serializer, scheduleManager });
 
-    return new Client({ worker, middlewareManager });
+    return new Client({ worker, middlewareManager, scheduleManager });
 }
 
 // Exposed, so the tests can check that a failed start stops the middleware manager again
@@ -44,12 +51,20 @@ export const CLIENT_MIDDLEWARE_MANAGERS =
     START_FAILING: new MiddlewareManager(sourcingManager)
 };
 
+// Exposed, so the tests can check that the client stops its schedule manager
+export const CLIENT_SCHEDULE_MANAGERS =
+{
+    STOPPED: createScheduleManager(),
+    START_FAILING: createScheduleManager()
+};
+
 // Every client registers the runtime globals on construction and never releases them, and only one can be registered,
 // so the clients are built by the tests that need them (one at a time, resetting the globals in between).
 export const CLIENTS =
 {
     GENERAL: () => createClient(),
-    START_FAILING: () => createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING),
+    STOPPED: () => createClient(undefined, undefined, CLIENT_SCHEDULE_MANAGERS.STOPPED),
+    START_FAILING: () => createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING, CLIENT_SCHEDULE_MANAGERS.START_FAILING),
     STOP_FAILING: () => createClient({ disconnect: true }),
     DOUBLE_START: () => createClient(),
     DOUBLE_STOP: () => createClient(),

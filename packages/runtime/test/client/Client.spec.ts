@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { Request, RunModes, Version } from '@jitar/execution';
 import { States } from '@jitar/middleware';
+import { States as ScheduleStates } from '@jitar/scheduling';
 import { LocalWorker } from '@jitar/services';
 
 import type Client from '../../src/client/Client';
@@ -11,7 +12,7 @@ import StartingClientFailed from '../../src/client/errors/StartingClientFailed';
 import StoppingClientFailed from '../../src/client/errors/StoppingClientFailed';
 import LifecycleStates from '../../src/definitions/LifecycleStates';
 
-import { CLIENT_MIDDLEWARE_MANAGERS, CLIENTS, ERRORS, GLOBALS, VALUES, resetGlobals } from './fixtures';
+import { CLIENT_MIDDLEWARE_MANAGERS, CLIENT_SCHEDULE_MANAGERS, CLIENTS, ERRORS, GLOBALS, VALUES, resetGlobals } from './fixtures';
 
 describe('client/Client', () =>
 {
@@ -34,6 +35,7 @@ describe('client/Client', () =>
             await expect(promise).rejects.toEqual(new StartingClientFailed(ERRORS.CONNECT));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.CONNECT);
             expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(States.STOPPED);
+            expect(CLIENT_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.STOPPED);
             expect(startFailingClient.state).toBe(LifecycleStates.STOPPED);
         });
 
@@ -78,6 +80,16 @@ describe('client/Client', () =>
             await client.stop();
 
             expect(GLOBALS.RUN).toBeDefined();
+        });
+
+        it('should stop the schedule manager', async () =>
+        {
+            const stoppedClient = CLIENTS.STOPPED();
+            await stoppedClient.start();
+
+            await stoppedClient.stop();
+
+            expect(CLIENT_SCHEDULE_MANAGERS.STOPPED.state).toBe(ScheduleStates.STOPPED);
         });
 
         it('should throw and be stopped when the tear down fails', async () =>

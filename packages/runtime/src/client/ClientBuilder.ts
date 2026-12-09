@@ -48,7 +48,7 @@ export default class ClientBuilder
 
         const worker = this.#buildWorker(remoteUrl, remote, healthManager, executionManager, serializer, scheduleManager);
 
-        return new Client({ worker, middlewareManager });
+        return new Client({ worker, middlewareManager, scheduleManager });
     }
 
     #buildHealthManager(sourcingManager: RemoteSourcingManager): HealthManager
@@ -85,7 +85,12 @@ export default class ClientBuilder
 
     #buildScheduleManager(logger: Logger): ScheduleManager
     {
-        return new ScheduleManager(logger);
+        const manager = new ScheduleManager(logger);
+
+        // Started right away: tasks are only created when they need to run, and the server or client stops it
+        manager.start();
+
+        return manager;
     }
 
     #buildWorker(url: string, remote: Remote, healthManager: HealthManager, executionManager: ExecutionManager, serializer: Serializer, scheduleManager: ScheduleManager): LocalWorker

@@ -1,6 +1,7 @@
 
 import type { Request, Response } from '@jitar/execution';
 import type { MiddlewareManager } from '@jitar/middleware';
+import type { ScheduleManager } from '@jitar/scheduling';
 import { type LocalWorker, RequestPool } from '@jitar/services';
 
 import LifecycleStates, { type LifecycleState } from '../definitions/LifecycleStates';
@@ -15,12 +16,14 @@ type Configuration =
 {
     readonly worker: LocalWorker;
     readonly middlewareManager: MiddlewareManager;
+    readonly scheduleManager: ScheduleManager;
 };
 
 export default class Client extends Runtime
 {
     readonly #worker: LocalWorker;
     readonly #middlewareManager: MiddlewareManager;
+    readonly #scheduleManager: ScheduleManager;
 
     readonly #requestPool = new RequestPool(this);
 
@@ -32,6 +35,7 @@ export default class Client extends Runtime
 
         this.#worker = configuration.worker;
         this.#middlewareManager = configuration.middlewareManager;
+        this.#scheduleManager = configuration.scheduleManager;
     }
 
     get worker() { return this.#worker; }
@@ -133,6 +137,9 @@ export default class Client extends Runtime
 
     async #tearDown(): Promise<void>
     {
+        // Stopped first, so no scheduled task runs against a stopping service
+        await this.#scheduleManager.stop();
+
         await Promise.all(
         [
             this.#middlewareManager.stop(),
@@ -144,6 +151,9 @@ export default class Client extends Runtime
     {
         // Best effort: both stops run, even when one fails. Failures are ignored (the client has no logger),
         // so the error that made the start fail is the one that gets reported.
+        // Stopping the schedule manager never fails, and goes first so no scheduled task runs against a stopping service.
+        await this.#scheduleManager.stop();
+
         await Promise.allSettled(
         [
             this.#middlewareManager.stop(),

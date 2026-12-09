@@ -1,28 +1,47 @@
 
-import { Logger } from '@jitar/logging';
+import type { Logger } from '@jitar/logging';
 
-import Task from './types/Task';
+import TaskStates from './definitions/TaskStates';
+import type { TaskState } from './definitions/TaskStates';
+
+import type Task from './types/Task';
 
 const DEFAULT_INTERVAL = 5000;
 
 export default class ScheduledTask
 {
     readonly #logger: Logger;
+    readonly #name: string;
     readonly #task: Task;
     readonly #interval: number;
 
-    #timeout: ReturnType<typeof setTimeout> | null = null;
+    #state: TaskState = TaskStates.STOPPED;
+    #timeout: ReturnType<typeof setTimeout> | undefined;
+    #execution: Promise<void> | undefined;
 
-    constructor(logger: Logger, task: Task, interval = DEFAULT_INTERVAL)
+    constructor(logger: Logger, name: string, task: Task, interval = DEFAULT_INTERVAL)
     {
         this.#logger = logger;
+        this.#name = name;
         this.#task = task;
         this.#interval = interval;
     }
 
+    get name() { return this.#name; }
+
+    get state() { return this.#state; }
+
     start(): void
     {
-        if (this.#timeout !== null)
+        // The running execution schedules the next one when it finishes, so executions never overlap
+        if (this.#state === TaskStates.STOPPING)
+        {
+            this.#state = TaskStates.EXECUTING;
+
+            return;
+        }
+
+        if (this.#state !== TaskStates.STOPPED)
         {
             return;
         }
@@ -30,37 +49,47 @@ export default class ScheduledTask
         this.#scheduleNextExecution();
     }
 
-    stop(): void
+    async stop(): Promise<void>
     {
-        if (this.#timeout === null)
+        if (this.#state === TaskStates.SCHEDULED)
         {
+            clearTimeout(this.#timeout);
+
+            this.#timeout = undefined;
+            this.#state = TaskStates.STOPPED;
+
             return;
         }
 
-        clearTimeout(this.#timeout);
+        if (this.#state === TaskStates.EXECUTING)
+        {
+            this.#state = TaskStates.STOPPING;
+        }
 
-        this.#timeout = null;
+        await this.#execution;
     }
 
     #scheduleNextExecution(): void
     {
-        const timeout = setTimeout(async () =>
+        this.#state = TaskStates.SCHEDULED;
+        this.#timeout = setTimeout(() => this.#run(), this.#interval);
+
+        // Only Node.js returns an object, that would keep the process alive. Browsers return a number.
+        if (typeof this.#timeout === 'object')
         {
-            await this.#executeTask();
+            this.#timeout.unref();
+        }
+    }
 
-            // The task was stopped (or restarted) during its execution
-            if (this.#timeout !== timeout)
-            {
-                return;
-            }
+    async #run(): Promise<void>
+    {
+        this.#timeout = undefined;
+        this.#state = TaskStates.EXECUTING;
+        this.#execution = this.#executeTask();
 
-            this.#scheduleNextExecution();
+        await this.#execution;
 
-        }, this.#interval);
-
-        timeout.unref();
-
-        this.#timeout = timeout;
+        this.#completeExecution();
     }
 
     async #executeTask(): Promise<void>
@@ -71,7 +100,22 @@ export default class ScheduledTask
         }
         catch (error: unknown)
         {
-            this.#logger.warn('Scheduled task failed', error);
+            this.#logger.warn(`Scheduled task '${this.#name}' failed`, error);
         }
+    }
+
+    #completeExecution(): void
+    {
+        this.#execution = undefined;
+
+        // The task was stopped during its execution
+        if (this.#state === TaskStates.STOPPING)
+        {
+            this.#state = TaskStates.STOPPED;
+
+            return;
+        }
+
+        this.#scheduleNextExecution();
     }
 }

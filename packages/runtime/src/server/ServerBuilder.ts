@@ -49,7 +49,7 @@ export default class ServerBuilder
         const middlewareManager = this.#buildMiddlewareManager(middleware);
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
-        return new Server({ proxy, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
+        return new Server({ proxy, resourceManager, middlewareManager, scheduleManager, remoteWorkerBuilder, logger });
     }
 
     #assureSingleService(configuration: ServiceConfiguration): void
@@ -204,7 +204,12 @@ export default class ServerBuilder
 
     #buildScheduleManager(logger: Logger): ScheduleManager
     {
-        return new ScheduleManager(logger);
+        const manager = new ScheduleManager(logger);
+
+        // Started right away: tasks are only created when they need to run, and the server or client stops it
+        manager.start();
+
+        return manager;
     }
 
     #buildRemoteWorkerBuilder(configuration: ServiceConfiguration): RemoteWorkerBuilder
