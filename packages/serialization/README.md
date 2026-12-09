@@ -1,7 +1,7 @@
 
 #  Jitar Serialization
 
-This package provides extensible serialization for end-to-end data transportation for the [Jitar](https://jitar.dev) runtime.
+This package provides serialization for end-to-end data transportation for the [Jitar](https://jitar.dev) runtime.
 
 For more information about Jitar:
 

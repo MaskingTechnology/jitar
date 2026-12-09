@@ -4,7 +4,7 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific 
 
 ## Purpose
 
-This package provides extensible serialization for end-to-end data transportation within the Jitar runtime. It supports serialization and deserialization of primitives, BigInt, arrays, maps, sets, plain objects, class instances, errors, dates, Temporal values, regular expressions, URLs, typed arrays and buffers (the same list as `README.md`).
+This package provides serialization for end-to-end data transportation within the Jitar runtime. It supports serialization and deserialization of primitives, BigInt, arrays, maps, sets, plain objects, class instances, errors, dates, Temporal values, regular expressions, URLs, typed arrays and buffers (the same list as `README.md`).
 
 ## Exports
 
