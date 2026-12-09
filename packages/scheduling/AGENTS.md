@@ -59,13 +59,10 @@ Constructor: `new ScheduleManager(logger, stopTimeout = 5000)`.
 | `stop()` | From `STARTED` only: sets `STOPPING`, stops all tasks (waiting for running executions), then sets `STOPPED`. |
 | `createTask(name, task, interval?)` | Registers a task. On a started manager it starts immediately. A duplicate name logs a warning and keeps the existing task. |
 | `removeTask(name)` | Removes the task and stops it, waiting for a running execution. |
-| `startTask(name)` | Starts a stopped task. Only while the manager is `STARTED`. |
-| `stopTask(name)` | Stops a task, waiting for a running execution. |
-| `startAllTasks()` | Starts all tasks. Only while the manager is `STARTED`. |
-| `stopAllTasks()` | Stops all tasks, waiting for running executions. The manager stays `STARTED`. |
 
-- **One-shot lifecycle**: a manager is started once and stopped once. `start()` after `stop()` does nothing, and the start functions have no effect on a manager that is not `STARTED`, including while it is `STOPPING`.
-- **Unknown names** in `removeTask`, `startTask` and `stopTask` log a warning (`Scheduled task '<name>' not found`) instead of throwing.
+- **One-shot lifecycle**: a manager is started once and stopped once. `start()` after `stop()` does nothing.
+- **Concurrent stops are the caller's responsibility**: `stop()` returns immediately in any state other than `STARTED`, including `STOPPING`. A second `stop()` while the first is still waiting for running executions resolves before the manager is `STOPPED`. This is intentional and matches `MiddlewareManager`; the runtime only stops the manager once, behind the `Server` / `Client` lifecycle.
+- **Unknown names** in `removeTask` log a warning (`Scheduled task '<name>' not found`) instead of throwing.
 - **Graceful stop with a limit**: stopping a task waits for its running execution, at most `stopTimeout` ms. When the limit passes, the manager logs `Scheduled task '<name>' did not stop within <n>ms` and stops waiting; the task then stops when its execution finishes.
 
 ### ScheduledTask
@@ -106,8 +103,9 @@ State transitions:
 - **Unref'd timeouts on Node.js only**: `.unref()` keeps scheduled tasks from holding the Node.js process open. Browsers return a number from `setTimeout`, so `unref` is only called when the timeout is an object; the package is part of the `jitar/client` bundle.
 - **Errors don't stop the loop**: failures are logged as warnings and the task keeps running at its interval.
 - **Tasks by name**: the manager identifies tasks by a unique name and never hands out the `ScheduledTask`, so callers can't change it. The names are the basis for exposing the task list later.
+- **Minimal public API**: only what the runtime uses is public (`start`, `stop`, `state`, `createTask`, `removeTask`). Starting and stopping all tasks is private to the lifecycle. Starting or stopping a single task by name is left out until it's needed (for example for the task list); add it back then, together with its tests.
 - **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (it is the last, infallible step of the `Server` / `Client` start). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail.
-- **Interval validation is deferred**: an interval of `0`, a negative or a too large value makes a task run about every millisecond (see `REVIEW_RESULTS.md` → BUG-01). It will be validated once the manager is available to Jitar users.
+- **Interval validation is deferred**: `setTimeout` clamps an interval of `0`, a negative value, `NaN` or a value above `2147483647` to about 1 ms, so such a task runs continuously. The same applies to `stopTimeout`. Neither is validated yet, because the manager is only used internally by the runtime and the intervals are controlled by Jitar itself. Validation must be added before the `ScheduleManager` is made available to Jitar users (see `REVIEW_RESULTS.md` → BUG-01).
 
 ## Coding Conventions
 

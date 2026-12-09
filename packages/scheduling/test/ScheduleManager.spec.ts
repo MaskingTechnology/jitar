@@ -182,10 +182,11 @@ describe('ScheduleManager', () =>
             const startedManager = SCHEDULE_MANAGERS.STARTED();
 
             await startedManager.removeTask(VALUES.FIRST_NAME);
-            startedManager.startAllTasks();
+            startedManager.createTask(VALUES.FIRST_NAME, TASKS.NEW.execute, VALUES.CUSTOM_INTERVAL);
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
             expect(TASKS.FIRST.executions).toBe(0);
+            expect(TASKS.NEW.executions).toBe(1);
             expect(TASKS.SECOND.executions).toBe(1);
         });
 
@@ -197,108 +198,6 @@ describe('ScheduleManager', () =>
 
             expect(writer.lastMethod).toBe('warn');
             expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.UNKNOWN_NAME}' not found`);
-        });
-    });
-
-    describe('.startTask(name)', () =>
-    {
-        it('should start a stopped task', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-            await startedManager.stopTask(VALUES.FIRST_NAME);
-
-            startedManager.startTask(VALUES.FIRST_NAME);
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.FIRST.executions).toBe(1);
-        });
-
-        it('should not start the task while the manager is stopping', async () =>
-        {
-            const slowManager = SCHEDULE_MANAGERS.SLOW();
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-            const promise = slowManager.stop();
-
-            slowManager.startTask(VALUES.SLOW_NAME);
-            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION + VALUES.CUSTOM_INTERVAL);
-            await promise;
-
-            expect(TASKS.SLOW.executions).toBe(1);
-        });
-
-        it('should log a warning when the task is unknown', () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-
-            startedManager.startTask(VALUES.UNKNOWN_NAME);
-
-            expect(writer.lastMethod).toBe('warn');
-            expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.UNKNOWN_NAME}' not found`);
-        });
-    });
-
-    describe('.stopTask(name)', () =>
-    {
-        it('should only stop the task', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-
-            await startedManager.stopTask(VALUES.FIRST_NAME);
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.FIRST.executions).toBe(0);
-            expect(TASKS.SECOND.executions).toBe(1);
-        });
-
-        it('should log a warning when the task is unknown', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-
-            await startedManager.stopTask(VALUES.UNKNOWN_NAME);
-
-            expect(writer.lastMethod).toBe('warn');
-            expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.UNKNOWN_NAME}' not found`);
-        });
-    });
-
-    describe('.startAllTasks()', () =>
-    {
-        it('should start all stopped tasks', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-            await startedManager.stopAllTasks();
-
-            startedManager.startAllTasks();
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.FIRST.executions).toBe(1);
-            expect(TASKS.SECOND.executions).toBe(1);
-        });
-
-        it('should not start the tasks when the manager is not started', async () =>
-        {
-            const createdManager = SCHEDULE_MANAGERS.CREATED();
-
-            createdManager.startAllTasks();
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.FIRST.executions).toBe(0);
-            expect(TASKS.SECOND.executions).toBe(0);
-        });
-    });
-
-    describe('.stopAllTasks()', () =>
-    {
-        it('should stop all tasks and keep the manager started', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-
-            await startedManager.stopAllTasks();
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(startedManager.state).toBe(States.STARTED);
-            expect(TASKS.FIRST.executions).toBe(0);
-            expect(TASKS.SECOND.executions).toBe(0);
         });
     });
 });

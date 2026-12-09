@@ -37,7 +37,7 @@ export default class ScheduleManager
 
         this.#state = States.STARTED;
 
-        this.startAllTasks();
+        this.#startAllTasks();
     }
 
     async stop(): Promise<void>
@@ -49,7 +49,7 @@ export default class ScheduleManager
 
         this.#state = States.STOPPING;
 
-        await this.stopAllTasks();
+        await this.#stopAllTasks();
 
         this.#state = States.STOPPED;
     }
@@ -88,57 +88,16 @@ export default class ScheduleManager
         await this.#stopScheduledTask(scheduledTask);
     }
 
-    startTask(name: string): void
+    #startAllTasks(): void
     {
-        if (this.#state !== States.STARTED)
-        {
-            return;
-        }
-
-        const scheduledTask = this.#getScheduledTask(name);
-
-        scheduledTask?.start();
-    }
-
-    async stopTask(name: string): Promise<void>
-    {
-        const scheduledTask = this.#getScheduledTask(name);
-
-        if (scheduledTask === undefined)
-        {
-            return;
-        }
-
-        await this.#stopScheduledTask(scheduledTask);
-    }
-
-    startAllTasks(): void
-    {
-        if (this.#state !== States.STARTED)
-        {
-            return;
-        }
-
         this.#scheduledTasks.forEach(scheduledTask => scheduledTask.start());
     }
 
-    async stopAllTasks(): Promise<void>
+    async #stopAllTasks(): Promise<void>
     {
         const promises = [...this.#scheduledTasks.values()].map(scheduledTask => this.#stopScheduledTask(scheduledTask));
 
         await Promise.all(promises);
-    }
-
-    #getScheduledTask(name: string): ScheduledTask | undefined
-    {
-        const scheduledTask = this.#scheduledTasks.get(name);
-
-        if (scheduledTask === undefined)
-        {
-            this.#logger.warn(`Scheduled task '${name}' not found`);
-        }
-
-        return scheduledTask;
     }
 
     async #stopScheduledTask(scheduledTask: ScheduledTask): Promise<void>
@@ -159,5 +118,17 @@ export default class ScheduleManager
         {
             this.#logger.warn(`Scheduled task '${scheduledTask.name}' did not stop within ${this.#stopTimeout}ms`);
         }
+    }
+
+    #getScheduledTask(name: string): ScheduledTask | undefined
+    {
+        const scheduledTask = this.#scheduledTasks.get(name);
+
+        if (scheduledTask === undefined)
+        {
+            this.#logger.warn(`Scheduled task '${name}' not found`);
+        }
+
+        return scheduledTask;
     }
 }
