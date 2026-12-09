@@ -31,7 +31,7 @@ flowchart LR
         ER["@jitar/errors<br/>ServerError, NotFound, Unauthorized, NotImplemented"]
         EX["@jitar/execution<br/>Runner, Request, Response, ExecutionManager"]
         HE["@jitar/health<br/>HealthManager"]
-        SC["@jitar/scheduling<br/>ScheduleManager, ScheduledTask"]
+        SC["@jitar/scheduling<br/>ScheduleManager"]
         SE["@jitar/serialization<br/>Serializer"]
         SO["@jitar/sourcing<br/>File, SourcingManager"]
     end
@@ -254,7 +254,7 @@ sequenceDiagram
     LG->>WM: addWorker → UUID + add to balancer per procedure
     WM-->>LW: id
 
-    loop every reportInterval (ScheduledTask)
+    loop every reportInterval (task "worker report")
         LW->>RG: reportWorker(id, state, trustKey)
         RG->>LG: reportWorker → RW.reportState(state)
         alt UnknownWorker (NotFound)
@@ -262,7 +262,7 @@ sequenceDiagram
         end
     end
 
-    loop every monitorInterval (ScheduledTask)
+    loop every monitorInterval (task "worker monitor")
         WM->>RW: updateState() (time since last report)
         alt STOPPED
             WM->>WM: removeWorker(id), drop empty balancers
@@ -367,7 +367,7 @@ stateDiagram-v2
 - **Dependencies injected**: health, schedule, execution, sourcing managers and serializer come from the runtime; services create only their own `StateManager` / `TrustKeyComparer`.
 - **`#private` fields + getters**, `readonly` where possible.
 - **Constants as `as const` objects** with a derived union type (`States`/`State`, `PoolStates`, `HeaderKeys`, `DataEncodings`).
-- **Scheduled work** (worker reports, gateway monitoring) runs through `ScheduledTask`s from `@jitar/scheduling`.
+- **Scheduled work** (worker reports, gateway monitoring) runs as named tasks of the `ScheduleManager` from `@jitar/scheduling`. A task is only created when it needs to run (`WorkerManager.start()` creates `worker monitor`, a `LocalWorker` creates `worker report` after registering) and removed when it stops (`WorkerManager.stop()`, deregistering), which waits for a running execution.
 
 ## Design decisions
 

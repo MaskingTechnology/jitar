@@ -168,6 +168,8 @@ flowchart TD
     F --> S[new Server]
 ```
 
+- **Schedule manager**: the builders create the `ScheduleManager` and hand it to the services and the `Server` / `Client`, which start it last and stop it first. Services only create a task when it needs to run (a gateway monitor on start, a worker report after registering); a task created before the manager starts runs once it starts.
+
 - **Uniform shape**: every service type becomes a `LocalProxy`; unused roles are filled with `DummyProvider` / `DummyRunner` (Null Object).
 - **Worker-based services** get an `ExecutionManager` loaded from `./<segment>.segment.js` files, plus `jitarSegment`, and a `Serializer` with an `ExecutionClassResolver`.
 - **Filenames are normalized**: setUp, tearDown, middleware and health check names get a `.js` extension when missing.
@@ -186,7 +188,7 @@ flowchart LR
     A --> H["ScheduleManager<br/>(Logger, default WARN)"]
     B --> I["RemoteGateway"]
     I & D & F & G & H --> J[LocalWorker]
-    J & E --> K[new Client]
+    J & E & H --> K[new Client]
 ```
 
 - Synchronous; modules are sourced from the remote server, not from disk.
@@ -298,12 +300,13 @@ sequenceDiagram
         Note over S: failures logged as warnings,<br/>original error rethrown
     else all ok
         S->>MM: addMiddleware(RunnerMiddleware(proxy))
+        S->>S: ScheduleManager.start() — last, so tasks only run once everything is started
     end
 ```
 
 - **Wait, then roll back**: `Promise.allSettled` ensures nothing is still starting while rolling back.
 - **Best effort**: every roll back step runs; the original error is the one reported (wrapped in `StartingServerFailed`).
-- **Teardown order** is the reverse of start: middleware + proxy, then tearDown scripts.
+- **Teardown order** is the reverse of start: first the `ScheduleManager` (waits up to its `stopTimeout`, 5 s by default, for running tasks; a task still running after that keeps running while shutdown proceeds), then middleware + proxy, then tearDown scripts. A failed start never starts the schedule manager, so the roll back leaves it alone.
 - `Client` follows the same pattern without resources and without logging (no logger).
 
 ### Error handling

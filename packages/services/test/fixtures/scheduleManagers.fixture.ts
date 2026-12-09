@@ -1,31 +1,24 @@
 
 import { Logger, LogLevels } from '@jitar/logging';
-import { ScheduledTask, ScheduleManager } from '@jitar/scheduling';
+import { ScheduleManager } from '@jitar/scheduling';
 
 type Task = () => Promise<void>;
 
 const logger = new Logger(LogLevels.FATAL);
 
 // Never runs on its own, the tests execute it when needed
-export class TestScheduledTask extends ScheduledTask
+export class TestScheduledTask
 {
     readonly #task: Task;
 
-    #started = false;
+    #started = true;
 
-    constructor(task: Task, interval?: number)
+    constructor(task: Task)
     {
-        super(logger, task, interval);
-
         this.#task = task;
     }
 
     get started() { return this.#started; }
-
-    start(): void
-    {
-        this.#started = true;
-    }
 
     stop(): void
     {
@@ -40,21 +33,31 @@ export class TestScheduledTask extends ScheduledTask
 
 export class TestScheduleManager extends ScheduleManager
 {
-    readonly #tasks: TestScheduledTask[] = [];
+    readonly #tasks = new Map<string, TestScheduledTask>();
+
+    #lastTask: TestScheduledTask | undefined;
 
     constructor()
     {
         super(logger);
     }
 
-    get lastTask() { return this.#tasks.at(-1) as TestScheduledTask; }
+    get lastTask() { return this.#lastTask as TestScheduledTask; }
 
-    create(task: Task, interval?: number): TestScheduledTask
+    get hasTask() { return this.#lastTask !== undefined; }
+
+    createTask(name: string, task: Task): void
     {
-        const scheduledTask = new TestScheduledTask(task, interval);
+        const scheduledTask = new TestScheduledTask(task);
 
-        this.#tasks.push(scheduledTask);
+        this.#tasks.set(name, scheduledTask);
+        this.#lastTask = scheduledTask;
+    }
 
-        return scheduledTask;
+    async removeTask(name: string): Promise<void>
+    {
+        this.#tasks.get(name)?.stop();
+
+        this.#tasks.delete(name);
     }
 }

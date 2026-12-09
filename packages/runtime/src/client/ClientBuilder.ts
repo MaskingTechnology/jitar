@@ -48,7 +48,7 @@ export default class ClientBuilder
 
         const worker = this.#buildWorker(remoteUrl, remote, healthManager, executionManager, serializer, scheduleManager);
 
-        return new Client({ worker, middlewareManager });
+        return new Client({ worker, middlewareManager, scheduleManager });
     }
 
     #buildHealthManager(sourcingManager: RemoteSourcingManager): HealthManager

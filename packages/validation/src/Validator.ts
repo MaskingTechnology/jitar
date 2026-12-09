@@ -1,7 +1,7 @@
 
 import type ValidationResult from './types/ValidationResult';
 import type ValidationScheme from './types/ValidationScheme';
-import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, PrimitiveValidation } from './types/ValidationScheme';
+import type { EnumValidation, FieldValidation, GroupValidation, ListValidation, NumberValidation } from './types/ValidationScheme';
 
 type Data = Record<string, unknown>;
 
@@ -76,9 +76,9 @@ export default class Validator
             case 'string':
                 return this.#validateString(key, value, errors);
             case 'integer':
-                return this.#validateInteger(key, value, errors);
+                return this.#validateInteger(key, value, scheme, errors);
             case 'real':
-                return this.#validateReal(key, value, errors);
+                return this.#validateReal(key, value, scheme, errors);
             case 'boolean':
                 return this.#validateBoolean(key, value, errors);
             case 'url':
@@ -100,19 +100,40 @@ export default class Validator
         }
     }
 
-    #validateInteger(key: string, value: unknown, errors: string[]): void
+    #validateInteger(key: string, value: unknown, scheme: NumberValidation, errors: string[]): void
     {
         if (typeof value !== 'number' || Number.isInteger(value) === false)
         {
             errors.push(`Field '${key}' is not an integer`);
+
+            return;
         }
+
+        this.#validateRange(key, value, scheme, errors);
     }
 
-    #validateReal(key: string, value: unknown, errors: string[]): void
+    #validateReal(key: string, value: unknown, scheme: NumberValidation, errors: string[]): void
     {
         if (typeof value !== 'number')
         {
             errors.push(`Field '${key}' is not a real number`);
+
+            return;
+        }
+
+        this.#validateRange(key, value, scheme, errors);
+    }
+
+    #validateRange(key: string, value: number, scheme: NumberValidation, errors: string[]): void
+    {
+        if (scheme.minimum !== undefined && value < scheme.minimum)
+        {
+            errors.push(`Field '${key}' is less than ${scheme.minimum}`);
+        }
+
+        if (scheme.maximum !== undefined && value > scheme.maximum)
+        {
+            errors.push(`Field '${key}' is greater than ${scheme.maximum}`);
         }
     }
 
@@ -153,7 +174,7 @@ export default class Validator
             return;
         }
 
-        const itemScheme: PrimitiveValidation = { ...scheme.items, required: true };
+        const itemScheme: FieldValidation = { ...scheme.items, required: true };
 
         for (const [itemIndex, itemValue] of value.entries())
         {

@@ -73,7 +73,7 @@ export default class LocalGateway implements Gateway
 
     async #stopManagers(): Promise<void>
     {
-        this.#workerManager.stop();
+        await this.#workerManager.stop();
 
         await this.#healthManager.stop();
     }

@@ -308,6 +308,7 @@ flowchart LR
 - Type, validation scheme and defaults for one configuration live in **one file**, so a field is added in one place.
 - Nested sections are validated by embedding sub-schemes as `{ type: 'group', fields: subScheme }`.
 - Fields are optional in the scheme unless `required: true`; the TypeScript type mirrors that with `?`.
+- Numbers that a consumer can only use within a range carry `minimum` / `maximum` in the scheme, so the user gets the error at start-up instead of odd runtime behavior. Shared limits are a constant in `definitions/` (e.g. `IntervalLimits` for `monitorInterval` and `reportInterval`, which become `setTimeout` delays).
 
 ### Validate, then shape
 

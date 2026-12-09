@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { InvalidVersionNumber, Request, RunModes, StatusCodes, Version } from '@jitar/execution';
+import { States as ScheduleStates } from '@jitar/scheduling';
 import { ModuleNotLoaded } from '@jitar/sourcing';
 
 import LifecycleStates from '../../src/definitions/LifecycleStates';
@@ -15,7 +16,7 @@ import StartingServerFailed from '../../src/server/errors/StartingServerFailed';
 import StoppingServerFailed from '../../src/server/errors/StoppingServerFailed';
 import type Server from '../../src/server/Server';
 
-import { ADD_WORKER_REQUESTS, ERRORS, FILES, GLOBALS, MIDDLEWARES, PROVIDERS, REMOVE_WORKER_REQUESTS, REPORT_WORKER_REQUESTS, RUN_REQUESTS, SERVERS, SOURCING_MANAGERS, VALUES, WRITERS, resetGlobals } from './fixtures';
+import { ADD_WORKER_REQUESTS, ERRORS, FILES, GLOBALS, MIDDLEWARES, PROVIDERS, REMOVE_WORKER_REQUESTS, REPORT_WORKER_REQUESTS, RUN_REQUESTS, SERVER_SCHEDULE_MANAGERS, SERVERS, SOURCING_MANAGERS, VALUES, WRITERS, resetGlobals } from './fixtures';
 
 // Only one server can be built per process (see the runtime globals), and a stopped server keeps them.
 // The lifecycle tests build their own server and reset the globals afterwards. The operations are tested
@@ -73,6 +74,15 @@ describe('server/Server', () =>
             expect(resourcesFailingServer.state).toBe(LifecycleStates.STOPPED);
         });
 
+        it('should start the schedule manager', async () =>
+        {
+            const scheduleStartingServer = SERVERS.SCHEDULE_STARTING();
+
+            await scheduleStartingServer.start();
+
+            expect(SERVER_SCHEDULE_MANAGERS.STARTED.state).toBe(ScheduleStates.STARTED);
+        });
+
         it('should only start once when started twice', async () =>
         {
             const doubleStartServer = SERVERS.DOUBLE_START();
@@ -98,13 +108,14 @@ describe('server/Server', () =>
             expect(restartServer.state).toBe(LifecycleStates.STOPPED);
         });
 
-        it('should roll back and run the tear down scripts when the proxy fails to start', async () =>
+        it('should roll back, run the tear down scripts and not start the schedule manager when the proxy fails to start', async () =>
         {
             const promise = SERVERS.PROXY_START_FAILING().start();
 
             await expect(promise).rejects.toEqual(new StartingServerFailed(ERRORS.START));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.START);
             expect(SOURCING_MANAGERS.START_ROLLBACK.imported).toEqual(['setUp.js', 'tearDown.js']);
+            expect(SERVER_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.CREATED);
         });
 
         it('should not run the tear down scripts when a set up script fails', async () =>
@@ -157,6 +168,16 @@ describe('server/Server', () =>
             await stoppedServer.stop();
 
             expect(GLOBALS.RUN).toBeDefined();
+        });
+
+        it('should stop the schedule manager', async () =>
+        {
+            const scheduleStoppingServer = SERVERS.SCHEDULE_STOPPING();
+            await scheduleStoppingServer.start();
+
+            await scheduleStoppingServer.stop();
+
+            expect(SERVER_SCHEDULE_MANAGERS.STOPPED.state).toBe(ScheduleStates.STOPPED);
         });
 
         it('should throw and be stopped when the tear down fails', async () =>
