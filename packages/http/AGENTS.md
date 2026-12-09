@@ -67,7 +67,7 @@ The client-side provides an HTTP-based implementation of the `Remote` interface,
 Implements the `Remote` interface. Key responsibilities:
 
 - **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`. Redirects are not followed (`redirect: 'manual'`); see the redirect decision below for the browser limitation.
-- **`provide(filename)`** — Retrieves a static file from the server (each path segment of the filename is URL-encoded), inferring the content type from the response headers (defaults to `application/octet-stream`).
+- **`provide(filename)`** — Retrieves a static file from the server (each path segment of the filename is URL-encoded), inferring the content type from the response headers (defaults to `application/octet-stream`). Server-only: it creates the content with the Node.js `Buffer`; see the decision below.
 - **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
 - **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
 - **`reportWorker(id, state, trustKey?)`** — Reports a worker's state.
@@ -142,6 +142,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 - **Proxy-aware by default**: `proxied` defaults to `true`; forwarding headers are only added manually when the server is not behind a reverse proxy.
 - **Dry runs over OPTIONS**: `OPTIONS /rpc/*procedure` maps to `RunModes.DRY`.
 - **Redirects only work for direct browser requests**: `HttpServer` responds with a 302 when a procedure's response has a `location` header, which works when a browser calls `GET /rpc/<fqn>` directly. `HttpRemote.run` does not follow redirects (`redirect: 'manual'`). In Node.js it returns the 302 with its `location` header, but in browsers the Fetch standard returns an opaque redirect instead: status `0` and no readable headers. A procedure that redirects, called through `jitar/client`, therefore gives a `Response` with status `0` and no `location`. This is a known limitation, not verified in a browser; see BUG-07 in `REVIEW_RESULTS.md` for the alternatives (failing with a clear error, or sending the location in a Jitar header).
+- **`HttpRemote.provide` is server-only**: `HttpRemote` is part of the browser bundle (`jitar/client` exports `HttpRemoteBuilder`), but `provide` creates the file content with `Buffer.from`, which does not exist in browsers. This is accepted, because the browser client only calls `run`; `provide` is only used on the server (a proxy fetching files from a remote repository). The `Buffer` comes from the `File` model of `@jitar/sourcing`, whose content is `Buffer | string`. Making `provide` browser-safe means changing that model to `Uint8Array | string`; see ARC-04 in `REVIEW_RESULTS.md`. Do not call `provide` from client-side code.
 
 ## Coding Conventions
 
