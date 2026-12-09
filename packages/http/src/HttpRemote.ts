@@ -133,7 +133,7 @@ export default class HttpRemote implements Remote
         headersObject[HeaderKeys.JITAR_PROCEDURE_VERSION] = versionString;
 
         const remoteUrl = `${this.#url}/rpc/${request.fqn}`;
-        const body = await this.#createRequestBody(argsObject);
+        const body = JSON.stringify(argsObject);
         const options: RequestInit =
         {
             method: 'POST',
@@ -203,11 +203,6 @@ export default class HttpRemote implements Remote
         return response.status < 200 || response.status > 399;
     }
 
-    async #createRequestBody(body: unknown): Promise<string>
-    {
-        return JSON.stringify(body);
-    }
-
     async #getResponseResult(response: Response): Promise<unknown>
     {
         const contentType = response.headers.get(HeaderKeys.JITAR_CONTENT_TYPE)
@@ -245,13 +240,6 @@ export default class HttpRemote implements Remote
 
     #createResponseHeaders(response: Response): Map<string, string>
     {
-        const headers = new Map();
-
-        for (const [name, value] of response.headers)
-        {
-            headers.set(name, value);
-        }
-
-        return headers;
+        return new Map(response.headers);
     }
 }

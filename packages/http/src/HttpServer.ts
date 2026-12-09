@@ -339,14 +339,7 @@ export default class HttpServer
 
     #extractQueryArguments(request: Request): Record<string, unknown>
     {
-        const args: Record<string, unknown> = {};
-
-        for (const [key, value] of Object.entries(request.query))
-        {
-            args[key] = value;
-        }
-
-        return args;
+        return { ...request.query };
     }
 
     #extractBodyArguments(request: Request): Record<string, unknown>
