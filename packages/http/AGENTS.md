@@ -116,7 +116,7 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
 
 - **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces body size limits, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
 
-- **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out connection-specific headers like `connection`, `content-length`, `accept-encoding`, `user-agent`, `keep-alive`). Worker requests are validated with `Validator` (400 on validation errors).
+- **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out the headers in `IgnoredHeaderKeys`, so they are never forwarded to a remote worker). Worker requests are validated with `Validator` (400 on validation errors).
 
 - **Response transformation** — Maps the internal `ServerResponse` to an HTTP response, handling content type mapping (boolean, number, undefined, null → `text/plain`), status codes (302 when a `location` header is present), and result serialization. The original content type is always passed in `x-jitar-content-type`.
 
@@ -157,7 +157,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 | `Defaults` | Default configuration values (port, body limit, proxied flag) |
 | `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.). `JITAR_TRUST_KEY` takes its value from `HeaderKeys` of `@jitar/services`, which owns the trust key and which the runtime uses too |
 | `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
-| `IgnoredHeaderKeys` | Headers to exclude from forwarding (connection, content-length, accept-encoding, user-agent, keep-alive) |
+| `IgnoredHeaderKeys` | Headers to exclude from forwarding: connection, content-length, accept-encoding, user-agent, and the hop-by-hop headers (keep-alive, transfer-encoding, te, trailer, upgrade, proxy-connection, expect). `host` is kept on purpose: procedures may read it, and fetch replaces it when forwarding |
 | `HttpConfiguration` | Configuration type for the HTTP server |
 
 ## Errors

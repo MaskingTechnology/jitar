@@ -138,6 +138,23 @@ describe('HttpServer', () =>
             expect(Object.keys(passedHeaders)).not.toContain('user-agent');
         });
 
+        it('should not pass on the hop-by-hop headers', async () =>
+        {
+            const headers = { ...JSON_HEADERS, ...VALUES.HOP_BY_HOP_HEADERS };
+
+            // A stream body is sent chunked, which adds the transfer-encoding header
+            const body = ReadableStream.from([new TextEncoder().encode('{}')]);
+
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers, body, duplex: 'half' } as RequestInit);
+
+            const { headers: passedHeaders } = defaultMemoryServer.lastRequest as { headers: Record<string, string> };
+
+            expect(Object.keys(passedHeaders)).not.toContain('transfer-encoding');
+            expect(Object.keys(passedHeaders)).not.toContain('te');
+            expect(Object.keys(passedHeaders)).not.toContain('trailer');
+            expect(Object.keys(passedHeaders)).not.toContain('proxy-connection');
+        });
+
         it('should pass on the forwarding headers when proxied', async () =>
         {
             const headers = { ...JSON_HEADERS, 'x-forwarded-host': 'proxy.host' };

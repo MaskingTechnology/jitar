@@ -44,6 +44,14 @@ export const VALUES =
 
     REDIRECT_LOCATION: 'https://other.remote',
 
+    // The hop-by-hop headers that fetch can send; it adds transfer-encoding itself for a stream body
+    HOP_BY_HOP_HEADERS:
+    {
+        'te': 'trailers',
+        'trailer': 'x-checksum',
+        'proxy-connection': 'keep-alive'
+    },
+
     // Every server gets its own port, so they can run side by side
     PORTS:
     {
