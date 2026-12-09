@@ -1,6 +1,6 @@
 # @jitar/scheduling — Architecture
 
-High-level architecture of the scheduling package. For conventions and commands, see [`AGENTS.md`](./AGENTS.md).
+High-level architecture of the scheduling package. For agent instructions and test conventions, see [`AGENTS.md`](./AGENTS.md).
 
 ## Purpose
 
