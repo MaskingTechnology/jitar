@@ -108,10 +108,8 @@ export default class ClassSerializer extends ValueSerializer
         {
             const name = property.key;
 
-            if (excludeNames.includes(name) || model.canRead(name) === false)
+            if (this.#isSerializableField(model, excludeNames, name) === false)
             {
-                // Fields set via the constructor or that can't be read are ignored.
-
                 continue;
             }
 
@@ -137,29 +135,37 @@ export default class ClassSerializer extends ValueSerializer
             throw new InvalidClass(object.key);
         }
 
-        const args = await this.#deserializeConstructor(clazz, object.args, context);
+        const model = reflector.fromClass(clazz, true);
+        const parameterNames = this.#extractConstructorParameters(model);
+
+        const args = await this.#deserializeConstructor(model, object.args, context);
 
         const instance = reflector.createInstance(clazz, args) as SerializableObject;
 
-        for (const [name, fieldValue] of Object.entries(object.fields))
+        await this.#deserializeFields(model, parameterNames, object.fields, instance, context);
+
+        return instance;
+    }
+
+    async #deserializeFields(model: ESClass, excludeNames: (string | undefined)[], fields: SerializableObject, instance: SerializableObject, context: SerializationContext): Promise<void>
+    {
+        for (const [name, fieldValue] of Object.entries(fields))
         {
-            if (name === '__proto__')
+            if (this.#isSerializableField(model, excludeNames, name) === false)
             {
-                // JSON.parse creates __proto__ as an own key, and assigning it would replace the prototype
-                // of the instance (and so remove its methods).
+                // The input can contain any key, so only the fields serialization writes are assigned. Any other
+                // key (unknown, read-only, a constructor parameter or __proto__) is ignored, so a client can't
+                // add properties (mass assignment), and fields of an older or newer class version don't break the call.
 
                 continue;
             }
 
             instance[name] = await this.deserializeOther(fieldValue, context);
         }
-
-        return instance;
     }
 
-    async #deserializeConstructor(clazz: Function, args: SerializableObject, context: SerializationContext): Promise<unknown[]>
+    async #deserializeConstructor(model: ESClass, args: SerializableObject, context: SerializationContext): Promise<unknown[]>
     {
-        const model = reflector.fromClass(clazz, true);
         const constructor = model.construct;
         const parameters = constructor?.parameters ?? [];
 
@@ -188,5 +194,14 @@ export default class ClassSerializer extends ValueSerializer
         }
 
         return values;
+    }
+
+    #isSerializableField(model: ESClass, excludeNames: (string | undefined)[], name: string): boolean
+    {
+        // Fields set via the constructor or that can't be read and written are not serialized.
+
+        return model.canWrite(name)
+            && model.canRead(name)
+            && excludeNames.includes(name) === false;
     }
 }

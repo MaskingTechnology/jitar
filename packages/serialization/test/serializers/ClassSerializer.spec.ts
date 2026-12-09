@@ -159,6 +159,28 @@ describe('serializers/ClassSerializer', () =>
             expect(result.a).toBe(1);
         });
 
+        it('should ignore fields the class does not declare', async () =>
+        {
+            const result = await serializer.deserialize(CLASSES.UNKNOWN_FIELD_SERIALIZED);
+
+            expect(Object.hasOwn(result, 'isAdmin')).toBeFalsy();
+            expect(result).toStrictEqual(CLASSES.DATA_INSTANCE);
+        });
+
+        it('should ignore read-only fields', async () =>
+        {
+            const result = await serializer.deserialize(CLASSES.READ_ONLY_FIELD_SERIALIZED);
+
+            expect(result).toStrictEqual(CLASSES.CONSTRUCTED_INSTANCE);
+        });
+
+        it('should ignore fields that are set by the constructor', async () =>
+        {
+            const result = await serializer.deserialize(CLASSES.CONSTRUCTOR_FIELD_SERIALIZED);
+
+            expect(result).toStrictEqual(CLASSES.NESTED_INSTANCE);
+        });
+
         it('should throw when the key only exists as a global', async () =>
         {
             const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED);

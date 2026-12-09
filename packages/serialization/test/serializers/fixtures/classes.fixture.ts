@@ -130,6 +130,11 @@ const serializedGlobalOnlyClass = { serialized: true, name: 'class', key: 'Funct
 // JSON.parse creates __proto__ as an own key, which must never replace the prototype of the instance
 const serializedPrototypeKeyClass = JSON.parse('{ "serialized": true, "name": "class", "key": "Data", "args": {}, "fields": { "__proto__": [], "a": 1 } }');
 
+// Only the fields serialization writes are assigned, any other key from the input is ignored
+const serializedUnknownFieldClass = { serialized: true, name: 'class', key: 'Data', args: {}, fields: { a: 1, b: true, isAdmin: true } };
+const serializedReadOnlyFieldClass = { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { a: 99, c: 'hello' } };
+const serializedConstructorFieldClass = { serialized: true, name: 'class', key: 'Nested', args: { '0': 'hello', '1': { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { c: 'hello' } } }, fields: { name: 'other' } };
+
 const nonObject = 42;
 const nonClassObject = new Object();
 const notSerialized = { name: 'class', key: 'Unserialized', args: {}, fields: {} };
@@ -160,6 +165,9 @@ export const CLASSES =
     GLOBAL_NAMED_SERIALIZED: serializedGlobalNamedClass,
     GLOBAL_ONLY_SERIALIZED: serializedGlobalOnlyClass,
     PROTOTYPE_KEY_SERIALIZED: serializedPrototypeKeyClass,
+    UNKNOWN_FIELD_SERIALIZED: serializedUnknownFieldClass,
+    READ_ONLY_FIELD_SERIALIZED: serializedReadOnlyFieldClass,
+    CONSTRUCTOR_FIELD_SERIALIZED: serializedConstructorFieldClass,
     NON_OBJECT: nonObject,
     NON_CLASS_OBJECT: nonClassObject,
     NOT_SERIALIZED: notSerialized,
