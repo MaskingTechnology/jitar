@@ -10,6 +10,7 @@ import Defaults from './definitions/Defaults';
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
+import StatusCodes from './definitions/StatusCodes';
 
 import InvalidPath from './errors/InvalidPath';
 import InvalidWorkerRequest from './errors/InvalidWorkerRequest';
@@ -85,6 +86,8 @@ export default class HttpServer
         this.#app.get('/health', (request, response) => this.#getHealth(request, response));
         this.#app.get('/health/status', (request, response) => this.#isHealthy(request, response));
 
+        // Registered before GET, because Express routes a HEAD request to the GET handler, which would run the procedure
+        this.#app.head('/rpc/*procedure', (request, response) => this.#rejectMethod(response));
         this.#app.get('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractQueryArguments(request), RunModes.NORMAL));
         this.#app.post('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.NORMAL));
         this.#app.options('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.DRY));
@@ -205,6 +208,13 @@ export default class HttpServer
         const serverResponse = await this.#server.isHealthy();
 
         return this.#transformResponse(response, serverResponse);
+    }
+
+    #rejectMethod(response: Response): Response
+    {
+        response.setHeader(HeaderKeys.ALLOW, HeaderValues.RPC_METHODS);
+
+        return response.status(StatusCodes.METHOD_NOT_ALLOWED).end();
     }
 
     // The route decides where the arguments come from (query or body) and how to run (normal or dry)

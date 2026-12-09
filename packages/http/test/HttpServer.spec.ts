@@ -151,6 +151,18 @@ describe('HttpServer', () =>
         });
     });
 
+    describe('HEAD /rpc/*procedure', () =>
+    {
+        it('should respond with method not allowed without running the procedure', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/headNotRun`, { method: 'HEAD' });
+
+            expect(response.status).toBe(405);
+            expect(response.headers.get('allow')).toBe('GET, POST, OPTIONS');
+            expect(defaultMemoryServer.lastRequest).not.toMatchObject({ fqn: 'headNotRun' });
+        });
+    });
+
     describe('POST /rpc/*procedure', () =>
     {
         it('should run the procedure with the body arguments', async () =>

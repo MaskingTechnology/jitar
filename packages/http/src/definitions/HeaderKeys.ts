@@ -3,6 +3,7 @@ import { HeaderKeys as ServiceHeaderKeys } from '@jitar/services';
 
 const HeaderKeys =
 {
+    ALLOW: 'allow',
     CONTENT_TYPE: 'content-type',
     CONTENT_LENGTH: 'content-length',
     CONTENT_TYPE_OPTIONS: 'x-content-type-options',
