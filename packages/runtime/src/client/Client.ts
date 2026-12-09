@@ -133,6 +133,9 @@ export default class Client extends Runtime
 
         const runnerMiddleware = new RunnerMiddleware(this.#worker);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
+
+        // Started last, so scheduled tasks only run once everything they use is started
+        this.#scheduleManager.start();
     }
 
     async #tearDown(): Promise<void>
@@ -151,9 +154,6 @@ export default class Client extends Runtime
     {
         // Best effort: both stops run, even when one fails. Failures are ignored (the client has no logger),
         // so the error that made the start fail is the one that gets reported.
-        // Stopping the schedule manager never fails, and goes first so no scheduled task runs against a stopping service.
-        await this.#scheduleManager.stop();
-
         await Promise.allSettled(
         [
             this.#middlewareManager.stop(),

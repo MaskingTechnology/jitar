@@ -90,8 +90,8 @@ src/
 
 ### Client
 
-- Wraps a `LocalWorker` (connected to a `RemoteGateway`), a `MiddlewareManager` and the `ScheduleManager` (started by the `ClientBuilder`); has no trust key.
-- `start()` starts the worker and middleware concurrently, then adds a `RunnerMiddleware` and starts the `RequestPool`. When one start fails, it waits for the other, stops the schedule manager and both (failures ignored, there is no logger) and rethrows the original error. `stop()` stops the pool and the schedule manager, then the middleware and worker concurrently.
+- Wraps a `LocalWorker` (connected to a `RemoteGateway`), a `MiddlewareManager` and the `ScheduleManager` (built by the `ClientBuilder`); has no trust key.
+- `start()` starts the worker and middleware concurrently, then adds a `RunnerMiddleware`, starts the schedule manager and starts the `RequestPool`. When one start fails, it waits for the other, stops both (failures ignored, there is no logger) and rethrows the original error. `stop()` stops the pool and the schedule manager, then the middleware and worker concurrently.
 - `run()` goes through the middleware chain; `runInternal()` goes through the `RequestPool`, which calls `run()`, so client middleware also applies to internal (`__run`) calls.
 
 ### ClientBuilder
@@ -100,8 +100,8 @@ src/
 
 ### Server
 
-- Wraps a `LocalProxy` (provider + runner), a `MiddlewareManager`, a `ResourceManager`, the `ScheduleManager` (started by the `ServerBuilder`) and a `RemoteWorkerBuilder`; the trust key comes from the proxy.
-- `start()` runs the setUp scripts, then starts the middleware and proxy concurrently and adds a `RunnerMiddleware`. When the middleware or proxy start fails, it waits for both, stops the schedule manager, stops them and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back. `stop()` stops the schedule manager first (waiting for running tasks, so none runs against a stopping service), then the middleware and proxy concurrently, then runs the tearDown scripts. Start-up logs the url and, for a `LocalWorker` runner, the RPC procedure names.
+- Wraps a `LocalProxy` (provider + runner), a `MiddlewareManager`, a `ResourceManager`, the `ScheduleManager` (built by the `ServerBuilder`) and a `RemoteWorkerBuilder`; the trust key comes from the proxy.
+- `start()` runs the setUp scripts, then starts the middleware and proxy concurrently, adds a `RunnerMiddleware` and starts the schedule manager last, so scheduled tasks only run once everything is started. When the middleware or proxy start fails, it waits for both, stops them and runs the tearDown scripts (best effort, failures logged as warnings), then throws `StartingServerFailed` with the original error as cause. When a setUp script fails, nothing is rolled back. `stop()` stops the schedule manager first (waiting for running tasks, so none runs against a stopping service), then the middleware and proxy concurrently, then runs the tearDown scripts. Start-up logs the url and, for a `LocalWorker` runner, the RPC procedure names.
 - The operations map onto the transport routes (see `HttpServer` in `@jitar/http`): `getHealth()` (`/health`), `isHealthy()` (`/health/status`), `run(RunRequest)` (`/rpc/*procedure`), `addWorker()` (`POST /workers`), `reportWorker()` (`POST /workers/:id/report`), `removeWorker()` (`DELETE /workers/:id`) and `provide(ProvideRequest)` (`GET /:filename`).
 - Every operation responds `ServerNotStarted` (503) unless the server is `started`, because before start (and after stop) the middleware chain has no runner and requests would seem to succeed. `runInternal()` is not guarded: only procedures on a started server use it.
 - `run()` validates the FQN, parses the version (`Version.DEFAULT` when missing) and lowercases the header names before running through the middleware. `runInternal()` runs directly on the proxy.

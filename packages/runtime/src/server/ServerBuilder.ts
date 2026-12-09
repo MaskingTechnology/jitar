@@ -204,12 +204,7 @@ export default class ServerBuilder
 
     #buildScheduleManager(logger: Logger): ScheduleManager
     {
-        const manager = new ScheduleManager(logger);
-
-        // Started right away: tasks are only created when they need to run, and the server or client stops it
-        manager.start();
-
-        return manager;
+        return new ScheduleManager(logger);
     }
 
     #buildRemoteWorkerBuilder(configuration: ServiceConfiguration): RemoteWorkerBuilder

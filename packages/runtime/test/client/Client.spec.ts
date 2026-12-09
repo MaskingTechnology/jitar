@@ -26,7 +26,7 @@ describe('client/Client', () =>
             resetGlobals();
         });
 
-        it('should throw and stop what did start when the set up fails', async () =>
+        it('should throw, stop what did start and not start the schedule manager when the set up fails', async () =>
         {
             const startFailingClient = CLIENTS.START_FAILING();
 
@@ -35,8 +35,17 @@ describe('client/Client', () =>
             await expect(promise).rejects.toEqual(new StartingClientFailed(ERRORS.CONNECT));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.CONNECT);
             expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(States.STOPPED);
-            expect(CLIENT_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.STOPPED);
+            expect(CLIENT_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.CREATED);
             expect(startFailingClient.state).toBe(LifecycleStates.STOPPED);
+        });
+
+        it('should start the schedule manager', async () =>
+        {
+            const startedClient = CLIENTS.STARTED();
+
+            await startedClient.start();
+
+            expect(CLIENT_SCHEDULE_MANAGERS.STARTED.state).toBe(ScheduleStates.STARTED);
         });
 
         it('should only start once when started twice', async () =>

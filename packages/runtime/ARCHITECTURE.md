@@ -156,7 +156,7 @@ classDiagram
 flowchart TD
     A["build(ServiceConfiguration, logLevel?)"] --> B{more than one<br/>service type?}
     B -- yes --> E1[throw MultipleServicesConfigured]
-    B -- no --> C["Logger, HealthManager,<br/>ScheduleManager (started)"]
+    B -- no --> C[Logger, HealthManager, ScheduleManager]
     C --> D{service type}
     D -- gateway --> G["LocalProxy(DummyProvider, LocalGateway + WorkerManager)"]
     D -- worker --> W["LocalProxy(DummyProvider, LocalWorker [+ RemoteGateway])"]
@@ -168,7 +168,7 @@ flowchart TD
     F --> S[new Server]
 ```
 
-- **Started schedule manager**: the builders start the `ScheduleManager` right away and hand it to the `Server` / `Client`, which stop it. Services only create a task when it needs to run (a gateway monitor on start, a worker report after registering), so a started manager runs it immediately.
+- **Schedule manager**: the builders create the `ScheduleManager` and hand it to the services and the `Server` / `Client`, which start it last and stop it first. Services only create a task when it needs to run (a gateway monitor on start, a worker report after registering); a task created before the manager starts runs once it starts.
 
 - **Uniform shape**: every service type becomes a `LocalProxy`; unused roles are filled with `DummyProvider` / `DummyRunner` (Null Object).
 - **Worker-based services** get an `ExecutionManager` loaded from `./<segment>.segment.js` files, plus `jitarSegment`, and a `Serializer` with an `ExecutionClassResolver`.
@@ -185,7 +185,7 @@ flowchart LR
     C --> E["MiddlewareManager<br/>+ configured middleware"]
     C --> F["ExecutionManager<br/>+ configured segments + jitarSegment"]
     F --> G["Serializer<br/>(ExecutionClassResolver)"]
-    A --> H["ScheduleManager<br/>(Logger, default WARN, started)"]
+    A --> H["ScheduleManager<br/>(Logger, default WARN)"]
     B --> I["RemoteGateway"]
     I & D & F & G & H --> J[LocalWorker]
     J & E & H --> K[new Client]
@@ -294,19 +294,19 @@ sequenceDiagram
         S->>MM: start()
     end
     alt any failed (allSettled)
-        S->>S: ScheduleManager.stop()
         S->>MM: stop()
         S->>P: stop()
         S->>RS: stop() — tearDown scripts
         Note over S: failures logged as warnings,<br/>original error rethrown
     else all ok
         S->>MM: addMiddleware(RunnerMiddleware(proxy))
+        S->>S: ScheduleManager.start() — last, so tasks only run once everything is started
     end
 ```
 
 - **Wait, then roll back**: `Promise.allSettled` ensures nothing is still starting while rolling back.
 - **Best effort**: every roll back step runs; the original error is the one reported (wrapped in `StartingServerFailed`).
-- **Teardown order** is the reverse of start: first the `ScheduleManager` (waits up to 5 s for running tasks, so none runs against a stopping service), then middleware + proxy, then tearDown scripts. The schedule manager is stopped first on a roll back too.
+- **Teardown order** is the reverse of start: first the `ScheduleManager` (waits up to 5 s for running tasks, so none runs against a stopping service), then middleware + proxy, then tearDown scripts. A failed start never starts the schedule manager, so the roll back leaves it alone.
 - `Client` follows the same pattern without resources and without logging (no logger).
 
 ### Error handling

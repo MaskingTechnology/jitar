@@ -97,7 +97,7 @@ State transitions:
 
 ### Use in the runtime
 
-- `ServerBuilder` and `ClientBuilder` (`@jitar/runtime`) create and start the manager; `Server` and `Client` stop it first in their `stop()` and in the roll back of a failed start.
+- `ServerBuilder` and `ClientBuilder` (`@jitar/runtime`) create the manager. `Server` and `Client` start it last in their `start()`, once everything the tasks use is started, and stop it first in their `stop()`. A failed start never starts it. Tasks created before the manager starts (for example while the services start) are started with it.
 - Services only create a task when it needs to run: `WorkerManager.start()` creates `worker monitor`, a `LocalWorker` creates `worker report` after registering at its gateway. They remove it when they stop or deregister.
 
 ### Decisions
@@ -106,7 +106,7 @@ State transitions:
 - **Unref'd timeouts on Node.js only**: `.unref()` keeps scheduled tasks from holding the Node.js process open. Browsers return a number from `setTimeout`, so `unref` is only called when the timeout is an object; the package is part of the `jitar/client` bundle.
 - **Errors don't stop the loop**: failures are logged as warnings and the task keeps running at its interval.
 - **Tasks by name**: the manager identifies tasks by a unique name and never hands out the `ScheduledTask`, so callers can't change it. The names are the basis for exposing the task list later.
-- **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (the `ClientBuilder` is synchronous too). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail.
+- **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (it is the last, infallible step of the `Server` / `Client` start). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail.
 - **Interval validation is deferred**: an interval of `0`, a negative or a too large value makes a task run about every millisecond (see `REVIEW_RESULTS.md` → BUG-01). It will be validated once the manager is available to Jitar users.
 
 ## Coding Conventions

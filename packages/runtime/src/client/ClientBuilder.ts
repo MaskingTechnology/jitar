@@ -85,12 +85,7 @@ export default class ClientBuilder
 
     #buildScheduleManager(logger: Logger): ScheduleManager
     {
-        const manager = new ScheduleManager(logger);
-
-        // Started right away: tasks are only created when they need to run, and the server or client stops it
-        manager.start();
-
-        return manager;
+        return new ScheduleManager(logger);
     }
 
     #buildWorker(url: string, remote: Remote, healthManager: HealthManager, executionManager: ExecutionManager, serializer: Serializer, scheduleManager: ScheduleManager): LocalWorker

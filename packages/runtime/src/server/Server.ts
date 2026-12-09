@@ -309,6 +309,9 @@ export default class Server extends Runtime
 
         const runnerMiddleware = new RunnerMiddleware(this.#proxy);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
+
+        // Started last, so scheduled tasks only run once everything they use is started
+        this.#scheduleManager.start();
     }
 
     async #tearDown(): Promise<void>
@@ -329,9 +332,6 @@ export default class Server extends Runtime
     {
         // Best effort: every step runs, even when an earlier one fails. Failures are only logged,
         // so the error that made the start fail is the one that gets reported.
-        // Stopping the schedule manager never fails, and goes first so no scheduled task runs against a stopping service.
-        await this.#scheduleManager.stop();
-
         const componentResults = await Promise.allSettled(
         [
             this.#middlewareManager.stop(),

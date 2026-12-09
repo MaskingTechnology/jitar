@@ -25,22 +25,15 @@ const memoryLogger = new Logger(LogLevels.INFO, WRITERS.MEMORY);
 // The runners share a manager that is never started, so their tasks never run
 const scheduleManager = new ScheduleManager(logger);
 
-function createScheduleManager(): ScheduleManager
-{
-    const manager = new ScheduleManager(logger);
-    manager.start();
-
-    return manager;
-}
-
-// Exposed, so the tests can check that the server stops its schedule manager
+// Exposed, so the tests can check that the server starts and stops its schedule manager
 export const SERVER_SCHEDULE_MANAGERS =
 {
-    STOPPED: createScheduleManager(),
-    START_FAILING: createScheduleManager()
+    STARTED: new ScheduleManager(logger),
+    STOPPED: new ScheduleManager(logger),
+    START_FAILING: new ScheduleManager(logger)
 };
 
-function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger, serverScheduleManager = createScheduleManager()): Server
+function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger, serverScheduleManager = new ScheduleManager(logger)): Server
 {
     const proxy = new LocalProxy({ url, provider, runner });
     const middlewareManager = new MiddlewareManager(sourcingManager);
@@ -87,6 +80,7 @@ export const SERVERS =
     RESTART: () => createServer(new DummyProvider(), new DummyRunner()),
     NOT_STARTED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
     STOPPED: () => createServer(PROVIDERS.GENERAL, createLocalWorker()),
+    SCHEDULE_STARTING: () => createServer(new DummyProvider(), new DummyRunner(), undefined, undefined, undefined, SERVER_SCHEDULE_MANAGERS.STARTED),
     SCHEDULE_STOPPING: () => createServer(new DummyProvider(), new DummyRunner(), undefined, undefined, undefined, SERVER_SCHEDULE_MANAGERS.STOPPED),
     PROXY_START_FAILING: () => createServer(PROVIDERS.START_FAILING, new DummyRunner(), RESOURCE_MANAGERS.START_ROLLBACK, undefined, undefined, SERVER_SCHEDULE_MANAGERS.START_FAILING),
     SET_UP_FAILING: () => createServer(new DummyProvider(), new DummyRunner(), RESOURCE_MANAGERS.SET_UP_FAILING),

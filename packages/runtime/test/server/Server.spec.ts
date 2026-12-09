@@ -74,6 +74,15 @@ describe('server/Server', () =>
             expect(resourcesFailingServer.state).toBe(LifecycleStates.STOPPED);
         });
 
+        it('should start the schedule manager', async () =>
+        {
+            const scheduleStartingServer = SERVERS.SCHEDULE_STARTING();
+
+            await scheduleStartingServer.start();
+
+            expect(SERVER_SCHEDULE_MANAGERS.STARTED.state).toBe(ScheduleStates.STARTED);
+        });
+
         it('should only start once when started twice', async () =>
         {
             const doubleStartServer = SERVERS.DOUBLE_START();
@@ -99,14 +108,14 @@ describe('server/Server', () =>
             expect(restartServer.state).toBe(LifecycleStates.STOPPED);
         });
 
-        it('should roll back, stop the schedule manager and run the tear down scripts when the proxy fails to start', async () =>
+        it('should roll back, run the tear down scripts and not start the schedule manager when the proxy fails to start', async () =>
         {
             const promise = SERVERS.PROXY_START_FAILING().start();
 
             await expect(promise).rejects.toEqual(new StartingServerFailed(ERRORS.START));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.START);
             expect(SOURCING_MANAGERS.START_ROLLBACK.imported).toEqual(['setUp.js', 'tearDown.js']);
-            expect(SERVER_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.STOPPED);
+            expect(SERVER_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.CREATED);
         });
 
         it('should not run the tear down scripts when a set up script fails', async () =>

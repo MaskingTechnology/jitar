@@ -20,15 +20,9 @@ type Failures =
     disconnect?: boolean;
 };
 
-function createScheduleManager(): ScheduleManager
-{
-    const manager = new ScheduleManager(new Logger(LogLevels.FATAL));
-    manager.start();
+const logger = new Logger(LogLevels.FATAL);
 
-    return manager;
-}
-
-function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager), scheduleManager = createScheduleManager()): Client
+function createClient(failures: Failures = {}, middlewareManager = new MiddlewareManager(sourcingManager), scheduleManager = new ScheduleManager(logger)): Client
 {
     const url = VALUES.REMOTE_URL;
     const remote = new TestRemote(failures);
@@ -51,11 +45,12 @@ export const CLIENT_MIDDLEWARE_MANAGERS =
     START_FAILING: new MiddlewareManager(sourcingManager)
 };
 
-// Exposed, so the tests can check that the client stops its schedule manager
+// Exposed, so the tests can check that the client starts and stops its schedule manager
 export const CLIENT_SCHEDULE_MANAGERS =
 {
-    STOPPED: createScheduleManager(),
-    START_FAILING: createScheduleManager()
+    STARTED: new ScheduleManager(logger),
+    STOPPED: new ScheduleManager(logger),
+    START_FAILING: new ScheduleManager(logger)
 };
 
 // Every client registers the runtime globals on construction and never releases them, and only one can be registered,
@@ -63,6 +58,7 @@ export const CLIENT_SCHEDULE_MANAGERS =
 export const CLIENTS =
 {
     GENERAL: () => createClient(),
+    STARTED: () => createClient(undefined, undefined, CLIENT_SCHEDULE_MANAGERS.STARTED),
     STOPPED: () => createClient(undefined, undefined, CLIENT_SCHEDULE_MANAGERS.STOPPED),
     START_FAILING: () => createClient({ connect: true }, CLIENT_MIDDLEWARE_MANAGERS.START_FAILING, CLIENT_SCHEDULE_MANAGERS.START_FAILING),
     STOP_FAILING: () => createClient({ disconnect: true }),
