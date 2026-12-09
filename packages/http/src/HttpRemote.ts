@@ -36,7 +36,8 @@ export default class HttpRemote implements Remote
 
     async provide(filename: string): Promise<File>
     {
-        const remoteUrl = `${this.#url}/${filename}`;
+        const path = this.#encodePath(filename);
+        const remoteUrl = `${this.#url}/${path}`;
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
@@ -157,6 +158,12 @@ export default class HttpRemote implements Remote
         const headers = this.#createResponseHeaders(response);
 
         return new ResultResponse(status, result, headers);
+    }
+
+    #encodePath(filename: string): string
+    {
+        // The segments are encoded separately, so the slashes keep separating them
+        return filename.split('/').map(segment => encodeURIComponent(segment)).join('/');
     }
 
     async #callRemote(remoteUrl: string, options: object, throwOnError = true): Promise<Response>

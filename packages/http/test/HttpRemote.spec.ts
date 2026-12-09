@@ -35,6 +35,15 @@ describe('HttpRemote', () =>
             expect(file.content).toHaveLength(64);
         });
 
+        it('should request a file with special characters by its encoded path', async () =>
+        {
+            const file = await defaultRemote.provide(VALUES.FILENAMES.SPECIAL_CHARACTERS);
+
+            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/${VALUES.FILENAMES.SPECIAL_CHARACTERS_ENCODED}`);
+            expect(file.path).toBe(VALUES.FILENAMES.SPECIAL_CHARACTERS);
+            expect(file.content.toString()).toBe('special');
+        });
+
         it('should throw the error matching the status of a failed response', async () =>
         {
             const promise = defaultRemote.provide(VALUES.FILENAMES.NON_EXISTING);

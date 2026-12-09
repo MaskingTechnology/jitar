@@ -66,7 +66,7 @@ The client-side provides an HTTP-based implementation of the `Remote` interface,
 Implements the `Remote` interface. Key responsibilities:
 
 - **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`.
-- **`provide(filename)`** — Retrieves a static file from the server, inferring the content type from the response headers (defaults to `application/octet-stream`).
+- **`provide(filename)`** — Retrieves a static file from the server (each path segment of the filename is URL-encoded), inferring the content type from the response headers (defaults to `application/octet-stream`).
 - **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
 - **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
 - **`reportWorker(id, state, trustKey?)`** — Reports a worker's state.

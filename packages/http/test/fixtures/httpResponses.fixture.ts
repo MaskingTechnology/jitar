@@ -11,6 +11,7 @@ const HTTP_RESPONSES: Record<string, Response> =
 {
     [`${DEFAULT}/${VALUES.FILENAMES.WITH_CONTENT_TYPE}`]: new Response('<html></html>', { status: 200, headers: { 'Content-Type': VALUES.CONTENT_TYPES.HTML } }),
     [`${DEFAULT}/${VALUES.FILENAMES.WITHOUT_CONTENT_TYPE}`]: new Response(new ArrayBuffer(64), { status: 200 }),
+    [`${DEFAULT}/${VALUES.FILENAMES.SPECIAL_CHARACTERS_ENCODED}`]: new Response('special', { status: 200, headers: TEXT_HEADERS }),
 
     [`${DEFAULT}/health/status`]: new Response('true', { status: 200, headers: TEXT_HEADERS }),
     [`${UNHEALTHY}/health/status`]: new Response('false', { status: 200, headers: TEXT_HEADERS }),

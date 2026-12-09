@@ -15,7 +15,9 @@ export const VALUES =
     {
         WITH_CONTENT_TYPE: 'index.html',
         WITHOUT_CONTENT_TYPE: 'index.bin',
-        NON_EXISTING: 'missing.txt'
+        NON_EXISTING: 'missing.txt',
+        SPECIAL_CHARACTERS: 'assets/my file#1?100%.txt',
+        SPECIAL_CHARACTERS_ENCODED: 'assets/my%20file%231%3F100%25.txt'
     },
 
     CONTENT_TYPES:
