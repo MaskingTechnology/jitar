@@ -70,9 +70,11 @@ describe('ScheduledTask', () =>
             const slowScheduledTask = SCHEDULED_TASKS.SLOW();
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-            slowScheduledTask.stop();
+            const promise = slowScheduledTask.stop();
 
             const state = slowScheduledTask.state;
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION);
+            await promise;
 
             expect(state).toBe(TaskStates.STOPPING);
         });
@@ -176,7 +178,7 @@ describe('ScheduledTask', () =>
             const longScheduledTask = SCHEDULED_TASKS.LONG();
             longScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-            longScheduledTask.stop();
+            const promise = longScheduledTask.stop();
 
             longScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.LONG_TASK_DURATION - 1);
@@ -184,6 +186,7 @@ describe('ScheduledTask', () =>
 
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL + 1);
             const executionsAfter = TASKS.LONG.executions;
+            await promise;
 
             expect(executionsDuring).toBe(1);
             expect(executionsAfter).toBe(2);
@@ -223,8 +226,9 @@ describe('ScheduledTask', () =>
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
-            slowScheduledTask.stop();
+            const promise = slowScheduledTask.stop();
             await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION + VALUES.CUSTOM_INTERVAL * 2);
+            await promise;
 
             expect(TASKS.SLOW.executions).toBe(1);
         });
@@ -235,9 +239,10 @@ describe('ScheduledTask', () =>
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
-            slowScheduledTask.stop();
+            const promise = slowScheduledTask.stop();
             slowScheduledTask.start();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL * 2);
+            await promise;
 
             expect(TASKS.SLOW.executions).toBe(2);
         });

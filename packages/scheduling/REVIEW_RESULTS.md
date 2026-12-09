@@ -42,8 +42,8 @@ The package is small, cleanly structured and fully covered; the state machine of
 | [BUG-02](#bug-02) | Bugs | Low | Verified | A concurrent `stop()` resolves before the manager is stopped | Won't fix | [x] |
 | [ARC-01](#arc-01) | Architecture | Low | — | Four public task methods have no caller outside the package | Needs decision | [x] |
 | [STD-01](#std-01) | Coding standards | Low | — | Type import placed before a runtime import; fixture getter style | | [x] |
-| [TST-01](#tst-01) | Tests | Low | — | Removing a single task during an execution is not tested | | [ ] |
-| [TST-02](#tst-02) | Tests | Low | — | Floating `stop()` promises are left pending in specs | | [ ] |
+| [TST-01](#tst-01) | Tests | Low | — | Removing a single task during an execution is not tested | | [x] |
+| [TST-02](#tst-02) | Tests | Low | — | Floating `stop()` promises are left pending in specs | | [x] |
 | [DOC-01](#doc-01) | Documentation | Low | — | `AGENTS.md` says intervals aren't user-facing and points to a missing report | | [x] |
 
 **Totals:** 0 Critical · 0 High · 1 Medium · 6 Low
@@ -161,7 +161,7 @@ No findings.
 ## Tests
 
 ### TST-01
-- [ ] **Removing a single task during an execution is not tested** — Severity: **Low** · —
+- [x] **Removing a single task during an execution is not tested** — Severity: **Low** · —
 
 **Location:** `test/ScheduleManager.spec.ts:178-202`
 
@@ -174,12 +174,12 @@ No findings.
 **Done when:**
 - The cases above exist and pass.
 
-**Resolution:**
+**Resolution:** fixed — rechecked after ARC-01: the `stopTask` cases no longer apply; the `removeTask` and stopped-manager cases did. Added `.removeTask(name)` "should wait for a running execution to finish" (fails when `removeTask` doesn't await the stop) and "should log a warning when the task does not stop within the limit", and `.createTask(...)` "should not start the task when the manager is stopped". The default `stopTimeout` (5000 ms) is still only covered implicitly.
 
 ---
 
 ### TST-02
-- [ ] **Floating `stop()` promises are left pending in specs** — Severity: **Low** · —
+- [x] **Floating `stop()` promises are left pending in specs** — Severity: **Low** · —
 
 **Location:** `test/ScheduleManager.spec.ts:48`, `test/ScheduledTask.spec.ts:73`, `test/ScheduledTask.spec.ts:179`, `test/ScheduledTask.spec.ts:226`, `test/ScheduledTask.spec.ts:238`
 
@@ -190,7 +190,7 @@ No findings.
 **Done when:**
 - No spec leaves a `stop()` promise unawaited without a comment explaining why.
 
-**Resolution:**
+**Resolution:** fixed — rechecked after ARC-01: all five locations still applied. Every `stop()` promise is now stored and awaited after advancing the timers; the two "stopping" state tests read the state before finishing the stop.
 
 ---
 

@@ -45,9 +45,11 @@ describe('ScheduleManager', () =>
         {
             const slowManager = SCHEDULE_MANAGERS.SLOW();
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-            slowManager.stop();
+            const promise = slowManager.stop();
 
             const state = slowManager.state;
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION);
+            await promise;
 
             expect(state).toBe(States.STOPPING);
         });
@@ -162,6 +164,17 @@ describe('ScheduleManager', () =>
             expect(TASKS.NEW.executions).toBe(0);
         });
 
+        it('should not start the task when the manager is stopped', async () =>
+        {
+            const startedManager = SCHEDULE_MANAGERS.STARTED();
+            await startedManager.stop();
+
+            startedManager.createTask(VALUES.NEW_NAME, TASKS.NEW.execute, VALUES.CUSTOM_INTERVAL);
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            expect(TASKS.NEW.executions).toBe(0);
+        });
+
         it('should keep the existing task and log a warning when the name already exists', async () =>
         {
             const startedManager = SCHEDULE_MANAGERS.STARTED();
@@ -188,6 +201,37 @@ describe('ScheduleManager', () =>
             expect(TASKS.FIRST.executions).toBe(0);
             expect(TASKS.NEW.executions).toBe(1);
             expect(TASKS.SECOND.executions).toBe(1);
+        });
+
+        it('should wait for a running execution to finish', async () =>
+        {
+            const slowManager = SCHEDULE_MANAGERS.SLOW();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            let removed = false;
+            const promise = slowManager.removeTask(VALUES.SLOW_NAME).then(() => { removed = true; });
+            await vi.advanceTimersByTimeAsync(VALUES.TASK_DURATION - 1);
+            const removedDuring = removed;
+
+            await vi.advanceTimersByTimeAsync(1);
+            await promise;
+
+            expect(removedDuring).toBe(false);
+            expect(removed).toBe(true);
+            expect(writer.messages).toHaveLength(0);
+        });
+
+        it('should log a warning when the task does not stop within the limit', async () =>
+        {
+            const limitedManager = SCHEDULE_MANAGERS.LIMITED();
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            const promise = limitedManager.removeTask(VALUES.SLOW_NAME);
+            await vi.advanceTimersByTimeAsync(VALUES.STOP_TIMEOUT);
+            await promise;
+
+            expect(writer.lastMethod).toBe('warn');
+            expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.SLOW_NAME}' did not stop within ${VALUES.STOP_TIMEOUT}ms`);
         });
 
         it('should log a warning when the task is unknown', async () =>
