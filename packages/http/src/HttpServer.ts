@@ -201,7 +201,7 @@ export default class HttpServer
         const args =
         {
             id: request.params.id,
-            state: request.body.state,
+            state: request.body?.state,
             trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY]
         };
 
