@@ -90,6 +90,19 @@ describe('HttpServer', () =>
             await expect(promise).rejects.toEqual(new StoppingHttpServerFailed(new Error(VALUES.MESSAGES.STOP_FAILED)));
             await expect(fetch(`${VALUES.SERVER_URLS.FAILING_STOP}/health/status`)).rejects.toThrow();
         });
+
+        it('should stop listening for requests and stop the server when stopped while starting', async () =>
+        {
+            const starting = HTTP_SERVERS.SLOW_START.start();
+
+            await HTTP_SERVERS.SLOW_START.stop();
+            await starting;
+
+            const promise = fetch(`${VALUES.SERVER_URLS.SLOW_START}/health/status`);
+
+            expect(MEMORY_SERVERS.SLOW_START.started).toBe(false);
+            await expect(promise).rejects.toThrow();
+        });
     });
 
     describe('GET /health', () =>

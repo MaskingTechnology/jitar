@@ -25,6 +25,7 @@ export default class HttpServer
     readonly #app: Express;
     readonly #proxied: boolean;
     #http?: Http;
+    #pendingStart?: Promise<void>;
 
     readonly #validator = new Validator();
     readonly #errorConverter = new ErrorConverter();
@@ -43,23 +44,21 @@ export default class HttpServer
         this.#setupRoutes();
     }
 
-    async start(): Promise<void>
+    start(): Promise<void>
     {
-        try
+        // Kept while starting, so a stop can wait for it instead of the listener starting after the stop
+        if (this.#pendingStart === undefined)
         {
-            await this.#server.start();
-            await this.#startHttp();
+            this.#pendingStart = this.#start().finally(() => { this.#pendingStart = undefined; });
         }
-        catch (error: unknown)
-        {
-            await this.#rollBackStart();
 
-            throw new StartingHttpServerFailed(error);
-        }
+        return this.#pendingStart;
     }
 
     async stop(): Promise<void>
     {
+        await this.#awaitPendingStart();
+
         try
         {
             await this.#stopHttp();
@@ -100,6 +99,21 @@ export default class HttpServer
         this.#app.use((error: unknown, request: Request, response: Response, next: NextFunction) => this.#handleError(error, response, next));
     }
 
+    async #start(): Promise<void>
+    {
+        try
+        {
+            await this.#server.start();
+            await this.#startHttp();
+        }
+        catch (error: unknown)
+        {
+            await this.#rollBackStart();
+
+            throw new StartingHttpServerFailed(error);
+        }
+    }
+
     #startHttp(): Promise<void>
     {
         if (this.#http !== undefined)
@@ -131,6 +145,17 @@ export default class HttpServer
         // Best effort: the error that made the start fail is the one that gets reported.
         // The Jitar server ignores the stop when it did not start.
         await this.#server.stop().catch(() => undefined);
+    }
+
+    async #awaitPendingStart(): Promise<void>
+    {
+        if (this.#pendingStart === undefined)
+        {
+            return;
+        }
+
+        // A failed start is reported by start itself; the stop only waits for it to end
+        await this.#pendingStart.catch(() => undefined);
     }
 
     #stopHttp(): Promise<void>

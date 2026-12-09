@@ -26,12 +26,14 @@ export class MemoryServer extends Server
     #lastRequest?: unknown;
 
     readonly #failures: Failures;
+    readonly #startDelay: number;
 
-    constructor(failures: Failures = {})
+    constructor(failures: Failures = {}, startDelay = 0)
     {
         super(configuration);
 
         this.#failures = failures;
+        this.#startDelay = startDelay;
 
         // Only one runtime can be registered per process. The http server never runs internal
         // requests, so the globals are released to allow building multiple servers.
@@ -53,11 +55,19 @@ export class MemoryServer extends Server
             throw new Error(VALUES.MESSAGES.START_FAILED);
         }
 
+        await new Promise(resolve => setTimeout(resolve, this.#startDelay));
+
         this.#started = true;
     }
 
     async stop(): Promise<void>
     {
+        // Like the real server, a stop is ignored when the server has not (yet) started
+        if (this.#started === false)
+        {
+            return;
+        }
+
         if (this.#failures.stop === true)
         {
             throw new Error(VALUES.MESSAGES.STOP_FAILED);

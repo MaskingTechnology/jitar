@@ -11,6 +11,7 @@ const stoppableServer = new MemoryServer();
 const portInUseServer = new MemoryServer();
 const failingStartServer = new MemoryServer({ start: true });
 const failingStopServer = new MemoryServer({ stop: true });
+const slowStartServer = new MemoryServer({}, VALUES.START_DELAY);
 
 export const MEMORY_SERVERS =
 {
@@ -20,7 +21,8 @@ export const MEMORY_SERVERS =
     STOPPABLE: stoppableServer,
     PORT_IN_USE: portInUseServer,
     FAILING_START: failingStartServer,
-    FAILING_STOP: failingStopServer
+    FAILING_STOP: failingStopServer,
+    SLOW_START: slowStartServer
 };
 
 export const HTTP_SERVERS =
@@ -34,5 +36,6 @@ export const HTTP_SERVERS =
     PORT_IN_USE: new HttpServer(portInUseServer, { port: VALUES.PORTS.DEFAULT }),
 
     FAILING_START: new HttpServer(failingStartServer, { port: VALUES.PORTS.FAILING_START }),
-    FAILING_STOP: new HttpServer(failingStopServer, { port: VALUES.PORTS.FAILING_STOP })
+    FAILING_STOP: new HttpServer(failingStopServer, { port: VALUES.PORTS.FAILING_STOP }),
+    SLOW_START: new HttpServer(slowStartServer, { port: VALUES.PORTS.SLOW_START })
 };

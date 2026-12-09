@@ -106,7 +106,7 @@ The server-side exposes an Express.js application that handles incoming HTTP req
 
 ##### `HttpServer`
 
-Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener, and resolves once the listener listens. When either fails, it stops the Jitar server again (best effort) and rejects with `StartingHttpServerFailed`, with the original error (for example `EADDRINUSE`) as `cause`. `stop()` stops them in reverse order, rejects with `StoppingHttpServerFailed` when either fails, and does nothing when the listener is already stopped. Key responsibilities:
+Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener, and resolves once the listener listens. When either fails, it stops the Jitar server again (best effort) and rejects with `StartingHttpServerFailed`, with the original error (for example `EADDRINUSE`) as `cause`. A start in progress is kept, so calling `start()` again returns the same start, and `stop()` waits for it to end before it stops; otherwise the listener would start after the stop (for example on Ctrl+C during startup). `stop()` stops them in reverse order, rejects with `StoppingHttpServerFailed` when either fails, and does nothing when the listener is already stopped. Key responsibilities:
 
 - **Route setup** — Registers the following routes:
   - `GET /health` — Full health status (JSON)
@@ -189,7 +189,7 @@ Tests use **Vitest** with **v8** coverage provider.
 ### Test Fixtures
 
 - **`TestHttpClient`** — Implements `HttpClient`, returning a clone of the predefined response for the requested URL (a body can only be read once) and exposing `lastUrl` and `lastOptions`.
-- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws), and from `start` or `stop` when constructed with `{ start: true }` or `{ stop: true }`. It releases the runtime globals after construction, so several servers can be built in one process.
+- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws), and from `start` or `stop` when constructed with `{ start: true }` or `{ stop: true }`. An optional start delay (second constructor argument) makes the start slow, and like the real `Server`, a stop is ignored until the server has started. It releases the runtime globals after construction, so several servers can be built in one process.
 - **`httpRemotes.fixture.ts`** / **`httpServers.fixture.ts`** — The instances under test (`HTTP_REMOTES`, `HTTP_SERVERS`, `MEMORY_SERVERS`).
 - **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
 - **`serverResponses.fixture.ts`** — The `ServerResponse`s of the `MemoryServer`; run responses are selected by fqn.
