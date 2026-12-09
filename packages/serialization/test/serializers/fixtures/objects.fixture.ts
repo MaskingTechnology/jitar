@@ -20,6 +20,10 @@ const deserializedNullPrototypeObject = { a: 1, b: { c: 'hello' } };
 const nullPrototypeDateObject = Object.assign(Object.create(null), { date: new Date('2021-01-01T00:00:00.000Z') });
 const deserializedNullPrototypeDateObject = { date: new Date('2021-01-01T00:00:00.000Z') };
 
+// JSON.parse creates __proto__ as an own key, which must stay data and never replace the prototype
+const prototypeKeyObject = JSON.parse('{ "__proto__": { "isAdmin": true }, "a": 1 }');
+const serializedPrototypeKeyObject = JSON.parse('{ "serialized": true, "name": "Object", "entries": { "__proto__": { "serialized": true, "name": "Object", "entries": { "isAdmin": true } }, "a": 1 } }');
+
 const nonObject = 42;
 const specificObject = new Map();
 
@@ -46,6 +50,8 @@ export const OBJECTS =
     NULL_PROTOTYPE_DESERIALIZED: deserializedNullPrototypeObject,
     NULL_PROTOTYPE_DATE: nullPrototypeDateObject,
     NULL_PROTOTYPE_DATE_DESERIALIZED: deserializedNullPrototypeDateObject,
+    PROTOTYPE_KEY: prototypeKeyObject,
+    PROTOTYPE_KEY_SERIALIZED: serializedPrototypeKeyObject,
     NON_OBJECT: nonObject,
     SPECIFIC_OBJECT: specificObject,
     RAW: rawObject,

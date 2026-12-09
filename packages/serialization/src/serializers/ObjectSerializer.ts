@@ -52,11 +52,9 @@ export default class ObjectSerializer extends ValueSerializer
     {
         const entries: SerializableObject = {};
 
-        for (const key in object)
+        for (const [key, value] of Object.entries(object))
         {
-            const value = object[key];
-
-            entries[key] = await this.serializeOther(value, context);
+            this.#setEntry(entries, key, await this.serializeOther(value, context));
         }
 
         return { serialized: true, name: 'Object', entries };
@@ -67,13 +65,16 @@ export default class ObjectSerializer extends ValueSerializer
         const entries = this.#isSerialized(object) ? object.entries : object;
         const result: SerializableObject = {};
 
-        for (const key in entries)
+        for (const [key, value] of Object.entries(entries))
         {
-            const value = entries[key];
-
-            result[key] = await this.deserializeOther(value, context);
+            this.#setEntry(result, key, await this.deserializeOther(value, context));
         }
 
         return result;
+    }
+
+    #setEntry(object: SerializableObject, key: string, value: unknown): void
+    {
+        Object.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true });
     }
 }

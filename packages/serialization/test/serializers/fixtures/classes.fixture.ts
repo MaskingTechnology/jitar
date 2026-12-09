@@ -127,6 +127,9 @@ const serializedUnserializableClass = { serialized: true, name: 'class', key: 'N
 const serializedGlobalNamedClass = { serialized: true, name: 'class', key: 'Event', args: {}, fields: { a: 1 } };
 const serializedGlobalOnlyClass = { serialized: true, name: 'class', key: 'Function', args: { '0': 'return 42' }, fields: {} };
 
+// JSON.parse creates __proto__ as an own key, which must never replace the prototype of the instance
+const serializedPrototypeKeyClass = JSON.parse('{ "serialized": true, "name": "class", "key": "Data", "args": {}, "fields": { "__proto__": [], "a": 1 } }');
+
 const nonObject = 42;
 const nonClassObject = new Object();
 const notSerialized = { name: 'class', key: 'Unserialized', args: {}, fields: {} };
@@ -156,6 +159,7 @@ export const CLASSES =
     GLOBAL_NAMED_INSTANCE: globalNamedClass,
     GLOBAL_NAMED_SERIALIZED: serializedGlobalNamedClass,
     GLOBAL_ONLY_SERIALIZED: serializedGlobalOnlyClass,
+    PROTOTYPE_KEY_SERIALIZED: serializedPrototypeKeyClass,
     NON_OBJECT: nonObject,
     NON_CLASS_OBJECT: nonClassObject,
     NOT_SERIALIZED: notSerialized,

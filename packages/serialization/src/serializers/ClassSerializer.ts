@@ -141,9 +141,15 @@ export default class ClassSerializer extends ValueSerializer
 
         const instance = reflector.createInstance(clazz, args) as SerializableObject;
 
-        for (const name in object.fields)
+        for (const [name, fieldValue] of Object.entries(object.fields))
         {
-            const fieldValue = object.fields[name];
+            if (name === '__proto__')
+            {
+                // JSON.parse creates __proto__ as an own key, and assigning it would replace the prototype
+                // of the instance (and so remove its methods).
+
+                continue;
+            }
 
             instance[name] = await this.deserializeOther(fieldValue, context);
         }

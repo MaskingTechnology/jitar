@@ -101,6 +101,14 @@ describe('serializers/ObjectSerializer', () =>
 
             expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER_SERIALIZED);
         });
+
+        it('should keep a __proto__ key as an own entry', async () =>
+        {
+            const resultPrototypeKey = await serializer.serialize(OBJECTS.PROTOTYPE_KEY);
+
+            expect(Object.keys(resultPrototypeKey.entries)).toStrictEqual(['__proto__', 'a']);
+            expect(resultPrototypeKey).toStrictEqual(OBJECTS.PROTOTYPE_KEY_SERIALIZED);
+        });
     });
 
     describe('.deserialize(object)', () =>
@@ -114,6 +122,25 @@ describe('serializers/ObjectSerializer', () =>
             expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY);
             expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED);
             expect(resultNestedObject).toStrictEqual(OBJECTS.NESTED);
+        });
+
+        it('should not replace the prototype with a __proto__ key', async () =>
+        {
+            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY_SERIALIZED);
+
+            expect(Object.getPrototypeOf(resultPrototypeKey)).toBe(Object.prototype);
+            expect(resultPrototypeKey.isAdmin).toBeUndefined();
+            expect(Object.keys(resultPrototypeKey)).toStrictEqual(['__proto__', 'a']);
+            expect(resultPrototypeKey).toStrictEqual(OBJECTS.PROTOTYPE_KEY);
+        });
+
+        it('should not replace the prototype of a raw object with a __proto__ key', async () =>
+        {
+            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY);
+
+            expect(Object.getPrototypeOf(resultPrototypeKey)).toBe(Object.prototype);
+            expect(resultPrototypeKey.isAdmin).toBeUndefined();
+            expect(resultPrototypeKey).toStrictEqual(OBJECTS.PROTOTYPE_KEY);
         });
 
         it('should deserialize an object that has the shape of a serialized value', async () =>

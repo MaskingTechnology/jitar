@@ -150,6 +150,15 @@ describe('serializers/ClassSerializer', () =>
             expect(resultGlobalNamedClass).toStrictEqual(CLASSES.GLOBAL_NAMED_INSTANCE);
         });
 
+        it('should not replace the prototype with a __proto__ field', async () =>
+        {
+            const result = await serializer.deserialize(CLASSES.PROTOTYPE_KEY_SERIALIZED) as InstanceType<typeof CLASSES.Data>;
+
+            expect(Object.getPrototypeOf(result)).toBe(CLASSES.Data.prototype);
+            expect(Object.hasOwn(result, '__proto__')).toBeFalsy();
+            expect(result.a).toBe(1);
+        });
+
         it('should throw when the key only exists as a global', async () =>
         {
             const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED);
