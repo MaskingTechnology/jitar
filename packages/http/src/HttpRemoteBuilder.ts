@@ -1,7 +1,7 @@
 
 import type { Remote, RemoteBuilder } from '@jitar/services';
 
-import HttpClient from './interfaces/HttpClient';
+import type HttpClient from './interfaces/HttpClient';
 import FetchHttpClient from './FetchHttpClient';
 import HttpRemote from './HttpRemote';
 

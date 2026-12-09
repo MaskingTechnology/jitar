@@ -1,5 +1,5 @@
 
-import HttpClient from './interfaces/HttpClient';
+import type HttpClient from './interfaces/HttpClient';
 
 export default class FetchHttpClient implements HttpClient
 {

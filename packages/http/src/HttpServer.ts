@@ -1,9 +1,9 @@
 
-import express, { Express, NextFunction, Request, Response } from 'express';
-import { Server as Http, STATUS_CODES } from 'node:http';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { type Server as Http, STATUS_CODES } from 'node:http';
 
 import { RunModes } from '@jitar/execution';
-import { ContentTypes, Server, ServerResponse } from '@jitar/runtime';
+import { ContentTypes, type Server, type ServerResponse } from '@jitar/runtime';
 import { Validator } from '@jitar/validation';
 
 import Defaults from './definitions/Defaults';

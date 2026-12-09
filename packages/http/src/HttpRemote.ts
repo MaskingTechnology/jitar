@@ -1,6 +1,6 @@
 
-import { ErrorConverter, Request, Response as ResultResponse } from '@jitar/execution';
-import { AddWorkerRequest } from '@jitar/runtime';
+import { ErrorConverter, type Request, Response as ResultResponse } from '@jitar/execution';
+import type { AddWorkerRequest } from '@jitar/runtime';
 import type { Remote, State } from '@jitar/services';
 import { File } from '@jitar/sourcing';
 import { Validator } from '@jitar/validation';
