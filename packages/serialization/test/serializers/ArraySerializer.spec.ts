@@ -1,17 +1,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import Serializer from '../../src/Serializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
-import ArraySerializer from '../../src/serializers/ArraySerializer';
+import { ARRAYS, CONTEXTS, SERIALIZERS } from './fixtures';
 
-import { ARRAYS } from './fixtures';
-
-const serializer = new ArraySerializer();
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
+const serializer = SERIALIZERS.ARRAY;
+const context = CONTEXTS.ROOT;
 
 describe('serializers/ArraySerializer', () =>
 {
@@ -57,9 +50,9 @@ describe('serializers/ArraySerializer', () =>
     {
         it('should serialize an array', async () =>
         {
-            const resultEmptyArray = await serializer.serialize(ARRAYS.EMPTY);
-            const resultMixedArray = await serializer.serialize(ARRAYS.MIXED);
-            const resultNestedArray = await serializer.serialize(ARRAYS.NESTED);
+            const resultEmptyArray = await serializer.serialize(ARRAYS.EMPTY, context);
+            const resultMixedArray = await serializer.serialize(ARRAYS.MIXED, context);
+            const resultNestedArray = await serializer.serialize(ARRAYS.NESTED, context);
 
             expect(resultEmptyArray).toStrictEqual(ARRAYS.EMPTY);
             expect(resultMixedArray).toStrictEqual(ARRAYS.MIXED);
@@ -71,9 +64,9 @@ describe('serializers/ArraySerializer', () =>
     {
         it('should deserialize an array', async () =>
         {
-            const resultEmptyArray = await serializer.deserialize(ARRAYS.EMPTY);
-            const resultMixedArray = await serializer.deserialize(ARRAYS.MIXED);
-            const resultNestedArray = await serializer.deserialize(ARRAYS.NESTED);
+            const resultEmptyArray = await serializer.deserialize(ARRAYS.EMPTY, context);
+            const resultMixedArray = await serializer.deserialize(ARRAYS.MIXED, context);
+            const resultNestedArray = await serializer.deserialize(ARRAYS.NESTED, context);
 
             expect(resultEmptyArray).toStrictEqual(ARRAYS.EMPTY);
             expect(resultMixedArray).toStrictEqual(ARRAYS.MIXED);

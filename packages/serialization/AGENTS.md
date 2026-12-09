@@ -294,7 +294,10 @@ npm run test-coverage # Run tests with coverage
 ### Test Structure
 
 - Serializer tests live in `test/serializers/<Name>Serializer.spec.ts`.
-- Test fixtures live in `test/serializers/fixtures/<name>Fixtures.ts`.
+- Test fixtures live in `test/serializers/fixtures/<name>.fixture.ts`, re-exported by `fixtures/index.ts`.
+- The serializers under test are built in `test/serializers/fixtures/serializers.fixture.ts` (`SERIALIZERS.ARRAY`, `SERIALIZERS.CUSTOM_ERROR`, ...) and aliased in the spec (`const serializer = SERIALIZERS.ARRAY;`); a spec never constructs a serializer. A serializer that recurses gets a parent `Serializer` there, with the serializers its nested values need, added in an order where the last one added is matched first (the custom error serializer is added after its class serializer). The `Serializer` tests use `test/fixtures/serializers.fixture.ts` the same way.
+- A serializer called directly gets the context of a top-level call: `CONTEXTS.ROOT` (in both fixture folders), aliased as `const context = CONTEXTS.ROOT;` and passed to `serialize` / `deserialize` / `serializeOther` / `deserializeOther`. It's immutable, so it can be shared.
+- Vitest doesn't type-check, and `tsconfig.json` only includes `src`, so type errors in the tests don't fail `npm run test`, `npm run lint` or the build. Check them with `npx tsc --noEmit --ignoreConfig --target esnext --module esnext --moduleResolution bundler --strict --skipLibCheck --types node test/serializers/*.spec.ts test/*.spec.ts`. Deliberately invalid input in a fixture is cast (`as unknown as SerializedTypedArray`) with a comment.
 - Use `vitest` with `describe`/`it`/`expect`.
 - `vitest.config.ts` passes `--harmony-temporal` to the test workers so Temporal is available on Node.js 24. Temporal tests use `skipIf(TEMPORALS.SUPPORTED === false)` for runtimes without it (e.g. Node.js 22).
 - Each serializer test should cover:

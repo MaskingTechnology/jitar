@@ -3,29 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
-import Serializer from '../../src/Serializer';
-import ClassSerializer from '../../src/serializers/ClassSerializer';
-import ErrorSerializer from '../../src/serializers/ErrorSerializer';
-import MapSerializer from '../../src/serializers/MapSerializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
-import { ERRORS, classResolver } from './fixtures';
+import { CONTEXTS, ERRORS, SERIALIZERS } from './fixtures';
 
-const serializer = new ErrorSerializer();
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
-parent.addSerializer(new MapSerializer());
-
-// Custom errors are constructed by a class serializer, which needs its own parent
-const classSerializer = new ClassSerializer(classResolver);
-const customSerializer = new ErrorSerializer(classSerializer);
-const customParent = new Serializer();
-
-customParent.addSerializer(new PrimitiveSerializer());
-customParent.addSerializer(classSerializer);
-customParent.addSerializer(customSerializer);
+const serializer = SERIALIZERS.ERROR;
+const customSerializer = SERIALIZERS.CUSTOM_ERROR;
+const context = CONTEXTS.ROOT;
 
 describe('serializers/ErrorSerializer', () =>
 {
@@ -134,13 +117,13 @@ describe('serializers/ErrorSerializer', () =>
     {
         it('should serialize an error', async () =>
         {
-            const resultPlainError = await serializer.serialize(ERRORS.PLAIN);
-            const resultEvalError = await serializer.serialize(ERRORS.EVAL);
-            const resultRangeError = await serializer.serialize(ERRORS.RANGE);
-            const resultReferenceError = await serializer.serialize(ERRORS.REFERENCE);
-            const resultSyntaxError = await serializer.serialize(ERRORS.SYNTAX);
-            const resultTypeError = await serializer.serialize(ERRORS.TYPE);
-            const resultURIError = await serializer.serialize(ERRORS.URI);
+            const resultPlainError = await serializer.serialize(ERRORS.PLAIN, context);
+            const resultEvalError = await serializer.serialize(ERRORS.EVAL, context);
+            const resultRangeError = await serializer.serialize(ERRORS.RANGE, context);
+            const resultReferenceError = await serializer.serialize(ERRORS.REFERENCE, context);
+            const resultSyntaxError = await serializer.serialize(ERRORS.SYNTAX, context);
+            const resultTypeError = await serializer.serialize(ERRORS.TYPE, context);
+            const resultURIError = await serializer.serialize(ERRORS.URI, context);
 
             expect(resultPlainError).toStrictEqual(ERRORS.PLAIN_SERIALIZED);
             expect(resultEvalError).toStrictEqual(ERRORS.EVAL_SERIALIZED);
@@ -153,8 +136,8 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should not serialize the stack', async () =>
         {
-            const resultPlainError = await serializer.serialize(ERRORS.PLAIN);
-            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
+            const resultPlainError = await serializer.serialize(ERRORS.PLAIN, context);
+            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM, context);
 
             expect(ERRORS.PLAIN.stack).toBeDefined();
             expect(resultPlainError).not.toHaveProperty('stack');
@@ -164,9 +147,9 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should serialize an error with its cause', async () =>
         {
-            const resultCausedError = await serializer.serialize(ERRORS.CAUSED);
-            const resultErrorCausedError = await serializer.serialize(ERRORS.ERROR_CAUSED);
-            const resultMapCausedError = await serializer.serialize(ERRORS.MAP_CAUSED);
+            const resultCausedError = await serializer.serialize(ERRORS.CAUSED, context);
+            const resultErrorCausedError = await serializer.serialize(ERRORS.ERROR_CAUSED, context);
+            const resultMapCausedError = await serializer.serialize(ERRORS.MAP_CAUSED, context);
 
             expect(resultCausedError).toStrictEqual(ERRORS.CAUSED_SERIALIZED);
             expect(resultErrorCausedError).toStrictEqual(ERRORS.ERROR_CAUSED_SERIALIZED);
@@ -175,16 +158,16 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should serialize an aggregate error with its errors', async () =>
         {
-            const resultAggregateError = await serializer.serialize(ERRORS.AGGREGATE);
+            const resultAggregateError = await serializer.serialize(ERRORS.AGGREGATE, context);
 
             expect(resultAggregateError).toStrictEqual(ERRORS.AGGREGATE_SERIALIZED);
         });
 
         it('should serialize a custom error with its class instance', async () =>
         {
-            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
-            const resultDefaultMessageError = await customSerializer.serialize(ERRORS.DEFAULT_MESSAGE_CUSTOM);
-            const resultCodeError = await customSerializer.serialize(ERRORS.CODE_CUSTOM);
+            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM, context);
+            const resultDefaultMessageError = await customSerializer.serialize(ERRORS.DEFAULT_MESSAGE_CUSTOM, context);
+            const resultCodeError = await customSerializer.serialize(ERRORS.CODE_CUSTOM, context);
 
             expect(resultMessageError).toStrictEqual(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
             expect(resultDefaultMessageError).toStrictEqual(ERRORS.DEFAULT_MESSAGE_CUSTOM_SERIALIZED);
@@ -193,14 +176,14 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should serialize a custom error with its cause', async () =>
         {
-            const resultCausedError = await customSerializer.serialize(ERRORS.CAUSED_CUSTOM);
+            const resultCausedError = await customSerializer.serialize(ERRORS.CAUSED_CUSTOM, context);
 
             expect(resultCausedError).toStrictEqual(ERRORS.CAUSED_CUSTOM_SERIALIZED);
         });
 
         it('should throw when the custom error class can not be resolved', async () =>
         {
-            const promise = customSerializer.serialize(ERRORS.CUSTOM);
+            const promise = customSerializer.serialize(ERRORS.CUSTOM, context);
 
             await expect(promise).rejects.toEqual(new ClassNotResolvable('CustomError'));
         });
@@ -210,13 +193,13 @@ describe('serializers/ErrorSerializer', () =>
     {
         it('should deserialize an error', async () =>
         {
-            const resultPlainError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED);
-            const resultEvalError = await serializer.deserialize(ERRORS.EVAL_SERIALIZED);
-            const resultRangeError = await serializer.deserialize(ERRORS.RANGE_SERIALIZED);
-            const resultReferenceError = await serializer.deserialize(ERRORS.REFERENCE_SERIALIZED);
-            const resultSyntaxError = await serializer.deserialize(ERRORS.SYNTAX_SERIALIZED);
-            const resultTypeError = await serializer.deserialize(ERRORS.TYPE_SERIALIZED);
-            const resultURIError = await serializer.deserialize(ERRORS.URI_SERIALIZED);
+            const resultPlainError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED, context);
+            const resultEvalError = await serializer.deserialize(ERRORS.EVAL_SERIALIZED, context);
+            const resultRangeError = await serializer.deserialize(ERRORS.RANGE_SERIALIZED, context);
+            const resultReferenceError = await serializer.deserialize(ERRORS.REFERENCE_SERIALIZED, context);
+            const resultSyntaxError = await serializer.deserialize(ERRORS.SYNTAX_SERIALIZED, context);
+            const resultTypeError = await serializer.deserialize(ERRORS.TYPE_SERIALIZED, context);
+            const resultURIError = await serializer.deserialize(ERRORS.URI_SERIALIZED, context);
 
             expect(resultPlainError).toStrictEqual(ERRORS.PLAIN);
             expect(resultEvalError).toStrictEqual(ERRORS.EVAL);
@@ -229,9 +212,9 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should deserialize an error with its cause', async () =>
         {
-            const resultCausedError = await serializer.deserialize(ERRORS.CAUSED_SERIALIZED);
-            const resultErrorCausedError = await serializer.deserialize(ERRORS.ERROR_CAUSED_SERIALIZED);
-            const resultMapCausedError = await serializer.deserialize(ERRORS.MAP_CAUSED_SERIALIZED);
+            const resultCausedError = await serializer.deserialize(ERRORS.CAUSED_SERIALIZED, context);
+            const resultErrorCausedError = await serializer.deserialize(ERRORS.ERROR_CAUSED_SERIALIZED, context);
+            const resultMapCausedError = await serializer.deserialize(ERRORS.MAP_CAUSED_SERIALIZED, context);
 
             expect(resultCausedError).toStrictEqual(ERRORS.CAUSED);
             expect(resultErrorCausedError).toStrictEqual(ERRORS.ERROR_CAUSED);
@@ -242,9 +225,9 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should keep the cause of an error after a JSON round trip', async () =>
         {
-            const serialized = await serializer.serialize(ERRORS.ERROR_CAUSED);
+            const serialized = await serializer.serialize(ERRORS.ERROR_CAUSED, context);
             const transported = JSON.parse(JSON.stringify(serialized));
-            const resultErrorCausedError = await serializer.deserialize(transported);
+            const resultErrorCausedError = await serializer.deserialize(transported, context);
 
             expect(resultErrorCausedError.cause).toBeInstanceOf(Error);
             expect((resultErrorCausedError.cause as Error).message).toBe((ERRORS.ERROR_CAUSED.cause as Error).message);
@@ -252,14 +235,14 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should not create a cause property for an error without a cause', async () =>
         {
-            const resultPlainError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED);
+            const resultPlainError = await serializer.deserialize(ERRORS.PLAIN_SERIALIZED, context);
 
             expect(Object.hasOwn(resultPlainError, 'cause')).toBeFalsy();
         });
 
         it('should deserialize an aggregate error with its errors', async () =>
         {
-            const resultAggregateError = await serializer.deserialize(ERRORS.AGGREGATE_SERIALIZED);
+            const resultAggregateError = await serializer.deserialize(ERRORS.AGGREGATE_SERIALIZED, context);
 
             expect(resultAggregateError).toBeInstanceOf(AggregateError);
             expect(resultAggregateError.message).toBe(ERRORS.AGGREGATE.message);
@@ -268,8 +251,8 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should not take over a serialized stack', async () =>
         {
-            const resultStackedError = await serializer.deserialize(ERRORS.STACKED_SERIALIZED);
-            const resultStackedCustomError = await customSerializer.deserialize(ERRORS.STACKED_CUSTOM_SERIALIZED);
+            const resultStackedError = await serializer.deserialize(ERRORS.STACKED_SERIALIZED, context);
+            const resultStackedCustomError = await customSerializer.deserialize(ERRORS.STACKED_CUSTOM_SERIALIZED, context);
 
             expect(resultStackedError.stack).not.toContain(ERRORS.SERVER_STACK);
             expect(resultStackedCustomError.stack).not.toContain(ERRORS.SERVER_STACK);
@@ -277,9 +260,9 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should deserialize a custom error with its message', async () =>
         {
-            const resultMessageError = await customSerializer.deserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED);
-            const resultDefaultMessageError = await customSerializer.deserialize(ERRORS.DEFAULT_MESSAGE_CUSTOM_SERIALIZED);
-            const resultCodeError = await customSerializer.deserialize(ERRORS.CODE_CUSTOM_SERIALIZED);
+            const resultMessageError = await customSerializer.deserialize(ERRORS.MESSAGE_CUSTOM_SERIALIZED, context);
+            const resultDefaultMessageError = await customSerializer.deserialize(ERRORS.DEFAULT_MESSAGE_CUSTOM_SERIALIZED, context);
+            const resultCodeError = await customSerializer.deserialize(ERRORS.CODE_CUSTOM_SERIALIZED, context);
 
             expect(resultMessageError).toBeInstanceOf(ERRORS.MessageError);
             expect(resultMessageError.message).toBe(ERRORS.MESSAGE_CUSTOM.message);
@@ -292,7 +275,7 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should deserialize a custom error with its cause', async () =>
         {
-            const resultCausedError = await customSerializer.deserialize(ERRORS.CAUSED_CUSTOM_SERIALIZED);
+            const resultCausedError = await customSerializer.deserialize(ERRORS.CAUSED_CUSTOM_SERIALIZED, context);
 
             expect(resultCausedError).toBeInstanceOf(ERRORS.MessageError);
             expect(resultCausedError.cause).toBeInstanceOf(Error);
@@ -301,9 +284,9 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should keep the message of a custom error after a JSON round trip', async () =>
         {
-            const serialized = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
+            const serialized = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM, context);
             const transported = JSON.parse(JSON.stringify(serialized));
-            const resultMessageError = await customSerializer.deserialize(transported);
+            const resultMessageError = await customSerializer.deserialize(transported, context);
 
             expect(resultMessageError).toBeInstanceOf(ERRORS.MessageError);
             expect(resultMessageError.message).toBe(ERRORS.MESSAGE_CUSTOM.message);
@@ -311,7 +294,7 @@ describe('serializers/ErrorSerializer', () =>
 
         it('should throw when the custom error instance is not an error', async () =>
         {
-            const promise = customSerializer.deserialize(ERRORS.NON_ERROR_INSTANCE_SERIALIZED);
+            const promise = customSerializer.deserialize(ERRORS.NON_ERROR_INSTANCE_SERIALIZED, context);
 
             await expect(promise).rejects.toEqual(new InvalidClass('Data'));
         });

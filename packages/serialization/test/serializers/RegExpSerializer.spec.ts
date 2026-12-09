@@ -1,12 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import RegExpSerializer from '../../src/serializers/RegExpSerializer';
 import InvalidRegExp from '../../src/serializers/errors/InvalidRegExp';
 
-import { REGULAR_EXPRESSIONS } from './fixtures';
+import { REGULAR_EXPRESSIONS, SERIALIZERS } from './fixtures';
 
-const serializer = new RegExpSerializer();
+const serializer = SERIALIZERS.REG_EXP;
 
 describe('serializers/RegExpSerializer', () =>
 {

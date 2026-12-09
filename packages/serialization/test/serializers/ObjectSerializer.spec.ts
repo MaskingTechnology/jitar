@@ -1,17 +1,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import Serializer from '../../src/Serializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
-import ObjectSerializer from '../../src/serializers/ObjectSerializer';
+import { CONTEXTS, OBJECTS, SERIALIZERS } from './fixtures';
 
-import { OBJECTS } from './fixtures';
-
-const serializer = new ObjectSerializer();
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
+const serializer = SERIALIZERS.OBJECT;
+const context = CONTEXTS.ROOT;
 
 describe('serializers/ObjectSerializer', () =>
 {
@@ -79,9 +72,9 @@ describe('serializers/ObjectSerializer', () =>
     {
         it('should serialize an object', async () =>
         {
-            const resultEmptyObject = await serializer.serialize(OBJECTS.EMPTY);
-            const resultMixedObject = await serializer.serialize(OBJECTS.MIXED);
-            const resultNestedObject = await serializer.serialize(OBJECTS.NESTED);
+            const resultEmptyObject = await serializer.serialize(OBJECTS.EMPTY, context);
+            const resultMixedObject = await serializer.serialize(OBJECTS.MIXED, context);
+            const resultNestedObject = await serializer.serialize(OBJECTS.NESTED, context);
 
             expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY_SERIALIZED);
             expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED_SERIALIZED);
@@ -90,21 +83,21 @@ describe('serializers/ObjectSerializer', () =>
 
         it('should serialize an object without a prototype', async () =>
         {
-            const resultNullPrototype = await serializer.serialize(OBJECTS.NULL_PROTOTYPE);
+            const resultNullPrototype = await serializer.serialize(OBJECTS.NULL_PROTOTYPE, context);
 
             expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_SERIALIZED);
         });
 
         it('should serialize an object that has the shape of a serialized value', async () =>
         {
-            const resultMarkerObject = await serializer.serialize(OBJECTS.MARKER);
+            const resultMarkerObject = await serializer.serialize(OBJECTS.MARKER, context);
 
             expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER_SERIALIZED);
         });
 
         it('should keep a __proto__ key as an own entry', async () =>
         {
-            const resultPrototypeKey = await serializer.serialize(OBJECTS.PROTOTYPE_KEY);
+            const resultPrototypeKey = await serializer.serialize(OBJECTS.PROTOTYPE_KEY, context);
 
             expect(Object.keys(resultPrototypeKey.entries)).toStrictEqual(['__proto__', 'a']);
             expect(resultPrototypeKey).toStrictEqual(OBJECTS.PROTOTYPE_KEY_SERIALIZED);
@@ -115,9 +108,9 @@ describe('serializers/ObjectSerializer', () =>
     {
         it('should deserialize an object', async () =>
         {
-            const resultEmptyObject = await serializer.deserialize(OBJECTS.EMPTY_SERIALIZED);
-            const resultMixedObject = await serializer.deserialize(OBJECTS.MIXED_SERIALIZED);
-            const resultNestedObject = await serializer.deserialize(OBJECTS.NESTED_SERIALIZED);
+            const resultEmptyObject = await serializer.deserialize(OBJECTS.EMPTY_SERIALIZED, context);
+            const resultMixedObject = await serializer.deserialize(OBJECTS.MIXED_SERIALIZED, context);
+            const resultNestedObject = await serializer.deserialize(OBJECTS.NESTED_SERIALIZED, context);
 
             expect(resultEmptyObject).toStrictEqual(OBJECTS.EMPTY);
             expect(resultMixedObject).toStrictEqual(OBJECTS.MIXED);
@@ -126,7 +119,7 @@ describe('serializers/ObjectSerializer', () =>
 
         it('should not replace the prototype with a __proto__ key', async () =>
         {
-            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY_SERIALIZED);
+            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY_SERIALIZED, context);
 
             expect(Object.getPrototypeOf(resultPrototypeKey)).toBe(Object.prototype);
             expect(resultPrototypeKey.isAdmin).toBeUndefined();
@@ -136,7 +129,7 @@ describe('serializers/ObjectSerializer', () =>
 
         it('should not replace the prototype of a raw object with a __proto__ key', async () =>
         {
-            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY);
+            const resultPrototypeKey = await serializer.deserialize(OBJECTS.PROTOTYPE_KEY, context);
 
             expect(Object.getPrototypeOf(resultPrototypeKey)).toBe(Object.prototype);
             expect(resultPrototypeKey.isAdmin).toBeUndefined();
@@ -145,28 +138,28 @@ describe('serializers/ObjectSerializer', () =>
 
         it('should deserialize an object that has the shape of a serialized value', async () =>
         {
-            const resultMarkerObject = await serializer.deserialize(OBJECTS.MARKER_SERIALIZED);
+            const resultMarkerObject = await serializer.deserialize(OBJECTS.MARKER_SERIALIZED, context);
 
             expect(resultMarkerObject).toStrictEqual(OBJECTS.MARKER);
         });
 
         it('should deserialize an object without a prototype to a regular object', async () =>
         {
-            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE_SERIALIZED);
+            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE_SERIALIZED, context);
 
             expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_DESERIALIZED);
         });
 
         it('should deserialize a raw object without a prototype', async () =>
         {
-            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE);
+            const resultNullPrototype = await serializer.deserialize(OBJECTS.NULL_PROTOTYPE, context);
 
             expect(resultNullPrototype).toStrictEqual(OBJECTS.NULL_PROTOTYPE_DESERIALIZED);
         });
 
         it('should deserialize a raw object as a copy', async () =>
         {
-            const resultRawObject = await serializer.deserialize(OBJECTS.RAW);
+            const resultRawObject = await serializer.deserialize(OBJECTS.RAW, context);
 
             expect(resultRawObject).toStrictEqual(OBJECTS.RAW);
             expect(resultRawObject).not.toBe(OBJECTS.RAW);

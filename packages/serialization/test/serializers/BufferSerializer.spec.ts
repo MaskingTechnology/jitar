@@ -1,12 +1,11 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import BufferSerializer from '../../src/serializers/BufferSerializer';
 import InvalidBufferString from '../../src/serializers/errors/InvalidBufferString';
 
-import { BUFFERS } from './fixtures';
+import { BUFFERS, SERIALIZERS } from './fixtures';
 
-const serializer = new BufferSerializer();
+const serializer = SERIALIZERS.BUFFER;
 
 describe('serializers/BufferSerializer', () =>
 {

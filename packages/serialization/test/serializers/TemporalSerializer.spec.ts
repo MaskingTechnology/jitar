@@ -1,14 +1,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import TemporalSerializer from '../../src/serializers/TemporalSerializer';
 import InvalidTemporalString from '../../src/serializers/errors/InvalidTemporalString';
 import InvalidTemporalType from '../../src/serializers/errors/InvalidTemporalType';
 import TemporalNotSupported from '../../src/serializers/errors/TemporalNotSupported';
 
-import { TEMPORALS } from './fixtures';
+import { SERIALIZERS, TEMPORALS } from './fixtures';
 
-const serializer = new TemporalSerializer();
+const serializer = SERIALIZERS.TEMPORAL;
 
 const PAIRS =
 [

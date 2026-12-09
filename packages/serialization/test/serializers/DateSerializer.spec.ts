@@ -1,12 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import DateSerializer from '../../src/serializers/DateSerializer';
 import InvalidDateString from '../../src/serializers/errors/InvalidDateString';
 
-import { DATES } from './fixtures';
+import { DATES, SERIALIZERS } from './fixtures';
 
-const serializer = new DateSerializer();
+const serializer = SERIALIZERS.DATE;
 
 describe('serializers/DateSerializer', () =>
 {

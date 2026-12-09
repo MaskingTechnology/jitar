@@ -1,12 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import TypedArraySerializer from '../../src/serializers/TypedArraySerializer';
 import InvalidTypedArray from '../../src/serializers/errors/InvalidTypedArray';
 
-import { TYPED_ARRAYS } from './fixtures';
+import { SERIALIZERS, TYPED_ARRAYS } from './fixtures';
 
-const serializer = new TypedArraySerializer();
+const serializer = SERIALIZERS.TYPED_ARRAY;
 
 describe('serializers/TypedArraySerializer', () =>
 {

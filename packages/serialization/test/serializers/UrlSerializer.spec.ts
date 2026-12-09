@@ -1,12 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import UrlSerializer from '../../src/serializers/UrlSerializer';
 import InvalidUrlString from '../../src/serializers/errors/InvalidUrlString';
 
-import { URLS } from './fixtures';
+import { SERIALIZERS, URLS } from './fixtures';
 
-const serializer = new UrlSerializer();
+const serializer = SERIALIZERS.URL;
 
 describe('serializers/UrlSerializer', () =>
 {

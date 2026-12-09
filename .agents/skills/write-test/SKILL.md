@@ -183,7 +183,7 @@ describe('.debug(...message)', () =>
 });
 ```
 
-A stateless helper may be created directly in the spec when it needs no setup, e.g. `const parser = new Parser();` or `const serializer = new MapSerializer();`.
+A stateless helper may be created directly in the spec when it needs no setup, e.g. `const parser = new Parser();`.
 
 ### Test body: Arrange, Act, Assert
 

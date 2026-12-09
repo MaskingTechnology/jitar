@@ -1,11 +1,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
+import { PRIMITIVES, SERIALIZERS } from './fixtures';
 
-import { PRIMITIVES } from './fixtures';
-
-const serializer = new PrimitiveSerializer();
+const serializer = SERIALIZERS.PRIMITIVE;
 
 describe('serializers/PrimitiveSerializer', () =>
 {

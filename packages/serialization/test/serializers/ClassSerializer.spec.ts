@@ -4,19 +4,11 @@ import { describe, expect, it } from 'vitest';
 import ClassNotFound from '../../src/errors/ClassNotFound';
 import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
-import Serializer from '../../src/Serializer';
-import ArraySerializer from '../../src/serializers/ArraySerializer';
-import ClassSerializer from '../../src/serializers/ClassSerializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
-import { CLASSES, classResolver } from './fixtures';
+import { CLASSES, CONTEXTS, SERIALIZERS } from './fixtures';
 
-const serializer = new ClassSerializer(classResolver);
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
-parent.addSerializer(new ArraySerializer());
+const serializer = SERIALIZERS.CLASS;
+const context = CONTEXTS.ROOT;
 
 describe('serializers/ClassSerializer', () =>
 {
@@ -70,9 +62,9 @@ describe('serializers/ClassSerializer', () =>
     {
         it('should serialize a class instance', async () =>
         {
-            const resultDataClass = await serializer.serialize(CLASSES.DATA_INSTANCE);
-            const resultConstructedClass = await serializer.serialize(CLASSES.CONSTRUCTED_INSTANCE);
-            const resultNestedClass = await serializer.serialize(CLASSES.NESTED_INSTANCE);
+            const resultDataClass = await serializer.serialize(CLASSES.DATA_INSTANCE, context);
+            const resultConstructedClass = await serializer.serialize(CLASSES.CONSTRUCTED_INSTANCE, context);
+            const resultNestedClass = await serializer.serialize(CLASSES.NESTED_INSTANCE, context);
 
             expect(resultDataClass).toStrictEqual(CLASSES.DATA_SERIALIZED);
             expect(resultConstructedClass).toStrictEqual(CLASSES.CONSTRUCTED_SERIALIZED);
@@ -81,28 +73,28 @@ describe('serializers/ClassSerializer', () =>
 
         it('should not serialize set or get only variables', async () =>
         {
-            const resultPrivateClass = await serializer.serialize(CLASSES.PRIVATE_INSTANCE);
+            const resultPrivateClass = await serializer.serialize(CLASSES.PRIVATE_INSTANCE, context);
 
             expect(resultPrivateClass).toStrictEqual(CLASSES.PRIVATE_SERIALIZED);
         });
 
         it('should serialize a rest constructor parameter by its name', async () =>
         {
-            const resultRestClass = await serializer.serialize(CLASSES.REST_INSTANCE);
+            const resultRestClass = await serializer.serialize(CLASSES.REST_INSTANCE, context);
 
             expect(resultRestClass).toStrictEqual(CLASSES.REST_SERIALIZED);
         });
 
         it('should not serialize a destructured constructor parameter', async () =>
         {
-            const resultDestructuredClass = await serializer.serialize(CLASSES.DESTRUCTURED_INSTANCE);
+            const resultDestructuredClass = await serializer.serialize(CLASSES.DESTRUCTURED_INSTANCE, context);
 
             expect(resultDestructuredClass).toStrictEqual(CLASSES.DESTRUCTURED_SERIALIZED);
         });
 
         it('should throw when the class can not be resolved', async () =>
         {
-            const promise = serializer.serialize(CLASSES.UNRESOLVABLE_INSTANCE);
+            const promise = serializer.serialize(CLASSES.UNRESOLVABLE_INSTANCE, context);
 
             await expect(promise).rejects.toEqual(new ClassNotResolvable('Unresolvable'));
         });
@@ -112,9 +104,9 @@ describe('serializers/ClassSerializer', () =>
     {
         it('should deserialize a class instance', async () =>
         {
-            const resultDataClass = await serializer.deserialize(CLASSES.DATA_SERIALIZED);
-            const resultConstructedClass = await serializer.deserialize(CLASSES.CONSTRUCTED_SERIALIZED);
-            const resultNestedClass = await serializer.deserialize(CLASSES.NESTED_SERIALIZED);
+            const resultDataClass = await serializer.deserialize(CLASSES.DATA_SERIALIZED, context);
+            const resultConstructedClass = await serializer.deserialize(CLASSES.CONSTRUCTED_SERIALIZED, context);
+            const resultNestedClass = await serializer.deserialize(CLASSES.NESTED_SERIALIZED, context);
 
             expect(resultDataClass).toStrictEqual(CLASSES.DATA_INSTANCE);
             expect(resultConstructedClass).toStrictEqual(CLASSES.CONSTRUCTED_INSTANCE);
@@ -123,29 +115,29 @@ describe('serializers/ClassSerializer', () =>
 
         it('should pass a rest constructor parameter as separate arguments', async () =>
         {
-            const resultRestClass = await serializer.deserialize(CLASSES.REST_SERIALIZED);
+            const resultRestClass = await serializer.deserialize(CLASSES.REST_SERIALIZED, context);
 
             expect(resultRestClass).toBeInstanceOf(CLASSES.Rest);
-            expect((resultRestClass as InstanceType<typeof CLASSES.Rest>).values).toStrictEqual(CLASSES.REST_INSTANCE.values);
+            expect((resultRestClass as unknown as InstanceType<typeof CLASSES.Rest>).values).toStrictEqual(CLASSES.REST_INSTANCE.values);
         });
 
         it('should throw when the class can not be found', async () =>
         {
-            const promise = serializer.deserialize(CLASSES.INVALID_SERIALIZED);
+            const promise = serializer.deserialize(CLASSES.INVALID_SERIALIZED, context);
 
             await expect(promise).rejects.toEqual(new ClassNotFound('Invalid'));
         });
 
         it('should throw when the key resolves to a non-function', async () =>
         {
-            const promise = serializer.deserialize(CLASSES.UNSERIALIZABLE);
+            const promise = serializer.deserialize(CLASSES.UNSERIALIZABLE, context);
 
             await expect(promise).rejects.toEqual(new InvalidClass('NotAFunction'));
         });
 
         it('should deserialize a resolver class named like a global as the resolver class', async () =>
         {
-            const resultGlobalNamedClass = await serializer.deserialize(CLASSES.GLOBAL_NAMED_SERIALIZED);
+            const resultGlobalNamedClass = await serializer.deserialize(CLASSES.GLOBAL_NAMED_SERIALIZED, context);
 
             expect(resultGlobalNamedClass).toBeInstanceOf(CLASSES.GlobalNamed);
             expect(resultGlobalNamedClass).toStrictEqual(CLASSES.GLOBAL_NAMED_INSTANCE);
@@ -153,7 +145,7 @@ describe('serializers/ClassSerializer', () =>
 
         it('should not replace the prototype with a __proto__ field', async () =>
         {
-            const result = await serializer.deserialize(CLASSES.PROTOTYPE_KEY_SERIALIZED) as InstanceType<typeof CLASSES.Data>;
+            const result = await serializer.deserialize(CLASSES.PROTOTYPE_KEY_SERIALIZED, context) as InstanceType<typeof CLASSES.Data>;
 
             expect(Object.getPrototypeOf(result)).toBe(CLASSES.Data.prototype);
             expect(Object.hasOwn(result, '__proto__')).toBeFalsy();
@@ -162,7 +154,7 @@ describe('serializers/ClassSerializer', () =>
 
         it('should ignore fields the class does not declare', async () =>
         {
-            const result = await serializer.deserialize(CLASSES.UNKNOWN_FIELD_SERIALIZED);
+            const result = await serializer.deserialize(CLASSES.UNKNOWN_FIELD_SERIALIZED, context);
 
             expect(Object.hasOwn(result, 'isAdmin')).toBeFalsy();
             expect(result).toStrictEqual(CLASSES.DATA_INSTANCE);
@@ -170,21 +162,21 @@ describe('serializers/ClassSerializer', () =>
 
         it('should ignore read-only fields', async () =>
         {
-            const result = await serializer.deserialize(CLASSES.READ_ONLY_FIELD_SERIALIZED);
+            const result = await serializer.deserialize(CLASSES.READ_ONLY_FIELD_SERIALIZED, context);
 
             expect(result).toStrictEqual(CLASSES.CONSTRUCTED_INSTANCE);
         });
 
         it('should ignore fields that are set by the constructor', async () =>
         {
-            const result = await serializer.deserialize(CLASSES.CONSTRUCTOR_FIELD_SERIALIZED);
+            const result = await serializer.deserialize(CLASSES.CONSTRUCTOR_FIELD_SERIALIZED, context);
 
             expect(result).toStrictEqual(CLASSES.NESTED_INSTANCE);
         });
 
         it('should throw when the key only exists as a global', async () =>
         {
-            const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED);
+            const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED, context);
 
             await expect(promise).rejects.toEqual(new ClassNotFound('Function'));
         });

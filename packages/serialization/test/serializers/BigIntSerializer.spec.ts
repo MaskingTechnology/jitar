@@ -1,12 +1,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import BigIntSerializer from '../../src/serializers/BigIntSerializer';
 import InvalidBigIntString from '../../src/serializers/errors/InvalidBigIntString';
 
-import { BIG_INTEGERS } from './fixtures';
+import { BIG_INTEGERS, SERIALIZERS } from './fixtures';
 
-const serializer = new BigIntSerializer();
+const serializer = SERIALIZERS.BIG_INT;
 
 describe('serializers/BigIntSerializer', () =>
 {

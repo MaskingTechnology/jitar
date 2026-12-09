@@ -1,4 +1,6 @@
 
+import type SerializedTypedArray from '../../../src/types/serialized/SerializedTypedArray';
+
 function createViewUint16(string: string)
 {
     const buffer = new ArrayBuffer(string.length * 2);
@@ -65,7 +67,8 @@ const nonStringType = { serialized: true, name: 'TypedArray', type: 42, bytes: [
 const outOfRangeBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [300] };
 const negativeBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [-1] };
 const fractionBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: [1.5] };
-const nonNumberBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: ['a'] };
+// Input from a client doesn't have to match the serialized type
+const nonNumberBytes = { serialized: true, name: 'TypedArray', type: 'Uint8Array', bytes: ['a'] } as unknown as SerializedTypedArray;
 const misalignedBytes = { serialized: true, name: 'TypedArray', type: 'Int32Array', bytes: [1, 2, 3] };
 
 // A subclass is serialized as its built-in base type
