@@ -92,7 +92,12 @@ classDiagram
         required?: boolean
     }
     class PrimitiveValidation {
-        type: string | integer | real | boolean | url
+        type: string | boolean | url
+    }
+    class NumberValidation {
+        type: integer | real
+        minimum?: number
+        maximum?: number
     }
     class GroupValidation {
         type: group
@@ -116,10 +121,12 @@ classDiagram
 
     ValidationScheme o-- FieldValidation
     FieldValidation <|-- PrimitiveValidation
+    FieldValidation <|-- NumberValidation
     FieldValidation <|-- GroupValidation
     FieldValidation <|-- ListValidation
     FieldValidation <|-- EnumValidation
     BaseValidation <|-- PrimitiveValidation
+    BaseValidation <|-- NumberValidation
     BaseValidation <|-- GroupValidation
     BaseValidation <|-- ListValidation
     BaseValidation <|-- EnumValidation
@@ -129,6 +136,7 @@ classDiagram
 
 - **Discriminated union** on `type` — the `switch` in `Validator` narrows the scheme per case.
 - **Recursion only through groups** — `GroupValidation.fields` is itself a scheme; lists hold primitives only.
+- **Ranges on numbers only** — `NumberValidation` adds optional, inclusive `minimum` / `maximum`; they are checked only after the type check passes. List items have no range (`ListItemValidation` holds only a type).
 - **No `required` on list items** — `ListItemValidation` deliberately omits `BaseValidation`; items are always required.
 - **Readonly everywhere** — schemes are declarations; `readonly unknown[]` lets consumers pass `as const` arrays as enum options.
 
@@ -148,6 +156,7 @@ flowchart TD
     REQ -- no --> SKIP[skip]
     U -- no --> SW{"switch (field.type)"}
     SW --> P["string / integer / real /<br/>boolean / url / enum checks"]
+    P -- "integer / real, valid type" --> RG["#validateRange<br/>minimum / maximum"]
     SW --> G["#validateGroup"]
     SW --> L["#validateList"]
     G -- "is object" --> D

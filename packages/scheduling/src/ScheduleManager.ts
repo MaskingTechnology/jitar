@@ -3,6 +3,8 @@ import type { Logger } from '@jitar/logging';
 
 import States from './definitions/States';
 import type { State } from './definitions/States';
+import TimeoutLimits from './definitions/TimeoutLimits';
+import InvalidStopTimeout from './errors/InvalidStopTimeout';
 
 import ScheduledTask from './ScheduledTask';
 
@@ -21,6 +23,11 @@ export default class ScheduleManager
 
     constructor(logger: Logger, stopTimeout = DEFAULT_STOP_TIMEOUT)
     {
+        if (Number.isInteger(stopTimeout) === false || stopTimeout < TimeoutLimits.MINIMUM || stopTimeout > TimeoutLimits.MAXIMUM)
+        {
+            throw new InvalidStopTimeout(stopTimeout);
+        }
+
         this.#logger = logger;
         this.#stopTimeout = stopTimeout;
     }

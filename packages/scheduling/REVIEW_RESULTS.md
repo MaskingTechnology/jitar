@@ -38,7 +38,7 @@ The package is small, cleanly structured and fully covered; the state machine of
 
 | ID | Area | Severity | Verification | Title | Decision | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| [BUG-01](#bug-01) | Bugs | Medium | Verified | Invalid intervals make a task run about every millisecond | Deferred | [ ] |
+| [BUG-01](#bug-01) | Bugs | Medium | Verified | Invalid intervals make a task run about every millisecond | Both (option 3) | [x] |
 | [BUG-02](#bug-02) | Bugs | Low | Verified | A concurrent `stop()` resolves before the manager is stopped | Won't fix | [x] |
 | [ARC-01](#arc-01) | Architecture | Low | — | Four public task methods have no caller outside the package | Needs decision | [x] |
 | [STD-01](#std-01) | Coding standards | Low | — | Type import placed before a runtime import; fixture getter style | | [x] |
@@ -51,7 +51,7 @@ The package is small, cleanly structured and fully covered; the state machine of
 ## Bugs
 
 ### BUG-01
-- [ ] **Invalid intervals make a task run about every millisecond** — Severity: **Medium** · Verified · **Needs decision**
+- [x] **Invalid intervals make a task run about every millisecond** — Severity: **Medium** · Verified · **Needs decision**
 
 **Location:** `src/ScheduledTask.ts:22-27`, `src/ScheduledTask.ts:75`, `src/ScheduleManager.ts:22-26`
 
@@ -76,7 +76,7 @@ The intervals come from user configuration: `packages/runtime/src/server/ServerB
 - Tests in `test/ScheduledTask.spec.ts` (and/or `test/ScheduleManager.spec.ts`) cover each invalid value, asserting the exact error instance.
 - The "Interval validation is deferred" decision in `AGENTS.md` is updated (see DOC-01).
 
-**Resolution:** deferred by maintainer decision (2026-12-09): the manager is internal and its intervals are controlled by Jitar; validation is added before the `ScheduleManager` is made available to Jitar users. Recorded in `AGENTS.md` → Decisions. Left open until then.
+**Resolution:** fixed with option 3, by maintainer decision (2026-12-09), after first deferring it. `@jitar/validation` number schemes accept `minimum` / `maximum`; `monitorInterval` and `reportInterval` are limited to `1 … 2147483647` in `@jitar/configuration`. `ScheduledTask` throws `InvalidInterval` and the `ScheduleManager` constructor throws `InvalidStopTimeout` for a value that is not a whole number in that range. Specs cover each invalid value; `AGENTS.md` → Decisions updated.
 
 ---
 
@@ -210,7 +210,7 @@ No findings.
 **Done when:**
 - `AGENTS.md` describes the actual handling of configured intervals, and every reference in it points to something that exists.
 
-**Resolution:** fixed — `AGENTS.md` → Decisions now states that intervals are not validated while the manager is internal, and that validation must be added before it becomes available to users. `REVIEW_RESULTS.md` now exists, so the BUG-01 reference resolves.
+**Resolution:** fixed — `AGENTS.md` → Decisions now states that intervals are not validated while the manager is internal, and that validation must be added before it becomes available to users. `REVIEW_RESULTS.md` now exists, so the BUG-01 reference resolves. Superseded by the BUG-01 fix: the decision now describes where intervals are validated.
 
 ---
 

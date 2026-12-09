@@ -150,6 +150,74 @@ describe('Validator', () =>
             });
         });
 
+        describe('Ranged integer values', () =>
+        {
+            const scheme = VALIDATION_SCHEMES.RANGED_INTEGER;
+
+            it('should accept an integer on its bounds', () =>
+            {
+                const resultMinimum = validator.validate(DATA.RANGED_INTEGER.MINIMUM, scheme);
+                const resultMaximum = validator.validate(DATA.RANGED_INTEGER.MAXIMUM, scheme);
+
+                expect(resultMinimum.valid).toBeTruthy();
+                expect(resultMaximum.valid).toBeTruthy();
+            });
+
+            it('should reject an integer below its minimum', () =>
+            {
+                const result = validator.validate(DATA.RANGED_INTEGER.BELOW, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INTEGER_BELOW_MINIMUM]);
+            });
+
+            it('should reject an integer above its maximum', () =>
+            {
+                const result = validator.validate(DATA.RANGED_INTEGER.ABOVE, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INTEGER_ABOVE_MAXIMUM]);
+            });
+
+            it('should only reject the type of a number with a fraction out of range', () =>
+            {
+                const result = validator.validate(DATA.RANGED_INTEGER.FRACTION, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.INVALID_INTEGER]);
+            });
+        });
+
+        describe('Ranged real values', () =>
+        {
+            const scheme = VALIDATION_SCHEMES.RANGED_REAL;
+
+            it('should accept a real on its bounds', () =>
+            {
+                const resultMinimum = validator.validate(DATA.RANGED_REAL.MINIMUM, scheme);
+                const resultMaximum = validator.validate(DATA.RANGED_REAL.MAXIMUM, scheme);
+
+                expect(resultMinimum.valid).toBeTruthy();
+                expect(resultMaximum.valid).toBeTruthy();
+            });
+
+            it('should reject a real below its minimum', () =>
+            {
+                const result = validator.validate(DATA.RANGED_REAL.BELOW, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.REAL_BELOW_MINIMUM]);
+            });
+
+            it('should reject a real above its maximum', () =>
+            {
+                const result = validator.validate(DATA.RANGED_REAL.ABOVE, scheme);
+
+                expect(result.valid).toBeFalsy();
+                expect(result.errors).toEqual([VALUES.MESSAGES.REAL_ABOVE_MAXIMUM]);
+            });
+        });
+
         describe('Boolean values', () =>
         {
             const scheme = VALIDATION_SCHEMES.BOOLEAN;

@@ -58,14 +58,15 @@ const minimalOutput: ServiceConfiguration =
     meta: { root, configFile: FILENAMES.MINIMAL }
 };
 
-// Has an unknown field, misses the URL, has an invalid URL, and misses required fields of service groups
-// (the standalone segments come from the worker scheme)
+// Has an unknown field, misses the URL, has an invalid URL, misses required fields of service groups
+// (the standalone segments come from the worker scheme), and has intervals outside their limits
 const invalidInput =
 {
     unknown: true,
+    gateway: { monitorInterval: 0 },
     proxy: { gateway: 'not-a-url' },
     standalone: {},
-    worker: {}
+    worker: { reportInterval: 2147483648 }
 };
 
 export const CONFIGURATIONS =

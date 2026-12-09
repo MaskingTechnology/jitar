@@ -1,16 +1,25 @@
 
-export type FieldValidation = PrimitiveValidation | GroupValidation | ListValidation | EnumValidation;
+export type FieldValidation = PrimitiveValidation | NumberValidation | GroupValidation | ListValidation | EnumValidation;
 
 type BaseValidation =
 {
     readonly required?: boolean;
 };
 
-type PrimitiveType = 'string' | 'integer' | 'real' | 'boolean' | 'url';
+type NumberType = 'integer' | 'real';
+
+type PrimitiveType = 'string' | NumberType | 'boolean' | 'url';
 
 export type PrimitiveValidation = BaseValidation &
 {
-    readonly type: PrimitiveType;
+    readonly type: Exclude<PrimitiveType, NumberType>;
+};
+
+export type NumberValidation = BaseValidation &
+{
+    readonly type: NumberType;
+    readonly minimum?: number;
+    readonly maximum?: number;
 };
 
 export type ListItemValidation =

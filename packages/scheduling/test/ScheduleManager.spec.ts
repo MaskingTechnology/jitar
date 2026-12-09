@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import States from '../src/definitions/States';
+import InvalidInterval from '../src/errors/InvalidInterval';
+import InvalidStopTimeout from '../src/errors/InvalidStopTimeout';
+import ScheduleManager from '../src/ScheduleManager';
 
-import { SCHEDULE_MANAGERS, TASKS, VALUES, writer } from './fixtures';
+import { logger, SCHEDULE_MANAGERS, TASKS, VALUES, writer } from './fixtures';
 
 beforeEach(() =>
 {
@@ -21,6 +24,30 @@ afterEach(() =>
 
 describe('ScheduleManager', () =>
 {
+    describe('constructor', () =>
+    {
+        it('should not accept a stop timeout below 1', () =>
+        {
+            const create = () => new ScheduleManager(logger, VALUES.BELOW_MINIMUM_TIMEOUT);
+
+            expect(create).toThrow(new InvalidStopTimeout(VALUES.BELOW_MINIMUM_TIMEOUT));
+        });
+
+        it('should not accept a stop timeout above the largest timeout', () =>
+        {
+            const create = () => new ScheduleManager(logger, VALUES.ABOVE_MAXIMUM_TIMEOUT);
+
+            expect(create).toThrow(new InvalidStopTimeout(VALUES.ABOVE_MAXIMUM_TIMEOUT));
+        });
+
+        it('should not accept a stop timeout that is not a whole number', () =>
+        {
+            const create = () => new ScheduleManager(logger, VALUES.FRACTION_TIMEOUT);
+
+            expect(create).toThrow(new InvalidStopTimeout(VALUES.FRACTION_TIMEOUT));
+        });
+    });
+
     describe('.state', () =>
     {
         it('should be created when not started', () =>
@@ -185,6 +212,19 @@ describe('ScheduleManager', () =>
             expect(TASKS.FIRST.executions).toBe(1);
             expect(TASKS.NEW.executions).toBe(0);
             expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.FIRST_NAME}' already exists`);
+        });
+
+        it('should not register the task when its interval is invalid', async () =>
+        {
+            const startedManager = SCHEDULE_MANAGERS.STARTED();
+
+            const create = () => startedManager.createTask(VALUES.NEW_NAME, TASKS.NEW.execute, VALUES.BELOW_MINIMUM_TIMEOUT);
+            expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.BELOW_MINIMUM_TIMEOUT));
+
+            startedManager.createTask(VALUES.NEW_NAME, TASKS.NEW.execute, VALUES.CUSTOM_INTERVAL);
+            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
+
+            expect(TASKS.NEW.executions).toBe(1);
         });
     });
 

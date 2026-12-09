@@ -31,6 +31,23 @@ export const DATA =
         MISSING: { real: undefined }
     },
 
+    RANGED_INTEGER:
+    {
+        MINIMUM: { integer: 1 }, // Bounds are inclusive
+        MAXIMUM: { integer: 10 },
+        BELOW: { integer: 0 },
+        ABOVE: { integer: 11 },
+        FRACTION: { integer: 0.5 } // Only reports the type, not the range
+    },
+
+    RANGED_REAL:
+    {
+        MINIMUM: { real: 0.5 }, // Bounds are inclusive
+        MAXIMUM: { real: 1.5 },
+        BELOW: { real: 0.25 },
+        ABOVE: { real: 1.75 }
+    },
+
     BOOLEAN:
     {
         VALID: { boolean: true },

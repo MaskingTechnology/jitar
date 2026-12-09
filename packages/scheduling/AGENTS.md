@@ -30,7 +30,11 @@ Not exported: `ScheduledTask`, `TaskStates` / `TaskState` and the `Task` type. C
 src/
 ├── definitions/
 │   ├── States.ts          ← Lifecycle states of the manager, with the derived State type
-│   └── TaskStates.ts      ← States of a scheduled task, with the derived TaskState type
+│   ├── TaskStates.ts      ← States of a scheduled task, with the derived TaskState type
+│   └── TimeoutLimits.ts   ← Valid range for intervals and the stop timeout (1 … 2147483647)
+├── errors/
+│   ├── InvalidInterval.ts     ← Thrown by ScheduledTask for an interval outside TimeoutLimits
+│   └── InvalidStopTimeout.ts  ← Thrown by ScheduleManager for a stop timeout outside TimeoutLimits
 ├── index.ts               ← Main entry point — re-exports States and ScheduleManager
 ├── ScheduleManager.ts     ← Manager — one-shot lifecycle, named tasks, graceful stop with a time limit
 ├── ScheduledTask.ts       ← Single recurring task — scheduling, execution and its state
@@ -50,14 +54,14 @@ src/
 
 ### ScheduleManager
 
-Constructor: `new ScheduleManager(logger, stopTimeout = 5000)`.
+Constructor: `new ScheduleManager(logger, stopTimeout = 5000)`. Throws `InvalidStopTimeout` when `stopTimeout` is not a whole number from 1 to 2147483647.
 
 | Member | Description |
 |---|---|
 | `state` | `States.CREATED`, `STARTED`, `STOPPING` or `STOPPED`. |
 | `start()` | From `CREATED` only: sets `STARTED` and starts all tasks. Does nothing in any other state. |
 | `stop()` | From `STARTED` only: sets `STOPPING`, stops all tasks (waiting for running executions), then sets `STOPPED`. |
-| `createTask(name, task, interval?)` | Registers a task. On a started manager it starts immediately. A duplicate name logs a warning and keeps the existing task. |
+| `createTask(name, task, interval?)` | Registers a task. On a started manager it starts immediately. A duplicate name logs a warning and keeps the existing task. An invalid interval throws `InvalidInterval` and registers nothing. |
 | `removeTask(name)` | Removes the task and stops it, waiting for a running execution. |
 
 - **One-shot lifecycle**: a manager is started once and stopped once. `start()` after `stop()` does nothing.
@@ -67,7 +71,7 @@ Constructor: `new ScheduleManager(logger, stopTimeout = 5000)`.
 
 ### ScheduledTask
 
-Constructor: `new ScheduledTask(logger, name, task, interval = 5000)`.
+Constructor: `new ScheduledTask(logger, name, task, interval = 5000)`. Throws `InvalidInterval` when `interval` is not a whole number from 1 to 2147483647.
 
 | Member | Description |
 |---|---|
@@ -104,15 +108,15 @@ State transitions:
 - **Errors don't stop the loop**: failures are logged as warnings and the task keeps running at its interval.
 - **Tasks by name**: the manager identifies tasks by a unique name and never hands out the `ScheduledTask`, so callers can't change it. The names are the basis for exposing the task list later.
 - **Minimal public API**: only what the runtime uses is public (`start`, `stop`, `state`, `createTask`, `removeTask`). Starting and stopping all tasks is private to the lifecycle. Starting or stopping a single task by name is left out until it's needed (for example for the task list); add it back then, together with its tests.
-- **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (it is the last, infallible step of the `Server` / `Client` start). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail.
-- **Interval validation is deferred**: `setTimeout` clamps an interval of `0`, a negative value, `NaN` or a value above `2147483647` to about 1 ms, so such a task runs continuously. The same applies to `stopTimeout`. Neither is validated yet, because the manager is only used internally by the runtime and the intervals are controlled by Jitar itself. Validation must be added before the `ScheduleManager` is made available to Jitar users (see `REVIEW_RESULTS.md` → BUG-01).
+- **Synchronous starts, asynchronous stops**: starting only sets a timeout and cannot fail, so `start()` is synchronous (it is the last, infallible step of the `Server` / `Client` start). Stopping waits for running executions, so it returns a promise. No `Starting*Failed` / `Stopping*Failed` errors are needed, because nothing can fail; invalid values are rejected earlier, at construction.
+- **Timeouts are validated twice**: `setTimeout` clamps an interval of `0`, a negative value, `NaN` or a value above `2147483647` to about 1 ms, so such a task would run continuously. The configured intervals (`monitorInterval`, `reportInterval`) are limited to `1 … 2147483647` by their validation scheme in `@jitar/configuration`, which gives the user a clear error at start-up. This package also guards its own contract: `ScheduledTask` throws `InvalidInterval` and `ScheduleManager` throws `InvalidStopTimeout` (same check as `RequestPool` / `InvalidPoolSize` in `@jitar/services`). The errors extend `Error` directly, because they never reach a procedure caller, and are not exported until a caller needs them.
 
 ## Coding Conventions
 
 ### File Organization
 
-- **1 file per logical component** (class, type or definition).
-- Definitions live under `src/definitions/`, shared types under `src/types/`.
+- **1 file per logical component** (class, type, error or definition).
+- Definitions live under `src/definitions/`, errors under `src/errors/`, shared types under `src/types/`.
 - Index file re-exports all public members.
 
 ### Exports

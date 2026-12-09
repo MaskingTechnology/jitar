@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TaskStates from '../src/definitions/TaskStates';
+import InvalidInterval from '../src/errors/InvalidInterval';
+import ScheduledTask from '../src/ScheduledTask';
 
-import { SCHEDULED_TASKS, TASKS, VALUES, writer } from './fixtures';
+import { logger, SCHEDULED_TASKS, TASKS, VALUES, writer } from './fixtures';
 
 beforeEach(() =>
 {
@@ -22,6 +24,30 @@ afterEach(() =>
 
 describe('ScheduledTask', () =>
 {
+    describe('constructor', () =>
+    {
+        it('should not accept an interval below 1', () =>
+        {
+            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.BELOW_MINIMUM_TIMEOUT);
+
+            expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.BELOW_MINIMUM_TIMEOUT));
+        });
+
+        it('should not accept an interval above the largest timeout', () =>
+        {
+            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.ABOVE_MAXIMUM_TIMEOUT);
+
+            expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.ABOVE_MAXIMUM_TIMEOUT));
+        });
+
+        it('should not accept an interval that is not a whole number', () =>
+        {
+            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.FRACTION_TIMEOUT);
+
+            expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.FRACTION_TIMEOUT));
+        });
+    });
+
     describe('.state', () =>
     {
         it('should be stopped when not started', () =>

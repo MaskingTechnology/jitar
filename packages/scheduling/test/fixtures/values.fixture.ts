@@ -6,6 +6,9 @@ export const VALUES =
     TASK_DURATION: 500, // Shorter than the custom interval
     LONG_TASK_DURATION: 1500, // Longer than the custom interval
     STOP_TIMEOUT: 100, // Shorter than the task duration
+    BELOW_MINIMUM_TIMEOUT: 0,
+    ABOVE_MAXIMUM_TIMEOUT: 2147483648, // Largest setTimeout delay + 1
+    FRACTION_TIMEOUT: 1.5,
     FAILURE_MESSAGE: 'failure',
     FIRST_NAME: 'first',
     SECOND_NAME: 'second',

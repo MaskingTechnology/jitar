@@ -3,6 +3,8 @@ import type { Logger } from '@jitar/logging';
 
 import TaskStates from './definitions/TaskStates';
 import type { TaskState } from './definitions/TaskStates';
+import TimeoutLimits from './definitions/TimeoutLimits';
+import InvalidInterval from './errors/InvalidInterval';
 
 import type Task from './types/Task';
 
@@ -21,6 +23,11 @@ export default class ScheduledTask
 
     constructor(logger: Logger, name: string, task: Task, interval = DEFAULT_INTERVAL)
     {
+        if (Number.isInteger(interval) === false || interval < TimeoutLimits.MINIMUM || interval > TimeoutLimits.MAXIMUM)
+        {
+            throw new InvalidInterval(name, interval);
+        }
+
         this.#logger = logger;
         this.#name = name;
         this.#task = task;

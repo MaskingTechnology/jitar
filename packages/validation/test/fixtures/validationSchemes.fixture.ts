@@ -15,6 +15,14 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
         real: { type: 'real', required: true }
     },
 
+    RANGED_INTEGER: {
+        integer: { type: 'integer', required: true, minimum: 1, maximum: 10 }
+    },
+
+    RANGED_REAL: {
+        real: { type: 'real', required: true, minimum: 0.5, maximum: 1.5 }
+    },
+
     BOOLEAN: {
         boolean: { type: 'boolean', required: true }
     },
