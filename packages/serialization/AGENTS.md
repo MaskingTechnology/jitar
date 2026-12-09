@@ -314,7 +314,7 @@ npm run test-coverage # Run tests with coverage
 | `npm run build` | Build the package (`tsc -p tsconfig.json`) |
 | `npm run lint` | Lint the package (must pass before merging) |
 | `npm run test` | Run all tests (`vitest run`) |
-| `npm run test-coverage` | Run tests with coverage report |
+| `npm run test-coverage` | Run tests with coverage report (only `src/**/*.ts`, so the fixtures don't count) |
 | `npm run clean` | Remove `dist/` directory |
 
 ## MCP Usage
