@@ -28,21 +28,21 @@ describe('ScheduledTask', () =>
     {
         it('should not accept an interval below 1', () =>
         {
-            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.BELOW_MINIMUM_TIMEOUT);
+            const create = () => new ScheduledTask(VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.BELOW_MINIMUM_TIMEOUT, logger);
 
             expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.BELOW_MINIMUM_TIMEOUT));
         });
 
         it('should not accept an interval above the largest timeout', () =>
         {
-            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.ABOVE_MAXIMUM_TIMEOUT);
+            const create = () => new ScheduledTask(VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.ABOVE_MAXIMUM_TIMEOUT, logger);
 
             expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.ABOVE_MAXIMUM_TIMEOUT));
         });
 
         it('should not accept an interval that is not a whole number', () =>
         {
-            const create = () => new ScheduledTask(logger, VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.FRACTION_TIMEOUT);
+            const create = () => new ScheduledTask(VALUES.NEW_NAME, TASKS.DEFAULT.execute, VALUES.FRACTION_TIMEOUT, logger);
 
             expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.FRACTION_TIMEOUT));
         });
@@ -148,21 +148,6 @@ describe('ScheduledTask', () =>
             await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
 
             expect(TASKS.CUSTOM.executions).toBe(1);
-        });
-
-        it('should use the default interval when no interval is given', async () =>
-        {
-            const defaultScheduledTask = SCHEDULED_TASKS.DEFAULT();
-
-            defaultScheduledTask.start();
-            await vi.advanceTimersByTimeAsync(VALUES.DEFAULT_INTERVAL - 1);
-            const executionsBefore = TASKS.DEFAULT.executions;
-
-            await vi.advanceTimersByTimeAsync(1);
-            const executionsAfter = TASKS.DEFAULT.executions;
-
-            expect(executionsBefore).toBe(0);
-            expect(executionsAfter).toBe(1);
         });
 
         it('should log a warning with its name when the task fails', async () =>

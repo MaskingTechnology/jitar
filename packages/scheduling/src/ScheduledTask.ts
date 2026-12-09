@@ -8,30 +8,28 @@ import InvalidInterval from './errors/InvalidInterval';
 
 import type Task from './types/Task';
 
-const DEFAULT_INTERVAL = 5000;
-
 export default class ScheduledTask
 {
-    readonly #logger: Logger;
     readonly #name: string;
     readonly #task: Task;
     readonly #interval: number;
+    readonly #logger: Logger;
 
     #state: TaskState = TaskStates.STOPPED;
     #timeout: ReturnType<typeof setTimeout> | undefined;
     #execution: Promise<void> | undefined;
 
-    constructor(logger: Logger, name: string, task: Task, interval = DEFAULT_INTERVAL)
+    constructor(name: string, task: Task, interval: number, logger: Logger)
     {
         if (Number.isInteger(interval) === false || interval < TimeoutLimits.MINIMUM || interval > TimeoutLimits.MAXIMUM)
         {
             throw new InvalidInterval(name, interval);
         }
 
-        this.#logger = logger;
         this.#name = name;
         this.#task = task;
         this.#interval = interval;
+        this.#logger = logger;
     }
 
     get name() { return this.#name; }

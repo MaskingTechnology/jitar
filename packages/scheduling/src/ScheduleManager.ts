@@ -11,6 +11,7 @@ import ScheduledTask from './ScheduledTask';
 import type Task from './types/Task';
 
 const DEFAULT_STOP_TIMEOUT = 5000;
+const DEFAULT_INTERVAL = 5000;
 
 export default class ScheduleManager
 {
@@ -61,7 +62,7 @@ export default class ScheduleManager
         this.#state = States.STOPPED;
     }
 
-    createTask(name: string, task: Task, interval?: number): void
+    createTask(name: string, task: Task, interval = DEFAULT_INTERVAL): void
     {
         if (this.#scheduledTasks.has(name))
         {
@@ -70,7 +71,7 @@ export default class ScheduleManager
             return;
         }
 
-        const scheduledTask = new ScheduledTask(this.#logger, name, task, interval);
+        const scheduledTask = new ScheduledTask(name, task, interval, this.#logger);
 
         this.#scheduledTasks.set(name, scheduledTask);
 

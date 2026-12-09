@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { Request, RunModes, Version } from '@jitar/execution';
-import { States } from '@jitar/middleware';
+import { States as MiddlewareStates } from '@jitar/middleware';
 import { States as ScheduleStates } from '@jitar/scheduling';
 import { LocalWorker } from '@jitar/services';
 
@@ -34,7 +34,7 @@ describe('client/Client', () =>
 
             await expect(promise).rejects.toEqual(new StartingClientFailed(ERRORS.CONNECT));
             await expect(promise).rejects.toHaveProperty('cause', ERRORS.CONNECT);
-            expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(States.STOPPED);
+            expect(CLIENT_MIDDLEWARE_MANAGERS.START_FAILING.state).toBe(MiddlewareStates.STOPPED);
             expect(CLIENT_SCHEDULE_MANAGERS.START_FAILING.state).toBe(ScheduleStates.CREATED);
             expect(startFailingClient.state).toBe(LifecycleStates.STOPPED);
         });

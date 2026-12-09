@@ -96,13 +96,13 @@ classDiagram
         +state: State
         +start() void
         +stop() Promise~void~
-        +createTask(name, task, interval?) void
+        +createTask(name, task, interval = 5000) void
         +removeTask(name) Promise~void~
     }
     class ScheduledTask {
-        -logger: Logger
         -task: Task
-        -interval: number = 5000
+        -interval: number
+        -logger: Logger
         -timeout
         -execution: Promise~void~
         +name: string
@@ -121,7 +121,7 @@ classDiagram
 
 - **Name is the identity**: names are unique per manager. A duplicate `createTask` logs a warning and keeps the existing task; an unknown name in `removeTask` logs a warning.
 - **Single state per task**: one value covers both intent ("should it keep running") and activity ("what is it doing"), so it can be read directly for a status overview.
-- **Defaults**: interval `5000` ms per task, stop limit `5000` ms per manager.
+- **Defaults**: interval `5000` ms per task, stop limit `5000` ms per manager. The manager owns both defaults: tasks are only created through `createTask`, which gives the logger and the interval to the task, so a `ScheduledTask` has no defaults of its own.
 - **Valid range**: both must be a whole number from `1` to `2147483647`; the constructors throw otherwise, so an invalid task is never registered.
 
 ## Lifecycles

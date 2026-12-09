@@ -181,6 +181,21 @@ describe('ScheduleManager', () =>
             expect(TASKS.NEW.executions).toBe(1);
         });
 
+        it('should use the default interval when no interval is given', async () =>
+        {
+            const startedManager = SCHEDULE_MANAGERS.STARTED();
+
+            startedManager.createTask(VALUES.NEW_NAME, TASKS.DEFAULT.execute);
+            await vi.advanceTimersByTimeAsync(VALUES.DEFAULT_INTERVAL - 1);
+            const executionsBefore = TASKS.DEFAULT.executions;
+
+            await vi.advanceTimersByTimeAsync(1);
+            const executionsAfter = TASKS.DEFAULT.executions;
+
+            expect(executionsBefore).toBe(0);
+            expect(executionsAfter).toBe(1);
+        });
+
         it('should not start the task when the manager is not started', async () =>
         {
             const createdManager = SCHEDULE_MANAGERS.CREATED();

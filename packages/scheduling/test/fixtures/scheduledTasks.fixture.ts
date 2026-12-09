@@ -9,9 +9,8 @@ import { VALUES } from './values.fixture';
 // so every test builds its own task
 export const SCHEDULED_TASKS =
 {
-    DEFAULT: () => new ScheduledTask(logger, 'default', TASKS.DEFAULT.execute),
-    CUSTOM: () => new ScheduledTask(logger, 'custom', TASKS.CUSTOM.execute, VALUES.CUSTOM_INTERVAL),
-    FAILING: () => new ScheduledTask(logger, 'failing', TASKS.FAILING.execute, VALUES.CUSTOM_INTERVAL),
-    SLOW: () => new ScheduledTask(logger, VALUES.SLOW_NAME, TASKS.SLOW.execute, VALUES.CUSTOM_INTERVAL),
-    LONG: () => new ScheduledTask(logger, 'long', TASKS.LONG.execute, VALUES.CUSTOM_INTERVAL)
+    CUSTOM: () => new ScheduledTask('custom', TASKS.CUSTOM.execute, VALUES.CUSTOM_INTERVAL, logger),
+    FAILING: () => new ScheduledTask('failing', TASKS.FAILING.execute, VALUES.CUSTOM_INTERVAL, logger),
+    SLOW: () => new ScheduledTask(VALUES.SLOW_NAME, TASKS.SLOW.execute, VALUES.CUSTOM_INTERVAL, logger),
+    LONG: () => new ScheduledTask('long', TASKS.LONG.execute, VALUES.CUSTOM_INTERVAL, logger)
 };
