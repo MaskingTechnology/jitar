@@ -24,12 +24,14 @@ Not exported (internal only): `FetchHttpClient`, `HttpClient`, `HttpRemote` (onl
 | --- | --- |
 | `@jitar/execution` | Core execution types: `Request`, `Response`, `ErrorConverter`, `RunModes` |
 | `@jitar/runtime` | Runtime types: `Server`, `ServerResponse`, `ContentTypes`, `AddWorkerRequest` |
-| `@jitar/services` | Service interfaces: `Remote`, `RemoteBuilder`, `State` |
+| `@jitar/services` | Service interfaces: `Remote`, `RemoteBuilder`, `State`; `HeaderKeys` for the trust key header name |
 | `@jitar/sourcing` | File management: `File` |
 | `@jitar/validation` | Validation utilities: `Validator` |
 | `express` | HTTP server framework (types from dev dependency `@types/express`) |
 
-The Node.js built-in `node:http` (`Server`) is used for the underlying HTTP listener.
+The Node.js built-in `node:http` is used for the underlying HTTP listener (`Server`) and for the status texts of error responses (`STATUS_CODES`).
+
+`@jitar/errors` is a dev dependency: the tests use its error classes to assert the errors `HttpRemote` throws.
 
 ## Package structure
 
