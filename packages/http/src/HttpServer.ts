@@ -337,7 +337,8 @@ export default class HttpServer
 
     #extractBodyArguments(request: Request): Record<string, unknown>
     {
-        return request.body;
+        // Express leaves the body undefined when there is none, or when no parser supports its content type
+        return request.body ?? {};
     }
 
     #extractHeaders(request: Request): Record<string, string>

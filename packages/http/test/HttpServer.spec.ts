@@ -189,6 +189,16 @@ describe('HttpServer', () =>
             expect(response.status).toBe(413);
             expect(unproxiedMemoryServer.lastRequest).not.toMatchObject({ fqn: 'tooLarge' });
         });
+
+        it('should run the procedure without arguments when there is no body', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/withoutBody`, { method: 'POST' });
+
+            const { fqn, args } = defaultMemoryServer.lastRequest as { fqn: string; args: unknown };
+
+            expect(fqn).toBe('withoutBody');
+            expect(args).toStrictEqual({});
+        });
     });
 
     describe('OPTIONS /rpc/*procedure', () =>
@@ -202,6 +212,17 @@ describe('HttpServer', () =>
                 args: { name: 'John' },
                 mode: RunModes.DRY
             });
+        });
+
+        it('should dry run the procedure without arguments when there is no body', async () =>
+        {
+            await fetch(`${defaultUrl}/rpc/dryWithoutBody`, { method: 'OPTIONS' });
+
+            const { fqn, args, mode } = defaultMemoryServer.lastRequest as { fqn: string; args: unknown; mode: string };
+
+            expect(fqn).toBe('dryWithoutBody');
+            expect(args).toStrictEqual({});
+            expect(mode).toBe(RunModes.DRY);
         });
     });
 
