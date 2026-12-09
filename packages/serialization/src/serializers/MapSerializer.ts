@@ -44,9 +44,9 @@ export default class MapSerializer extends ValueSerializer
 
         const result = new Map();
 
-        for (let index = 0; index < keys.length; index++)
+        for (const [index, serializedKey] of keys.entries())
         {
-            const key = await this.deserializeOther(keys[index], context);
+            const key = await this.deserializeOther(serializedKey, context);
             const value = await this.deserializeOther(values[index], context);
 
             result.set(key, value);

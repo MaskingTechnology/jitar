@@ -48,13 +48,7 @@ export default class TypedArraySerializer extends ValueSerializer
 
         // The array can be a view on a part of the buffer, so only that part is serialized.
 
-        const view = new DataView(array.buffer, array.byteOffset, array.byteLength);
-        const bytes: number[] = [];
-
-        for (let index = 0; index < view.byteLength; index++)
-        {
-            bytes.push(view.getUint8(index));
-        }
+        const bytes = Array.from(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
 
         return { serialized: true, name: 'TypedArray', type: type, bytes: bytes };
     }
@@ -66,7 +60,7 @@ export default class TypedArraySerializer extends ValueSerializer
         const clazz = this.#findType(object.type) as TypedArrayConstructor;
         const bytes = object.bytes;
 
-        // DataView.setUint8 silently wraps or zeroes invalid bytes, and the
+        // A Uint8Array silently wraps or zeroes invalid bytes, and the
         // typed array constructor throws a RangeError for a misaligned length.
 
         if (this.#isValid(clazz, bytes) === false)
@@ -74,13 +68,7 @@ export default class TypedArraySerializer extends ValueSerializer
             throw new InvalidTypedArray(object.type);
         }
 
-        const buffer = new ArrayBuffer(bytes.length);
-        const view = new DataView(buffer);
-
-        for (let index = 0; index < bytes.length; index++)
-        {
-            view.setUint8(index, bytes[index]);
-        }
+        const buffer = new Uint8Array(bytes).buffer;
 
         return new clazz(buffer);
     }
