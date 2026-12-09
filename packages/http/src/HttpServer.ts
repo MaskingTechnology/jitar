@@ -9,11 +9,12 @@ import { Validator } from '@jitar/validation';
 import Defaults from './definitions/Defaults';
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
-import { type HttpConfiguration } from './definitions/HttpConfiguration';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
 
 import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
+
+import type HttpConfiguration from './types/HttpConfiguration';
 
 export default class HttpServer
 {

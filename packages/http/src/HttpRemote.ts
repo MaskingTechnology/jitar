@@ -142,7 +142,7 @@ export default class HttpRemote implements Remote
 
         const remoteUrl = `${this.#url}/rpc/${request.fqn}`;
         const body = await this.#createRequestBody(argsObject);
-        const options =
+        const options: RequestInit =
         {
             method: 'POST',
             redirect: 'manual',
@@ -165,7 +165,7 @@ export default class HttpRemote implements Remote
         return filename.split('/').map(segment => encodeURIComponent(segment)).join('/');
     }
 
-    async #callRemote(remoteUrl: string, options: object, throwOnError = true): Promise<Response>
+    async #callRemote(remoteUrl: string, options: RequestInit, throwOnError = true): Promise<Response>
     {
         const response = await this.#httpClient.execute(remoteUrl, options);
 

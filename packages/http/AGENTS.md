@@ -35,11 +35,10 @@ The Node.js built-in `node:http` (`Server`) is used for the underlying HTTP list
 
 ```
 src/
-├── definitions/                ← Constants and configuration type
+├── definitions/                ← Constants
 │   ├── Defaults.ts             ← Default port, body limit, proxied flag
 │   ├── HeaderKeys.ts           ← HTTP header key constants
 │   ├── HeaderValues.ts         ← HTTP header value constants
-│   ├── HttpConfiguration.ts    ← HttpServer configuration type
 │   └── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
 ├── errors/
 │   ├── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
@@ -47,6 +46,8 @@ src/
 │   └── StoppingHttpServerFailed.ts ← Thrown when stop() fails
 ├── interfaces/
 │   └── HttpClient.ts           ← HTTP client contract used by HttpRemote
+├── types/
+│   └── HttpConfiguration.ts    ← HttpServer configuration type
 ├── FetchHttpClient.ts          ← Native fetch implementation of HttpClient
 ├── HttpRemote.ts               ← Client-side Remote implementation
 ├── HttpRemoteBuilder.ts        ← Builds HttpRemote instances
@@ -123,10 +124,11 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
 
 ##### `HttpConfiguration`
 
-Configuration type for `HttpServer`:
+Configuration type for `HttpServer` (`src/types/HttpConfiguration.ts`, default export):
 
 ```typescript
-type HttpConfiguration = {
+type HttpConfiguration =
+{
     readonly port?: string;       // Default: '3000'
     readonly bodyLimit?: number;  // Default: 200 KB (1024 * 200)
     readonly proxied?: boolean;   // Default: true (when behind a reverse proxy)
@@ -150,7 +152,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 - **Allman brace style** — Opening braces on a new line, except for single-line functions.
 - **Default parameters** — Use the `??` nullish coalescing operator with defaults from the `Defaults` constant.
 - **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval.
-- **Export style** — Use `export default` for classes, `export { type ... }` for types, and `export { ... }` for named re-exports in `index.ts`.
+- **Export style** — Use `export default` for classes and types; in `index.ts`, re-export classes with `export { default as ... }` and types with `export type { default as ... }`.
 - **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files.
 
 ## Definitions
@@ -160,8 +162,7 @@ When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-hos
 | `Defaults` | Default configuration values (port, body limit, proxied flag) |
 | `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.). `JITAR_TRUST_KEY` takes its value from `HeaderKeys` of `@jitar/services`, which owns the trust key and which the runtime uses too |
 | `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
-| `IgnoredHeaderKeys` | Headers to exclude from forwarding: connection, content-length, accept-encoding, user-agent, and the hop-by-hop headers (keep-alive, transfer-encoding, te, trailer, upgrade, proxy-connection, expect). `host` is kept on purpose: procedures may read it, and fetch replaces it when forwarding |
-| `HttpConfiguration` | Configuration type for the HTTP server |
+| `IgnoredHeaderKeys` | Headers to exclude from forwarding: connection, content-length, accept-encoding, user-agent, and the hop-by-hop headers (keep-alive, transfer-encoding, te, trailer, upgrade, proxy-connection, expect). `host` is kept on purpose: procedures may read it, and fetch replaces it when forwarding. Typed as `readonly string[]` (not `as const`), so `includes` accepts any header name |
 
 ## Errors
 

@@ -1,5 +1,5 @@
 
-export { type HttpConfiguration } from './definitions/HttpConfiguration';
+export type { default as HttpConfiguration } from './types/HttpConfiguration';
 
 export { default as HttpRemoteBuilder } from './HttpRemoteBuilder';
 export { default as HttpServer } from './HttpServer';
