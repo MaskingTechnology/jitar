@@ -108,7 +108,7 @@ classDiagram
         items: ListItemValidation
     }
     class ListItemValidation {
-        type: PrimitiveType
+        type: PrimitiveValidation | NumberValidation
     }
     class EnumValidation {
         type: enum

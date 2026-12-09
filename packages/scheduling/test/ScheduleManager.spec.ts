@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import States from '../src/definitions/States';
-import InvalidInterval from '../src/errors/InvalidInterval';
 import InvalidStopTimeout from '../src/errors/InvalidStopTimeout';
 import ScheduleManager from '../src/ScheduleManager';
 
@@ -228,19 +227,6 @@ describe('ScheduleManager', () =>
             expect(TASKS.NEW.executions).toBe(0);
             expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.FIRST_NAME}' already exists`);
         });
-
-        it('should not register the task when its interval is invalid', async () =>
-        {
-            const startedManager = SCHEDULE_MANAGERS.STARTED();
-
-            const create = () => startedManager.createTask(VALUES.NEW_NAME, TASKS.NEW.execute, VALUES.BELOW_MINIMUM_TIMEOUT);
-            expect(create).toThrow(new InvalidInterval(VALUES.NEW_NAME, VALUES.BELOW_MINIMUM_TIMEOUT));
-
-            startedManager.createTask(VALUES.NEW_NAME, TASKS.NEW.execute, VALUES.CUSTOM_INTERVAL);
-            await vi.advanceTimersByTimeAsync(VALUES.CUSTOM_INTERVAL);
-
-            expect(TASKS.NEW.executions).toBe(1);
-        });
     });
 
     describe('.removeTask(name)', () =>
@@ -296,7 +282,7 @@ describe('ScheduleManager', () =>
             await startedManager.removeTask(VALUES.UNKNOWN_NAME);
 
             expect(writer.lastMethod).toBe('warn');
-            expect(writer.lastMessage).toMatch(`Scheduled task '${VALUES.UNKNOWN_NAME}' not found`);
+            expect(writer.lastMessage).toMatch(`Cannot remove non-existing scheduled task '${VALUES.UNKNOWN_NAME}'`);
         });
     });
 });

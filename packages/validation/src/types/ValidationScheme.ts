@@ -8,11 +8,13 @@ type BaseValidation =
 
 type NumberType = 'integer' | 'real';
 
-type PrimitiveType = 'string' | NumberType | 'boolean' | 'url';
+type PrimitiveType = 'string' | 'boolean' | 'url';
+
+type ListItemType = PrimitiveType | NumberType;
 
 export type PrimitiveValidation = BaseValidation &
 {
-    readonly type: Exclude<PrimitiveType, NumberType>;
+    readonly type: PrimitiveType;
 };
 
 export type NumberValidation = BaseValidation &
@@ -24,7 +26,7 @@ export type NumberValidation = BaseValidation &
 
 export type ListItemValidation =
 {
-    readonly type: PrimitiveType;
+    readonly type: ListItemType;
 };
 
 export type GroupValidation = BaseValidation &

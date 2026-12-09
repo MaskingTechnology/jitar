@@ -75,7 +75,7 @@ export default class ScheduleManager
 
         this.#scheduledTasks.set(name, scheduledTask);
 
-        // Tasks are only created when they need to run, so a started manager starts them immediately
+        // Tasks that are added when the manager is started, are started immediately
         if (this.#state === States.STARTED)
         {
             scheduledTask.start();
@@ -84,10 +84,12 @@ export default class ScheduleManager
 
     async removeTask(name: string): Promise<void>
     {
-        const scheduledTask = this.#getScheduledTask(name);
+        const scheduledTask = this.#scheduledTasks.get(name);
 
         if (scheduledTask === undefined)
         {
+            this.#logger.warn(`Cannot remove non-existing scheduled task '${name}'`);
+
             return;
         }
 
@@ -126,17 +128,5 @@ export default class ScheduleManager
         {
             this.#logger.warn(`Scheduled task '${scheduledTask.name}' did not stop within ${this.#stopTimeout}ms`);
         }
-    }
-
-    #getScheduledTask(name: string): ScheduledTask | undefined
-    {
-        const scheduledTask = this.#scheduledTasks.get(name);
-
-        if (scheduledTask === undefined)
-        {
-            this.#logger.warn(`Scheduled task '${name}' not found`);
-        }
-
-        return scheduledTask;
     }
 }
