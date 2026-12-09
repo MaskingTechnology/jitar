@@ -28,7 +28,7 @@ describe('HttpServer', () =>
 
     afterAll(async () =>
     {
-        await Promise.all([defaultServer.stop(), unproxiedServer.stop(), HTTP_SERVERS.STARTABLE.stop()]);
+        await Promise.all([defaultServer.stop(), unproxiedServer.stop(), HTTP_SERVERS.STARTABLE.stop(), HTTP_SERVERS.CONCURRENT_START.stop()]);
     });
 
     describe('.start()', () =>
@@ -53,6 +53,34 @@ describe('HttpServer', () =>
             expect(MEMORY_SERVERS.PORT_IN_USE.started).toBe(false);
         });
 
+        it('should reject with the start error when the server also fails to stop again', async () =>
+        {
+            const promise = HTTP_SERVERS.FAILING_ROLLBACK.start();
+
+            await expect(promise).rejects.toBeInstanceOf(StartingHttpServerFailed);
+            await expect(promise).rejects.toMatchObject({ cause: { code: 'EADDRINUSE' } });
+        });
+
+        it('should keep listening when started twice', async () =>
+        {
+            await defaultServer.start();
+
+            const response = await fetch(`${defaultUrl}/health/status`);
+
+            expect(response.status).toBe(200);
+        });
+
+        it('should start once when started again while starting', async () =>
+        {
+            const first = HTTP_SERVERS.CONCURRENT_START.start();
+            const second = HTTP_SERVERS.CONCURRENT_START.start();
+
+            await Promise.all([first, second]);
+
+            expect(second).toBe(first);
+            expect(MEMORY_SERVERS.CONCURRENT_START.started).toBe(true);
+        });
+
         it('should not listen for requests and reject when the server fails to start', async () =>
         {
             const promise = HTTP_SERVERS.FAILING_START.start();
@@ -64,6 +92,9 @@ describe('HttpServer', () =>
 
     describe('.stop()', () =>
     {
+        // A failing close of the listener is not tested: it only fails when the listener is not
+        // running, and the http server only keeps a listener that runs
+
         it('should stop listening for requests and stop the server', async () =>
         {
             await HTTP_SERVERS.STOPPABLE.stop();
@@ -102,6 +133,15 @@ describe('HttpServer', () =>
 
             expect(MEMORY_SERVERS.SLOW_START.started).toBe(false);
             await expect(promise).rejects.toThrow();
+        });
+
+        it('should leave the error to the start when stopped while a failing start is in progress', async () =>
+        {
+            const starting = HTTP_SERVERS.SLOW_FAILING_START.start();
+            const stopping = HTTP_SERVERS.SLOW_FAILING_START.stop();
+
+            await expect(starting).rejects.toEqual(new StartingHttpServerFailed(new Error(VALUES.MESSAGES.START_FAILED)));
+            await expect(stopping).resolves.toBeUndefined();
         });
     });
 
@@ -483,6 +523,9 @@ describe('HttpServer', () =>
 
     describe('Errors', () =>
     {
+        // An error after the response has started is not tested: the handlers only fail before
+        // sending, so it cannot be triggered from a request
+
         it('should respond with the status of a body parser error', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers: JSON_HEADERS, body: '{ invalid' });

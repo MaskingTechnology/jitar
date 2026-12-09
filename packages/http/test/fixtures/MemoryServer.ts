@@ -50,12 +50,12 @@ export class MemoryServer extends Server
 
     async start(): Promise<void>
     {
+        await new Promise(resolve => setTimeout(resolve, this.#startDelay));
+
         if (this.#failures.start === true)
         {
             throw new Error(VALUES.MESSAGES.START_FAILED);
         }
-
-        await new Promise(resolve => setTimeout(resolve, this.#startDelay));
 
         this.#started = true;
     }

@@ -192,7 +192,7 @@ Tests use **Vitest** with **v8** coverage provider.
 ### Test Fixtures
 
 - **`TestHttpClient`** — Implements `HttpClient`, returning a clone of the predefined response for the requested URL (a body can only be read once) and exposing `lastUrl` and `lastOptions`.
-- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws), and from `start` or `stop` when constructed with `{ start: true }` or `{ stop: true }`. An optional start delay (second constructor argument) makes the start slow, and like the real `Server`, a stop is ignored until the server has started. It releases the runtime globals after construction, so several servers can be built in one process.
+- **`MemoryServer`** — Extends the runtime `Server`, returning canned `ServerResponse`s and exposing `lastRequest`. Throws for the `FAILING_WORKER` values, to test the error handler (the real `Server` never throws), and from `start` or `stop` when constructed with `{ start: true }` or `{ stop: true }`. An optional start delay (second constructor argument) makes the start slow (a failing start fails after the delay), and like the real `Server`, a stop is ignored until the server has started. It releases the runtime globals after construction, so several servers can be built in one process.
 - **`httpRemotes.fixture.ts`** / **`httpServers.fixture.ts`** — The instances under test (`HTTP_REMOTES`, `HTTP_SERVERS`, `MEMORY_SERVERS`).
 - **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
 - **`serverResponses.fixture.ts`** — The `ServerResponse`s of the `MemoryServer`; run responses are selected by fqn.

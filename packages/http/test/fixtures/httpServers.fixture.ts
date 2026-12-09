@@ -12,6 +12,9 @@ const portInUseServer = new MemoryServer();
 const failingStartServer = new MemoryServer({ start: true });
 const failingStopServer = new MemoryServer({ stop: true });
 const slowStartServer = new MemoryServer({}, VALUES.START_DELAY);
+const failingRollbackServer = new MemoryServer({ stop: true });
+const concurrentStartServer = new MemoryServer({}, VALUES.START_DELAY);
+const slowFailingStartServer = new MemoryServer({ start: true }, VALUES.START_DELAY);
 
 export const MEMORY_SERVERS =
 {
@@ -22,7 +25,10 @@ export const MEMORY_SERVERS =
     PORT_IN_USE: portInUseServer,
     FAILING_START: failingStartServer,
     FAILING_STOP: failingStopServer,
-    SLOW_START: slowStartServer
+    SLOW_START: slowStartServer,
+    FAILING_ROLLBACK: failingRollbackServer,
+    CONCURRENT_START: concurrentStartServer,
+    SLOW_FAILING_START: slowFailingStartServer
 };
 
 export const HTTP_SERVERS =
@@ -35,7 +41,12 @@ export const HTTP_SERVERS =
     // Uses the port of the default server, which is already listening
     PORT_IN_USE: new HttpServer(portInUseServer, { port: VALUES.PORTS.DEFAULT }),
 
+    // Also uses the port of the default server, and its server fails to stop when the start is rolled back
+    FAILING_ROLLBACK: new HttpServer(failingRollbackServer, { port: VALUES.PORTS.DEFAULT }),
+
     FAILING_START: new HttpServer(failingStartServer, { port: VALUES.PORTS.FAILING_START }),
     FAILING_STOP: new HttpServer(failingStopServer, { port: VALUES.PORTS.FAILING_STOP }),
-    SLOW_START: new HttpServer(slowStartServer, { port: VALUES.PORTS.SLOW_START })
+    SLOW_START: new HttpServer(slowStartServer, { port: VALUES.PORTS.SLOW_START }),
+    CONCURRENT_START: new HttpServer(concurrentStartServer, { port: VALUES.PORTS.CONCURRENT_START }),
+    SLOW_FAILING_START: new HttpServer(slowFailingStartServer, { port: VALUES.PORTS.SLOW_FAILING_START })
 };

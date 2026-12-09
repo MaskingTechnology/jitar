@@ -68,7 +68,9 @@ export const VALUES =
         STOPPABLE: '38604',
         FAILING_START: '38605',
         FAILING_STOP: '38606',
-        SLOW_START: '38607'
+        SLOW_START: '38607',
+        CONCURRENT_START: '38608',
+        SLOW_FAILING_START: '38609'
     },
 
     SERVER_URLS:
@@ -79,7 +81,9 @@ export const VALUES =
         STOPPABLE: 'http://127.0.0.1:38604',
         FAILING_START: 'http://127.0.0.1:38605',
         FAILING_STOP: 'http://127.0.0.1:38606',
-        SLOW_START: 'http://127.0.0.1:38607'
+        SLOW_START: 'http://127.0.0.1:38607',
+        CONCURRENT_START: 'http://127.0.0.1:38608',
+        SLOW_FAILING_START: 'http://127.0.0.1:38609'
     },
 
     BODY_LIMIT: 100, // bytes

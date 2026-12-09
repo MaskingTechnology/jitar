@@ -86,6 +86,13 @@ describe('HttpRemote', () =>
             expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/health`);
             expect(health).toEqual(new Map([['database', true], ['filestore', false]]));
         });
+
+        it('should throw the error matching the status of a failed response', async () =>
+        {
+            const promise = HTTP_REMOTES.FAILING.getHealth();
+
+            await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
+        });
     });
 
     describe('.addWorker(url, procedureNames, trustKey)', () =>

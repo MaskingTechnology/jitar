@@ -17,6 +17,7 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${UNHEALTHY}/health/status`]: new Response('false', { status: 200, headers: TEXT_HEADERS }),
     [`${FAILING}/health/status`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
     [`${DEFAULT}/health`]: new Response('{ "database": true, "filestore": false }', { status: 200, headers: JSON_HEADERS }),
+    [`${FAILING}/health`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
 
     [`${DEFAULT}/workers`]: new Response(`{ "id": "${VALUES.WORKER.ID}" }`, { status: 200, headers: JSON_HEADERS }),
     [`${INVALID_WORKER_ID}/workers`]: new Response('{ "id": null }', { status: 200, headers: JSON_HEADERS }),
