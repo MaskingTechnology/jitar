@@ -10,6 +10,58 @@ High-level architecture of the http package. For package constraints, see [`AGEN
 - **Client side** — `HttpRemote` implements the `Remote` interface of `@jitar/services`, so services and clients call other services over HTTP.
 - Contains **no Jitar logic**: it translates HTTP ⇄ Jitar requests/responses and leaves the decisions (access, trust keys, routing) to the runtime.
 
+## Trust model
+
+The package is the network edge of Jitar. Applications never see Express requests, responses or headers: they (and their middleware) only work with the Jitar request, response and header models. This package makes sure nothing from the network can compromise Jitar internals or those models.
+
+```mermaid
+flowchart LR
+    subgraph Untrusted["Comes in: untrusted"]
+        I1["HttpServer<br/>client requests"]
+        I2["HttpRemote<br/>peer responses"]
+    end
+    subgraph Trusted["Goes out: trusted content"]
+        O1["HttpServer<br/>responses to clients"]
+        O2["HttpRemote<br/>requests to peers"]
+    end
+    I1 & I2 -->|validate| J["Jitar models"]
+    J -->|"no internal details"| O1 & O2
+```
+
+- **Anything that comes in is untrusted** — method, path, query, headers and body of a client request, and status, headers and body of a peer response. A response is not trusted because the peer is: the peer can be misconfigured, compromised or spoofed.
+- **Anything that goes out comes from internal wiring** — its content is trusted, but it must not leak internals: no stack traces, internal error messages or trust keys in responses or logs.
+- **Validation here is structural** — body limits, accepted content types, header shape, path decoding and the shape of peer responses. The trust key, access levels and procedure arguments are checked by the runtime.
+- **The HTTP method says nothing about intent** — procedures run over `GET`, `POST` and `OPTIONS`; a `GET` can change data. Nothing here may assume a method is safe or idempotent.
+
+### Endpoints
+
+- **Infrastructure** — worker registration, worker reports, health and file serving. Meant for other Jitar services, but exposed on the same untrusted surface.
+- **RPC** — procedure execution under `/rpc/`.
+
+### Trust key
+
+- The **only gate** Jitar itself has. Real peer authentication (mTLS) is not supported yet.
+- Travels in the **body** for `POST /workers`, and in the `x-jitar-trust-key` **header** for worker reports and removals (a `DELETE` has no body) and for RPC calls.
+- The RPC header **travels inward on purpose**: it stays in the Jitar headers, so a gateway forwards it to the worker. Do not strip it.
+- Never log it: the application sets it at startup, so it is a secret.
+
+### Jitar headers
+
+- Internal headers (`x-jitar-*`) are part of the wire protocol and are carried into the Jitar model, but a client or peer can set them too. Every value is treated as input: read only known values and never let one select behaviour beyond what the protocol defines.
+
+### OPTIONS dry run
+
+- `OPTIONS` runs the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the access checks for protected and private procedures, but the execution step stops before the arguments are checked and the procedure is executed.
+- Its main purpose is answering **CORS preflight** requests.
+
+### Form-encoded bodies
+
+- `express.urlencoded` exists only so applications can parse **login forms**. JSON is the protocol; form encoding is not a general way to call procedures.
+
+### Application concerns
+
+- Authentication, authorization, CSRF protection, rate limiting, trusting `x-forwarded-*` headers and **caching** belong to the application (see the root security boundary). Response headers set by the application through the Jitar model are its own choice.
+
 ## Context
 
 ```mermaid
@@ -124,7 +176,7 @@ flowchart LR
 | `GET /health`, `GET /health/status` | `server.getHealth` / `isHealthy` | |
 | `POST /workers` | `server.addWorker` | Trust key in the body |
 | `POST /workers/:id/report`, `DELETE /workers/:id` | `server.reportWorker` / `removeWorker` | Trust key in `x-jitar-trust-key` (DELETE has no body) |
-| any other request | `server.provide` | File serving; malformed percent-encoding → `InvalidPath` (400) |
+| any other request | `server.provide` | File serving; malformed percent-encoding → `InvalidPath` (400); decoded only here; asset list and root containment guarded downstream |
 
 - **Jitar headers** — `x-jitar-procedure-version` (request), `x-jitar-content-type` (response), `x-jitar-trust-key` (worker calls; name owned by `@jitar/services`).
 - **Path encoding** — fqn and filenames are encoded **per path segment** on the client, so slashes keep their meaning; the server decodes them again.
@@ -247,6 +299,7 @@ flowchart LR
 
 - Worker routes validate their input inline with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message.
 - `HttpRemote.addWorker` validates the response shape the same way; any invalid body → `InvalidWorkerId` (one error kind for the caller).
+- **File paths** — `HttpServer` is the only place that decodes a filename (malformed percent-encoding → `InvalidPath`); the repository, `FileManager` and the file system use it as is, so it is decoded exactly once. The guards are downstream: the repository only serves files from its asset list, and `FileManager` in `@jitar/sourcing` keeps every path inside the root folder (no `..`, no absolute paths).
 
 ### Error handling
 
@@ -282,6 +335,6 @@ flowchart TD
 - **Interfaces from `@jitar/services`** — the runtime stays transport-agnostic; another transport could replace this package by implementing `RemoteBuilder` / `Remote`.
 - **Pluggable `HttpClient`** — keeps `HttpRemote` free of `fetch` and testable without a network.
 - **Conservative defaults** — port `3000`, body limit 200 KB, `proxied: true` (`definitions/Defaults.ts`).
-- **Dry runs over `OPTIONS`** — maps to `RunModes.DRY`; `HEAD` is rejected rather than treated as GET.
+- **Dry runs over `OPTIONS`** — maps to `RunModes.DRY`, mainly to answer CORS preflight requests (see the trust model); `HEAD` is rejected rather than treated as GET.
 - **Known limitation: redirects in browsers** — `run` uses `redirect: 'manual'`; browsers return an opaque redirect (status `0`, no headers), so a redirecting procedure called via `jitar/client` cannot expose its `location`.
 - **Known limitation: `provide` is server-only** — it uses `Buffer` (from the `File` model of `@jitar/sourcing`), which browsers lack. Only server-side proxies call it.
