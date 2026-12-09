@@ -4,9 +4,9 @@ import type { Logger } from '@jitar/logging';
 import States from './definitions/States';
 import type { State } from './definitions/States';
 
-import type Task from './types/Task';
-
 import ScheduledTask from './ScheduledTask';
+
+import type Task from './types/Task';
 
 const DEFAULT_STOP_TIMEOUT = 5000;
 

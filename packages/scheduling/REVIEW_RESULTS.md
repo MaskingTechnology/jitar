@@ -41,7 +41,7 @@ The package is small, cleanly structured and fully covered; the state machine of
 | [BUG-01](#bug-01) | Bugs | Medium | Verified | Invalid intervals make a task run about every millisecond | Deferred | [ ] |
 | [BUG-02](#bug-02) | Bugs | Low | Verified | A concurrent `stop()` resolves before the manager is stopped | Won't fix | [x] |
 | [ARC-01](#arc-01) | Architecture | Low | — | Four public task methods have no caller outside the package | Needs decision | [x] |
-| [STD-01](#std-01) | Coding standards | Low | — | Type import placed before a runtime import; fixture getter style | | [ ] |
+| [STD-01](#std-01) | Coding standards | Low | — | Type import placed before a runtime import; fixture getter style | | [x] |
 | [TST-01](#tst-01) | Tests | Low | — | Removing a single task during an execution is not tested | | [ ] |
 | [TST-02](#tst-02) | Tests | Low | — | Floating `stop()` promises are left pending in specs | | [ ] |
 | [DOC-01](#doc-01) | Documentation | Low | — | `AGENTS.md` says intervals aren't user-facing and points to a missing report | | [x] |
@@ -141,7 +141,7 @@ No findings.
 ## Coding Standards
 
 ### STD-01
-- [ ] **Type import placed before a runtime import; fixture getter style** — Severity: **Low** · —
+- [x] **Type import placed before a runtime import; fixture getter style** — Severity: **Low** · —
 
 **Location:** `src/ScheduleManager.ts:7-9`, `test/fixtures/MemoryTask.ts:15-18`
 
@@ -154,7 +154,7 @@ No findings.
 **Done when:**
 - Both locations follow the conventions; `npm run lint` and `npm run test` pass.
 
-**Resolution:**
+**Resolution:** fixed — `ScheduledTask` import moved above the `Task` type import; `MemoryTask.executions` is a single-line getter without a return type.
 
 ---
 

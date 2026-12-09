@@ -12,10 +12,7 @@ export default class MemoryTask
         this.#duration = duration;
     }
 
-    get executions(): number
-    {
-        return this.#executions;
-    }
+    get executions() { return this.#executions; }
 
     execute = async (): Promise<void> =>
     {
