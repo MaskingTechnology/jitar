@@ -1,5 +1,7 @@
 
-export default class InvalidTemporalString extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidTemporalString extends BadRequest
 {
     constructor(type: string, temporalString: string)
     {

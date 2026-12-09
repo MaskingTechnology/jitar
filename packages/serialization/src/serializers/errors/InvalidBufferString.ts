@@ -1,5 +1,7 @@
 
-export default class InvalidBufferString extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidBufferString extends BadRequest
 {
     constructor(bufferString: string)
     {

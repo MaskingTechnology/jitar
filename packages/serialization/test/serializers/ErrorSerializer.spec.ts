@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import ClassNotFound from '../../src/errors/ClassNotFound';
+import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
 import Serializer from '../../src/Serializer';
 import ClassSerializer from '../../src/serializers/ClassSerializer';
@@ -202,7 +202,7 @@ describe('serializers/ErrorSerializer', () =>
         {
             const promise = customSerializer.serialize(ERRORS.CUSTOM);
 
-            await expect(promise).rejects.toEqual(new ClassNotFound('CustomError'));
+            await expect(promise).rejects.toEqual(new ClassNotResolvable('CustomError'));
         });
     });
 

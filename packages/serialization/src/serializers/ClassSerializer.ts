@@ -4,6 +4,7 @@ import { ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingP
 import type SerializationContext from '../SerializationContext';
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';
+import ClassNotResolvable from '../errors/ClassNotResolvable';
 import InvalidClass from '../errors/InvalidClass';
 import ClassResolver from '../interfaces/ClassResolver';
 import SerializableObject from '../types/serialized/SerializableObject';
@@ -53,7 +54,7 @@ export default class ClassSerializer extends ValueSerializer
 
         if (key === undefined)
         {
-            throw new ClassNotFound(clazz.name);
+            throw new ClassNotResolvable(clazz.name);
         }
 
         const args: SerializableObject = await this.#serializeConstructor(model, parameterNames, object, context);

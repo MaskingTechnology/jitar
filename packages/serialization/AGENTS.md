@@ -10,8 +10,8 @@ This package provides extensible serialization for end-to-end data transportatio
 
 | Exported Symbol     | Type           | Description                                                                 |
 |---------------------|----------------|-----------------------------------------------------------------------------|
-| `ClassNotFound`     | class (error)  | Thrown when a class key is not found in the resolver                        |
-| `InvalidClass`      | class (error)  | Thrown when a resolved class is not a valid `Function`                      |
+| `ClassNotFound`     | class (error)  | Thrown when a class key from the input is not found in the resolver (`BadRequest`) |
+| `InvalidClass`      | class (error)  | Thrown when a class key from the input does not resolve to a valid class (`BadRequest`) |
 | `ClassResolver`     | interface      | Resolves classes to/from string keys (`resolveKey`, `resolveClass`)         |
 | `Resolvable`        | type           | `{ key: string }` — base type for resolvable objects                        |
 | `Serialized`        | type           | `{ serialized: boolean, name: string }` — base type for serialized objects  |
@@ -25,6 +25,7 @@ Built-in serializers, the other error classes, and the serialized types are inte
 | Package | Usage |
 | --- | --- |
 | `@jitar/analysis` | `Reflector`, `ESClass`, `ESBindingIdentifier`, `ESBindingRest` and the `ESBindingPattern` type for class reflection in `ClassSerializer` |
+| `@jitar/errors` | `BadRequest` and `NotImplemented` as bases of the deserialization errors, so invalid input maps to the right status code |
 
 ## Package structure
 
@@ -106,7 +107,7 @@ Serializers are matched in the order they are added (most recently added = highe
 
 - **Prepend on add**: `Serializer.addSerializer` uses `unshift`, so the most recently added (most specific) serializer is matched first.
 - **Recursive delegation through the parent**: Nested values are (de)serialized via `serializeOther`/`deserializeOther`, which go back through the parent `Serializer`; calling them without a parent rejects with `ParentSerializerNotSet` (both are `async`, so the error never escapes synchronously).
-- **Cycle and depth protection in the root**: `Serializer.serialize` / `deserialize` take an optional `SerializationContext` (a new one per top-level call). For every object it checks the context: an object already on the current path throws `CyclicReferenceFound`, and nesting deeper than the maximum depth (constructor argument, default 256) throws `MaximumDepthExceeded`. The context is passed as a parameter, not kept on the instance, because one `Serializer` is shared by concurrent calls. Entering an object creates a new (immutable) context, so siblings (de)serialized in parallel never see each other's objects, and a shared reference that is not a cycle is still allowed (and copied). Every serializer must pass the context it received on to `serializeOther` / `deserializeOther` (and to any serializer it calls directly).
+- **Cycle and depth protection in the root**: `Serializer.serialize` / `deserialize` take an optional `SerializationContext` (a new one per top-level call). For every object it checks the context: an object already on the current path throws `CyclicReferenceFound`, and nesting deeper than the maximum depth (constructor argument, default 256) throws `MaximumDepthExceeded` on serialization and `MaximumInputDepthExceeded` (a `BadRequest`) on deserialization. The context is passed as a parameter, not kept on the instance, because one `Serializer` is shared by concurrent calls. Entering an object creates a new (immutable) context, so siblings (de)serialized in parallel never see each other's objects, and a shared reference that is not a cycle is still allowed (and copied). Every serializer must pass the context it received on to `serializeOther` / `deserializeOther` (and to any serializer it calls directly).
 - **Async all the way**: All `serialize` and `deserialize` methods are `async` and return `Promise<unknown>`.
 - **Runtime-specific types are always registered**: a value can be serialized in a runtime that has its type and deserialized in one that doesn't (a `Buffer` from a Node.js worker in the browser, a Temporal value on Node.js 22). `BufferSerializer` and `TemporalSerializer` are therefore registered in every runtime, only serialize when their type exists, and handle the missing type on deserialization: a buffer becomes a `Uint8Array` (a `Buffer` is a `Uint8Array`, so the bytes stay usable, without the Buffer-specific methods), and a Temporal value throws `TemporalNotSupported`, because there is no equivalent to convert it to. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
@@ -215,29 +216,41 @@ Define the serialized type in `src/types/serialized/SerializedMyType.ts`.
 
 ## Error Classes
 
+The base class decides the status code a caller gets (`ErrorConverter` in `@jitar/execution`), so it follows the cause, not the serializer:
+
+- Errors caused by the **input** (deserialization) extend `BadRequest` (400).
+- Valid input that **this runtime can't handle** extends `NotImplemented` (501).
+- Errors caused by the **server's own values** (serialization) or programming errors extend `Error` (500).
+
+An error that can have both causes is split per direction (`ClassNotFound` / `ClassNotResolvable`, `MaximumInputDepthExceeded` / `MaximumDepthExceeded`). `test/errors.spec.ts` checks the base of every error.
+
 ### Package-Level Errors (`src/errors/`)
 
-| Error | Trigger |
-|---|---|
-| `ClassNotFound` | Class key not found in resolver |
-| `InvalidClass` | Resolved class is not a valid `Function` |
-| `NoSerializerFound` | No serializer matches the value type during serialization |
-| `NoDeserializerFound` | No deserializer matches the value type during deserialization |
-| `ParentSerializerNotSet` | `serializeOther`/`deserializeOther` called without parent set |
-| `CyclicReferenceFound` | An object contains itself (directly or through nested values) |
-| `MaximumDepthExceeded` | A value is nested deeper than the `Serializer`'s maximum depth |
+| Error | Base | Trigger |
+|---|---|---|
+| `ClassNotFound` | `BadRequest` | The class key of the input is not known by the resolver |
+| `ClassNotResolvable` | `Error` | The class of a serialized value is not known by the resolver |
+| `InvalidClass` | `BadRequest` | The class key of the input doesn't resolve to a class (or, for a custom error, to an `Error`) |
+| `NoSerializerFound` | `Error` | No serializer matches the value type during serialization |
+| `NoDeserializerFound` | `BadRequest` | No deserializer matches the value type during deserialization |
+| `ParentSerializerNotSet` | `Error` | `serializeOther`/`deserializeOther` called without parent set |
+| `CyclicReferenceFound` | `Error` | An object contains itself (directly or through nested values); only possible for server values, JSON input has no cycles |
+| `MaximumDepthExceeded` | `Error` | A serialized value is nested deeper than the `Serializer`'s maximum depth |
+| `MaximumInputDepthExceeded` | `BadRequest` | A deserialized value is nested deeper than the `Serializer`'s maximum depth |
 
 ### Serializer-Specific Errors (`src/serializers/errors/`)
 
-| Error | Trigger |
-|---|---|
-| `InvalidBigIntString` | Invalid string during BigInt deserialization |
-| `InvalidBufferString` | Invalid (or unpadded) base64 string during Buffer deserialization |
-| `InvalidDateString` | Invalid ISO date string during Date deserialization |
-| `InvalidRegExp` | Invalid source/flags during RegExp deserialization |
-| `InvalidTypedArray` | Bytes out of range (0-255), not integers, or a length that is not a multiple of the element size during TypedArray deserialization |
-| `InvalidUrlString` | Invalid URL string during URL deserialization |
-| `TemporalNotSupported` | A Temporal value is deserialized in a runtime without `Temporal` |
+| Error | Base | Trigger |
+|---|---|---|
+| `InvalidBigIntString` | `BadRequest` | Invalid string during BigInt deserialization |
+| `InvalidBufferString` | `BadRequest` | Invalid (or unpadded) base64 string during Buffer deserialization |
+| `InvalidDateString` | `BadRequest` | Invalid ISO date string during Date deserialization |
+| `InvalidRegExp` | `BadRequest` | Invalid source/flags during RegExp deserialization |
+| `InvalidTemporalString` | `BadRequest` | Invalid string for the Temporal type during Temporal deserialization |
+| `InvalidTemporalType` | `BadRequest` | Unknown Temporal type during Temporal deserialization |
+| `InvalidTypedArray` | `BadRequest` | Bytes out of range (0-255), not integers, or a length that is not a multiple of the element size during TypedArray deserialization |
+| `InvalidUrlString` | `BadRequest` | Invalid URL string during URL deserialization |
+| `TemporalNotSupported` | `NotImplemented` | A Temporal value is deserialized in a runtime without `Temporal` |
 
 ## Type Definitions
 

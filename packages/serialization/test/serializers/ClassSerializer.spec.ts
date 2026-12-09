@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import ClassNotFound from '../../src/errors/ClassNotFound';
+import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
 import Serializer from '../../src/Serializer';
 import ArraySerializer from '../../src/serializers/ArraySerializer';
@@ -103,7 +104,7 @@ describe('serializers/ClassSerializer', () =>
         {
             const promise = serializer.serialize(CLASSES.UNRESOLVABLE_INSTANCE);
 
-            await expect(promise).rejects.toEqual(new ClassNotFound('Unresolvable'));
+            await expect(promise).rejects.toEqual(new ClassNotResolvable('Unresolvable'));
         });
     });
 

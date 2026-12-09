@@ -1,5 +1,7 @@
 
-export default class InvalidTypedArray extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidTypedArray extends BadRequest
 {
     constructor(type: string)
     {

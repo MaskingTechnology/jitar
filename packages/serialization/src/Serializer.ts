@@ -3,6 +3,7 @@ import SerializationContext from './SerializationContext';
 import ValueSerializer from './ValueSerializer';
 import CyclicReferenceFound from './errors/CyclicReferenceFound';
 import MaximumDepthExceeded from './errors/MaximumDepthExceeded';
+import MaximumInputDepthExceeded from './errors/MaximumInputDepthExceeded';
 import NoDeserializerFound from './errors/NoDeserializerFound';
 import NoSerializerFound from './errors/NoSerializerFound';
 
@@ -37,7 +38,7 @@ export default class Serializer
             throw new NoSerializerFound(typeof value);
         }
 
-        return serializer.serialize(value, this.#enter(value, context));
+        return serializer.serialize(value, this.#enter(value, context, MaximumDepthExceeded));
     }
 
     async deserialize(value: unknown, context = new SerializationContext()): Promise<unknown>
@@ -49,10 +50,13 @@ export default class Serializer
             throw new NoDeserializerFound(typeof value);
         }
 
-        return serializer.deserialize(value, this.#enter(value, context));
+        return serializer.deserialize(value, this.#enter(value, context, MaximumInputDepthExceeded));
     }
 
-    #enter(value: unknown, context: SerializationContext): SerializationContext
+    // Serialized values are from the server itself, deserialized values from the request (input).
+    // So exceeding the depth on serialization is a server error, and on deserialization a bad request.
+
+    #enter(value: unknown, context: SerializationContext, DepthError: new (maximumDepth: number) => Error): SerializationContext
     {
         // Only objects can contain other values, so primitives don't need to be tracked.
 
@@ -70,7 +74,7 @@ export default class Serializer
 
         if (context.depth >= this.#maximumDepth)
         {
-            throw new MaximumDepthExceeded(this.#maximumDepth);
+            throw new DepthError(this.#maximumDepth);
         }
 
         return context.enter(value);

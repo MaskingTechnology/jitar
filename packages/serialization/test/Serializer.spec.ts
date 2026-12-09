@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import CyclicReferenceFound from '../src/errors/CyclicReferenceFound';
 import MaximumDepthExceeded from '../src/errors/MaximumDepthExceeded';
+import MaximumInputDepthExceeded from '../src/errors/MaximumInputDepthExceeded';
 import NoDeserializerFound from '../src/errors/NoDeserializerFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 
@@ -112,7 +113,7 @@ describe('Serializer', () =>
         {
             const promise = limitedSerializer.deserialize(NESTING.OVER_MAXIMUM_DEPTH_SERIALIZED);
 
-            await expect(promise).rejects.toEqual(new MaximumDepthExceeded(NESTING.MAXIMUM_DEPTH));
+            await expect(promise).rejects.toEqual(new MaximumInputDepthExceeded(NESTING.MAXIMUM_DEPTH));
         });
     });
 });
