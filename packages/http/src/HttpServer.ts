@@ -206,8 +206,6 @@ export default class HttpServer
 
     async #runOptions(request: Request, response: Response): Promise<Response>
     {
-        // Perform a dry run
-
         const fqn = this.#extractFqn(request);
         const version = this.#extractVersion(request);
         const args = this.#extractBodyArguments(request);
@@ -389,7 +387,10 @@ export default class HttpServer
 
         for (const [key, value] of Object.entries(request.headers))
         {
-            if (value === undefined) continue;
+            if (value === undefined)
+            {
+                continue;
+            }
 
             const lowerKey = key.toLowerCase();
             const stringValue = value.toString();
@@ -406,7 +407,7 @@ export default class HttpServer
         {
             headers[HeaderKeys.X_FORWARDED_PROTO] = request.protocol;
             headers[HeaderKeys.X_FORWARDED_HOST] = request.host;
-            headers[HeaderKeys.X_FORWARDED_FOR] = request.ip!;
+            headers[HeaderKeys.X_FORWARDED_FOR] = request.ip ?? '';
         }
 
         return headers;
