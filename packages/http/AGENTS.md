@@ -114,7 +114,7 @@ Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar se
 
 - **Error handling** — Every route handler returns its promise, so Express passes a rejection on to one error handler registered last. That handler responds with the status the error carries (Express and body parser errors, for example 400 or 413), or 500 otherwise, and only sends the standard status text, never the error message. No error may escape as an unhandled rejection, because Node.js ends the process on one.
 
-- **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces body size limits, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
+- **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces `bodyLimit` on both, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
 
 - **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out the headers in `IgnoredHeaderKeys`, so they are never forwarded to a remote worker). Worker requests are validated with `Validator` (400 on validation errors).
 

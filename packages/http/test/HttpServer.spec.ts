@@ -190,6 +190,17 @@ describe('HttpServer', () =>
             expect(unproxiedMemoryServer.lastRequest).not.toMatchObject({ fqn: 'tooLarge' });
         });
 
+        it('should reject a url-encoded body that exceeds the body limit', async () =>
+        {
+            const headers = { 'content-type': 'application/x-www-form-urlencoded' };
+            const body = `name=${'x'.repeat(VALUES.BODY_LIMIT)}`;
+
+            const response = await fetch(`${unproxiedUrl}/rpc/tooLargeEncoded`, { method: 'POST', headers, body });
+
+            expect(response.status).toBe(413);
+            expect(unproxiedMemoryServer.lastRequest).not.toMatchObject({ fqn: 'tooLargeEncoded' });
+        });
+
         it('should run the procedure without arguments when there is no body', async () =>
         {
             await fetch(`${defaultUrl}/rpc/withoutBody`, { method: 'POST' });
