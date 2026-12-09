@@ -7,7 +7,9 @@ import { Validator } from '@jitar/validation';
 
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
+
 import InvalidWorkerId from './errors/InvalidWorkerId';
+
 import type HttpClient from './interfaces/HttpClient';
 
 export default class HttpRemote implements Remote
