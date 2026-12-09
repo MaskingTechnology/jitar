@@ -115,15 +115,15 @@ export default class ExecutionManager implements Runner
 
     async run(request: Request): Promise<Response>
     {
-        // Access levels are not enforced here, but by the caller (see LocalWorker)
-        const implementation = this.#getImplementation(request.fqn, request.version);
-
-        const args: unknown[] = this.#argumentConstructor.extract(implementation.parameters, request.args);
-
         if (request.mode === RunModes.DRY)
         {
             return new Response(StatusCodes.OK, undefined);
         }
+
+        // Access levels are not enforced here, but by the caller (see LocalWorker)
+        const implementation = this.#getImplementation(request.fqn, request.version);
+
+        const args: unknown[] = this.#argumentConstructor.extract(implementation.parameters, request.args);
 
         return this.#runImplementation(request, implementation, args);
     }
