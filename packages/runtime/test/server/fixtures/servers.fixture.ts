@@ -21,7 +21,7 @@ const sourcingManager = SOURCING_MANAGERS.MEMORY;
 const remoteBuilder = REMOTE_BUILDERS.GENERAL;
 const url = VALUES.URL;
 const logger = new Logger(LogLevels.FATAL);
-const memoryLogger = new Logger(LogLevels.INFO, WRITERS.MEMORY);
+const memoryLogger = new Logger(LogLevels.DEBUG, WRITERS.MEMORY);
 const scheduleManager = new ScheduleManager(logger);
 
 function createServer(provider: ProviderService, runner: RunnerService, resourceManager = new ResourceManager(sourcingManager), middlewares: Middleware[] = [], serverLogger = logger): Server

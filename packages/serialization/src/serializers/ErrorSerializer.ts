@@ -8,8 +8,8 @@ import type ClassSerializer from './ClassSerializer';
 
 type BuiltInErrorConstructor = AggregateErrorConstructor | ErrorConstructor;
 
+// The allow-list of types that can be deserialized, so input can't construct any other global.
 // Ordered from most to least specific, so the first match is the nearest built-in ancestor.
-// This is also the allow-list of types that can be deserialized, so input can't construct any other global.
 const BUILT_IN_ERRORS: BuiltInErrorConstructor[] = [AggregateError, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, Error];
 
 // Own properties set by the native Error constructors. They are not members of the
@@ -49,11 +49,12 @@ export default class ErrorSerializer extends ValueSerializer
 
     async serialize(error: Error, context: SerializationContext): Promise<SerializedError>
     {
+        // The stack is never serialized: it exposes server file paths, dependency names and code structure.
+
         const serialized: SerializedError = {
             serialized: true,
             name: 'Error',
             type: this.#getBuiltInType(error),
-            stack: error.stack,
             message: error.message,
             cause: await this.serializeOther(error.cause, context)
         };
@@ -127,15 +128,11 @@ export default class ErrorSerializer extends ValueSerializer
 
         // The type is checked by canDeserialize, so it's always found.
 
-        const clazz = this.#findBuiltIn(object.type) as BuiltInErrorConstructor;
+        const ErrorClass = this.#findBuiltIn(object.type) as BuiltInErrorConstructor;
 
-        const error = this.#isAggregate(clazz)
-            ? new clazz(await this.#deserializeErrors(object.errors ?? [], context), object.message, options)
-            : new clazz(object.message, options);
-
-        error.stack = object.stack;
-
-        return error;
+        return this.#isAggregate(ErrorClass)
+            ? new ErrorClass(await this.#deserializeErrors(object.errors ?? [], context), object.message, options)
+            : new ErrorClass(object.message, options);
     }
 
     async #deserializeCustom(classSerializer: ClassSerializer, object: SerializedError, instance: SerializedClass, context: SerializationContext): Promise<Error>
@@ -151,7 +148,6 @@ export default class ErrorSerializer extends ValueSerializer
         // so the native properties are restored after construction.
 
         this.#setNativeProperty(error, 'message', object.message);
-        this.#setNativeProperty(error, 'stack', object.stack);
 
         const cause = await this.deserializeOther(object.cause, context);
 

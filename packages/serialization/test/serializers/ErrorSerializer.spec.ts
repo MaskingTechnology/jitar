@@ -151,6 +151,17 @@ describe('serializers/ErrorSerializer', () =>
             expect(resultURIError).toStrictEqual(ERRORS.URI_SERIALIZED);
         });
 
+        it('should not serialize the stack', async () =>
+        {
+            const resultPlainError = await serializer.serialize(ERRORS.PLAIN);
+            const resultMessageError = await customSerializer.serialize(ERRORS.MESSAGE_CUSTOM);
+
+            expect(ERRORS.PLAIN.stack).toBeDefined();
+            expect(resultPlainError).not.toHaveProperty('stack');
+            expect(resultMessageError).not.toHaveProperty('stack');
+            expect(resultMessageError.instance?.fields).not.toHaveProperty('stack');
+        });
+
         it('should serialize an error with its cause', async () =>
         {
             const resultCausedError = await serializer.serialize(ERRORS.CAUSED);
@@ -253,6 +264,15 @@ describe('serializers/ErrorSerializer', () =>
             expect(resultAggregateError).toBeInstanceOf(AggregateError);
             expect(resultAggregateError.message).toBe(ERRORS.AGGREGATE.message);
             expect((resultAggregateError as AggregateError).errors).toStrictEqual(ERRORS.AGGREGATE.errors);
+        });
+
+        it('should not take over a serialized stack', async () =>
+        {
+            const resultStackedError = await serializer.deserialize(ERRORS.STACKED_SERIALIZED);
+            const resultStackedCustomError = await customSerializer.deserialize(ERRORS.STACKED_CUSTOM_SERIALIZED);
+
+            expect(resultStackedError.stack).not.toContain(ERRORS.SERVER_STACK);
+            expect(resultStackedCustomError.stack).not.toContain(ERRORS.SERVER_STACK);
         });
 
         it('should deserialize a custom error with its message', async () =>

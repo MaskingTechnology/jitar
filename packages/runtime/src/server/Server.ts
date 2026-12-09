@@ -202,7 +202,7 @@ export default class Server extends Runtime
             // Middleware is only executed on external requests.
             const response = await this.#middlewareManager.handle(request);
 
-            this.#logger.info(`Ran request: ${request.fqn}`);
+            this.#logRunResult(request.fqn, response);
 
             return this.#respondRunResult(response);
         }
@@ -452,18 +452,43 @@ export default class Server extends Runtime
         return { result, contentType, headers, status };
     }
 
+    #logRunResult(fqn: string, response: Response): void
+    {
+        if (response.status === StatusCodes.OK)
+        {
+            this.#logger.info(`Ran request: ${fqn}`);
+
+            return;
+        }
+
+        const error = response.result instanceof Error ? response.result : `status ${response.status}`;
+        const isServerError = response.status >= StatusCodes.SERVER_ERROR;
+
+        this.#logFailure(error, `Failed run request: ${fqn}`, isServerError ? 'error' : 'debug', isServerError);
+    }
+
     #handleError(error: unknown, description: string, level: 'warn' | 'error' = 'error'): ServerResponse
     {
-        const message = error instanceof Error ? error.message : String(error);
-
-        this.#logger[level](`${description} (${message})`);
+        this.#logFailure(error, description, level);
 
         return this.#respondError(error);
     }
 
+    #logFailure(error: unknown, description: string, level: 'debug' | 'warn' | 'error', includeStack = false): void
+    {
+        const stack = includeStack && error instanceof Error && error.stack !== undefined ? `\n${error.stack}` : '';
+
+        this.#logger[level](`${description} (${this.#getMessage(error)})${stack}`);
+    }
+
+    #getMessage(error: unknown): string
+    {
+        return error instanceof Error ? error.message : String(error);
+    }
+
     #respondError(error: unknown): ServerResponse
     {
-        const result = error instanceof Error ? error.message : String(error);
+        const result = this.#getMessage(error);
         const contentType = this.#determineContentType(result);
         const headers = {};
         const status = this.#errorConverter.toStatus(error);
