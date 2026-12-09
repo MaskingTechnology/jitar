@@ -94,6 +94,8 @@ export default class ScheduledTask
 
     async #executeTask(): Promise<void>
     {
+        this.#logger.debug(`Executing scheduled task '${this.#name}'`);
+
         try
         {
             await this.#task();
