@@ -1,7 +1,7 @@
 
 # @jitar/http — Architecture
 
-High-level architecture of the http package. For conventions and commands, see [`AGENTS.md`](./AGENTS.md).
+High-level architecture of the http package. For package constraints, see [`AGENTS.md`](./AGENTS.md); for conventions, [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md); for commands, [`package.json`](./package.json).
 
 ## Purpose
 
