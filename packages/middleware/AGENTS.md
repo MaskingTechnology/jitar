@@ -24,7 +24,7 @@ Five items are exported from `src/index.ts` (the only entry point, `./dist/index
 | --- | --- |
 | `@jitar/errors` | Base error classes (`ServerError`, etc.) |
 | `@jitar/execution` | Core execution types (`Request`, `Response`, `StatusCodes`; tests also use `RunModes`, `Version`) |
-| `@jitar/sourcing` | `ModuleImporter` interface for dynamically loading middleware modules (type-only import) |
+| `@jitar/sourcing` | `ModuleImporter` interface for dynamically loading middleware modules (type-only import; tests also use `ModuleNotLoaded`) |
 
 ## Package structure
 
@@ -183,8 +183,11 @@ Tests are located under `test/` and use Vitest. Fixtures are organized under `te
 
 | Fixture File                    | Description                                               |
 |---------------------------------|-----------------------------------------------------------|
-| `middlewares.fixture.ts`        | Defines example middleware classes (First, Second, Third) |
-| `middlewareManagers.fixture.ts` | Creates pre-configured `MiddlewareManager` instances      |
+| `filenames.fixture.ts`          | Middleware file names (existing, invalid, non-existing)   |
+| `middlewares.fixture.ts`        | Example middleware classes (First, Second, Third), their instances and an invalid middleware |
+| `middlewareManagers.fixture.ts` | Pre-configured `MiddlewareManager` instances, one per state-changing scenario |
+| `moduleImporter.fixture.ts`     | `MockModuleImporter` that serves the modules fixture      |
+| `modules.fixture.ts`            | Modules per file name, with a middleware as default export |
 | `index.ts`                      | Re-exports all fixtures                                   |
 
 ### Test Patterns
