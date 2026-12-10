@@ -74,6 +74,18 @@ describe('MiddlewareManager', () =>
             await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddleware()));
             expect(manager.state).toBe(States.STOPPED);
         });
+
+        it('should keep the middleware unchanged when a later middleware file has an invalid middleware', async () =>
+        {
+            const manager = MIDDLEWARE_MANAGERS.PARTIALLY_INVALID_FILE;
+
+            const promise = manager.start();
+
+            await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddleware()));
+            expect(manager.state).toBe(States.STOPPED);
+            expect(manager.getMiddleware(MIDDLEWARE_CLASSES.FIRST)).toBeUndefined(); // Loaded from the valid file
+            expect(manager.getMiddleware(MIDDLEWARE_CLASSES.SECOND)).toBe(MIDDLEWARES.SECOND); // Added before starting
+        });
     });
 
     describe('.stop()', () =>

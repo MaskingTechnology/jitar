@@ -20,6 +20,9 @@ const startedTwiceManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIR
 const nonExistingFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.NON_EXISTING]);
 const invalidFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.INVALID]);
 
+const partiallyInvalidFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST, FILENAMES.INVALID]);
+partiallyInvalidFileManager.addMiddleware(MIDDLEWARES.SECOND);
+
 const stoppableManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST]);
 stoppableManager.addMiddleware(MIDDLEWARES.THIRD);
 
@@ -41,6 +44,7 @@ export const MIDDLEWARE_MANAGERS =
     STARTED_TWICE: startedTwiceManager,
     NON_EXISTING_FILE: nonExistingFileManager,
     INVALID_FILE: invalidFileManager,
+    PARTIALLY_INVALID_FILE: partiallyInvalidFileManager,
     STOPPABLE: stoppableManager,
     UNSTARTED: unstartedManager,
     LOADABLE: loadableManager,

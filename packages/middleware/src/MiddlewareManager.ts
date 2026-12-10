@@ -83,10 +83,7 @@ export default class MiddlewareManager
 
     addMiddleware(middleware: Middleware): void
     {
-        if (middleware?.handle === undefined)
-        {
-            throw new InvalidMiddleware();
-        }
+        this.#validateMiddleware(middleware);
 
         this.#middlewares.push(middleware);
     }
@@ -114,7 +111,10 @@ export default class MiddlewareManager
     {
         const middlewares = await Promise.all(this.#middlewareFiles.map(filename => this.#loadMiddleware(filename)));
 
-        middlewares.forEach(middleware => this.addMiddleware(middleware));
+        // All middleware are validated before any is added, so a failed start leaves the chain untouched
+        middlewares.forEach(middleware => this.#validateMiddleware(middleware));
+
+        this.#middlewares.push(...middlewares);
     }
 
     async #loadMiddleware(filename: string): Promise<Middleware>
@@ -122,6 +122,14 @@ export default class MiddlewareManager
         const module = await this.#moduleImporter.import(filename);
 
         return module.default as Middleware;
+    }
+
+    #validateMiddleware(middleware: Middleware): void
+    {
+        if (middleware?.handle === undefined)
+        {
+            throw new InvalidMiddleware();
+        }
     }
 
     #getNextHandler(request: Request, index: number): NextHandler

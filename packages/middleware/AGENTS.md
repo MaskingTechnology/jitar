@@ -112,6 +112,7 @@ The manager accepts a `ModuleImporter` and optional list of middleware file path
 
 - **Ordered chain**: Middleware are executed in the order they are added; the chain ends in a default `Response(StatusCodes.OK)`.
 - **State guards**: `start()` only runs from `STOPPED` and `stop()` only from `STARTED`; otherwise they return without doing anything. On failure the state is rolled back and the error is wrapped in `StartingMiddlewareManagerFailed` / `StoppingMiddlewareManagerFailed`.
+- **All-or-nothing start**: `start()` validates every loaded middleware before adding any of them, so a failed start leaves the chain as it was (middleware added with `addMiddleware()` before starting is kept).
 - **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding runtime (`Client` / `Server` in `@jitar/runtime`) starts and stops. `stop()` is a clean-up, not a pause: it clears **all** middleware, including middleware added with `addMiddleware()`, and a next `start()` only reloads the middleware files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
 - **Duck-typed validation**: `addMiddleware()` throws `InvalidMiddleware` when the instance has no `handle` method.
 - **Module loading via importer**: Middleware files are loaded through the injected `ModuleImporter`, using the module's default export as the middleware instance.
