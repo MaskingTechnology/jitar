@@ -35,6 +35,7 @@ src/
 │   └── States.ts                           ← Lifecycle state constants
 ├── errors/
 │   ├── InvalidMiddleware.ts                ← Validation error
+│   ├── InvalidMiddlewareModule.ts          ← Validation error
 │   ├── StartingMiddlewareManagerFailed.ts  ← Lifecycle error
 │   └── StoppingMiddlewareManagerFailed.ts  ← Lifecycle error
 ├── interfaces/
@@ -98,8 +99,8 @@ The `MiddlewareManager` is the central orchestrator. It provides:
 |-----------------------------|-------------------------------------------------------------------|
 | `start()`                   | Loads all middleware files and transitions to `STARTED` state     |
 | `stop()`                    | Clears all middleware and transitions to `STOPPED` state          |
-| `loadMiddleware(filename)`  | Loads and adds a single middleware from a file path               |
-| `addMiddleware(middleware)` | Adds a middleware instance directly (validates `handle` exists)   |
+| `loadMiddleware(filename)`  | Loads, validates and adds a single middleware from a file path    |
+| `addMiddleware(middleware)` | Adds a middleware instance directly (validates `handle` is a function) |
 | `getMiddleware(type)`       | Retrieves a middleware by its class type                          |
 | `clearMiddlewares()`        | Removes all middleware from the chain                             |
 | `handle(request)`           | Executes the middleware chain and returns a `Promise<Response>`   |
@@ -111,9 +112,9 @@ The manager accepts a `ModuleImporter` and optional list of middleware file path
 
 - **Ordered chain**: Middleware are executed in the order they are added; the chain ends in a default `Response(StatusCodes.OK)`.
 - **State guards**: `start()` only runs from `STOPPED` and `stop()` only from `STARTED`; otherwise they return without doing anything. On failure the state is rolled back and the error is wrapped in `StartingMiddlewareManagerFailed` / `StoppingMiddlewareManagerFailed`.
-- **All-or-nothing start**: `start()` validates every loaded middleware before adding any of them, so a failed start leaves the chain as it was (middleware added with `addMiddleware()` before starting is kept).
+- **All-or-nothing start**: `start()` loads and validates every middleware file before adding any of them, so a failed start leaves the chain as it was (middleware added with `addMiddleware()` before starting is kept).
 - **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding runtime (`Client` / `Server` in `@jitar/runtime`) starts and stops. `stop()` is a clean-up, not a pause: it clears **all** middleware, including middleware added with `addMiddleware()`, and a next `start()` only reloads the middleware files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
-- **Duck-typed validation**: `addMiddleware()` throws `InvalidMiddleware` when the instance has no `handle` method.
+- **Duck-typed validation**: a middleware is valid when its `handle` is a function. `addMiddleware()` throws `InvalidMiddleware`; loading a file throws `InvalidMiddlewareModule`, which names the file, so a developer with several middleware files knows which one is wrong.
 - **Module loading via importer**: Middleware files are loaded through the injected `ModuleImporter`, using the module's default export as the middleware instance.
 
 ## Coding Conventions
@@ -133,11 +134,12 @@ Do not change the export order or naming convention in `index.ts`.
 
 ## Error Classes
 
-Three error classes are defined in `src/errors/`:
+Four error classes are defined in `src/errors/`:
 
 | Error Class                       | Base Class    | Default Message                      |
 |-----------------------------------|---------------|--------------------------------------|
 | `InvalidMiddleware`               | `Error`       | "Invalid middleware"                 |
+| `InvalidMiddlewareModule`         | `Error`       | "Invalid middleware in '{filename}'" |
 | `StartingMiddlewareManagerFailed` | `Error`       | "Starting middleware manager failed" |
 | `StoppingMiddlewareManagerFailed` | `Error`       | "Stopping middleware manager failed" |
 
@@ -157,7 +159,7 @@ export default class <Name> extends Error
 }
 ```
 
-**Validation errors** (`InvalidMiddleware`) describe the invalid input:
+**Validation errors** (`InvalidMiddleware`, `InvalidMiddlewareModule`) describe the invalid input, and name it when it is known:
 
 ```typescript
 export default class InvalidMiddleware extends Error

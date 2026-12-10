@@ -6,6 +6,7 @@ import { ModuleNotLoaded } from '@jitar/sourcing';
 
 import States from '../src/definitions/States';
 import InvalidMiddleware from '../src/errors/InvalidMiddleware';
+import InvalidMiddlewareModule from '../src/errors/InvalidMiddlewareModule';
 import StartingMiddlewareManagerFailed from '../src/errors/StartingMiddlewareManagerFailed';
 
 import { FILENAMES, MIDDLEWARE_CLASSES, MIDDLEWARE_MANAGERS, MIDDLEWARES } from './fixtures';
@@ -71,7 +72,7 @@ describe('MiddlewareManager', () =>
 
             const promise = manager.start();
 
-            await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddleware()));
+            await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddlewareModule(FILENAMES.INVALID)));
             expect(manager.state).toBe(States.STOPPED);
         });
 
@@ -81,7 +82,7 @@ describe('MiddlewareManager', () =>
 
             const promise = manager.start();
 
-            await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddleware()));
+            await expect(promise).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddlewareModule(FILENAMES.INVALID)));
             expect(manager.state).toBe(States.STOPPED);
             expect(manager.getMiddleware(MIDDLEWARE_CLASSES.FIRST)).toBeUndefined(); // Loaded from the valid file
             expect(manager.getMiddleware(MIDDLEWARE_CLASSES.SECOND)).toBe(MIDDLEWARES.SECOND); // Added before starting
@@ -137,14 +138,14 @@ describe('MiddlewareManager', () =>
         {
             const promise = emptyManager.loadMiddleware(FILENAMES.INVALID);
 
-            await expect(promise).rejects.toEqual(new InvalidMiddleware());
+            await expect(promise).rejects.toEqual(new InvalidMiddlewareModule(FILENAMES.INVALID));
         });
 
         it('should throw when the file has no default export', async () =>
         {
             const promise = emptyManager.loadMiddleware(FILENAMES.NO_DEFAULT);
 
-            await expect(promise).rejects.toEqual(new InvalidMiddleware());
+            await expect(promise).rejects.toEqual(new InvalidMiddlewareModule(FILENAMES.NO_DEFAULT));
         });
     });
 
@@ -162,6 +163,13 @@ describe('MiddlewareManager', () =>
         it('should throw when the middleware has no handle method', () =>
         {
             const run = () => emptyManager.addMiddleware(MIDDLEWARES.INVALID);
+
+            expect(run).toThrow(new InvalidMiddleware());
+        });
+
+        it('should throw when the handle of the middleware is not a function', () =>
+        {
+            const run = () => emptyManager.addMiddleware(MIDDLEWARES.NON_FUNCTION_HANDLE);
 
             expect(run).toThrow(new InvalidMiddleware());
         });

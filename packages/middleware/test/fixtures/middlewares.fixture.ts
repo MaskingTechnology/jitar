@@ -65,5 +65,6 @@ export const MIDDLEWARES =
     SECOND: new SecondMiddleware(),
     THIRD: new ThirdMiddleware(),
     FAILING: new FailingMiddleware(),
-    INVALID: {} as Middleware // Misses the handle method
+    INVALID: {} as Middleware, // Misses the handle method
+    NON_FUNCTION_HANDLE: { handle: 'handle' } as unknown as Middleware
 };

@@ -6,6 +6,7 @@ import States from './definitions/States';
 import type { State } from './definitions/States';
 
 import InvalidMiddleware from './errors/InvalidMiddleware';
+import InvalidMiddlewareModule from './errors/InvalidMiddlewareModule';
 import StartingMiddlewareManagerFailed from './errors/StartingMiddlewareManagerFailed';
 import StoppingMiddlewareManagerFailed from './errors/StoppingMiddlewareManagerFailed';
 
@@ -78,12 +79,15 @@ export default class MiddlewareManager
     {
         const middleware = await this.#loadMiddleware(filename);
 
-        this.addMiddleware(middleware);
+        this.#middlewares.push(middleware);
     }
 
     addMiddleware(middleware: Middleware): void
     {
-        this.#validateMiddleware(middleware);
+        if (this.#isValidMiddleware(middleware) === false)
+        {
+            throw new InvalidMiddleware();
+        }
 
         this.#middlewares.push(middleware);
     }
@@ -109,10 +113,8 @@ export default class MiddlewareManager
 
     async #loadMiddlewares(): Promise<void>
     {
+        // All middleware are loaded and validated before any is added, so a failed start leaves the chain untouched
         const middlewares = await Promise.all(this.#middlewareFiles.map(filename => this.#loadMiddleware(filename)));
-
-        // All middleware are validated before any is added, so a failed start leaves the chain untouched
-        middlewares.forEach(middleware => this.#validateMiddleware(middleware));
 
         this.#middlewares.push(...middlewares);
     }
@@ -120,16 +122,19 @@ export default class MiddlewareManager
     async #loadMiddleware(filename: string): Promise<Middleware>
     {
         const module = await this.#moduleImporter.import(filename);
+        const middleware = module.default as Middleware;
 
-        return module.default as Middleware;
+        if (this.#isValidMiddleware(middleware) === false)
+        {
+            throw new InvalidMiddlewareModule(filename);
+        }
+
+        return middleware;
     }
 
-    #validateMiddleware(middleware: Middleware): void
+    #isValidMiddleware(middleware: Middleware): boolean
     {
-        if (middleware?.handle === undefined)
-        {
-            throw new InvalidMiddleware();
-        }
+        return typeof middleware?.handle === 'function';
     }
 
     #getNextHandler(request: Request, index: number): NextHandler
