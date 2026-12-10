@@ -34,7 +34,7 @@ export default class DateSerializer extends ValueSerializer
     {
         if (object.value === null)
         {
-            return new Date(NaN);
+            return new Date(Number.NaN);
         }
 
         const date = new Date(object.value);
