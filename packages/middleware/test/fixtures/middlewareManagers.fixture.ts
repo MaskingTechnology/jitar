@@ -15,6 +15,10 @@ generalManager.addMiddleware(MIDDLEWARES.THIRD);
 
 const emptyManager = new MiddlewareManager(moduleImporter);
 
+const failingManager = new MiddlewareManager(moduleImporter);
+failingManager.addMiddleware(MIDDLEWARES.FIRST);
+failingManager.addMiddleware(MIDDLEWARES.FAILING);
+
 const startableManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST, FILENAMES.THIRD]);
 const startedTwiceManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST]);
 const nonExistingFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.NON_EXISTING]);
@@ -40,6 +44,7 @@ export const MIDDLEWARE_MANAGERS =
 {
     GENERAL: generalManager,
     EMPTY: emptyManager,
+    FAILING: failingManager,
     STARTABLE: startableManager,
     STARTED_TWICE: startedTwiceManager,
     NON_EXISTING_FILE: nonExistingFileManager,

@@ -8,5 +8,6 @@ export const MODULES: Record<string, Module> =
 {
     [FILENAMES.FIRST]: { default: MIDDLEWARES.FIRST },
     [FILENAMES.THIRD]: { default: MIDDLEWARES.THIRD },
-    [FILENAMES.INVALID]: { default: MIDDLEWARES.INVALID }
+    [FILENAMES.INVALID]: { default: MIDDLEWARES.INVALID },
+    [FILENAMES.NO_DEFAULT]: { middleware: MIDDLEWARES.FIRST } // Named export instead of default export
 };

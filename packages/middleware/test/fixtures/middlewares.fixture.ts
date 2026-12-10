@@ -43,11 +43,20 @@ class ThirdMiddleware implements Middleware
     }
 }
 
+class FailingMiddleware implements Middleware
+{
+    async handle(): Promise<Response>
+    {
+        throw new Error('Middleware failed');
+    }
+}
+
 export const MIDDLEWARE_CLASSES =
 {
     FIRST: FirstMiddleware,
     SECOND: SecondMiddleware,
-    THIRD: ThirdMiddleware
+    THIRD: ThirdMiddleware,
+    FAILING: FailingMiddleware
 };
 
 export const MIDDLEWARES =
@@ -55,5 +64,6 @@ export const MIDDLEWARES =
     FIRST: new FirstMiddleware(),
     SECOND: new SecondMiddleware(),
     THIRD: new ThirdMiddleware(),
+    FAILING: new FailingMiddleware(),
     INVALID: {} as Middleware // Misses the handle method
 };

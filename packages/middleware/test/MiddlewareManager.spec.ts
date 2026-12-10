@@ -139,6 +139,13 @@ describe('MiddlewareManager', () =>
 
             await expect(promise).rejects.toEqual(new InvalidMiddleware());
         });
+
+        it('should throw when the file has no default export', async () =>
+        {
+            const promise = emptyManager.loadMiddleware(FILENAMES.NO_DEFAULT);
+
+            await expect(promise).rejects.toEqual(new InvalidMiddleware());
+        });
     });
 
     describe('.addMiddleware(middleware)', () =>
@@ -213,6 +220,15 @@ describe('MiddlewareManager', () =>
 
             expect(response.status).toBe(StatusCodes.OK);
             expect(response.result).toBeUndefined();
+        });
+
+        it('should reject when a middleware fails', async () =>
+        {
+            const manager = MIDDLEWARE_MANAGERS.FAILING;
+
+            const promise = manager.handle(createRequest());
+
+            await expect(promise).rejects.toEqual(new Error('Middleware failed'));
         });
     });
 });
