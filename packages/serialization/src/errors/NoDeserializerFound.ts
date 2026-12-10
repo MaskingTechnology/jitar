@@ -1,5 +1,7 @@
 
-export default class NoDeserializerFound extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class NoDeserializerFound extends BadRequest
 {
     constructor(type: string)
     {

@@ -1,27 +1,35 @@
 
-import { Reflector } from '@jitar/analysis';
-
 import ValueSerializer from '../ValueSerializer';
-import SerializedTypedArray from '../types/serialized/SerializedTypedArray';
-import TypedArray from '../types/TypedArray';
+import Base64Converter from '../utils/Base64Converter';
+import InvalidTypedArray from './errors/InvalidTypedArray';
 
-const reflector = new Reflector();
+import type TypedArray from '../types/TypedArray';
+import type SerializedTypedArray from '../types/serialized/SerializedTypedArray';
 
-export default class ArrayBufferSerializer extends ValueSerializer
+type TypedArrayConstructor = (new (buffer: ArrayBuffer) => TypedArray) & { BYTES_PER_ELEMENT: number };
+
+// The allow-list of types that can be (de)serialized, so input can't construct any other global.
+const TYPED_ARRAYS: TypedArrayConstructor[] = [
+    Int8Array,
+    Uint8Array,
+    Uint8ClampedArray,
+    Int16Array,
+    Uint16Array,
+    Int32Array,
+    Uint32Array,
+    Float32Array,
+    Float64Array,
+    BigInt64Array,
+    BigUint64Array
+];
+
+const base64Converter = new Base64Converter();
+
+export default class TypedArraySerializer extends ValueSerializer
 {
     canSerialize(value: unknown): boolean
     {
-        return (value instanceof Int8Array)
-            || (value instanceof Uint8Array)
-            || (value instanceof Uint8ClampedArray)
-            || (value instanceof Int16Array)
-            || (value instanceof Uint16Array)
-            || (value instanceof Int32Array)
-            || (value instanceof Uint32Array)
-            || (value instanceof Float32Array)
-            || (value instanceof Float64Array)
-            || (value instanceof BigInt64Array)
-            || (value instanceof BigUint64Array);
+        return this.#getType(value) !== undefined;
     }
 
     canDeserialize(value: unknown): boolean
@@ -31,38 +39,54 @@ export default class ArrayBufferSerializer extends ValueSerializer
         return array instanceof Object
             && array.serialized === true
             && array.name === 'TypedArray'
-            && array.type in globalThis
-            && array.bytes instanceof Array;  
+            && this.#findType(array.type) !== undefined
+            && typeof array.base64 === 'string';
     }
-    
+
     async serialize(array: TypedArray): Promise<SerializedTypedArray>
     {
-        const type = array.constructor.name;
-        const view = new DataView(array.buffer);
-        const bytes: number[] = [];
+        // The type is taken from the allow-list, so a subclass (like a Buffer) is serialized as its base type.
 
-        for (let index = 0; index < view.byteLength; index++)
-        {
-            bytes.push(view.getUint8(index));
-        }
+        const type = (this.#getType(array) as TypedArrayConstructor).name;
 
-        return { serialized: true, name: 'TypedArray', type: type, bytes: bytes };
+        // The array can be a view on a part of the buffer, so only that part is serialized.
+
+        const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+        const base64 = base64Converter.encode(bytes);
+
+        return { serialized: true, name: 'TypedArray', type: type, base64: base64 };
     }
 
     async deserialize(object: SerializedTypedArray): Promise<TypedArray>
     {
-        const type = object.type;
-        const bytes = object.bytes;
-        const buffer = new ArrayBuffer(bytes.length);
-        const view = new DataView(buffer);
+        // The type is checked by canDeserialize, so it's always found.
 
-        for (let index = 0; index < bytes.length; index++)
+        const clazz = this.#findType(object.type) as TypedArrayConstructor;
+
+        if (base64Converter.isValid(object.base64) === false)
         {
-            view.setUint8(index, bytes[index]);
+            throw new InvalidTypedArray(object.type);
         }
 
-        const clazz = (globalThis as Record<string, unknown>)[type] as Function;
+        const bytes = base64Converter.decode(object.base64);
 
-        return reflector.createInstance(clazz, [buffer]) as TypedArray;
+        // The typed array constructor throws a RangeError for a misaligned length.
+
+        if (bytes.length % clazz.BYTES_PER_ELEMENT !== 0)
+        {
+            throw new InvalidTypedArray(object.type);
+        }
+
+        return new clazz(bytes.buffer);
+    }
+
+    #getType(value: unknown): TypedArrayConstructor | undefined
+    {
+        return TYPED_ARRAYS.find(type => value instanceof type);
+    }
+
+    #findType(type: unknown): TypedArrayConstructor | undefined
+    {
+        return TYPED_ARRAYS.find(clazz => clazz.name === type);
     }
 }

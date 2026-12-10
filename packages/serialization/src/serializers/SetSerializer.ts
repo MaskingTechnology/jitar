@@ -1,6 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedSet from '../types/serialized/SerializedSet';
+
+import type SerializationContext from '../SerializationContext';
+import type SerializedSet from '../types/serialized/SerializedSet';
 
 export default class SetSerializer extends ValueSerializer
 {
@@ -19,22 +21,27 @@ export default class SetSerializer extends ValueSerializer
             && set.values instanceof Array;
     }
 
-    async serialize(set: Set<unknown>): Promise<SerializedSet>
+    async serialize(set: Set<unknown>, context: SerializationContext): Promise<SerializedSet>
     {
         const values: unknown[] = [];
 
         for (const value of set.values())
         {
-            values.push(await this.serializeOther(value));
+            values.push(await this.serializeOther(value, context));
         }
 
         return { serialized: true, name: 'Set', values: values };
     }
 
-    async deserialize(object: SerializedSet): Promise<Set<unknown>>
+    async deserialize(object: SerializedSet, context: SerializationContext): Promise<Set<unknown>>
     {
-        const values = await Promise.all(object.values.map(async (value: unknown) => this.deserializeOther(value)));
+        const set = new Set<unknown>();
 
-        return new Set([...values]);
+        for (const value of object.values)
+        {
+            set.add(await this.deserializeOther(value, context));
+        }
+
+        return set;
     }
 }

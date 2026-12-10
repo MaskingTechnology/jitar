@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedUrl from '../types/serialized/SerializedUrl';
 import InvalidUrlString from './errors/InvalidUrlString';
+
+import type SerializedUrl from '../types/serialized/SerializedUrl';
 
 export default class UrlSerializer extends ValueSerializer
 {

@@ -1,8 +1,10 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedTemporal from '../types/serialized/SerializedTemporal';
 import InvalidTemporalString from './errors/InvalidTemporalString';
 import InvalidTemporalType from './errors/InvalidTemporalType';
+import TemporalNotSupported from './errors/TemporalNotSupported';
+
+import type SerializedTemporal from '../types/serialized/SerializedTemporal';
 
 const TEMPORAL_TYPES = [
     'Instant',
@@ -23,7 +25,8 @@ export default class TemporalSerializer extends ValueSerializer
 {
     canSerialize(value: unknown): boolean
     {
-        return this.#getType(value) !== undefined;
+        return this.#isSupported()
+            && this.#getType(value) !== undefined;
     }
 
     canDeserialize(value: unknown): boolean
@@ -51,6 +54,13 @@ export default class TemporalSerializer extends ValueSerializer
             throw new InvalidTemporalType(object.type);
         }
 
+        // A temporal value can be sent to a runtime without Temporal, which has no equivalent to convert it to.
+
+        if (this.#isSupported() === false)
+        {
+            throw new TemporalNotSupported(object.type);
+        }
+
         try
         {
             return Temporal[object.type].from(object.value);
@@ -59,6 +69,11 @@ export default class TemporalSerializer extends ValueSerializer
         {
             throw new InvalidTemporalString(object.type, object.value);
         }
+    }
+
+    #isSupported(): boolean
+    {
+        return typeof Temporal !== 'undefined';
     }
 
     #getType(value: unknown): TemporalType | undefined
