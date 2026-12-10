@@ -1,5 +1,6 @@
 
 import ValueSerializer from '../ValueSerializer';
+import Base64Converter from '../utils/Base64Converter';
 import InvalidTypedArray from './errors/InvalidTypedArray';
 
 import type TypedArray from '../types/TypedArray';
@@ -22,6 +23,8 @@ const TYPED_ARRAYS: TypedArrayConstructor[] = [
     BigUint64Array
 ];
 
+const base64Converter = new Base64Converter();
+
 export default class TypedArraySerializer extends ValueSerializer
 {
     canSerialize(value: unknown): boolean
@@ -37,7 +40,7 @@ export default class TypedArraySerializer extends ValueSerializer
             && array.serialized === true
             && array.name === 'TypedArray'
             && this.#findType(array.type) !== undefined
-            && array.bytes instanceof Array;
+            && typeof array.base64 === 'string';
     }
 
     async serialize(array: TypedArray): Promise<SerializedTypedArray>
@@ -48,9 +51,10 @@ export default class TypedArraySerializer extends ValueSerializer
 
         // The array can be a view on a part of the buffer, so only that part is serialized.
 
-        const bytes = Array.from(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
+        const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+        const base64 = base64Converter.encode(bytes);
 
-        return { serialized: true, name: 'TypedArray', type: type, bytes: bytes };
+        return { serialized: true, name: 'TypedArray', type: type, base64: base64 };
     }
 
     async deserialize(object: SerializedTypedArray): Promise<TypedArray>
@@ -58,19 +62,22 @@ export default class TypedArraySerializer extends ValueSerializer
         // The type is checked by canDeserialize, so it's always found.
 
         const clazz = this.#findType(object.type) as TypedArrayConstructor;
-        const bytes = object.bytes;
 
-        // A Uint8Array silently wraps or zeroes invalid bytes, and the
-        // typed array constructor throws a RangeError for a misaligned length.
-
-        if (this.#isValid(clazz, bytes) === false)
+        if (base64Converter.isValid(object.base64) === false)
         {
             throw new InvalidTypedArray(object.type);
         }
 
-        const buffer = new Uint8Array(bytes).buffer;
+        const bytes = base64Converter.decode(object.base64);
 
-        return new clazz(buffer);
+        // The typed array constructor throws a RangeError for a misaligned length.
+
+        if (bytes.length % clazz.BYTES_PER_ELEMENT !== 0)
+        {
+            throw new InvalidTypedArray(object.type);
+        }
+
+        return new clazz(bytes.buffer);
     }
 
     #getType(value: unknown): TypedArrayConstructor | undefined
@@ -81,11 +88,5 @@ export default class TypedArraySerializer extends ValueSerializer
     #findType(type: unknown): TypedArrayConstructor | undefined
     {
         return TYPED_ARRAYS.find(clazz => clazz.name === type);
-    }
-
-    #isValid(clazz: TypedArrayConstructor, bytes: unknown[]): boolean
-    {
-        return bytes.length % clazz.BYTES_PER_ELEMENT === 0
-            && bytes.every(byte => Number.isInteger(byte) && (byte as number) >= 0 && (byte as number) <= 255);
     }
 }

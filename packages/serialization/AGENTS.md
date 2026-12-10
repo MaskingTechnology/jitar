@@ -36,16 +36,19 @@ src/
 ├── interfaces/                       ← Interface definitions (ClassResolver)
 ├── serializers/                      ← Built-in serializers
 │   └── errors/                       ← Serializer-specific error classes
-└── types/                            ← Type definitions (Resolvable, Serialized, TypedArray)
-    └── serialized/                   ← Serialized type definitions
+├── types/                            ← Type definitions (Resolvable, Serialized, TypedArray)
+│   └── serialized/                   ← Serialized type definitions
+└── utils/                            ← Utility classes (Base64Converter)
 test/
 ├── Serializer.spec.ts                ← Serializer tests
 ├── SerializerBuilder.spec.ts         ← SerializerBuilder tests
 ├── ValueSerializer.spec.ts           ← serializeOther / deserializeOther with and without a parent
 ├── errors.spec.ts                    ← Base class and message of the error classes
 ├── fixtures/                         ← Test fixtures
-└── serializers/                      ← Serializer-specific tests
-    └── fixtures/                     ← Serializer-specific fixtures
+├── serializers/                      ← Serializer-specific tests
+│   └── fixtures/                     ← Serializer-specific fixtures
+└── utils/                            ← Utility tests
+    └── fixtures/                     ← Utility fixtures
 ```
 
 ## Architecture
@@ -111,9 +114,9 @@ Serializers are matched in the order they are added (most recently added = highe
 - **Runtime-specific types are always registered**: a value can be serialized in a runtime that has its type and deserialized in one that doesn't (a `Buffer` from a Node.js worker in the browser, a Temporal value on Node.js 22). `BufferSerializer` and `TemporalSerializer` are therefore registered in every runtime, only serialize when their type exists, and handle the missing type on deserialization: a buffer becomes a `Uint8Array` (a `Buffer` is a `Uint8Array`, so the bytes stay usable, without the Buffer-specific methods), and a Temporal value throws `TemporalNotSupported`, because there is no equivalent to convert it to. `ClassSerializer` is only registered when a `ClassResolver` is provided.
 - **One serializer for all Temporal types**: `TemporalSerializer` stores the Temporal type name in `type` and the ISO string from `toString()` in `value`, and rebuilds the value with `Temporal[type].from(value)`. Unknown types throw `InvalidTemporalType`; unparsable strings throw `InvalidTemporalString`.
 - **Built-in types come from allow-lists**: serialized data can come from HTTP clients, so a `type` from the input is never looked up on `globalThis` (that would let input construct any global, like `Function`). `ErrorSerializer` (`BUILT_IN_ERRORS`) and `TypedArraySerializer` (`TYPED_ARRAYS`) keep a list of constructors, look the type up by name, and use the same list in `canSerialize`, `canDeserialize` and `deserialize`. An unknown type makes `canDeserialize` return `false`. A subclass is serialized as its nearest built-in type.
-- **Typed array bytes are validated**: a `Uint8Array` silently wraps or zeroes invalid values (`256` becomes `0`, `1.5` becomes `1`), so `TypedArraySerializer` checks that every byte is an integer between 0 and 255 and that the length is a multiple of the type's `BYTES_PER_ELEMENT`, and throws `InvalidTypedArray` otherwise.
+- **Typed arrays are sent as base64**: a JSON array of numbers is 3 to 4 times larger, so `TypedArraySerializer` sends the bytes of the viewed part of the buffer as base64 (`{ type, base64 }`, the same encoding as `BufferSerializer`). This changed the wire format (IMP-04) without a fallback for the old `bytes` array, so all segments, workers and clients must run the same version. The base64 is validated strictly (see below), and the decoded length must be a multiple of the type's `BYTES_PER_ELEMENT` (the typed array constructor throws a `RangeError` otherwise); both throw `InvalidTypedArray`.
 - **Invalid dates are values**: an invalid `Date` (for example from parsing user input) has no ISO string, so `DateSerializer` serializes it as `value: null` and deserializes that back to an invalid `Date`. An unparsable string is still rejected with `InvalidDateString`.
-- **Buffers are validated strictly**: `Buffer.from(value, 'base64')` skips invalid characters instead of throwing, so corrupt input would silently become different bytes. Serialization always produces padded base64, so `BufferSerializer` checks the string against a strict, padded pattern before decoding and throws `InvalidBufferString` otherwise, in both the `Buffer` and the `Uint8Array` path.
+- **Base64 is validated strictly, in one place**: `Buffer.from(value, 'base64')` and `atob` skip or accept invalid characters, whitespace and missing padding instead of throwing, so corrupt input would silently become different bytes. Serialization always produces padded base64, so `Base64Converter` (`src/utils`) checks the string against a strict, padded pattern, and `BufferSerializer` (`InvalidBufferString`, in both the `Buffer` and the `Uint8Array` path) and `TypedArraySerializer` (`InvalidTypedArray`) reject anything else. It encodes and decodes with `btoa` / `atob`, because they exist in Node.js and the browser (`Uint8Array.toBase64` doesn't exist on Node.js 22 and 24); `BufferSerializer` still uses `Buffer` where it exists.
 - **Custom errors are built by the class serializer and completed by the error serializer**: `ErrorSerializer` handles every `Error`. For a custom error it gets the `ClassSerializer` through its constructor (not through the parent, which would select the `ErrorSerializer` again) and stores its output in `instance`. The native own properties (`message`, `stack`, `cause`) are not class members, so `ErrorSerializer` owns them: it removes them from the instance fields, and restores `message` and `cause` after the `ClassSerializer` has constructed the instance (overriding any message the constructor built). `type` holds the nearest built-in ancestor. Without a `ClassSerializer` (no `ClassResolver`), custom errors are not supported.
 - **Error stacks are never sent**: a stack exposes server file paths, dependency names and code structure, and one serializer serves every caller of a runtime (other workers and browser clients alike), so no switch could limit it to trusted traffic. `ErrorSerializer` leaves the stack out (also from the instance fields of a custom error), and a deserialized error keeps its own local stack; a `stack` sent by an older runtime is ignored. The stack is only logged where the error is thrown: `Server.run` in `@jitar/runtime` logs failed procedures, with the stack for requests without the `serialized` data encoding.
 - **Common serialized shape**: Every serialized representation extends the `Serialized` type (`serialized` flag + `name`) so deserializers can recognize their own output.
@@ -252,7 +255,7 @@ Messages quote the values from the input (`Invalid URL string '${value}'`) and w
 | `InvalidRegExp` | `BadRequest` | Invalid source/flags during RegExp deserialization |
 | `InvalidTemporalString` | `BadRequest` | Invalid string for the Temporal type during Temporal deserialization |
 | `InvalidTemporalType` | `BadRequest` | Unknown Temporal type during Temporal deserialization |
-| `InvalidTypedArray` | `BadRequest` | Bytes out of range (0-255), not integers, or a length that is not a multiple of the element size during TypedArray deserialization |
+| `InvalidTypedArray` | `BadRequest` | Invalid (or unpadded) base64, or a length that is not a multiple of the element size during TypedArray deserialization |
 | `InvalidUrlString` | `BadRequest` | Invalid URL string during URL deserialization |
 | `TemporalNotSupported` | `NotImplemented` | A Temporal value is deserialized in a runtime without `Temporal` |
 
@@ -278,7 +281,7 @@ Each serialized type extends `Serialized` and adds type-specific properties:
 | `SerializedMap` | `entries: { keys, values }` |
 | `SerializedSet` | `values` |
 | `SerializedObject` | `entries` (plain object) |
-| `SerializedTypedArray` | `type`, `bytes` |
+| `SerializedTypedArray` | `type`, `base64` |
 | `SerializedError` | `type` (nearest built-in error type), `message`, `cause?`, `errors?` (only for `AggregateError`), `instance?` (`SerializedClass`, only for custom errors) |
 | `SerializedRegExp` | `source`, `flags` |
 | `SerializedTemporal` | `type` (the Temporal type name, like `PlainDate`), `value` (ISO string) |
@@ -302,7 +305,7 @@ npm run test-coverage # Run tests with coverage
 - Test fixtures live in `test/serializers/fixtures/<name>.fixture.ts`, re-exported by `fixtures/index.ts`.
 - The serializers under test are built in `test/serializers/fixtures/serializers.fixture.ts` (`SERIALIZERS.ARRAY`, `SERIALIZERS.CUSTOM_ERROR`, ...) and aliased in the spec (`const serializer = SERIALIZERS.ARRAY;`); a spec never constructs a serializer. A serializer that recurses gets a parent `Serializer` there, with the serializers its nested values need, added in an order where the last one added is matched first (the custom error serializer is added after its class serializer). The `Serializer` tests use `test/fixtures/serializers.fixture.ts` the same way.
 - A serializer called directly gets the context of a top-level call: `CONTEXTS.ROOT` (in both fixture folders), aliased as `const context = CONTEXTS.ROOT;` and passed to `serialize` / `deserialize` / `serializeOther` / `deserializeOther`. It's immutable, so it can be shared.
-- Vitest doesn't type-check, and `tsconfig.json` only includes `src`, so type errors in the tests don't fail `npm run test`, `npm run lint` or the build. Check them with `npx tsc --noEmit --ignoreConfig --target esnext --module esnext --moduleResolution bundler --strict --skipLibCheck --types node test/serializers/*.spec.ts test/*.spec.ts`. Deliberately invalid input in a fixture is cast (`as unknown as SerializedTypedArray`) with a comment.
+- Vitest doesn't type-check, and `tsconfig.json` only includes `src`, so type errors in the tests don't fail `npm run test`, `npm run lint` or the build. Check them with `npx tsc --noEmit --ignoreConfig --target esnext --module esnext --moduleResolution bundler --strict --skipLibCheck --types node test/serializers/*.spec.ts test/utils/*.spec.ts test/*.spec.ts`. Deliberately invalid input that a fixture passes to a typed method is cast (`as unknown as <Type>`) with a comment.
 - Use `vitest` with `describe`/`it`/`expect`.
 - `vitest.config.ts` passes `--harmony-temporal` to the test workers so Temporal is available on Node.js 24. Temporal tests use `skipIf(TEMPORALS.SUPPORTED === false)` for runtimes without it (e.g. Node.js 22).
 - Each serializer test should cover:

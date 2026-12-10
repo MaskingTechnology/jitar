@@ -51,13 +51,13 @@ describe('serializers/TypedArraySerializer', () =>
             const supportsNotSerialized = serializer.canDeserialize(TYPED_ARRAYS.NOT_SERIALIZED);
             const supportsInvalidName = serializer.canDeserialize(TYPED_ARRAYS.INVALID_NAME);
             const supportsInvalidType = serializer.canDeserialize(TYPED_ARRAYS.INVALID_TYPE);
-            const supportsInvalidBytes = serializer.canDeserialize(TYPED_ARRAYS.INVALID_BYTES);
+            const supportsNonStringBase64 = serializer.canDeserialize(TYPED_ARRAYS.NON_STRING_BASE64);
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsNotSerialized).toBeFalsy();
             expect(supportsInvalidName).toBeFalsy();
             expect(supportsInvalidType).toBeFalsy();
-            expect(supportsInvalidBytes).toBeFalsy();
+            expect(supportsNonStringBase64).toBeFalsy();
         });
 
         it('should tell it cannot deserialize types other than typed arrays', () =>
@@ -113,17 +113,15 @@ describe('serializers/TypedArraySerializer', () =>
             expect(resultBigInt64).toStrictEqual(TYPED_ARRAYS.BIG_INT64);
         });
 
-        it('should not deserialize a typed array with invalid bytes', async () =>
+        it('should not deserialize a typed array with invalid base64', async () =>
         {
-            const outOfRange = serializer.deserialize(TYPED_ARRAYS.OUT_OF_RANGE_BYTES);
-            const negative = serializer.deserialize(TYPED_ARRAYS.NEGATIVE_BYTES);
-            const fraction = serializer.deserialize(TYPED_ARRAYS.FRACTION_BYTES);
-            const nonNumber = serializer.deserialize(TYPED_ARRAYS.NON_NUMBER_BYTES);
+            const invalidCharacters = serializer.deserialize(TYPED_ARRAYS.INVALID_CHARACTERS_BASE64);
+            const unpadded = serializer.deserialize(TYPED_ARRAYS.UNPADDED_BASE64);
+            const whitespace = serializer.deserialize(TYPED_ARRAYS.WHITESPACE_BASE64);
 
-            await expect(outOfRange).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
-            await expect(negative).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
-            await expect(fraction).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
-            await expect(nonNumber).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(invalidCharacters).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(unpadded).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
+            await expect(whitespace).rejects.toEqual(new InvalidTypedArray('Uint8Array'));
         });
 
         it('should not deserialize a typed array with a misaligned length', async () =>

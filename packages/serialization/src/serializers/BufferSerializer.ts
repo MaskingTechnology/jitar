@@ -1,10 +1,11 @@
 
 import ValueSerializer from '../ValueSerializer';
+import Base64Converter from '../utils/Base64Converter';
 import InvalidBufferString from './errors/InvalidBufferString';
 
 import type SerializedBuffer from '../types/serialized/SerializedBuffer';
 
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const base64Converter = new Base64Converter();
 
 export default class BufferSerializer extends ValueSerializer
 {
@@ -34,7 +35,7 @@ export default class BufferSerializer extends ValueSerializer
         // Buffer.from skips invalid characters instead of throwing, so corrupt input would silently
         // become different bytes. Serialization always produces padded base64, so it's validated strictly.
 
-        if (BASE64_PATTERN.test(object.base64) === false)
+        if (base64Converter.isValid(object.base64) === false)
         {
             throw new InvalidBufferString(object.base64);
         }
@@ -44,7 +45,7 @@ export default class BufferSerializer extends ValueSerializer
 
         return this.#isSupported()
             ? Buffer.from(object.base64, 'base64')
-            : Uint8Array.from(atob(object.base64), character => character.charCodeAt(0));
+            : base64Converter.decode(object.base64);
     }
 
     #isSupported(): boolean
