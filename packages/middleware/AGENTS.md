@@ -125,8 +125,8 @@ The manager accepts a `ModuleImporter` and optional list of middleware file path
 
 ```typescript
 export { default as States, type State } from './definitions/States';
-export { default as Middleware } from './interfaces/Middleware';
-export { default as NextHandler } from './types/NextHandler';
+export type { default as Middleware } from './interfaces/Middleware';
+export type { default as NextHandler } from './types/NextHandler';
 export { default as MiddlewareManager } from './MiddlewareManager';
 ```
 
@@ -184,11 +184,11 @@ Tests are located under `test/` and use Vitest. Fixtures are organized under `te
 
 | Fixture File                    | Description                                               |
 |---------------------------------|-----------------------------------------------------------|
-| `filenames.fixture.ts`          | Middleware file names (existing, invalid, non-existing)   |
-| `middlewares.fixture.ts`        | Example middleware classes (First, Second, Third), their instances and an invalid middleware |
+| `filenames.fixture.ts`          | Middleware file names (existing, invalid, without default export, non-existing) |
+| `middlewares.fixture.ts`        | Example middleware classes (First, Second, Third, Failing), their instances and an invalid middleware |
 | `middlewareManagers.fixture.ts` | Pre-configured `MiddlewareManager` instances, one per state-changing scenario |
 | `moduleImporter.fixture.ts`     | `MockModuleImporter` that serves the modules fixture      |
-| `modules.fixture.ts`            | Modules per file name, with a middleware as default export |
+| `modules.fixture.ts`            | Modules per file name, with a middleware as default export (one uses a named export instead) |
 | `index.ts`                      | Re-exports all fixtures                                   |
 
 ### Test Patterns
