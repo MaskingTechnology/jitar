@@ -181,6 +181,13 @@ export default class ErrorSerializer extends ValueSerializer
 
     async #deserializeErrors(errors: unknown[], context: SerializationContext): Promise<unknown[]>
     {
-        return Promise.all(errors.map(async (error) => this.deserializeOther(error, context)));
+        const values: unknown[] = [];
+
+        for (const error of errors)
+        {
+            values.push(await this.deserializeOther(error, context));
+        }
+
+        return values;
     }
 }

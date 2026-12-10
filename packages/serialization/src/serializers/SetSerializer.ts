@@ -35,8 +35,13 @@ export default class SetSerializer extends ValueSerializer
 
     async deserialize(object: SerializedSet, context: SerializationContext): Promise<Set<unknown>>
     {
-        const values = await Promise.all(object.values.map(async (value: unknown) => this.deserializeOther(value, context)));
+        const set = new Set<unknown>();
 
-        return new Set([...values]);
+        for (const value of object.values)
+        {
+            set.add(await this.deserializeOther(value, context));
+        }
+
+        return set;
     }
 }

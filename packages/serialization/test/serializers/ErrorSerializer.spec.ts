@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
 
-import { CONTEXTS, ERRORS, SERIALIZERS } from './fixtures';
+import { CONTEXTS, ERRORS, ORDERING, SERIALIZERS } from './fixtures';
 
 const serializer = SERIALIZERS.ERROR;
 const customSerializer = SERIALIZERS.CUSTOM_ERROR;
+const orderedSerializer = SERIALIZERS.ORDERED_ERROR;
 const context = CONTEXTS.ROOT;
+const recorder = ORDERING.RECORDER;
 
 describe('serializers/ErrorSerializer', () =>
 {
@@ -297,6 +299,16 @@ describe('serializers/ErrorSerializer', () =>
             const promise = customSerializer.deserialize(ERRORS.NON_ERROR_INSTANCE_SERIALIZED, context);
 
             await expect(promise).rejects.toEqual(new InvalidClass('Data'));
+        });
+
+        it('should deserialize the errors of an aggregate error one after another', async () =>
+        {
+            recorder.clear();
+
+            const result = await orderedSerializer.deserialize(ORDERING.AGGREGATE_ERROR_SERIALIZED, context) as AggregateError;
+
+            expect(result.errors).toStrictEqual([1, 2]);
+            expect(recorder.events).toStrictEqual(ORDERING.SEQUENTIAL_EVENTS);
         });
     });
 });

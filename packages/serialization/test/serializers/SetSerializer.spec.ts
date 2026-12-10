@@ -1,10 +1,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { CONTEXTS, SERIALIZERS, SETS } from './fixtures';
+import { CONTEXTS, ORDERING, SERIALIZERS, SETS } from './fixtures';
 
 const serializer = SERIALIZERS.SET;
+const orderedSerializer = SERIALIZERS.ORDERED_SET;
 const context = CONTEXTS.ROOT;
+const recorder = ORDERING.RECORDER;
 
 describe('serializers/SetSerializer', () =>
 {
@@ -75,6 +77,16 @@ describe('serializers/SetSerializer', () =>
             expect(resultEmptySet).toStrictEqual(SETS.EMPTY);
             expect(resultMixedSet).toStrictEqual(SETS.MIXED);
             expect(resultNestedSet).toStrictEqual(SETS.NESTED);
+        });
+
+        it('should deserialize the values one after another', async () =>
+        {
+            recorder.clear();
+
+            const result = await orderedSerializer.deserialize(ORDERING.SET_SERIALIZED, context);
+
+            expect(result).toStrictEqual(new Set([1, 2]));
+            expect(recorder.events).toStrictEqual(ORDERING.SEQUENTIAL_EVENTS);
         });
     });
 });

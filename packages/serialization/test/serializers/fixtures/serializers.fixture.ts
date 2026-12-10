@@ -18,6 +18,7 @@ import UrlSerializer from '../../../src/serializers/UrlSerializer';
 import type ValueSerializer from '../../../src/ValueSerializer';
 
 import { classResolver } from './classResolver.fixture';
+import { ORDERING } from './ordering.fixture';
 
 // A serializer that recurses needs a parent with the serializers for its nested values.
 // The last one added is matched first (see Serializer.addSerializer), so the order matters.
@@ -52,6 +53,13 @@ addToParent(objectSerializer, new PrimitiveSerializer());
 const setSerializer = new SetSerializer();
 addToParent(setSerializer, new PrimitiveSerializer());
 
+// Deserialize their nested values with the recording serializer, to check the order
+const orderedArraySerializer = new ArraySerializer();
+const orderedClassSerializer = new ClassSerializer(classResolver);
+const orderedErrorSerializer = new ErrorSerializer();
+const orderedSetSerializer = new SetSerializer();
+addToParent(new PrimitiveSerializer(), orderedArraySerializer, orderedClassSerializer, orderedErrorSerializer, orderedSetSerializer, ORDERING.RECORDER);
+
 export const SERIALIZERS =
 {
     ARRAY: arraySerializer,
@@ -63,6 +71,10 @@ export const SERIALIZERS =
     ERROR: errorSerializer,
     MAP: mapSerializer,
     OBJECT: objectSerializer,
+    ORDERED_ARRAY: orderedArraySerializer,
+    ORDERED_CLASS: orderedClassSerializer,
+    ORDERED_ERROR: orderedErrorSerializer,
+    ORDERED_SET: orderedSetSerializer,
     PRIMITIVE: new PrimitiveSerializer(),
     REG_EXP: new RegExpSerializer(),
     SET: setSerializer,

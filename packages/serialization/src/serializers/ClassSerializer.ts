@@ -223,15 +223,15 @@ export default class ClassSerializer extends ValueSerializer
         const constructor = model.construct;
         const parameters = constructor?.parameters ?? [];
 
-        const promises = parameters.map((_, index) =>
+        const values: unknown[] = [];
+
+        for (const index of parameters.keys())
         {
             const key = index.toString();
-            const value = args[key];
 
-            return this.deserializeOther(value, context);
-        });
+            values.push(await this.deserializeOther(args[key], context));
+        }
 
-        const values = await Promise.all(promises);
         const lastParameter = parameters.at(-1);
 
         if (lastParameter?.binding instanceof ESBindingRest)

@@ -7,10 +7,12 @@ import ClassNotFound from '../../src/errors/ClassNotFound';
 import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
 import InvalidClass from '../../src/errors/InvalidClass';
 
-import { CLASSES, CONTEXTS, SERIALIZERS } from './fixtures';
+import { CLASSES, CONTEXTS, ORDERING, SERIALIZERS } from './fixtures';
 
 const serializer = SERIALIZERS.CLASS;
+const orderedSerializer = SERIALIZERS.ORDERED_CLASS;
 const context = CONTEXTS.ROOT;
+const recorder = ORDERING.RECORDER;
 
 describe('serializers/ClassSerializer', () =>
 {
@@ -216,6 +218,20 @@ describe('serializers/ClassSerializer', () =>
             expect(fromClass).toHaveBeenCalledTimes(1);
 
             fromClass.mockRestore();
+        });
+    });
+
+    describe('.deserialize(object) order', () =>
+    {
+        it('should deserialize the constructor arguments one after another', async () =>
+        {
+            recorder.clear();
+
+            const result = await orderedSerializer.deserialize(ORDERING.CLASS_SERIALIZED, context) as unknown as InstanceType<typeof CLASSES.Constructed>;
+
+            expect(result.a).toBe(1);
+            expect(result.b).toBe(2);
+            expect(recorder.events).toStrictEqual(ORDERING.SEQUENTIAL_EVENTS);
         });
     });
 });

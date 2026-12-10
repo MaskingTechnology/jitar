@@ -9,6 +9,7 @@ export * from './dates.fixture';
 export * from './errors.fixture';
 export * from './maps.fixture';
 export * from './objects.fixture';
+export * from './ordering.fixture';
 export * from './primitives.fixture';
 export * from './regularExpressions.fixture';
 export * from './serializers.fixture';

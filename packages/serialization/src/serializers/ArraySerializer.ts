@@ -29,6 +29,13 @@ export default class ArraySerializer extends ValueSerializer
 
     async deserialize(array: unknown[], context: SerializationContext): Promise<unknown[]>
     {
-        return Promise.all(array.map(async (value) => this.deserializeOther(value, context)));
+        const values: unknown[] = [];
+
+        for (const value of array)
+        {
+            values.push(await this.deserializeOther(value, context));
+        }
+
+        return values;
     }
 }
