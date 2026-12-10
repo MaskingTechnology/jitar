@@ -22,7 +22,6 @@ Five items are exported from `src/index.ts` (the only entry point, `./dist/index
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/errors` | Base error classes (`ServerError`, etc.) |
 | `@jitar/execution` | Core execution types (`Request`, `Response`, `StatusCodes`; tests also use `RunModes`, `Version`) |
 | `@jitar/sourcing` | `ModuleImporter` interface for dynamically loading middleware modules (type-only import; tests also use `ModuleNotLoaded`) |
 
@@ -138,13 +137,15 @@ Three error classes are defined in `src/errors/`:
 
 | Error Class                       | Base Class    | Default Message                      |
 |-----------------------------------|---------------|--------------------------------------|
-| `InvalidMiddleware`               | `ServerError` | "Invalid middleware"                 |
+| `InvalidMiddleware`               | `Error`       | "Invalid middleware"                 |
 | `StartingMiddlewareManagerFailed` | `Error`       | "Starting middleware manager failed" |
 | `StoppingMiddlewareManagerFailed` | `Error`       | "Stopping middleware manager failed" |
 
 ### Error Class Pattern
 
-**Package-specific errors** (`StartingMiddlewareManagerFailed`, `StoppingMiddlewareManagerFailed`) extend `Error` directly:
+All errors extend `Error` directly. None of them can reach the caller of a procedure: they are thrown while the runtime is configured or started, so they don't need a base error from `@jitar/errors` (see `CODING_STANDARDS.md` → Errors).
+
+**Lifecycle errors** (`StartingMiddlewareManagerFailed`, `StoppingMiddlewareManagerFailed`) wrap the error that caused the failure:
 
 ```typescript
 export default class <Name> extends Error
@@ -156,12 +157,10 @@ export default class <Name> extends Error
 }
 ```
 
-**Validation errors** (`InvalidMiddleware`) extend the appropriate base error from `@jitar/errors`:
+**Validation errors** (`InvalidMiddleware`) describe the invalid input:
 
 ```typescript
-import { ServerError } from '@jitar/errors';
-
-export default class InvalidMiddleware extends ServerError
+export default class InvalidMiddleware extends Error
 {
     constructor()
     {
@@ -175,8 +174,8 @@ export default class InvalidMiddleware extends ServerError
 - **Class name**: PascalCase, matching the file name exactly.
 - **Export**: `export default class`, never named exports.
 - **File structure**: One class per file, no trailing whitespace beyond the closing brace and newline.
-- **Package-specific errors** (lifecycle failures): Extend `Error` directly, accept a `cause: unknown` parameter.
-- **Validation errors** (input/usage issues): Extend the appropriate base error from `@jitar/errors` (e.g., `ServerError`).
+- **Lifecycle errors** (manager start/stop failures): Extend `Error` directly, accept a `cause: unknown` parameter.
+- **Validation errors** (input/usage issues): Extend `Error` directly.
 
 ## Testing
 
@@ -219,7 +218,8 @@ Tests are located under `test/` and use Vitest. Fixtures are organized under `te
 1. Create a new file under `src/errors/<Name>.ts`.
 2. Follow the appropriate error class pattern:
    - **Lifecycle errors** (manager start/stop failures): Extend `Error` directly, accept `cause: unknown`.
-   - **Validation errors** (invalid input): Extend the appropriate base error from `@jitar/errors`.
+   - **Validation errors** (invalid input): Extend `Error` directly.
+   - Only an error that can reach the caller of a procedure extends a base error from `@jitar/errors` (and needs that dependency added back).
 3. Ensure the file has no trailing whitespace beyond the closing brace and a single newline.
 
 ## Adding a New State
