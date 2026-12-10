@@ -4,7 +4,7 @@ import { type Server as Http, STATUS_CODES } from 'node:http';
 
 import { ErrorConverter, type RunMode, RunModes } from '@jitar/execution';
 import { ContentTypes, type Server, type ServerResponse } from '@jitar/runtime';
-import { Validator } from '@jitar/validation';
+import { type ValidationScheme, Validator } from '@jitar/validation';
 
 import Defaults from './definitions/Defaults';
 import HeaderKeys from './definitions/HeaderKeys';
@@ -19,8 +19,6 @@ import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
 
 import type HttpConfiguration from './types/HttpConfiguration';
-
-const RPC_PATH = '/rpc/';
 
 // For a status that Node.js has no status text for
 const FALLBACK_ERROR_MESSAGE = 'Server error';
@@ -54,17 +52,15 @@ export default class HttpServer
     start(): Promise<void>
     {
         // Kept while starting, so a stop can wait for it instead of the listener starting after the stop
-        if (this.#pendingStart === undefined)
-        {
-            this.#pendingStart = this.#start().finally(() => { this.#pendingStart = undefined; });
-        }
+        this.#pendingStart ??= this.#start().finally(() => { this.#pendingStart = undefined; });
 
         return this.#pendingStart;
     }
 
     async stop(): Promise<void>
     {
-        await this.#awaitPendingStart();
+        // A failed start is reported by start itself; the stop only waits for it to end
+        await this.#pendingStart?.catch(() => undefined);
 
         try
         {
@@ -81,7 +77,7 @@ export default class HttpServer
     {
         this.#app.use(express.json({ limit: bodyLimit }));
         this.#app.use(express.urlencoded({ extended: false, limit: bodyLimit }));
-        this.#app.use(this.#addDefaultHeaders.bind(this));
+        this.#app.use((request, response, next) => this.#addDefaultHeaders(response, next));
 
         this.#app.disable(HeaderKeys.POWERED_BY);
     }
@@ -89,11 +85,11 @@ export default class HttpServer
     #setupRoutes(): void
     {
         // The handlers return their promise, so Express passes a rejection on to the error handler
-        this.#app.get('/health', (request, response) => this.#getHealth(request, response));
-        this.#app.get('/health/status', (request, response) => this.#isHealthy(request, response));
+        this.#app.get('/health', (_$1, response) => this.#getHealth(response));
+        this.#app.get('/health/status', (_$2, response) => this.#isHealthy(response));
 
         // Registered before GET, because Express routes a HEAD request to the GET handler, which would run the procedure
-        this.#app.head('/rpc/*procedure', (request, response) => this.#rejectMethod(response));
+        this.#app.head('/rpc/*procedure', (_$3, response) => this.#rejectMethod(response));
         this.#app.get('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractQueryArguments(request), RunModes.NORMAL));
         this.#app.post('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.NORMAL));
         this.#app.options('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.DRY));
@@ -123,11 +119,11 @@ export default class HttpServer
         }
     }
 
-    #startHttp(): Promise<void>
+    async #startHttp(): Promise<void>
     {
         if (this.#http !== undefined)
         {
-            return Promise.resolve();
+            return;
         }
 
         return new Promise((resolve, reject) =>
@@ -135,16 +131,14 @@ export default class HttpServer
             // Express calls back without an error once listening, and with the error when listening fails
             this.#http = this.#app.listen(this.#port, (error?: Error) =>
             {
-                if (error !== undefined)
+                if (error === undefined)
                 {
-                    this.#http = undefined;
-
-                    reject(error);
-
-                    return;
+                    return resolve();
                 }
 
-                resolve();
+                this.#http = undefined;
+
+                reject(error);
             });
         });
     }
@@ -156,24 +150,13 @@ export default class HttpServer
         await this.#server.stop().catch(() => undefined);
     }
 
-    async #awaitPendingStart(): Promise<void>
-    {
-        if (this.#pendingStart === undefined)
-        {
-            return;
-        }
-
-        // A failed start is reported by start itself; the stop only waits for it to end
-        await this.#pendingStart.catch(() => undefined);
-    }
-
-    #stopHttp(): Promise<void>
+    async #stopHttp(): Promise<void>
     {
         const http = this.#http;
 
         if (http === undefined)
         {
-            return Promise.resolve();
+            return;
         }
 
         // Cleared before closing, so a second stop does not close the listener again
@@ -181,35 +164,25 @@ export default class HttpServer
 
         return new Promise((resolve, reject) =>
         {
-            http.close(error =>
-            {
-                if (error !== undefined)
-                {
-                    reject(error);
-
-                    return;
-                }
-
-                resolve();
-            });
+            http.close(error => error === undefined ? resolve() : reject(error));
         });
     }
 
-    #addDefaultHeaders(request: Request, response: Response, next: NextFunction): void
+    #addDefaultHeaders(response: Response, next: NextFunction): void
     {
         response.setHeader(HeaderKeys.CONTENT_TYPE_OPTIONS, HeaderValues.NO_SNIFF);
 
-        return next();
+        next();
     }
 
-    async #getHealth(request: Request, response: Response): Promise<Response>
+    async #getHealth(response: Response): Promise<Response>
     {
         const serverResponse = await this.#server.getHealth();
 
         return this.#transformResponse(response, serverResponse);
     }
 
-    async #isHealthy(request: Request, response: Response): Promise<Response>
+    async #isHealthy(response: Response): Promise<Response>
     {
         const serverResponse = await this.#server.isHealthy();
 
@@ -239,18 +212,14 @@ export default class HttpServer
     {
         const args = this.#extractBodyArguments(request);
 
-        const validation = this.#validator.validate(args,
+        this.#validateWorkerRequest(args,
         {
             url: { type: 'url', required: true },
             procedureNames: { type: 'list', required: true, items: { type: 'string' } },
             trustKey: { type: 'string', required: false }
         });
 
-        if (validation.valid === false)
-        {
-            throw new InvalidWorkerRequest(validation);
-        }
-
+        // Picked one by one, so no other field of the body reaches the server
         const url = args.url as string;
         const procedureNames = args.procedureNames as string[];
         const trustKey = args.trustKey as string | undefined;
@@ -262,28 +231,12 @@ export default class HttpServer
 
     async #reportWorker(request: Request, response: Response): Promise<Response>
     {
-        const args =
-        {
-            id: request.params.id,
-            state: request.body?.state,
-            trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY]
-        };
+        // The route only matches a non-empty id, and the trust key is a single string header
+        const id = request.params.id as string;
+        const state = request.body?.state;
+        const trustKey = request.get(HeaderKeys.JITAR_TRUST_KEY);
 
-        const validation = this.#validator.validate(args,
-        {
-            id: { type: 'string', required: true },
-            state: { type: 'string', required: true },
-            trustKey: { type: 'string', required: false }
-        });
-
-        if (validation.valid === false)
-        {
-            throw new InvalidWorkerRequest(validation);
-        }
-
-        const id = args.id as string;
-        const state = args.state as string;
-        const trustKey = args.trustKey as string | undefined;
+        this.#validateWorkerRequest({ state }, { state: { type: 'string', required: true } });
 
         const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
 
@@ -292,25 +245,23 @@ export default class HttpServer
 
     async #removeWorker(request: Request, response: Response): Promise<Response>
     {
-        const args = { id: request.params.id, trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY] };
+        // Nothing to validate: the route only matches a non-empty id, and the trust key is a single string header
+        const id = request.params.id as string;
+        const trustKey = request.get(HeaderKeys.JITAR_TRUST_KEY);
 
-        const validation = this.#validator.validate(args,
-        {
-            id: { type: 'string', required: true },
-            trustKey: { type: 'string', required: false }
-        });
+        const serverResponse = await this.#server.removeWorker({ id, trustKey });
+
+        return this.#transformResponse(response, serverResponse);
+    }
+
+    #validateWorkerRequest(args: Record<string, unknown>, scheme: ValidationScheme): void
+    {
+        const validation = this.#validator.validate(args, scheme);
 
         if (validation.valid === false)
         {
             throw new InvalidWorkerRequest(validation);
         }
-
-        const id = args.id as string;
-        const trustKey = args.trustKey as string | undefined;
-
-        const serverResponse = await this.#server.removeWorker({ id, trustKey });
-
-        return this.#transformResponse(response, serverResponse);
     }
 
     async #provide(request: Request, response: Response): Promise<Response>
@@ -381,17 +332,15 @@ export default class HttpServer
 
     #extractFqn(request: Request): string
     {
-        // Cannot fail: the router already rejects a malformed encoding with a 400 when it decodes the procedure parameter
-        const decodedFqn = decodeURIComponent(request.path.trim());
+        // The router splits the procedure parameter on slashes and decodes each segment (a malformed encoding is a 400)
+        const segments = request.params.procedure as string[];
 
-        return decodedFqn.substring(RPC_PATH.length).trim();
+        return segments.join('/').trim();
     }
 
     #extractVersion(request: Request): string | undefined
     {
-        const versionString = request.headers[HeaderKeys.JITAR_PROCEDURE_VERSION];
-
-        return Array.isArray(versionString) ? versionString[0] : versionString;
+        return request.get(HeaderKeys.JITAR_PROCEDURE_VERSION);
     }
 
     #extractQueryArguments(request: Request): Record<string, unknown>
@@ -409,22 +358,15 @@ export default class HttpServer
     {
         const headers: Record<string, string> = {};
 
+        // The names are lower-cased by Node.js
         for (const [key, value] of Object.entries(request.headers))
         {
-            if (value === undefined)
+            if (value === undefined || IgnoredHeaderKeys.includes(key))
             {
                 continue;
             }
 
-            const lowerKey = key.toLowerCase();
-            const stringValue = value.toString();
-
-            if (IgnoredHeaderKeys.includes(lowerKey))
-            {
-                continue;
-            }
-
-            headers[lowerKey] = stringValue;
+            headers[key] = value.toString();
         }
 
         if (this.#proxied === false)
@@ -464,12 +406,9 @@ export default class HttpServer
 
     #transformStatus(serverResponse: ServerResponse): number
     {
-        if (serverResponse.headers.location !== undefined)
-        {
-            return StatusCodes.FOUND;
-        }
-
-        return serverResponse.status;
+        return serverResponse.headers.location !== undefined
+            ? StatusCodes.FOUND
+            : serverResponse.status;
     }
 
     #transformContentType(serverResponse: ServerResponse): string

@@ -95,7 +95,7 @@ flowchart LR
     CLI --> HS & HRB
     JIT --> HRB
     HS --> RT & EX & VA & ER & XP
-    HRB --> SV & EX & VA & SO
+    HRB --> SV & EX & SO
 ```
 
 - **Dependency inversion** — `@jitar/runtime` and `@jitar/services` only know the `RemoteBuilder` / `Remote` interfaces; they never import this package. The CLI wires them together:
@@ -212,7 +212,7 @@ sequenceDiagram
     HR-->>C: Response(status, result, headers)
 ```
 
-- `run` **never throws** on an error status; the status travels back in the `Response` (`throwOnError = false`). All other remote calls throw via `ErrorConverter.fromStatus`.
+- `run` **never throws** on an error status; the status travels back in the `Response` (it calls the `HttpClient` directly). All other remote calls go through `#callRemote`, which throws via `ErrorConverter.fromStatus`.
 - Redirects are not followed (`redirect: 'manual'`); see the design decisions for the browser limitation.
 
 ### Server lifecycle
@@ -303,9 +303,9 @@ flowchart LR
 
 ### Validation at the boundary
 
-- Worker routes validate their input inline with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message.
+- The add and report worker routes validate their input with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message. The remove route has nothing to validate: the route only matches a non-empty id, and the trust key is read with `request.get` as a single string.
 - `HttpRemote` validates peer responses as defense in depth (see the trust model):
-  - `addWorker` checks the shape with a `Validator` schema; any invalid body → `InvalidWorkerId` (one error kind for the caller).
+  - `addWorker` accepts only a JSON body with a string `id`; anything else → `InvalidWorkerId` (one error kind for the caller).
   - `getHealth` accepts only a JSON object with boolean values; anything else → `InvalidHealth`.
   - `provide` accepts only a well-formed media type; a missing or invalid one becomes `application/octet-stream`, so a browser downloads the file instead of interpreting it.
   - `run` matches the result type exactly (see the content type round trip).
@@ -335,7 +335,7 @@ flowchart TD
 
 ### Header hygiene
 
-- **Inbound** — request headers are lower-cased and forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded, and `content-encoding`, because the body parser has already decoded the body. `host` is kept on purpose.
+- **Inbound** — request headers (lower-cased by Node.js) are forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded, and `content-encoding`, because the body parser has already decoded the body. `host` is kept on purpose.
 - **Proxy awareness** — `proxied: true` (default) trusts the proxy's `x-forwarded-*` headers; `proxied: false` sets them from the socket. Trusting them is the application's responsibility (see the root security boundary).
 - **Peer responses** — `HttpRemote.run` drops the `MessageHeaderKeys` (hop-by-hop headers, `content-length`, `content-encoding`) and the content types (`content-type`, `x-jitar-content-type`) of a peer response: they describe the message between the services, not the result. Everything else (`location`, `set-cookie`, `cache-control`, application headers) is part of the result and travels on.
 - **Outbound** — every response gets `X-Content-Type-Options: nosniff`; `X-Powered-By` is disabled. `HttpServer` never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
