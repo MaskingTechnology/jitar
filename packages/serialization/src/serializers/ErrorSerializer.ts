@@ -44,7 +44,7 @@ export default class ErrorSerializer extends ValueSerializer
             && error.serialized === true
             && error.name === 'Error'
             && this.#findBuiltIn(error.type) !== undefined
-            && (error.errors === undefined || error.errors instanceof Array)
+            && (error.errors === undefined || Array.isArray(error.errors))
             && (error.instance === undefined || this.#classSerializer?.canDeserialize(error.instance) === true);
     }
 
@@ -82,7 +82,7 @@ export default class ErrorSerializer extends ValueSerializer
 
     #isBuiltIn(error: Error): boolean
     {
-        return BUILT_IN_ERRORS.some(builtIn => builtIn === error.constructor);
+        return BUILT_IN_ERRORS.includes(error.constructor as BuiltInErrorConstructor);
     }
 
     #getBuiltInType(error: Error): string

@@ -117,7 +117,7 @@ export default class Serializer
 
     #isClass(constructor: unknown): boolean
     {
-        return constructor instanceof Function && constructor.name !== '';
+        return typeof constructor === 'function' && constructor.name !== '';
     }
 
     #isSerialized(value: unknown): boolean

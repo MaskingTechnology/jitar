@@ -45,7 +45,7 @@ export default class ClassSerializer extends ValueSerializer
 
         const clazz: unknown = value.constructor;
 
-        if ((clazz instanceof Function) === false)
+        if (typeof clazz !== 'function')
         {
             return false;
         }
@@ -185,7 +185,7 @@ export default class ClassSerializer extends ValueSerializer
         {
             throw new ClassNotFound(object.key);
         }
-        else if ((clazz instanceof Function) === false)
+        else if (typeof clazz !== 'function')
         {
             throw new InvalidClass(object.key);
         }
@@ -241,7 +241,7 @@ export default class ClassSerializer extends ValueSerializer
 
             const restValues = values.pop();
 
-            if (restValues instanceof Array)
+            if (Array.isArray(restValues))
             {
                 values.push(...restValues);
             }

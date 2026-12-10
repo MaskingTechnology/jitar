@@ -60,7 +60,7 @@ class PrivateFieldClass
 
 class Rest
 {
-    #values: number[];
+    readonly #values: number[];
 
     constructor(...values: number[])
     {
@@ -72,11 +72,11 @@ class Rest
 
 class Destructured
 {
-    #a: number;
-    #b: number;
+    readonly #a: number;
+    readonly #b: number;
 
     // The default value is needed because the reflector constructs the class without arguments
-    constructor({ a, b } = { a: 0, b: 0 })
+    constructor({ a = 0, b = 0 } = {})
     {
         this.#a = a;
         this.#b = b;

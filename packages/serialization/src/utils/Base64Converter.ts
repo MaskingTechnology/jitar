@@ -10,13 +10,13 @@ export default class Base64Converter
 
     encode(bytes: Uint8Array): string
     {
-        const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+        const binary = Array.from(bytes, byte => String.fromCodePoint(byte)).join('');
 
         return btoa(binary);
     }
 
     decode(base64: string): Uint8Array<ArrayBuffer>
     {
-        return Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+        return Uint8Array.from(atob(base64), character => character.codePointAt(0) as number);
     }
 }

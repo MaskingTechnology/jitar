@@ -227,7 +227,8 @@ describe('serializers/ClassSerializer', () =>
         {
             recorder.clear();
 
-            const result = await orderedSerializer.deserialize(ORDERING.CLASS_SERIALIZED, context) as unknown as InstanceType<typeof CLASSES.Constructed>;
+            // The recorder deserializes both arguments to their order number, so b holds a number
+            const result = await orderedSerializer.deserialize(ORDERING.CLASS_SERIALIZED, context) as unknown as { a: number, b: number };
 
             expect(result.a).toBe(1);
             expect(result.b).toBe(2);
