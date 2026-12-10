@@ -38,7 +38,7 @@ The service layer of the Jitar runtime: runners (`Worker`, `Gateway`), providers
 | `@jitar/errors` | Base error classes (`ServerError`, `NotFound`, `Unauthorized`, `NotImplemented`) |
 | `@jitar/execution` | `Request`, `Response`, `Runner`, `ExecutionManager`, `Implementation`, `ProcedureNotFound` |
 | `@jitar/health` | `HealthManager` |
-| `@jitar/scheduling` | `ScheduleManager`, `ScheduledTask` for worker reports and gateway monitoring |
+| `@jitar/scheduling` | `ScheduleManager` for the worker report and gateway monitor tasks (created by name when they need to run, removed when they stop) |
 | `@jitar/serialization` | `Serializer` for request/response data |
 | `@jitar/sourcing` | `File`, `SourcingManager`, `FileNotFound` |
 
@@ -65,7 +65,7 @@ Keep these behaviors; they are deliberate.
 ## Testing
 
 - `test/` mirrors `src/`, including the error classes with a getter (`test/common/errors/`, `test/gateway/errors/`). Run with `npm run test` or `npm run test-coverage`.
-- **Shared fixtures** in `test/fixtures/`: `TestRemote` (records calls; `fail*` options throw `ServerError`), `TestRemoteBuilder`, `TestHealthManager` (fixed health; `failStart` / `failCheck` / `failStop`), `TestScheduleManager` (tasks never run on their own; call `lastTask.execute()`), the module importer, and the stateless values `VALUES`, `REQUESTS`, `RESPONSES` (expected responses of the echoing runners and the test remote), `FILES` and `HEALTH_CHECKS` (the health the test doubles report). Domain fixtures import them from `'../../fixtures'`; domain indexes re-export what the specs need. Don't redefine these per domain.
+- **Shared fixtures** in `test/fixtures/`: `TestRemote` (records calls; `fail*` options throw `ServerError`), `TestRemoteBuilder`, `TestHealthManager` (fixed health; `failStart` / `failCheck` / `failStop`), `TestScheduleManager` (tasks never run on their own; call `lastTask.execute()`, check `lastTask.started` or `hasTask`), the module importer, and the stateless values `VALUES`, `REQUESTS`, `RESPONSES` (expected responses of the echoing runners and the test remote), `FILES` and `HEALTH_CHECKS` (the health the test doubles report). Domain fixtures import them from `'../../fixtures'`; domain indexes re-export what the specs need. Don't redefine these per domain.
 - **Delegation**: for a member that only forwards to a dependency (e.g. `LocalGateway.getWorker` to `WorkerManager`, `LocalProxy.provide` to its provider), test that it forwards; the dependency's own spec covers its negative cases.
 - **Lifecycle failures**: every service except the dummies has a start-failure and a stop-failure test (rethrows, ends `stopped`), using the failing options of the test doubles.
 - **Fixture instances**: services keep state, so give each lifecycle scenario (starting, stopping, registering) its own instance (e.g. `LOCAL_WORKERS.PUBLIC`, `LOCAL_GATEWAYS.PROTECTED`), plus its own remote or schedule manager when the test inspects it. A stopped `ExecutionManager` loses its segments, so every `LocalWorker` fixture has its own.

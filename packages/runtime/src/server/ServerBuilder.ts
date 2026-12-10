@@ -49,7 +49,7 @@ export default class ServerBuilder
         const middlewareManager = this.#buildMiddlewareManager(middleware);
         const remoteWorkerBuilder = this.#buildRemoteWorkerBuilder(configuration);
 
-        return new Server({ proxy, resourceManager, middlewareManager, remoteWorkerBuilder, logger });
+        return new Server({ proxy, resourceManager, middlewareManager, scheduleManager, remoteWorkerBuilder, logger });
     }
 
     #assureSingleService(configuration: ServiceConfiguration): void

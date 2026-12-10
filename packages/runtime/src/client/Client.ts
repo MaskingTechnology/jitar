@@ -1,6 +1,7 @@
 
 import type { Request, Response } from '@jitar/execution';
 import type { MiddlewareManager } from '@jitar/middleware';
+import type { ScheduleManager } from '@jitar/scheduling';
 import { type LocalWorker, RequestPool } from '@jitar/services';
 
 import LifecycleStates, { type LifecycleState } from '../definitions/LifecycleStates';
@@ -15,12 +16,14 @@ type Configuration =
 {
     readonly worker: LocalWorker;
     readonly middlewareManager: MiddlewareManager;
+    readonly scheduleManager: ScheduleManager;
 };
 
 export default class Client extends Runtime
 {
     readonly #worker: LocalWorker;
     readonly #middlewareManager: MiddlewareManager;
+    readonly #scheduleManager: ScheduleManager;
 
     readonly #requestPool = new RequestPool(this);
 
@@ -32,6 +35,7 @@ export default class Client extends Runtime
 
         this.#worker = configuration.worker;
         this.#middlewareManager = configuration.middlewareManager;
+        this.#scheduleManager = configuration.scheduleManager;
     }
 
     get worker() { return this.#worker; }
@@ -129,10 +133,16 @@ export default class Client extends Runtime
 
         const runnerMiddleware = new RunnerMiddleware(this.#worker);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
+
+        // Started last, so scheduled tasks only run once everything they use is started
+        this.#scheduleManager.start();
     }
 
     async #tearDown(): Promise<void>
     {
+        // Stopped first, waiting up to its stop timeout for running tasks before the services stop
+        await this.#scheduleManager.stop();
+
         await Promise.all(
         [
             this.#middlewareManager.stop(),

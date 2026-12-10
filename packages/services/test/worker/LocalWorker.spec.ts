@@ -111,7 +111,7 @@ describe('worker/LocalWorker', () =>
             await expect(promise).rejects.toEqual(new ServerError());
             expect(REMOTES.NOT_ADDING_GATEWAY.connected).toBeFalsy();
             expect(notAddedWorker.getProcedureNames()).toEqual([]);
-            expect(SCHEDULE_MANAGERS.NOT_ADDED.lastTask.started).toBeFalsy();
+            expect(SCHEDULE_MANAGERS.NOT_ADDED.hasTask).toBeFalsy();
             expect(notAddedWorker.state).toBe(States.STOPPED);
         });
 

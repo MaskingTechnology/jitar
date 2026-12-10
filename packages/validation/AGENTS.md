@@ -19,6 +19,8 @@ Extends the root [`AGENTS.md`](../../AGENTS.md). Read [`ARCHITECTURE.md`](./ARCH
 | Wrong type — string | `Field '<key>' is not a string` |
 | Wrong type — integer | `Field '<key>' is not an integer` |
 | Wrong type — real | `Field '<key>' is not a real number` |
+| Number below its `minimum` | `Field '<key>' is less than <minimum>` |
+| Number above its `maximum` | `Field '<key>' is greater than <maximum>` |
 | Wrong type — boolean | `Field '<key>' is not a boolean` |
 | Not an absolute http(s) URL | `Field '<key>' is not a valid URL` |
 | Wrong type — group | `Field '<key>' is not an object` |
@@ -26,7 +28,7 @@ Extends the root [`AGENTS.md`](../../AGENTS.md). Read [`ARCHITECTURE.md`](./ARCH
 | Unknown field | `Unknown field '<key>'` |
 | Invalid enum value | `Field '<key>' is not one of: <options>` (joined with `, `) |
 
-`<key>` is the dot-composed path (`group.field`, `list.1`); list items reuse their item type's message. Missing means `undefined` only: `null` fails the type check, also for optional fields and list items. List items are always required.
+Bounds are inclusive and only checked when the type is valid, so a wrong type reports only the type error. `<key>` is the dot-composed path (`group.field`, `list.1`); list items reuse their item type's message. Missing means `undefined` only: `null` fails the type check, also for optional fields and list items. List items are always required.
 
 ## Testing
 

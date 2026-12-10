@@ -2,6 +2,7 @@
 import { ErrorConverter, Request, type Response, StatusCodes, Version, VersionParser } from '@jitar/execution';
 import type { Logger } from '@jitar/logging';
 import type { MiddlewareManager } from '@jitar/middleware';
+import type { ScheduleManager } from '@jitar/scheduling';
 import { LocalGateway, type LocalProxy, LocalWorker, type RemoteWorkerBuilder, type State, States } from '@jitar/services';
 import type { File } from '@jitar/sourcing';
 
@@ -35,6 +36,7 @@ type Configuration =
     readonly remoteWorkerBuilder: RemoteWorkerBuilder;
     readonly resourceManager: ResourceManager;
     readonly middlewareManager: MiddlewareManager;
+    readonly scheduleManager: ScheduleManager;
     readonly logger: Logger;
 };
 
@@ -44,6 +46,7 @@ export default class Server extends Runtime
     readonly #remoteWorkerBuilder: RemoteWorkerBuilder;
     readonly #resourceManager: ResourceManager;
     readonly #middlewareManager: MiddlewareManager;
+    readonly #scheduleManager: ScheduleManager;
 
     readonly #logger: Logger;
     readonly #versionParser = new VersionParser();
@@ -59,6 +62,7 @@ export default class Server extends Runtime
         this.#remoteWorkerBuilder = configuration.remoteWorkerBuilder;
         this.#resourceManager = configuration.resourceManager;
         this.#middlewareManager = configuration.middlewareManager;
+        this.#scheduleManager = configuration.scheduleManager;
 
         this.#logger = configuration.logger;
     }
@@ -305,10 +309,16 @@ export default class Server extends Runtime
 
         const runnerMiddleware = new RunnerMiddleware(this.#proxy);
         this.#middlewareManager.addMiddleware(runnerMiddleware);
+
+        // Started last, so scheduled tasks only run once everything they use is started
+        this.#scheduleManager.start();
     }
 
     async #tearDown(): Promise<void>
     {
+        // Stopped first, waiting up to its stop timeout for running tasks before the services stop
+        await this.#scheduleManager.stop();
+
         await Promise.all(
         [
             this.#middlewareManager.stop(),

@@ -36,6 +36,7 @@ stoppingManager.start();
 const monitoringManager = new WorkerManager(SCHEDULE_MANAGERS.MONITORING);
 monitoringManager.addWorker(REMOTE_WORKERS.ACTIVE);
 monitoringManager.addWorker(REMOTE_WORKERS.EXPIRED);
+monitoringManager.start();
 
 export const WORKER_MANAGERS =
 {

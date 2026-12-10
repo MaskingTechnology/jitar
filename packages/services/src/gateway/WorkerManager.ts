@@ -1,6 +1,6 @@
 
 import { ProcedureNotFound, type Request, type Response, type Runner } from '@jitar/execution';
-import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
+import type { ScheduleManager } from '@jitar/scheduling';
 
 import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
@@ -12,17 +12,21 @@ import UnknownWorker from './errors/UnknownWorker';
 
 import IdGenerator from './utils/IdGenerator';
 
+const MONITOR_TASK_NAME = 'worker monitor';
+
 export default class WorkerManager implements Runner
 {
     readonly #workers = new Map<string, Worker>();
     readonly #balancers = new Map<string, WorkerBalancer>();
 
     readonly #idGenerator = new IdGenerator();
-    readonly #monitorTask: ScheduledTask;
+    readonly #scheduleManager: ScheduleManager;
+    readonly #monitorInterval?: number;
 
     constructor(scheduleManager: ScheduleManager, monitorInterval?: number)
     {
-        this.#monitorTask = scheduleManager.create(() => this.#monitor(), monitorInterval);
+        this.#scheduleManager = scheduleManager;
+        this.#monitorInterval = monitorInterval;
     }
 
     get workers()
@@ -34,12 +38,12 @@ export default class WorkerManager implements Runner
 
     start(): void
     {
-        this.#monitorTask.start();
+        this.#scheduleManager.createTask(MONITOR_TASK_NAME, () => this.#monitor(), this.#monitorInterval);
     }
 
-    stop(): void
+    async stop(): Promise<void>
     {
-        this.#monitorTask.stop();
+        await this.#scheduleManager.removeTask(MONITOR_TASK_NAME);
     }
 
     getProcedureNames(): string[]

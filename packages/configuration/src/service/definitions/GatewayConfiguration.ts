@@ -1,6 +1,8 @@
 
 import type { ValidationScheme } from '@jitar/validation';
 
+import IntervalLimits from './IntervalLimits';
+
 type GatewayConfiguration =
 {
     readonly monitorInterval?: number;
@@ -11,7 +13,7 @@ export default GatewayConfiguration;
 
 const validationScheme: ValidationScheme =
 {
-    monitorInterval: { type: 'integer', required: false },
+    monitorInterval: { type: 'integer', required: false, minimum: IntervalLimits.MINIMUM, maximum: IntervalLimits.MAXIMUM },
     trustKey: { type: 'string', required: false }
 };
 
