@@ -19,6 +19,7 @@ const objectProcedure = createProcedure('object', () => ({ name: 'Jitar' }));
 const nullProcedure = createProcedure('null', () => null);
 const undefinedProcedure = createProcedure('undefined', () => undefined);
 const teapotProcedure = createProcedure('teapot', () => { throw ERRORS.TEAPOT; });
+const failingProcedure = createProcedure('failing', () => { throw ERRORS.RUN; });
 
 export const PROCEDURES =
 {
@@ -29,5 +30,6 @@ export const PROCEDURES =
     OBJECT: objectProcedure,
     NULL: nullProcedure,
     UNDEFINED: undefinedProcedure,
-    TEAPOT: teapotProcedure
+    TEAPOT: teapotProcedure,
+    FAILING: failingProcedure
 };

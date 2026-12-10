@@ -1,5 +1,7 @@
 
-export default class InvalidClass extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidClass extends BadRequest
 {
     constructor(name: string)
     {
