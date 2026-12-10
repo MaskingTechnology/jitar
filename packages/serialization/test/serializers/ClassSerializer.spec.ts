@@ -1,5 +1,7 @@
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { Reflector } from '@jitar/analysis';
 
 import ClassNotFound from '../../src/errors/ClassNotFound';
 import ClassNotResolvable from '../../src/errors/ClassNotResolvable';
@@ -25,9 +27,25 @@ describe('serializers/ClassSerializer', () =>
         {
             const supportsNonObject = serializer.canSerialize(CLASSES.NON_OBJECT);
             const supportsNonClassObject = serializer.canSerialize(CLASSES.NON_CLASS_OBJECT);
+            const supportsNonFunctionConstructor = serializer.canSerialize(CLASSES.NON_FUNCTION_CONSTRUCTOR);
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsNonClassObject).toBeFalsy();
+            expect(supportsNonFunctionConstructor).toBeFalsy();
+        });
+
+        it('should check a class only once', () =>
+        {
+            const isClass = vi.spyOn(Reflector.prototype, 'isClass');
+
+            const first = serializer.canSerialize(CLASSES.CHECKED_INSTANCE);
+            const second = serializer.canSerialize(new CLASSES.Checked());
+
+            expect(first).toBeTruthy();
+            expect(second).toBeTruthy();
+            expect(isClass).toHaveBeenCalledTimes(1);
+
+            isClass.mockRestore();
         });
     });
 
@@ -179,6 +197,25 @@ describe('serializers/ClassSerializer', () =>
             const promise = serializer.deserialize(CLASSES.GLOBAL_ONLY_SERIALIZED, context);
 
             await expect(promise).rejects.toEqual(new ClassNotFound('Function'));
+        });
+    });
+
+    describe('reflection', () =>
+    {
+        it('should reflect a class only once for serialization and deserialization', async () =>
+        {
+            const fromClass = vi.spyOn(Reflector.prototype, 'fromClass');
+
+            const firstSerialized = await serializer.serialize(CLASSES.REFLECTED_INSTANCE, context);
+            const secondSerialized = await serializer.serialize(CLASSES.REFLECTED_INSTANCE, context);
+            const deserialized = await serializer.deserialize(CLASSES.REFLECTED_SERIALIZED, context);
+
+            expect(firstSerialized).toStrictEqual(CLASSES.REFLECTED_SERIALIZED);
+            expect(secondSerialized).toStrictEqual(CLASSES.REFLECTED_SERIALIZED);
+            expect(deserialized).toStrictEqual(CLASSES.REFLECTED_INSTANCE);
+            expect(fromClass).toHaveBeenCalledTimes(1);
+
+            fromClass.mockRestore();
         });
     });
 });

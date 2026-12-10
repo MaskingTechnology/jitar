@@ -13,9 +13,21 @@ import type SerializedClass from '../types/serialized/SerializedClass';
 
 const reflector = new Reflector();
 
+type ClassModel =
+{
+    model: ESClass;
+    parameterNames: (string | undefined)[];
+};
+
 export default class ClassSerializer extends ValueSerializer
 {
     readonly #classResolver: ClassResolver;
+
+    // Reflecting a class parses its source (and that of every parent), and checking for a class converts
+    // the constructor to a string. Both are on the path of every remote call, so they're done once per class.
+    // The maps are weak, so a class that is no longer used can still be garbage collected.
+    readonly #classChecks = new WeakMap<Function, boolean>();
+    readonly #classModels = new WeakMap<Function, ClassModel>();
 
     constructor(classResolver: ClassResolver)
     {
@@ -26,8 +38,19 @@ export default class ClassSerializer extends ValueSerializer
 
     canSerialize(value: unknown): boolean
     {
-        return value instanceof Object
-            && reflector.isClassObject(value);
+        if ((value instanceof Object) === false)
+        {
+            return false;
+        }
+
+        const clazz: unknown = value.constructor;
+
+        if ((clazz instanceof Function) === false)
+        {
+            return false;
+        }
+
+        return this.#isClass(clazz);
     }
 
     canDeserialize(value: unknown): boolean
@@ -47,8 +70,7 @@ export default class ClassSerializer extends ValueSerializer
     async serialize(object: object, context: SerializationContext): Promise<SerializedClass>
     {
         const clazz = reflector.getClass(object);
-        const model = reflector.fromClass(clazz, true);
-        const parameterNames = this.#extractConstructorParameters(model);
+        const { model, parameterNames } = this.#getClassModel(clazz);
 
         const name = 'class';
         const key = this.#classResolver.resolveKey(clazz);
@@ -62,6 +84,37 @@ export default class ClassSerializer extends ValueSerializer
         const fields: SerializableObject = await this.#serializeFields(model, parameterNames, object, context);
 
         return { serialized: true, key, name, args, fields };
+    }
+
+    #isClass(clazz: Function): boolean
+    {
+        let isClass = this.#classChecks.get(clazz);
+
+        if (isClass === undefined)
+        {
+            isClass = reflector.isClass(clazz);
+
+            this.#classChecks.set(clazz, isClass);
+        }
+
+        return isClass;
+    }
+
+    #getClassModel(clazz: Function): ClassModel
+    {
+        let classModel = this.#classModels.get(clazz);
+
+        if (classModel === undefined)
+        {
+            const model = reflector.fromClass(clazz, true);
+            const parameterNames = this.#extractConstructorParameters(model);
+
+            classModel = { model, parameterNames };
+
+            this.#classModels.set(clazz, classModel);
+        }
+
+        return classModel;
     }
 
     #extractConstructorParameters(model: ESClass): (string | undefined)[]
@@ -137,8 +190,7 @@ export default class ClassSerializer extends ValueSerializer
             throw new InvalidClass(object.key);
         }
 
-        const model = reflector.fromClass(clazz, true);
-        const parameterNames = this.#extractConstructorParameters(model);
+        const { model, parameterNames } = this.#getClassModel(clazz);
 
         const args = await this.#deserializeConstructor(model, object.args, context);
 

@@ -15,6 +15,7 @@ const classes = new Map<string, Function>([
     ['Rest', CLASSES.Rest],
     ['Destructured', CLASSES.Destructured],
     ['Event', CLASSES.GlobalNamed],
+    ['Reflected', CLASSES.Reflected],
     // Resolves to a value that isn't a class
     ['NotAFunction', 42 as unknown as Function]
 ]);

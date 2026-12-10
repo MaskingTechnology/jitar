@@ -93,6 +93,18 @@ class GlobalNamed
     a?: number;
 }
 
+// Only used by the reflection tests, so it is reflected for the first time there
+class Reflected
+{
+    a?: number;
+}
+
+// Only used by the class check test, so it is checked for the first time there
+class Checked
+{
+    a?: number;
+}
+
 // Is not known by the class resolver
 class Unresolvable
 {
@@ -112,7 +124,10 @@ const restClass = new Rest(1, 2);
 const destructuredClass = new Destructured({ a: 1, b: 2 });
 const unresolvableClass = new Unresolvable();
 const globalNamedClass = new GlobalNamed();
+const reflectedClass = new Reflected();
+const checkedClass = new Checked();
 globalNamedClass.a = 1;
+reflectedClass.a = 1;
 
 const serializedDataClass = { serialized: true, name: 'class', key: 'Data', args: {}, fields: { a: 1, b: true } };
 const serializedConstructedClass = { serialized: true, name: 'class', key: 'Constructed', args: { '0': 1, '1': true }, fields: { c: 'hello' } };
@@ -125,6 +140,7 @@ const serializedDestructuredClass = { serialized: true, name: 'class', key: 'Des
 const serializedInvalidClass = { serialized: true, name: 'class', key: 'Invalid', args: {}, fields: {} };
 const serializedUnserializableClass = { serialized: true, name: 'class', key: 'NotAFunction', args: {}, fields: {} };
 const serializedGlobalNamedClass = { serialized: true, name: 'class', key: 'Event', args: {}, fields: { a: 1 } };
+const serializedReflectedClass = { serialized: true, name: 'class', key: 'Reflected', args: {}, fields: { a: 1 } };
 const serializedGlobalOnlyClass = { serialized: true, name: 'class', key: 'Function', args: { '0': 'return 42' }, fields: {} };
 
 // JSON.parse creates __proto__ as an own key, which must never replace the prototype of the instance
@@ -137,6 +153,7 @@ const serializedConstructorFieldClass = { serialized: true, name: 'class', key: 
 
 const nonObject = 42;
 const nonClassObject = new Object();
+const nonFunctionConstructor = { constructor: 'class' };
 const notSerialized = { name: 'class', key: 'Unserialized', args: {}, fields: {} };
 const invalidName = { serialized: true, name: 'Class', key: 'Data', args: {}, fields: {} };
 const invalidKey = { serialized: true, name: 'class', key: 123, args: {}, fields: {} };
@@ -145,7 +162,7 @@ const invalidFields = { serialized: true, name: 'class', key: 'Invalid', args: {
 
 export const CLASSES =
 {
-    Data, Constructed, Nested, PrivateFieldClass, Rest, Destructured, GlobalNamed,
+    Data, Constructed, Nested, PrivateFieldClass, Rest, Destructured, GlobalNamed, Reflected, Checked,
     DATA_INSTANCE: dataClass,
     DATA_SERIALIZED: serializedDataClass,
     CONSTRUCTED_INSTANCE: constructedClass,
@@ -163,6 +180,9 @@ export const CLASSES =
     UNSERIALIZABLE: serializedUnserializableClass,
     GLOBAL_NAMED_INSTANCE: globalNamedClass,
     GLOBAL_NAMED_SERIALIZED: serializedGlobalNamedClass,
+    REFLECTED_INSTANCE: reflectedClass,
+    REFLECTED_SERIALIZED: serializedReflectedClass,
+    CHECKED_INSTANCE: checkedClass,
     GLOBAL_ONLY_SERIALIZED: serializedGlobalOnlyClass,
     PROTOTYPE_KEY_SERIALIZED: serializedPrototypeKeyClass,
     UNKNOWN_FIELD_SERIALIZED: serializedUnknownFieldClass,
@@ -170,6 +190,7 @@ export const CLASSES =
     CONSTRUCTOR_FIELD_SERIALIZED: serializedConstructorFieldClass,
     NON_OBJECT: nonObject,
     NON_CLASS_OBJECT: nonClassObject,
+    NON_FUNCTION_CONSTRUCTOR: nonFunctionConstructor,
     NOT_SERIALIZED: notSerialized,
     INVALID_NAME: invalidName,
     INVALID_KEY: invalidKey,
