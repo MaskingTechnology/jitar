@@ -16,5 +16,8 @@ export const HTTP_REMOTES =
     INVALID_WORKER_ID: new HttpRemote(urls.INVALID_WORKER_ID, httpClient),
     NON_JSON_WORKER_ID: new HttpRemote(urls.NON_JSON_WORKER_ID, httpClient),
     EMPTY_BODY_WORKER_ID: new HttpRemote(urls.EMPTY_BODY_WORKER_ID, httpClient),
-    MALFORMED_JSON_WORKER_ID: new HttpRemote(urls.MALFORMED_JSON_WORKER_ID, httpClient)
+    MALFORMED_JSON_WORKER_ID: new HttpRemote(urls.MALFORMED_JSON_WORKER_ID, httpClient),
+    NON_BOOLEAN_HEALTH: new HttpRemote(urls.NON_BOOLEAN_HEALTH, httpClient),
+    NON_OBJECT_HEALTH: new HttpRemote(urls.NON_OBJECT_HEALTH, httpClient),
+    MALFORMED_JSON_HEALTH: new HttpRemote(urls.MALFORMED_JSON_HEALTH, httpClient)
 };

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NotFound, ServerError } from '@jitar/errors';
 
+import InvalidHealth from '../src/errors/InvalidHealth';
 import InvalidWorkerId from '../src/errors/InvalidWorkerId';
 
 import { HTTP_REMOTES, REQUESTS, VALUES, httpClient } from './fixtures';
@@ -33,6 +34,21 @@ describe('HttpRemote', () =>
             expect(file.path).toBe(VALUES.FILENAMES.WITHOUT_CONTENT_TYPE);
             expect(file.type).toBe(VALUES.CONTENT_TYPES.STREAM);
             expect(file.content).toHaveLength(64);
+        });
+
+        it('should provide a file with the parameters of its content type', async () =>
+        {
+            const file = await defaultRemote.provide(VALUES.FILENAMES.WITH_CHARSET);
+
+            expect(file.type).toBe(VALUES.CONTENT_TYPES.HTML_WITH_CHARSET);
+        });
+
+        it('should provide a file with the default content type when the response has an invalid one', async () =>
+        {
+            const file = await defaultRemote.provide(VALUES.FILENAMES.INVALID_CONTENT_TYPE);
+
+            expect(file.type).toBe(VALUES.CONTENT_TYPES.STREAM);
+            expect(file.content.toString()).toBe('invalid');
         });
 
         it('should request a file with special characters by its encoded path', async () =>
@@ -92,6 +108,27 @@ describe('HttpRemote', () =>
             const promise = HTTP_REMOTES.FAILING.getHealth();
 
             await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
+        });
+
+        it('should throw an invalid health error when a health status is not a boolean', async () =>
+        {
+            const promise = HTTP_REMOTES.NON_BOOLEAN_HEALTH.getHealth();
+
+            await expect(promise).rejects.toEqual(new InvalidHealth());
+        });
+
+        it('should throw an invalid health error when the response is not a json object', async () =>
+        {
+            const promise = HTTP_REMOTES.NON_OBJECT_HEALTH.getHealth();
+
+            await expect(promise).rejects.toEqual(new InvalidHealth());
+        });
+
+        it('should throw an invalid health error when the json is malformed', async () =>
+        {
+            const promise = HTTP_REMOTES.MALFORMED_JSON_HEALTH.getHealth();
+
+            await expect(promise).rejects.toEqual(new InvalidHealth());
         });
     });
 
@@ -281,6 +318,28 @@ describe('HttpRemote', () =>
             const response = await defaultRemote.run(REQUESTS.JITAR_CONTENT_TYPE);
 
             expect(response.result).toEqual({ name: 'John' });
+        });
+
+        it('should ignore the parameters of the content type', async () =>
+        {
+            const response = await defaultRemote.run(REQUESTS.JSON_WITH_CHARSET);
+
+            expect(response.result).toEqual({ name: 'John' });
+        });
+
+        it('should return a text result for a content type that only looks like a known one', async () =>
+        {
+            const response = await defaultRemote.run(REQUESTS.LOOK_ALIKE);
+
+            expect(response.result).toBe('{ "name": "John" }');
+        });
+
+        it('should return the headers of the result without the transport headers', async () =>
+        {
+            const response = await defaultRemote.run(REQUESTS.TRANSPORT_HEADERS);
+
+            expect(response.result).toEqual({ name: 'John' });
+            expect(response.headers).toEqual(new Map([['cache-control', 'no-store']]));
         });
 
         it('should return the status and headers of a redirect', async () =>

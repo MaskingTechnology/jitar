@@ -18,6 +18,11 @@ const numberRequest = createRequest('number');
 const nullRequest = createRequest('null');
 const undefinedRequest = createRequest('undefined');
 const jitarContentTypeRequest = createRequest('jitarContentType');
+const jsonWithCharsetRequest = createRequest('jsonWithCharset');
+
+// Responds with a content type that only looks like a known one
+const lookAlikeRequest = createRequest('lookAlike');
+const transportHeadersRequest = createRequest('transportHeaders');
 const redirectRequest = createRequest('redirect');
 const badRequest = createRequest('badRequest');
 const specialCharactersRequest = createRequest(VALUES.FQNS.SPECIAL_CHARACTERS);
@@ -32,6 +37,9 @@ export const REQUESTS =
     NULL: nullRequest,
     UNDEFINED: undefinedRequest,
     JITAR_CONTENT_TYPE: jitarContentTypeRequest,
+    JSON_WITH_CHARSET: jsonWithCharsetRequest,
+    LOOK_ALIKE: lookAlikeRequest,
+    TRANSPORT_HEADERS: transportHeadersRequest,
     REDIRECT: redirectRequest,
     BAD_REQUEST: badRequest,
     SPECIAL_CHARACTERS: specialCharactersRequest

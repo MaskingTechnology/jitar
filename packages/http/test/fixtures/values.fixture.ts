@@ -9,13 +9,18 @@ export const VALUES =
         INVALID_WORKER_ID: 'https://invalid.worker.id.remote',
         NON_JSON_WORKER_ID: 'https://non.json.worker.id.remote',
         EMPTY_BODY_WORKER_ID: 'https://empty.body.worker.id.remote',
-        MALFORMED_JSON_WORKER_ID: 'https://malformed.json.worker.id.remote'
+        MALFORMED_JSON_WORKER_ID: 'https://malformed.json.worker.id.remote',
+        NON_BOOLEAN_HEALTH: 'https://non.boolean.health.remote',
+        NON_OBJECT_HEALTH: 'https://non.object.health.remote',
+        MALFORMED_JSON_HEALTH: 'https://malformed.json.health.remote'
     },
 
     FILENAMES:
     {
         WITH_CONTENT_TYPE: 'index.html',
         WITHOUT_CONTENT_TYPE: 'index.bin',
+        WITH_CHARSET: 'page.html',
+        INVALID_CONTENT_TYPE: 'invalid.txt',
         NON_EXISTING: 'missing.txt',
         SPECIAL_CHARACTERS: 'assets/my file#1?100%.txt',
         SPECIAL_CHARACTERS_ENCODED: 'assets/my%20file%231%3F100%25.txt'
@@ -24,6 +29,8 @@ export const VALUES =
     CONTENT_TYPES:
     {
         HTML: 'text/html',
+        HTML_WITH_CHARSET: 'text/html; charset=utf-8',
+        INVALID: 'not a media type',
         STREAM: 'application/octet-stream'
     },
 
@@ -65,6 +72,27 @@ export const VALUES =
         'te': 'trailers',
         'trailer': 'x-checksum',
         'proxy-connection': 'keep-alive'
+    },
+
+    // The headers of a peer response that describe the message, not the result
+    TRANSPORT_HEADERS:
+    {
+        'connection': 'keep-alive',
+        'keep-alive': 'timeout=5',
+        'content-length': '18',
+        'content-encoding': 'identity',
+        'content-type': 'text/plain',
+        'x-jitar-content-type': 'application/json',
+        'cache-control': 'no-store'
+    },
+
+    // The message headers a procedure can set, in mixed case; the guard compares them case-insensitively
+    MESSAGE_HEADERS:
+    {
+        'Content-Encoding': 'gzip',
+        'Transfer-Encoding': 'chunked',
+        'Keep-Alive': 'timeout=1',
+        'Cache-Control': 'no-store'
     },
 
     // Every server gets its own port, so they can run side by side

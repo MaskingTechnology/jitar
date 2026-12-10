@@ -1,4 +1,5 @@
 
+import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { RunModes } from '@jitar/execution';
@@ -255,6 +256,19 @@ describe('HttpServer', () =>
             expect(Object.keys(passedHeaders)).not.toContain('te');
             expect(Object.keys(passedHeaders)).not.toContain('trailer');
             expect(Object.keys(passedHeaders)).not.toContain('proxy-connection');
+        });
+
+        it('should not pass on the content encoding of a decoded body', async () =>
+        {
+            const headers = { ...JSON_HEADERS, 'content-encoding': 'gzip' };
+            const body = gzipSync(JSON.stringify({ name: 'John' }));
+
+            await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers, body });
+
+            const { args, headers: passedHeaders } = defaultMemoryServer.lastRequest as { args: Record<string, unknown>; headers: Record<string, string> };
+
+            expect(args).toEqual({ name: 'John' });
+            expect(Object.keys(passedHeaders)).not.toContain('content-encoding');
         });
 
         it('should pass on the forwarding headers when proxied', async () =>
@@ -524,6 +538,17 @@ describe('HttpServer', () =>
             expect(response.headers.get('content-type')).toContain('text/plain');
             expect(response.headers.get('x-jitar-content-type')).toBe('application/undefined');
             expect(await response.text()).toBe('');
+        });
+
+        it('should not send the message headers of the response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/messageHeaders`);
+
+            expect(response.headers.get('content-encoding')).toBeNull();
+            expect(response.headers.get('transfer-encoding')).toBeNull();
+            expect(response.headers.get('keep-alive')).not.toBe('timeout=1');
+            expect(response.headers.get('cache-control')).toBe('no-store');
+            expect(await response.text()).toBe('Hello, John!');
         });
 
         it('should redirect when the response has a location header', async () =>

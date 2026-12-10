@@ -1,16 +1,21 @@
 
 import { ErrorConverter, type Request, Response as ResultResponse } from '@jitar/execution';
-import type { AddWorkerRequest } from '@jitar/runtime';
+import { type AddWorkerRequest, ContentTypes } from '@jitar/runtime';
 import type { Remote, State } from '@jitar/services';
 import { File } from '@jitar/sourcing';
 import { Validator } from '@jitar/validation';
 
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
+import MessageHeaderKeys from './definitions/MessageHeaderKeys';
 
+import InvalidHealth from './errors/InvalidHealth';
 import InvalidWorkerId from './errors/InvalidWorkerId';
 
 import type HttpClient from './interfaces/HttpClient';
+
+// A media type (RFC 9110, section 8.3.1): a type and subtype of token characters, optionally followed by parameters
+const MEDIA_TYPE_PATTERN = /^[\w!#$%&'*+.^`|~-]+\/[\w!#$%&'*+.^`|~-]+(\s*;.*)?$/;
 
 export default class HttpRemote implements Remote
 {
@@ -43,7 +48,7 @@ export default class HttpRemote implements Remote
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
-        const type = response.headers.get(HeaderKeys.CONTENT_TYPE) ?? HeaderValues.APPLICATION_STREAM;
+        const type = this.#extractFileType(response);
         const result = await response.arrayBuffer();
         const content = Buffer.from(result);
 
@@ -67,7 +72,7 @@ export default class HttpRemote implements Remote
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
-        const health = await response.json();
+        const health = await this.#parseHealthResponse(response);
 
         return new Map(Object.entries(health));
     }
@@ -174,6 +179,39 @@ export default class HttpRemote implements Remote
         return response;
     }
 
+    #extractFileType(response: Response): string
+    {
+        const type = response.headers.get(HeaderKeys.CONTENT_TYPE);
+
+        // A missing or invalid type is served as a stream, so a browser downloads the file instead of interpreting it
+        return type !== null && MEDIA_TYPE_PATTERN.test(type)
+            ? type
+            : HeaderValues.APPLICATION_STREAM;
+    }
+
+    // Every response that is not a JSON object with only boolean values is an invalid health, so the caller gets one kind of error
+    async #parseHealthResponse(response: Response): Promise<Record<string, boolean>>
+    {
+        const health: unknown = await response.json().catch(() => undefined);
+
+        if (this.#isHealthRecord(health) === false)
+        {
+            throw new InvalidHealth();
+        }
+
+        return health as Record<string, boolean>;
+    }
+
+    #isHealthRecord(value: unknown): boolean
+    {
+        if (typeof value !== 'object' || value === null || Array.isArray(value))
+        {
+            return false;
+        }
+
+        return Object.values(value).every(healthy => typeof healthy === 'boolean');
+    }
+
     // Every response that cannot be parsed as JSON is an invalid worker id, so the caller gets one kind of error.
     // The content type is not checked: a body that is not JSON fails here, or fails the id validation after.
     async #parseWorkerResponse(response: Response): Promise<unknown>
@@ -208,41 +246,61 @@ export default class HttpRemote implements Remote
 
     async #getResponseResult(response: Response): Promise<unknown>
     {
+        const contentType = this.#extractResultType(response);
+
+        switch (contentType)
+        {
+            case ContentTypes.UNDEFINED:
+                return undefined;
+
+            case ContentTypes.NULL:
+                return null;
+
+            case ContentTypes.JSON:
+                return response.json();
+
+            case ContentTypes.BOOLEAN:
+                return await response.text() === 'true';
+
+            case ContentTypes.NUMBER:
+                return Number(await response.text());
+        }
+
+        return response.text();
+    }
+
+    #extractResultType(response: Response): string | undefined
+    {
         const contentType = response.headers.get(HeaderKeys.JITAR_CONTENT_TYPE)
                          ?? response.headers.get(HeaderKeys.CONTENT_TYPE);
 
-        if (contentType?.includes('undefined'))
-        {
-            return undefined;
-        }
-
-        if (contentType?.includes('null'))
-        {
-            return null;
-        }
-
-        if (contentType?.includes('json'))
-        {
-            return response.json();
-        }
-
-        const content = await response.text();
-
-        if (contentType?.includes('boolean'))
-        {
-            return content === 'true';
-        }
-
-        if (contentType?.includes('number'))
-        {
-            return Number(content);
-        }
-
-        return content;
+        // Only the media type itself is matched, exactly, so parameters (like a charset) and look-alikes are ignored
+        return contentType?.split(';')[0].trim().toLowerCase();
     }
 
     #createResponseHeaders(response: Response): Map<string, string>
     {
-        return new Map(response.headers);
+        const headers = new Map<string, string>();
+
+        // The names are lower-cased by fetch
+        for (const [key, value] of response.headers)
+        {
+            if (this.#isTransportHeader(key))
+            {
+                continue;
+            }
+
+            headers.set(key, value);
+        }
+
+        return headers;
+    }
+
+    #isTransportHeader(key: string): boolean
+    {
+        // The content types describe how the result was sent; it is decoded now, so they no longer apply
+        return MessageHeaderKeys.includes(key)
+            || key === HeaderKeys.CONTENT_TYPE
+            || key === HeaderKeys.JITAR_CONTENT_TYPE;
     }
 }

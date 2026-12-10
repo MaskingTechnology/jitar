@@ -14,33 +14,39 @@ High-level architecture of the http package. For package constraints, see [`AGEN
 
 The package is the network edge of Jitar. Applications never see Express requests, responses or headers: they (and their middleware) only work with the Jitar request, response and header models. This package makes sure nothing from the network can compromise Jitar internals or those models.
 
+Trust is decided by the **trust key**: anything that comes with a valid trust key comes from a Jitar service and is trusted. This is the basic model; full trust within a cluster needs mTLS, which is not supported yet.
+
 ```mermaid
 flowchart LR
-    subgraph Untrusted["Comes in: untrusted"]
-        I1["HttpServer<br/>client requests"]
-        I2["HttpRemote<br/>peer responses"]
+    subgraph Untrusted["Untrusted"]
+        U1["Requests without a trust key<br/>(public RPC calls, mostly via the proxy)"]
+        U2["Every request before the<br/>runtime has checked the key"]
     end
-    subgraph Trusted["Goes out: trusted content"]
-        O1["HttpServer<br/>responses to clients"]
-        O2["HttpRemote<br/>requests to peers"]
+    subgraph Trusted["Trusted"]
+        T1["Requests with a valid trust key<br/>(from a Jitar service)"]
+        T2["Responses to calls made<br/>with our own trust key"]
     end
-    I1 & I2 -->|validate| J["Jitar models"]
-    J -->|"no internal details"| O1 & O2
+    U1 & U2 -->|"HttpServer parses<br/>everything as untrusted"| R["Runtime checks<br/>the trust key"]
+    R --> T1
 ```
 
-- **Anything that comes in is untrusted** — method, path, query, headers and body of a client request, and status, headers and body of a peer response. A response is not trusted because the peer is: the peer can be misconfigured, compromised or spoofed.
-- **Anything that goes out comes from internal wiring** — its content is trusted, but it must not leak internals: no stack traces, internal error messages or trust keys in responses or logs.
-- **Validation here is structural** — body limits, accepted content types, header shape, path decoding and the shape of peer responses. The trust key, access levels and procedure arguments are checked by the runtime.
+- **Trusted: a request with a valid trust key** — it comes from a Jitar service and may do what the key allows: register and manage workers, call protected procedures. It vouches for the **sender, not the data**: a worker adds its own key to every call it forwards, so the arguments can still come from a client further up the chain (for example, a public procedure that passes its input on to a protected one).
+- **Trusted by channel: responses to our own calls** — `HttpRemote` sends our trust key to a service we chose, so its response is trusted. The peer does not prove anything back; without TLS, anyone on the network can read the key or answer in the peer's place.
+- **Untrusted: everything else** — requests without a trust key, which in practice are the public RPC calls that enter through the proxy.
+- **No configured key, no gate** — the trust key only means something once it is configured. Without one, a request without a key counts as trusted, worker registration included.
+- **This package parses everything as untrusted** — the runtime checks the trust key after `HttpServer` has parsed the request, so at this point every request looks the same. Validation here is structural: body limits, accepted content types, header shape and path decoding. Access levels and procedure arguments are checked by the runtime.
+- **Peer responses are validated as defense in depth** — not because the peer is untrusted, but so a misconfigured or broken peer gives a clear error instead of corrupting the Jitar models.
+- **Anything that goes out must not leak internals** — no stack traces, internal error messages or trust keys in responses or logs.
 - **The HTTP method says nothing about intent** — procedures run over `GET`, `POST` and `OPTIONS`; a `GET` can change data. Nothing here may assume a method is safe or idempotent.
 
 ### Endpoints
 
-- **Infrastructure** — worker registration, worker reports, health and file serving. Meant for other Jitar services, but exposed on the same untrusted surface.
-- **RPC** — procedure execution under `/rpc/`.
+- **Infrastructure** — worker registration, worker reports, health and file serving. Meant for other Jitar services: the worker routes are guarded by the trust key, but all of them are exposed on the same surface as the public RPC calls.
+- **RPC** — procedure execution under `/rpc/`. Public procedures need no trust key; protected ones do.
 
 ### Trust key
 
-- The **only gate** Jitar itself has. Real peer authentication (mTLS) is not supported yet.
+- The **only gate** Jitar itself has. It is checked by the runtime (`LocalGateway`, `LocalWorker`), not here.
 - Travels in the **body** for `POST /workers`, and in the `x-jitar-trust-key` **header** for worker reports and removals (a `DELETE` has no body) and for RPC calls.
 - The RPC header **travels inward on purpose**: it stays in the Jitar headers, so a gateway forwards it to the worker. Do not strip it.
 - Never log it: the application sets it at startup, so it is a secret.
@@ -122,7 +128,7 @@ flowchart TB
     end
 
     subgraph Shared["Shared"]
-        DEF["definitions/<br/>Defaults, HeaderKeys, HeaderValues,<br/>IgnoredHeaderKeys, StatusCodes"]
+        DEF["definitions/<br/>Defaults, HeaderKeys, HeaderValues,<br/>IgnoredHeaderKeys, MessageHeaderKeys, StatusCodes"]
         ERR["errors/<br/>one class per failure"]
         TYP["types/<br/>HttpConfiguration"]
     end
@@ -139,7 +145,7 @@ flowchart TB
 | `src/*.ts` | The classes: server, remote, remote builder and the default HTTP client |
 | `src/interfaces/` | `HttpClient` — the seam between `HttpRemote` and the actual HTTP implementation |
 | `src/types/` | `HttpConfiguration` (port, body limit, proxied) |
-| `src/definitions/` | `as const` constant objects: defaults, header keys/values, ignored headers, HTTP-only status codes |
+| `src/definitions/` | `as const` constant objects: defaults, header keys/values, ignored and message headers, HTTP-only status codes |
 | `src/errors/` | One error class per failure; client errors extend `BadRequest` |
 
 - **Flat layout** — the package is small; no feature folders. Tests mirror the two main classes (`HttpRemote.spec.ts`, `HttpServer.spec.ts`).
@@ -202,7 +208,7 @@ sequenceDiagram
     HS->>HS: transformResponse<br/>(status, content type, result)
     HS-->>HC: HTTP response + x-jitar-content-type
     HC-->>HR: fetch Response
-    HR->>HR: getResponseResult (restore type)
+    HR->>HR: getResponseResult (restore type)<br/>drop message and content type headers
     HR-->>C: Response(status, result, headers)
 ```
 
@@ -292,13 +298,17 @@ flowchart LR
 ```
 
 - Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified.
-- Client: `undefined` / `null` / `json` / `boolean` / `number` restored by matching the header; anything else is text.
+- Client: `undefined` / `null` / `json` / `boolean` / `number` restored by matching the media type of the header exactly against `ContentTypes` (parameters like a charset are ignored); anything else, look-alikes such as `application/nullable+json` included, is text.
 - `302 Found` is sent whenever the `ServerResponse` carries a `location` header.
 
 ### Validation at the boundary
 
 - Worker routes validate their input inline with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message.
-- `HttpRemote.addWorker` validates the response shape the same way; any invalid body → `InvalidWorkerId` (one error kind for the caller).
+- `HttpRemote` validates peer responses as defense in depth (see the trust model):
+  - `addWorker` checks the shape with a `Validator` schema; any invalid body → `InvalidWorkerId` (one error kind for the caller).
+  - `getHealth` accepts only a JSON object with boolean values; anything else → `InvalidHealth`.
+  - `provide` accepts only a well-formed media type; a missing or invalid one becomes `application/octet-stream`, so a browser downloads the file instead of interpreting it.
+  - `run` matches the result type exactly (see the content type round trip).
 - **File paths** — `HttpServer` is the only place that decodes a filename (malformed percent-encoding → `InvalidPath`); the repository, `FileManager` and the file system use it as is, so it is decoded exactly once. The guards are downstream: the repository only serves files from its asset list, and `FileManager` in `@jitar/sourcing` keeps every path inside the root folder (no `..`, no absolute paths).
 
 ### Error handling
@@ -325,9 +335,11 @@ flowchart TD
 
 ### Header hygiene
 
-- **Inbound** — request headers are lower-cased and forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded. `host` is kept on purpose.
+- **Inbound** — request headers are lower-cased and forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded, and `content-encoding`, because the body parser has already decoded the body. `host` is kept on purpose.
 - **Proxy awareness** — `proxied: true` (default) trusts the proxy's `x-forwarded-*` headers; `proxied: false` sets them from the socket. Trusting them is the application's responsibility (see the root security boundary).
-- **Outbound** — every response gets `X-Content-Type-Options: nosniff`; `X-Powered-By` is disabled.
+- **Peer responses** — `HttpRemote.run` drops the `MessageHeaderKeys` (hop-by-hop headers, `content-length`, `content-encoding`) and the content types (`content-type`, `x-jitar-content-type`) of a peer response: they describe the message between the services, not the result. Everything else (`location`, `set-cookie`, `cache-control`, application headers) is part of the result and travels on.
+- **Outbound** — every response gets `X-Content-Type-Options: nosniff`; `X-Powered-By` is disabled. `HttpServer` never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
+- **Known limitation: one value per header** — the Jitar header model is a `Map<string, string>`, so a peer response with several `set-cookie` headers keeps only the last one.
 
 ## Design decisions
 

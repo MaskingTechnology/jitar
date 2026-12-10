@@ -24,6 +24,7 @@ export const SERVER_RESPONSES =
         number: createResponse(42, 'application/number'),
         null: createResponse(null, 'application/null'),
         undefined: createResponse(undefined, 'application/undefined'),
-        redirect: createResponse(undefined, 'application/undefined', { location: VALUES.REDIRECT_LOCATION })
+        redirect: createResponse(undefined, 'application/undefined', { location: VALUES.REDIRECT_LOCATION }),
+        messageHeaders: createResponse('Hello, John!', 'text/plain', VALUES.MESSAGE_HEADERS)
     } as Record<string, ServerResponse>
 };

@@ -12,7 +12,8 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
 - **Error responses leak nothing**: only messages of Jitar client errors (no `.status`, below 500) reach the client; everything else gets the `STATUS_CODES` text. Error responses are always `text/plain`, because a message can echo request input.
 - **`HEAD /rpc/*procedure` is registered before GET**: Express otherwise routes HEAD to the GET handler and runs the procedure.
 - **Encode per path segment**: `HttpRemote` URL-encodes each segment of an fqn or filename and the worker id, so slashes keep their meaning.
-- **`IgnoredHeaderKeys`** holds the headers that make `fetch` reject a forwarded request. `host` is kept on purpose: procedures may read it, and `fetch` replaces it. It is typed `readonly string[]` (not `as const`), so `includes` accepts any header name.
+- **`IgnoredHeaderKeys`** holds the headers that make `fetch` reject a forwarded request, plus `content-encoding`: the body parser has already decoded the body, so forwarding it would make the worker decode the plain body again. `host` is kept on purpose: procedures may read it, and `fetch` replaces it. It is typed `readonly string[]` (not `as const`), so `includes` accepts any header name.
+- **`MessageHeaderKeys`** holds the headers of a single HTTP message (hop-by-hop, `content-length`, `content-encoding`). `HttpRemote.run` drops them (and both content types) from a peer response, and `HttpServer` never sets them from a `ServerResponse`. Typed `readonly string[]`, like `IgnoredHeaderKeys`.
 - **Trust key header name** comes from `HeaderKeys` of `@jitar/services`, which owns it.
 - **Redirects**: a known limitation in browsers (see ARCHITECTURE.md). The open alternatives are failing with a clear error on status `0`, or sending the location in a Jitar header the client can read.
 
@@ -23,6 +24,7 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
 | `InvalidPath` (`BadRequest`) | a file path has a malformed percent-encoding | `Invalid path '<path>'` |
 | `InvalidWorkerRequest` (`BadRequest`) | an add, report or remove worker request fails validation | `Invalid worker request` + each validation error on its own `\n => ` line |
 | `InvalidWorkerId` | `addWorker` gets a body that is not JSON or has no string `id` (one error kind, so the content type is not checked) | `Invalid worker id` |
+| `InvalidHealth` | `getHealth` gets a body that is not a JSON object with only boolean values (one error kind, like `InvalidWorkerId`) | `Invalid health` |
 | `StartingHttpServerFailed` | `start()` fails (`cause` = original error, e.g. `EADDRINUSE`) | `Starting http server failed` |
 | `StoppingHttpServerFailed` | `stop()` fails (`cause` = original error) | `Stopping http server failed` |
 

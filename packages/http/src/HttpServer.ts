@@ -10,6 +10,7 @@ import Defaults from './definitions/Defaults';
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
+import MessageHeaderKeys from './definitions/MessageHeaderKeys';
 import StatusCodes from './definitions/StatusCodes';
 
 import InvalidPath from './errors/InvalidPath';
@@ -380,6 +381,7 @@ export default class HttpServer
 
     #extractFqn(request: Request): string
     {
+        // Cannot fail: the router already rejects a malformed encoding with a 400 when it decodes the procedure parameter
         const decodedFqn = decodeURIComponent(request.path.trim());
 
         return decodedFqn.substring(RPC_PATH.length).trim();
@@ -446,6 +448,12 @@ export default class HttpServer
 
         for (const [name, value] of Object.entries(serverResponse.headers))
         {
+            // Set by Express for this response; another value breaks its framing
+            if (MessageHeaderKeys.includes(name.toLowerCase()))
+            {
+                continue;
+            }
+
             response.setHeader(name, value);
         }
 
