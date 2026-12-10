@@ -607,6 +607,44 @@ describe('server/Server', () =>
 
                 expect(message).toContain(`[ERROR] Failed run request: ../greet (${new InvalidProcedureName('../greet').message})`);
             });
+
+            it('should log a successful run as info', async () =>
+            {
+                await loggingWorkerServer().run(RUN_REQUESTS.GREET);
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain('[INFO] Ran request: greet');
+            });
+
+            it('should log a procedure error as an error with its stack', async () =>
+            {
+                await loggingWorkerServer().run(RUN_REQUESTS.FAILING);
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain(`[ERROR] Failed run request: failing (${ERRORS.RUN.message})`);
+                expect(message).toContain(ERRORS.RUN.stack);
+            });
+
+            it('should log a serialized procedure error as an error with its status', async () =>
+            {
+                await loggingWorkerServer().run(RUN_REQUESTS.FAILING_SERIALIZED);
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain('[ERROR] Failed run request: failing (status 500)');
+            });
+
+            it('should log a procedure client error as debug without its stack', async () =>
+            {
+                await loggingWorkerServer().run(RUN_REQUESTS.TEAPOT);
+
+                const message = WRITERS.MEMORY.messages.at(-1);
+
+                expect(message).toContain(`[DEBUG] Failed run request: teapot (${ERRORS.TEAPOT.message})`);
+                expect(message).not.toContain(ERRORS.TEAPOT.stack);
+            });
         });
     });
 

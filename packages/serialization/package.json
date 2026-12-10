@@ -16,6 +16,7 @@
     "clean": "shx rm -rf dist"
   },
   "dependencies": {
-    "@jitar/analysis": "*"
+    "@jitar/analysis": "*",
+    "@jitar/errors": "*"
   }
 }

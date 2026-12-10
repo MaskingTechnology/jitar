@@ -1,6 +1,6 @@
 
-import Resolvable from '../Resolvable';
-import Serialized from '../Serialized';
+import type Resolvable from '../Resolvable';
+import type Serialized from '../Serialized';
 
 type SerializedClass = Serialized & Resolvable &
 {

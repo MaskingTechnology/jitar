@@ -1,11 +1,11 @@
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import BufferSerializer from '../../src/serializers/BufferSerializer';
+import InvalidBufferString from '../../src/serializers/errors/InvalidBufferString';
 
-import { BUFFERS } from './fixtures';
+import { BUFFERS, SERIALIZERS } from './fixtures';
 
-const serializer = new BufferSerializer();
+const serializer = SERIALIZERS.BUFFER;
 
 describe('serializers/BufferSerializer', () =>
 {
@@ -25,6 +25,22 @@ describe('serializers/BufferSerializer', () =>
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsNonBuffer).toBeFalsy();
+        });
+
+        it('should tell it cannot serialize in a runtime without Buffer', () =>
+        {
+            vi.stubGlobal('Buffer', undefined);
+
+            try
+            {
+                const supportsBuffer = serializer.canSerialize(BUFFERS.VALID);
+
+                expect(supportsBuffer).toBeFalsy();
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
         });
     });
 
@@ -70,11 +86,57 @@ describe('serializers/BufferSerializer', () =>
             expect(resultValidBuffer).toStrictEqual(BUFFERS.VALID);
         });
 
-        it('should ignore invalid characters in buffer string', async () =>
+        it('should deserialize an empty buffer', async () =>
         {
-            const resultInvalidBuffer = await serializer.deserialize(BUFFERS.INVALID_BUFFER_STRING);
+            const resultEmptyBuffer = await serializer.deserialize(BUFFERS.EMPTY_SERIALIZED);
 
-            expect(resultInvalidBuffer).toStrictEqual(BUFFERS.VALID);
+            expect(resultEmptyBuffer).toStrictEqual(BUFFERS.EMPTY);
+        });
+
+        it('should not deserialize a buffer with invalid characters', async () =>
+        {
+            const promise = serializer.deserialize(BUFFERS.INVALID_BUFFER_STRING);
+
+            await expect(promise).rejects.toEqual(new InvalidBufferString(BUFFERS.INVALID_BUFFER_STRING.base64));
+        });
+
+        it('should not deserialize a buffer with missing padding', async () =>
+        {
+            const promise = serializer.deserialize(BUFFERS.UNPADDED_BUFFER_STRING);
+
+            await expect(promise).rejects.toEqual(new InvalidBufferString(BUFFERS.UNPADDED_BUFFER_STRING.base64));
+        });
+
+        it('should deserialize a buffer to bytes in a runtime without Buffer', async () =>
+        {
+            vi.stubGlobal('Buffer', undefined);
+
+            try
+            {
+                const resultValidBuffer = await serializer.deserialize(BUFFERS.VALID_SERIALIZED);
+
+                expect(resultValidBuffer).toStrictEqual(BUFFERS.VALID_BYTES);
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
+        });
+
+        it('should throw on an invalid buffer string in a runtime without Buffer', async () =>
+        {
+            vi.stubGlobal('Buffer', undefined);
+
+            try
+            {
+                const promise = serializer.deserialize(BUFFERS.INVALID_BUFFER_STRING);
+
+                await expect(promise).rejects.toEqual(new InvalidBufferString(BUFFERS.INVALID_BUFFER_STRING.base64));
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
         });
     });
 });

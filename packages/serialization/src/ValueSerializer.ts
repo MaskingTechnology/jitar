@@ -1,6 +1,8 @@
 
-import Serializer from './Serializer';
 import ParentSerializerNotSet from './errors/ParentSerializerNotSet';
+
+import type SerializationContext from './SerializationContext';
+import type Serializer from './Serializer';
 
 export default abstract class ValueSerializer
 {
@@ -12,27 +14,30 @@ export default abstract class ValueSerializer
 
     abstract canDeserialize(value: unknown): boolean;
 
-    abstract serialize(value: unknown): Promise<unknown>;
+    abstract serialize(value: unknown, context: SerializationContext): Promise<unknown>;
 
-    abstract deserialize(value: unknown): Promise<unknown>;
+    abstract deserialize(value: unknown, context: SerializationContext): Promise<unknown>;
 
-    serializeOther(value: unknown): Promise<unknown>
+    // The context must be passed on, so cyclic references and the nesting depth are tracked over the whole value.
+    // Both methods are async, so a missing parent rejects like every other (de)serialization error.
+
+    async serializeOther(value: unknown, context: SerializationContext): Promise<unknown>
     {
         if (this.#parent === undefined)
         {
             throw new ParentSerializerNotSet();
         }
 
-        return this.#parent.serialize(value);
+        return this.#parent.serialize(value, context);
     }
 
-    deserializeOther(value: unknown): Promise<unknown>
+    async deserializeOther(value: unknown, context: SerializationContext): Promise<unknown>
     {
         if (this.#parent === undefined)
         {
             throw new ParentSerializerNotSet();
         }
 
-        return this.#parent.deserialize(value);
+        return this.#parent.deserialize(value, context);
     }
 }
