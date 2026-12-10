@@ -7,6 +7,7 @@ import NoDeserializerFound from './errors/NoDeserializerFound';
 import NoSerializerFound from './errors/NoSerializerFound';
 
 import type ValueSerializer from './ValueSerializer';
+import type Serialized from './types/Serialized';
 
 const DEFAULT_MAXIMUM_DEPTH = 256;
 
@@ -36,7 +37,7 @@ export default class Serializer
 
         if (serializer === undefined)
         {
-            throw new NoSerializerFound(typeof value);
+            throw new NoSerializerFound(this.#getTypeName(value));
         }
 
         return serializer.serialize(value, this.#enter(value, context, MaximumDepthExceeded));
@@ -48,7 +49,7 @@ export default class Serializer
 
         if (serializer === undefined)
         {
-            throw new NoDeserializerFound(typeof value);
+            throw new NoDeserializerFound(this.#getSerializedTypeName(value));
         }
 
         return serializer.deserialize(value, this.#enter(value, context, MaximumInputDepthExceeded));
@@ -68,7 +69,7 @@ export default class Serializer
 
         if (context.contains(value))
         {
-            throw new CyclicReferenceFound(value.constructor?.name ?? typeof value);
+            throw new CyclicReferenceFound(this.#getTypeName(value));
         }
 
         // Without a limit, deeply nested (untrusted) input would exhaust the call stack.
@@ -79,5 +80,51 @@ export default class Serializer
         }
 
         return context.enter(value);
+    }
+
+    #getTypeName(value: unknown): string
+    {
+        if (this.#isObject(value) === false)
+        {
+            return typeof value;
+        }
+
+        const constructor = this.#getConstructor(value);
+
+        return this.#isClass(constructor)
+            ? (constructor as Function).name
+            : typeof value;
+    }
+
+    #getSerializedTypeName(value: unknown): string
+    {
+        return this.#isObject(value) && this.#isSerialized(value)
+            ? (value as Serialized).name
+            : this.#getTypeName(value);
+    }
+
+    #isObject(value: unknown): boolean
+    {
+        return typeof value === 'object' && value !== null;
+    }
+
+    #getConstructor(value: unknown): unknown
+    {
+        const prototype = Object.getPrototypeOf(value) as { constructor?: unknown } | null;
+
+        return prototype?.constructor;
+    }
+
+    #isClass(constructor: unknown): boolean
+    {
+        return constructor instanceof Function && constructor.name !== '';
+    }
+
+    #isSerialized(value: unknown): boolean
+    {
+        const serialized = value as Serialized;
+        const name = serialized?.name;
+
+        return Object.hasOwn(serialized, 'serialized') && typeof name === 'string';
     }
 }

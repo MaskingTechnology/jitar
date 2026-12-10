@@ -157,7 +157,7 @@ describe('SerializerBuilder', () =>
         {
             const promise = serializer.deserialize(OBJECTS.UNKNOWN_SERIALIZED);
 
-            await expect(promise).rejects.toEqual(new NoDeserializerFound('object'));
+            await expect(promise).rejects.toEqual(new NoDeserializerFound('Unknown'));
         });
 
         it('should build a serializer that rejects cyclic references', async () =>
@@ -171,7 +171,7 @@ describe('SerializerBuilder', () =>
         {
             const promise = serializerWithoutResolver.serialize(CLASSES.DATA_INSTANCE);
 
-            await expect(promise).rejects.toEqual(new NoSerializerFound('object'));
+            await expect(promise).rejects.toEqual(new NoSerializerFound('Data'));
         });
     });
 });

@@ -235,10 +235,10 @@ Messages quote the values from the input (`Invalid URL string '${value}'`) and w
 | `ClassNotFound` | `BadRequest` | The class key of the input is not known by the resolver |
 | `ClassNotResolvable` | `Error` | The class of a serialized value is not known by the resolver |
 | `InvalidClass` | `BadRequest` | The class key of the input doesn't resolve to a class (or, for a custom error, to an `Error`) |
-| `NoSerializerFound` | `Error` | No serializer matches the value type during serialization |
-| `NoDeserializerFound` | `BadRequest` | No deserializer matches the value type during deserialization |
+| `NoSerializerFound` | `Error` | No serializer matches the value type during serialization; names the class of an object (from its prototype, so an own `constructor` property is ignored), or `typeof` for a primitive, a null-prototype object and an anonymous class |
+| `NoDeserializerFound` | `BadRequest` | No deserializer matches the value type during deserialization; names the `name` of a serialized value (an object with an own `serialized` key), because the class of JSON input is always `Object` or `Array` |
 | `ParentSerializerNotSet` | `Error` | `serializeOther`/`deserializeOther` called without parent set |
-| `CyclicReferenceFound` | `Error` | An object contains itself (directly or through nested values); only possible for server values, JSON input has no cycles |
+| `CyclicReferenceFound` | `Error` | An object contains itself (directly or through nested values); only possible for server values, JSON input has no cycles; named like `NoSerializerFound` |
 | `MaximumDepthExceeded` | `Error` | A serialized value is nested deeper than the `Serializer`'s maximum depth |
 | `MaximumInputDepthExceeded` | `BadRequest` | A deserialized value is nested deeper than the `Serializer`'s maximum depth |
 

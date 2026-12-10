@@ -7,7 +7,7 @@ import MaximumInputDepthExceeded from '../src/errors/MaximumInputDepthExceeded';
 import NoDeserializerFound from '../src/errors/NoDeserializerFound';
 import NoSerializerFound from '../src/errors/NoSerializerFound';
 
-import { NESTING, SERIALIZERS } from './fixtures';
+import { NESTING, SERIALIZERS, TYPE_NAMES } from './fixtures';
 
 const overrideSerializer = SERIALIZERS.OVERRIDE;
 const typeSerializer = SERIALIZERS.TYPE;
@@ -40,6 +40,19 @@ describe('Serializer', () =>
             const promise = typeSerializer.serialize(true);
 
             await expect(promise).rejects.toEqual(new NoSerializerFound('boolean'));
+        });
+
+        it('should name the class of an object when no applicable serializer is found', async () =>
+        {
+            const promiseClass = typeSerializer.serialize(TYPE_NAMES.CLASS_INSTANCE);
+            const promiseAnonymousClass = typeSerializer.serialize(TYPE_NAMES.ANONYMOUS_CLASS_INSTANCE);
+            const promiseNullPrototype = typeSerializer.serialize(TYPE_NAMES.NULL_PROTOTYPE_OBJECT);
+            const promiseOwnConstructor = typeSerializer.serialize(TYPE_NAMES.OWN_CONSTRUCTOR_OBJECT);
+
+            await expect(promiseClass).rejects.toEqual(new NoSerializerFound('Named'));
+            await expect(promiseAnonymousClass).rejects.toEqual(new NoSerializerFound('object'));
+            await expect(promiseNullPrototype).rejects.toEqual(new NoSerializerFound('object'));
+            await expect(promiseOwnConstructor).rejects.toEqual(new NoSerializerFound('Object'));
         });
 
         it('should throw when a value contains a cyclic reference', async () =>
@@ -100,6 +113,15 @@ describe('Serializer', () =>
             const promise = typeSerializer.deserialize(true);
 
             await expect(promise).rejects.toEqual(new NoDeserializerFound('boolean'));
+        });
+
+        it('should name the type of a serialized value when no applicable deserializer is found', async () =>
+        {
+            const promiseUnknown = typeSerializer.deserialize(TYPE_NAMES.SERIALIZED_UNKNOWN);
+            const promiseWithoutName = typeSerializer.deserialize(TYPE_NAMES.SERIALIZED_WITHOUT_NAME);
+
+            await expect(promiseUnknown).rejects.toEqual(new NoDeserializerFound('Unknown'));
+            await expect(promiseWithoutName).rejects.toEqual(new NoDeserializerFound('Object'));
         });
 
         it('should deserialize a value nested up to the maximum depth', async () =>
