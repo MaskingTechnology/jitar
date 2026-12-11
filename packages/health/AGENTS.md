@@ -46,7 +46,7 @@ src/
 
 - **`HealthManager` (`src/HealthManager.ts`)**: Core controller that manages startup, shutdown, dynamic health check module loading via `ModuleImporter`, registration, and execution of health checks with timeout enforcement.
   - Constructed with a `ModuleImporter` and an optional list of health check files.
-  - `start()` (only from `stopped`): moves to `starting`, loads all configured health check files (default export of each module), then `started`. On failure it reverts to `stopped` and throws `StartingHealthManagerFailed`.
+  - `start()` (only from `stopped`): moves to `starting`, loads all configured health check files (default export of each module), then `started`. On failure it reverts to `stopped` and throws `StartingHealthManagerFailed`. A call made while `starting` returns the running start, so it settles with the same outcome.
   - `stop()` (only from `started`): moves to `stopping`, clears all health checks, then `stopped`. On failure it reverts to `started` and throws `StoppingHealthManagerFailed`.
   - `loadHealthCheck(filename)`, `addHealthCheck(healthCheck)`, `clearHealthChecks()`: manage registered checks (keyed by `name`).
   - `isHealthy()`: runs all checks in parallel; `true` only when all pass, `false` if any fails or throws.
@@ -65,8 +65,8 @@ src/
 
 - **Timeout via `Promise.race`**: When a check defines a `timeout`, it races against a timer that resolves to `false`, so slow checks count as unhealthy.
 - **Failures are unhealthy, not errors**: Throwing health checks never propagate from `isHealthy()` / `getHealth()`; they result in `false`.
-- **Idempotent lifecycle**: `start()` and `stop()` return silently when not in the expected state, and roll back the state on failure.
-- **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding service starts and stops. `stop()` is a clean-up, not a pause: it clears **all** health checks, including those added with `addHealthCheck()`, and a next `start()` only reloads the health check files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
+- **Idempotent lifecycle**: `start()` and `stop()` return silently when not in the expected state, and roll back the state on failure. The exception is `start()` while `starting`: it returns the running start (kept in `#starting`), so every caller waits for the health checks to be loaded and gets the same result or error. `stop()` needs no such guard because it never awaits, so it can't be called while `stopping`. Same strategy as `MiddlewareManager` in `@jitar/middleware`.
+- **One-shot lifecycle**: `start()` and `stop()` are meant to be called once, when the surrounding service starts and stops. Concurrent calls are safe (in standalone mode, `@jitar/runtime` shares one manager between the repository and the worker, which start it in parallel). `stop()` is a clean-up, not a pause: it clears **all** health checks, including those added with `addHealthCheck()`, and a next `start()` only reloads the health check files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
 
 ## Coding Conventions
 

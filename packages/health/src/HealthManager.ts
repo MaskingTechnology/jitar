@@ -19,6 +19,7 @@ type HealthCheckResult =
 export default class HealthManager
 {
     #state: State = States.STOPPED;
+    #starting?: Promise<void>;
     readonly #healthChecks = new Map<string, HealthCheck>();
 
     readonly #moduleImporter: ModuleImporter;
@@ -34,25 +35,19 @@ export default class HealthManager
 
     async start(): Promise<void>
     {
+        if (this.#state === States.STARTING)
+        {
+            return this.#starting;
+        }
+
         if (this.#state !== States.STOPPED)
         {
             return;
         }
 
-        try
-        {
-            this.#state = States.STARTING;
+        this.#starting = this.#start();
 
-            await this.#loadHealthChecks();
-
-            this.#state = States.STARTED;
-        }
-        catch (error: unknown)
-        {
-            this.#state = States.STOPPED;
-
-            throw new StartingHealthManagerFailed(error);
-        }
+        return this.#starting;
     }
 
     async stop(): Promise<void>
@@ -134,6 +129,24 @@ export default class HealthManager
         return Promise.allSettled(promises)
             .then(results => results.forEach(result => this.#handleHealthCheckResult(result, healthChecks)))
             .then(() => healthChecks);
+    }
+
+    async #start(): Promise<void>
+    {
+        try
+        {
+            this.#state = States.STARTING;
+
+            await this.#loadHealthChecks();
+
+            this.#state = States.STARTED;
+        }
+        catch (error: unknown)
+        {
+            this.#state = States.STOPPED;
+
+            throw new StartingHealthManagerFailed(error);
+        }
     }
 
     async #loadHealthChecks(): Promise<void>

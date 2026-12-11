@@ -78,7 +78,7 @@ describe('HealthManager', () =>
             expect(health).toEqual(HEALTH_RESULTS.CONFIGURED);
         });
 
-        it('should do nothing when the manager is not stopped', async () =>
+        it('should do nothing when the manager is started', async () =>
         {
             const configuredManager = HEALTH_MANAGERS.CONFIGURED();
             await configuredManager.start();
@@ -89,6 +89,31 @@ describe('HealthManager', () =>
             const health = await configuredManager.getHealth();
             expect(configuredManager.state).toBe(States.STARTED);
             expect(health).toEqual(HEALTH_RESULTS.EMPTY);
+        });
+
+        it('should wait for the running start when the manager is starting', async () =>
+        {
+            const configuredManager = HEALTH_MANAGERS.CONFIGURED();
+            const first = configuredManager.start();
+
+            await configuredManager.start();
+
+            const health = await configuredManager.getHealth();
+            expect(configuredManager.state).toBe(States.STARTED);
+            expect(health).toEqual(HEALTH_RESULTS.CONFIGURED);
+            await first;
+        });
+
+        it('should throw when the running start fails while the manager is starting', async () =>
+        {
+            const invalidFileManager = HEALTH_MANAGERS.INVALID_FILE();
+            const first = invalidFileManager.start();
+
+            const second = invalidFileManager.start();
+
+            await expect(second).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheck()));
+            await expect(first).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheck()));
+            expect(invalidFileManager.state).toBe(States.STOPPED);
         });
 
         it('should throw and stay stopped when a health check file cannot be loaded', async () =>
