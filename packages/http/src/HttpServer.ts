@@ -139,7 +139,7 @@ export default class HttpServer
     async #rollBackStart(): Promise<void>
     {
         // Best effort: the error that made the start fail is the one that gets reported.
-        return this.#server.stop().catch(() => undefined);
+        return await this.#server.stop().catch(() => undefined);
     }
 
     async #stopHttp(): Promise<void>

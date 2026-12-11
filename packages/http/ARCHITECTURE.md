@@ -57,9 +57,9 @@ flowchart LR
 
 ### Dry runs (OPTIONS and HEAD)
 
-- `OPTIONS` and `HEAD` run the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the middleware and the access checks for protected and private procedures, but the execution step stops before the arguments are checked and the procedure is executed.
+- `OPTIONS` and `HEAD` run the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the middleware and the access checks for protected and private procedures, and the execution step checks the arguments, but it stops before the procedure is executed.
 - `OPTIONS` mainly answers **CORS preflight** requests.
-- `HEAD` answers probes (link checkers, crawlers, `curl -I`): does the procedure exist, and may it be called. It does **not** predict the GET response: the arguments are not checked, so bad arguments still give `200`, and the content type is that of the empty dry run result.
+- `HEAD` answers probes (link checkers, crawlers, `curl -I`): does the procedure exist, may it be called, and are the arguments valid (bad arguments give `400`). It does **not** fully predict the GET response: errors of the procedure itself only show when it runs, and the content type is that of the empty dry run result.
 
 ### Form-encoded bodies
 
@@ -362,6 +362,6 @@ flowchart TD
 - **Interfaces from `@jitar/services`** — the runtime stays transport-agnostic; another transport could replace this package by implementing `RemoteBuilder` / `Remote`.
 - **Pluggable `HttpClient`** — keeps `HttpRemote` free of `fetch` and testable without a network.
 - **Conservative defaults** — port `3000`, body limit 200 KB, `proxied: true`, files cached for one day, RPC results `no-cache` (`definitions/Defaults.ts`).
-- **Dry runs over `OPTIONS` and `HEAD`** — both map to `RunModes.DRY`: `OPTIONS` mainly to answer CORS preflight requests, `HEAD` to answer probes without running the procedure (see the trust model). `HEAD` is registered before `GET`, so Express never routes it to the GET handler; its headers and status do not predict those of a GET.
+- **Dry runs over `OPTIONS` and `HEAD`** — both map to `RunModes.DRY`: `OPTIONS` mainly to answer CORS preflight requests, `HEAD` to answer probes without running the procedure (see the trust model). `HEAD` is registered before `GET`, so Express never routes it to the GET handler; its status predicts that of a GET only up to the argument check, and its headers not at all.
 - **Known limitation: redirects in browsers** — `run` uses `redirect: 'manual'`; browsers return an opaque redirect (status `0`, no headers), so a redirecting procedure called via `jitar/client` cannot expose its `location`.
 - **Known limitation: `provide` is server-only** — it uses `Buffer` (from the `File` model of `@jitar/sourcing`), which browsers lack. Only server-side proxies call it.

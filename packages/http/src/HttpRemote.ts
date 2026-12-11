@@ -30,12 +30,12 @@ export default class HttpRemote implements Remote
 
     async connect(): Promise<void>
     {
-        return Promise.resolve();
+        return;
     }
 
     async disconnect(): Promise<void>
     {
-        return Promise.resolve();
+        return;
     }
 
     async provide(filename: string): Promise<File>
