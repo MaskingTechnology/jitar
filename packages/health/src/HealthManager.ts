@@ -5,6 +5,7 @@ import States from './definitions/States';
 import type { State } from './definitions/States';
 
 import InvalidHealthCheck from './errors/InvalidHealthCheck';
+import InvalidHealthCheckModule from './errors/InvalidHealthCheckModule';
 import StartingHealthManagerFailed from './errors/StartingHealthManagerFailed';
 import StoppingHealthManagerFailed from './errors/StoppingHealthManagerFailed';
 
@@ -77,12 +78,12 @@ export default class HealthManager
     {
         const healthCheck = await this.#loadHealthCheck(filename);
 
-        this.addHealthCheck(healthCheck);
+        this.#healthChecks.set(healthCheck.name, healthCheck);
     }
 
     addHealthCheck(healthCheck: HealthCheck): void
     {
-        if (healthCheck.isHealthy === undefined)
+        if (this.#isValidHealthCheck(healthCheck) === false)
         {
             throw new InvalidHealthCheck();
         }
@@ -151,16 +152,29 @@ export default class HealthManager
 
     async #loadHealthChecks(): Promise<void>
     {
+        // All health checks are loaded and validated before any is added, so a failed start leaves the registered checks untouched
         const healthChecks = await Promise.all(this.#healthCheckFiles.map(filename => this.#loadHealthCheck(filename)));
 
-        healthChecks.forEach(healthCheck => this.addHealthCheck(healthCheck));
+        healthChecks.forEach(healthCheck => this.#healthChecks.set(healthCheck.name, healthCheck));
     }
 
     async #loadHealthCheck(filename: string): Promise<HealthCheck>
     {
         const module = await this.#moduleImporter.import(filename);
+        const healthCheck = module.default as HealthCheck;
 
-        return module.default as HealthCheck;
+        if (this.#isValidHealthCheck(healthCheck) === false)
+        {
+            throw new InvalidHealthCheckModule(filename);
+        }
+
+        return healthCheck;
+    }
+
+    #isValidHealthCheck(healthCheck: HealthCheck): boolean
+    {
+        return typeof healthCheck?.isHealthy === 'function'
+            && typeof healthCheck.name === 'string';
     }
 
     #handleHealthCheckResult(result: PromiseSettledResult<HealthCheckResult>, healthChecks: Map<string, boolean>): void

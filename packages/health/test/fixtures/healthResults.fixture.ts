@@ -6,6 +6,9 @@ const emptyResult = new Map<string, boolean>();
 const goodResult = new Map<string, boolean>()
     .set(HEALTH_CHECKS.GOOD.name, true);
 
+const badResult = new Map<string, boolean>()
+    .set(HEALTH_CHECKS.BAD.name, false);
+
 const replacedResult = new Map<string, boolean>()
     .set(HEALTH_CHECKS.DUPLICATE_NAME.name, false);
 
@@ -24,6 +27,7 @@ export const HEALTH_RESULTS =
 {
     EMPTY: emptyResult,
     GOOD: goodResult,
+    BAD: badResult,
     REPLACED: replacedResult,
     CONFIGURED: configuredResult,
     MIXED: mixedResult

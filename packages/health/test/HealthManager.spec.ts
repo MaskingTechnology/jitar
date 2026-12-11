@@ -5,6 +5,7 @@ import { ModuleNotLoaded } from '@jitar/sourcing';
 
 import States from '../src/definitions/States';
 import InvalidHealthCheck from '../src/errors/InvalidHealthCheck';
+import InvalidHealthCheckModule from '../src/errors/InvalidHealthCheckModule';
 import StartingHealthManagerFailed from '../src/errors/StartingHealthManagerFailed';
 import StoppingHealthManagerFailed from '../src/errors/StoppingHealthManagerFailed';
 
@@ -111,8 +112,8 @@ describe('HealthManager', () =>
 
             const second = invalidFileManager.start();
 
-            await expect(second).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheck()));
-            await expect(first).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheck()));
+            await expect(second).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheckModule(FILENAMES.INVALID)));
+            await expect(first).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheckModule(FILENAMES.INVALID)));
             expect(invalidFileManager.state).toBe(States.STOPPED);
         });
 
@@ -132,8 +133,30 @@ describe('HealthManager', () =>
 
             const promise = invalidFileManager.start();
 
-            await expect(promise).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheck()));
+            await expect(promise).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheckModule(FILENAMES.INVALID)));
             expect(invalidFileManager.state).toBe(States.STOPPED);
+        });
+
+        it('should throw and stay stopped when a health check file has no default export', async () =>
+        {
+            const noDefaultFileManager = HEALTH_MANAGERS.NO_DEFAULT_FILE();
+
+            const promise = noDefaultFileManager.start();
+
+            await expect(promise).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheckModule(FILENAMES.NO_DEFAULT)));
+            expect(noDefaultFileManager.state).toBe(States.STOPPED);
+        });
+
+        it('should keep the health checks unchanged when a later health check file has an invalid health check', async () =>
+        {
+            const partiallyInvalidFileManager = HEALTH_MANAGERS.PARTIALLY_INVALID_FILE();
+
+            const promise = partiallyInvalidFileManager.start();
+
+            await expect(promise).rejects.toEqual(new StartingHealthManagerFailed(new InvalidHealthCheckModule(FILENAMES.INVALID)));
+            const health = await partiallyInvalidFileManager.getHealth();
+            expect(partiallyInvalidFileManager.state).toBe(States.STOPPED);
+            expect(health).toEqual(HEALTH_RESULTS.BAD); // Only the check added before starting, not the one from the valid file
         });
     });
 
@@ -200,7 +223,16 @@ describe('HealthManager', () =>
 
             const promise = emptyManager.loadHealthCheck(FILENAMES.INVALID);
 
-            await expect(promise).rejects.toEqual(new InvalidHealthCheck());
+            await expect(promise).rejects.toEqual(new InvalidHealthCheckModule(FILENAMES.INVALID));
+        });
+
+        it('should throw when the file has no default export', async () =>
+        {
+            const emptyManager = HEALTH_MANAGERS.EMPTY();
+
+            const promise = emptyManager.loadHealthCheck(FILENAMES.NO_DEFAULT);
+
+            await expect(promise).rejects.toEqual(new InvalidHealthCheckModule(FILENAMES.NO_DEFAULT));
         });
     });
 
@@ -223,6 +255,33 @@ describe('HealthManager', () =>
             const emptyManager = HEALTH_MANAGERS.EMPTY();
 
             const run = () => emptyManager.addHealthCheck(HEALTH_CHECKS.INVALID);
+
+            expect(run).toThrow(new InvalidHealthCheck());
+        });
+
+        it('should throw when the isHealthy of the health check is not a function', () =>
+        {
+            const emptyManager = HEALTH_MANAGERS.EMPTY();
+
+            const run = () => emptyManager.addHealthCheck(HEALTH_CHECKS.NON_FUNCTION_IS_HEALTHY);
+
+            expect(run).toThrow(new InvalidHealthCheck());
+        });
+
+        it('should throw when the health check has no name', () =>
+        {
+            const emptyManager = HEALTH_MANAGERS.EMPTY();
+
+            const run = () => emptyManager.addHealthCheck(HEALTH_CHECKS.NO_NAME);
+
+            expect(run).toThrow(new InvalidHealthCheck());
+        });
+
+        it('should throw when the name of the health check is not a string', () =>
+        {
+            const emptyManager = HEALTH_MANAGERS.EMPTY();
+
+            const run = () => emptyManager.addHealthCheck(HEALTH_CHECKS.NON_STRING_NAME);
 
             expect(run).toThrow(new InvalidHealthCheck());
         });

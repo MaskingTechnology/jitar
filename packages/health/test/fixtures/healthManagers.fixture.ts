@@ -38,5 +38,7 @@ export const HEALTH_MANAGERS =
     CONFIGURED: () => createManager([], [FILENAMES.GOOD, FILENAMES.BAD]),
     MISSING_FILE: () => createManager([], [FILENAMES.MISSING]),
     INVALID_FILE: () => createManager([], [FILENAMES.INVALID]),
+    NO_DEFAULT_FILE: () => createManager([], [FILENAMES.NO_DEFAULT]),
+    PARTIALLY_INVALID_FILE: () => createManager([HEALTH_CHECKS.BAD], [FILENAMES.GOOD, FILENAMES.INVALID]),
     FAILING_STOP: () => new TestHealthManager(moduleImporter)
 };

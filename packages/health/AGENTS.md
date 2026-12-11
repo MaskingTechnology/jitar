@@ -21,7 +21,6 @@ The package exports the following core classes, interfaces, and definitions from
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/errors` | `ServerError` (base class of `InvalidHealthCheck`) |
 | `@jitar/sourcing` | `ModuleImporter` (type) for dynamically importing health check modules |
 
 ## Package structure
@@ -33,7 +32,8 @@ src/
 ├── definitions/
 │   └── States.ts                       ← Lifecycle state constants and State type
 ├── errors/
-│   ├── InvalidHealthCheck.ts           ← Health check without isHealthy
+│   ├── InvalidHealthCheck.ts           ← Invalid health check passed to addHealthCheck()
+│   ├── InvalidHealthCheckModule.ts     ← Invalid (or missing) default export of a health check file
 │   ├── StartingHealthManagerFailed.ts  ← Wraps startup failure cause
 │   └── StoppingHealthManagerFailed.ts  ← Wraps shutdown failure cause
 └── interfaces/
@@ -48,7 +48,7 @@ src/
   - Constructed with a `ModuleImporter` and an optional list of health check files.
   - `start()` (only from `stopped`): moves to `starting`, loads all configured health check files (default export of each module), then `started`. On failure it reverts to `stopped` and throws `StartingHealthManagerFailed`. A call made while `starting` returns the running start, so it settles with the same outcome.
   - `stop()` (only from `started`): moves to `stopping`, clears all health checks, then `stopped`. On failure it reverts to `started` and throws `StoppingHealthManagerFailed`.
-  - `loadHealthCheck(filename)`, `addHealthCheck(healthCheck)`, `clearHealthChecks()`: manage registered checks (keyed by `name`).
+  - `loadHealthCheck(filename)`, `addHealthCheck(healthCheck)`, `clearHealthChecks()`: manage registered checks (keyed by `name`, a check with the same name replaces the existing one). Loading and adding validate the check first.
   - `isHealthy()`: runs all checks in parallel; `true` only when all pass, `false` if any fails or throws.
   - `getHealth()`: returns a `Map<string, boolean>` with the result per check; a throwing check is reported as `false`.
 - **`HealthCheck` (`src/interfaces/HealthCheck.ts`)**: Interface specifying:
@@ -57,12 +57,16 @@ src/
   - `isHealthy()`: async function returning `Promise<boolean>`.
 - **`States` (`src/definitions/States.ts`)**: State definitions (`STARTING`, `STARTED`, `STOPPING`, `STOPPED`).
 - **Errors (`src/errors/`)**:
-  - `InvalidHealthCheck`: Extends `ServerError` (from `@jitar/errors`) when a health check is invalid (missing `isHealthy`).
-  - `StartingHealthManagerFailed`: Extends native `Error` wrapping startup failure cause.
-  - `StoppingHealthManagerFailed`: Extends native `Error` wrapping shutdown failure cause.
+  - `InvalidHealthCheck` (`Invalid health check`): thrown by `addHealthCheck()` for an invalid health check.
+  - `InvalidHealthCheckModule` (`Invalid health check in '{filename}'`): thrown when loading a file whose default export is missing or not a valid health check. It names the file, so a developer with several health check files knows which one is wrong.
+  - `StartingHealthManagerFailed`: wraps the startup failure cause.
+  - `StoppingHealthManagerFailed`: wraps the shutdown failure cause.
+  - All extend `Error` directly: they are thrown while the service is configured or started and never reach the caller of a procedure (see `CODING_STANDARDS.md` → Errors). A new error that can reach that caller extends a base error from `@jitar/errors`, which then needs to be added back as a dependency.
 
 ### Decisions
 
+- **Duck-typed validation**: a health check is valid when its `isHealthy` is a function and its `name` is a string. `timeout` is not validated. `addHealthCheck()` throws `InvalidHealthCheck`; loading a file throws `InvalidHealthCheckModule`. Same validation approach as `MiddlewareManager` in `@jitar/middleware`.
+- **All-or-nothing start**: `start()` loads and validates every health check file before adding any of them, so a failed start leaves the registered checks as they were (checks added with `addHealthCheck()` before starting are kept).
 - **Timeout via `Promise.race`**: When a check defines a `timeout`, it races against a timer that resolves to `false`, so slow checks count as unhealthy.
 - **Failures are unhealthy, not errors**: Throwing health checks never propagate from `isHealthy()` / `getHealth()`; they result in `false`.
 - **Idempotent lifecycle**: `start()` and `stop()` return silently when not in the expected state, and roll back the state on failure. The exception is `start()` while `starting`: it returns the running start (kept in `#starting`), so every caller waits for the health checks to be loaded and gets the same result or error. `stop()` needs no such guard because it never awaits, so it can't be called while `stopping`. Same strategy as `MiddlewareManager` in `@jitar/middleware`.
@@ -72,7 +76,7 @@ src/
 
 - **Class naming**: PascalCase (`HealthManager`, `InvalidHealthCheck`, etc.).
 - **Exports**: `export default class` / `export default interface` / `export default` objects.
-- **Dependencies**: Relies on `@jitar/errors` and `@jitar/sourcing`.
+- **Dependencies**: Relies on `@jitar/sourcing` only.
 - **Formatting**: Semicolons required, Allman brace style, newline at end of file.
 
 ## Testing
