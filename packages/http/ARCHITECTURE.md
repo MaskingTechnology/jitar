@@ -59,18 +59,20 @@ flowchart LR
 
 - `OPTIONS` and `HEAD` run the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the middleware and the access checks for protected and private procedures, and the execution step checks the arguments, but it stops before the procedure is executed.
 - `OPTIONS` mainly answers **CORS preflight** requests.
+- **The mode travels on**: `HttpRemote.run` sends a dry run as `OPTIONS` (arguments still in the JSON body) and a normal run as `POST`, so a proxy or gateway that forwards a dry run keeps it a dry run at the worker; a `POST` would make the worker execute the procedure.
 - `HEAD` answers probes (link checkers, crawlers, `curl -I`): does the procedure exist, may it be called, and are the arguments valid (bad arguments give `400`). It does **not** fully predict the GET response: errors of the procedure itself only show when it runs, and the content type is that of the empty dry run result.
 
 ### Form-encoded bodies
 
-- `express.urlencoded` exists only so applications can parse **login forms**. JSON is the protocol; form encoding is not a general way to call procedures.
+- `express.urlencoded` exists so applications can parse **login forms**. JSON is the protocol; form encoding is not meant as a general way to call procedures.
+- The parser runs for every route, though, so a form-encoded `POST /rpc/*procedure` calls any public procedure, just like a `GET` with query arguments. Both are requests a browser sends from any site without a preflight, which is why CSRF protection for cookie-based sessions is the application's (see [Cross-site requests](../../documentation/docs/develop/security.md#cross-site-requests)).
 
 ### Application concerns
 
 - Authentication, authorization, CSRF protection, rate limiting, trusting `x-forwarded-*` headers and **caching** belong to the application (see the root security boundary). Response headers set by the application through the Jitar model are its own choice.
-- Jitar does not cache RPC results by default: they get `Cache-Control: no-cache` (configurable with `rpcCacheControl`), so a browser or proxy never reuses a result without checking it first. An application that wants caching for a procedure sets its own `Cache-Control` header on the response (in middleware), which replaces the default. RPC results get no security policy either: what a result may load or run is the application's choice, so it sets its own `Content-Security-Policy` in middleware when it needs one.
+- Jitar does not cache RPC results by default: they get `Cache-Control: no-cache` (configurable with `rpcCacheControl`), so a browser or proxy never reuses a result without checking it first. A failed result gets `no-store`, so a configured caching value never keeps a failure. An application that wants caching for a procedure sets its own `Cache-Control` header on the response (in middleware), which replaces the default. RPC results get no security policy either: what a result may load or run is the application's choice, so it sets its own `Content-Security-Policy` in middleware when it needs one.
 - Health and worker responses are Jitar's own, so Jitar decides their headers: `Cache-Control: no-cache`, so no cache in between serves a stale health or worker id (a worker removal gets none, because a `DELETE` response is never cached).
-- File responses are the application's pages, so their headers (content security policy, framing, referrer policy) depend on the application. Jitar sets only a default `Cache-Control: public, max-age=86400` (one day, configurable with `fileCacheControl`); file responses pass no middleware, so today only a proxy can set the others: the strategy is still open.
+- File responses are the application's pages, so their headers (content security policy, framing, referrer policy) depend on the application. Jitar sets only a default `Cache-Control: public, max-age=86400` (one day, configurable with `fileCacheControl`), and `no-store` for a failure the server returns as a response (a missing file must not stay missing for a day); file responses pass no middleware, so today only a proxy can set the others: the strategy is still open.
 - `Strict-Transport-Security` belongs to whatever terminates TLS, usually the proxy; CORS headers belong to the application (in middleware, answering the `OPTIONS` dry run).
 
 ## Context
@@ -204,7 +206,7 @@ sequenceDiagram
     participant S as Jitar Server
 
     C->>HR: run(Request)
-    HR->>HC: POST /rpc/<fqn><br/>JSON args + headers + version
+    HR->>HC: POST /rpc/<fqn> (OPTIONS for a dry run)<br/>JSON args + headers + version
     HC->>HS: HTTP
     HS->>HS: extract fqn, version, args, headers<br/>(drop IgnoredHeaderKeys)
     HS->>S: run({ fqn, version, args, headers, mode })
@@ -223,17 +225,25 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Stopped
-    Stopped --> Starting: start()
+    [*] --> Created
+    Created --> Starting: start()
     Starting --> Starting: start() again<br/>(returns same pending promise)
     Starting --> Running: server.start() + listen ok
-    Starting --> Stopped: failure<br/>rollback server.stop()<br/>throw StartingHttpServerFailed
-    Running --> Stopped: stop()<br/>close listener, then server.stop()
-    Starting --> Stopped: stop()<br/>waits for pending start first
-    Stopped --> Stopped: stop() is a no-op
+    Starting --> Created: failure<br/>rollback server.stop()<br/>throw StartingHttpServerFailed
+    Running --> Running: start() again is a no-op
+    Created --> Stopping: stop()
+    Starting --> Stopping: stop()<br/>waits for pending start first
+    Running --> Stopping: stop()
+    Stopping --> Stopped: close listener, then server.stop()
+    Stopped --> [*]
+    note right of Stopping
+        stop() again returns the same promise
+        start() rejects with HttpServerRestartNotSupported
+    end note
 ```
 
 - **Start order**: Jitar `Server` first, then the HTTP listener. **Stop order**: reverse.
+- **One-shot**, like the lifecycle of the Jitar `Server`: the first `stop()` is final. It is memoized for good (`#stopping`), so every later `stop()` gets the same promise, and `start()` rejects with `HttpServerRestartNotSupported` from then on without binding a listener or touching the server. Otherwise a start while the listener drains would bind a new listener in front of a server that is about to stop. A start after a failed start is left to the `Server`, which refuses it as well.
 - **Pending start** is memoized (`#pendingStart`), so a stop during startup (for example Ctrl+C) waits instead of racing.
 - Failures are wrapped in `StartingHttpServerFailed` / `StoppingHttpServerFailed` with the original error as `cause`.
 
@@ -301,7 +311,7 @@ flowchart LR
     A["ServerResponse<br/>contentType: boolean<br/>result: true"] --> B["HttpServer<br/>content-type: text/plain<br/>x-jitar-content-type: boolean<br/>body: 'true'"] --> C["HttpRemote<br/>reads x-jitar-content-type<br/>(fallback content-type)"] --> D["result: true"]
 ```
 
-- Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified. Only RPC results get `x-jitar-content-type` (`#run` passes `serialized` to `#transformResponse`); health, worker and file responses carry only `content-type`, which the client falls back to.
+- Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified. Only RPC results get `x-jitar-content-type` (`#run` passes `serialized` to `#transformResponse`); health, worker and file responses carry only `content-type`, which the client falls back to. An error response never carries it: `#handleError` removes one set before the error, so the client reads its body as text.
 - Client: `undefined` / `null` / `json` / `boolean` / `number` restored by matching the media type of the header exactly against `ContentTypes` (parameters like a charset are ignored); anything else, look-alikes such as `application/nullable+json` included, is text.
 - `302 Found` is sent whenever the `ServerResponse` carries a `location` header.
 
@@ -351,7 +361,9 @@ flowchart TD
 | errors | `default-src 'none'; frame-ancestors 'none'` | — |
 | RPC results | — (application) | `rpcCacheControl` (`no-cache`) |
 | files | — (application) | `fileCacheControl` (`public, max-age=86400`) |
+| failed RPC results and files (status 400 or higher) | — (application) | `no-store` |
 
+- The configured `fileCacheControl` and `rpcCacheControl` come from the developer, so they are trusted, but the constructor still checks them with `validateHeaderValue` (`node:http`): an invalid value fails at startup with `ERR_INVALID_CHAR`, instead of a 500 on every request that sets it, which `#handleError` would not explain.
 - The infrastructure policy (`HeaderValues.INFRA_SECURITY_POLICY`) is for responses a browser never renders: nothing in them may load or run, and no site may frame them. RPC results and files get none (see the application concerns).
 - `#transformResponse` sets the headers of the `ServerResponse` **after** the defaults, so one with the same name replaces them, and the status, `content-type` and `x-jitar-content-type` **after** those, so the application cannot change how the result is framed. It never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
 - **Known limitation: one value per header** — the Jitar header model is a `Map<string, string>`, so a peer response with several `set-cookie` headers keeps only the last one.

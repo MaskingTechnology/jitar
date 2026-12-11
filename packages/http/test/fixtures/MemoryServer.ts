@@ -90,9 +90,12 @@ export class MemoryServer extends Server
     {
         this.#lastRequest = provideRequest;
 
-        return provideRequest.filename === VALUES.FILENAMES.CACHED
-            ? SERVER_RESPONSES.CACHED_FILE
-            : SERVER_RESPONSES.FILE;
+        switch (provideRequest.filename)
+        {
+            case VALUES.FILENAMES.CACHED: return SERVER_RESPONSES.CACHED_FILE;
+            case VALUES.FILENAMES.NON_EXISTING: return SERVER_RESPONSES.MISSING_FILE;
+            default: return SERVER_RESPONSES.FILE;
+        }
     }
 
     async run(runRequest: RunRequest): Promise<ServerResponse>

@@ -102,6 +102,16 @@ export const VALUES =
         'Cache-Control': 'no-store'
     },
 
+    // A configured header value Node.js refuses
+    INVALID_CACHE_CONTROL: 'max-age=60\nx-injected: true',
+
+    // The jitar content type set by the application, followed by a header value Node.js refuses
+    INVALID_HEADERS:
+    {
+        'x-jitar-content-type': 'application/json',
+        'x-invalid': 'line\nbreak'
+    },
+
     // Every server gets its own port, so they can run side by side
     PORTS:
     {
@@ -114,7 +124,10 @@ export const VALUES =
         SLOW_START: '38607',
         CONCURRENT_START: '38608',
         SLOW_FAILING_START: '38609',
-        CACHE_CONTROLLED: '38610'
+        CACHE_CONTROLLED: '38610',
+        RESTARTED: '38611',
+        STARTED_WHILE_STOPPING: '38612',
+        CONCURRENT_STOP: '38613'
     },
 
     SERVER_URLS:
@@ -128,7 +141,10 @@ export const VALUES =
         SLOW_START: 'http://127.0.0.1:38607',
         CONCURRENT_START: 'http://127.0.0.1:38608',
         SLOW_FAILING_START: 'http://127.0.0.1:38609',
-        CACHE_CONTROLLED: 'http://127.0.0.1:38610'
+        CACHE_CONTROLLED: 'http://127.0.0.1:38610',
+        RESTARTED: 'http://127.0.0.1:38611',
+        STARTED_WHILE_STOPPING: 'http://127.0.0.1:38612',
+        CONCURRENT_STOP: 'http://127.0.0.1:38613'
     },
 
     BODY_LIMIT: 100, // bytes

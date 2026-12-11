@@ -1,6 +1,6 @@
 
 import { once } from 'node:events';
-import { type Server as Http, STATUS_CODES } from 'node:http';
+import { type Server as Http, STATUS_CODES, validateHeaderValue } from 'node:http';
 
 import express, { type Express, type NextFunction, type Request as ExpressRequest, type Response as ExpressResponse } from 'express';
 
@@ -15,6 +15,7 @@ import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
 import MessageHeaderKeys from './definitions/MessageHeaderKeys';
 import StatusCodes from './definitions/StatusCodes';
 
+import HttpServerRestartNotSupported from './errors/HttpServerRestartNotSupported';
 import InvalidPath from './errors/InvalidPath';
 import InvalidWorkerRequest from './errors/InvalidWorkerRequest';
 import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
@@ -35,6 +36,7 @@ export default class HttpServer
 
     #http?: Http;
     #pendingStart?: Promise<void>;
+    #stopping?: Promise<void>;
 
     readonly #validator = new Validator();
     readonly #errorConverter = new ErrorConverter();
@@ -47,6 +49,9 @@ export default class HttpServer
         this.#rpcCacheControl = configuration.rpcCacheControl ?? Defaults.RPC_CACHE_CONTROL;
 
         const bodyLimit = configuration.bodyLimit ?? Defaults.BODY_LIMIT;
+
+        validateHeaderValue(HeaderKeys.CACHE_CONTROL, this.#fileCacheControl);
+        validateHeaderValue(HeaderKeys.CACHE_CONTROL, this.#rpcCacheControl);
 
         this.#server = server;
         this.#app = express();
@@ -62,19 +67,12 @@ export default class HttpServer
         return this.#pendingStart;
     }
 
-    async stop(): Promise<void>
+    stop(): Promise<void>
     {
-        await this.#pendingStart?.catch(() => undefined);
+        // The lifecycle is one-shot, like the one of the server: the first stop is final
+        this.#stopping ??= this.#stop();
 
-        try
-        {
-            await this.#stopHttp();
-            await this.#server.stop();
-        }
-        catch (error: unknown)
-        {
-            throw new StoppingHttpServerFailed(error);
-        }
+        return this.#stopping;
     }
 
     #setupExpress(bodyLimit: number): void
@@ -108,6 +106,11 @@ export default class HttpServer
 
     async #start(): Promise<void>
     {
+        if (this.#stopping !== undefined)
+        {
+            throw new HttpServerRestartNotSupported();
+        }
+
         try
         {
             await this.#server.start();
@@ -140,6 +143,21 @@ export default class HttpServer
     {
         // Best effort: the error that made the start fail is the one that gets reported.
         return await this.#server.stop().catch(() => undefined);
+    }
+
+    async #stop(): Promise<void>
+    {
+        await this.#pendingStart?.catch(() => undefined);
+
+        try
+        {
+            await this.#stopHttp();
+            await this.#server.stop();
+        }
+        catch (error: unknown)
+        {
+            throw new StoppingHttpServerFailed(error);
+        }
     }
 
     async #stopHttp(): Promise<void>
@@ -190,8 +208,9 @@ export default class HttpServer
         const headers = this.#extractHeaders(expressRequest);
 
         const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
+        const cacheControl = this.#getRpcCacheControl(serverResponse);
 
-        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, this.#rpcCacheControl);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, cacheControl);
 
         return this.#transformResponse(expressResponse, serverResponse, true);
     }
@@ -262,8 +281,9 @@ export default class HttpServer
         const filename = this.#decodePath(path);
 
         const serverResponse = await this.#server.provide({ filename });
+        const cacheControl = this.#getFileCacheControl(serverResponse);
 
-        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, this.#fileCacheControl);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, cacheControl);
 
         return this.#transformResponse(expressResponse, serverResponse);
     }
@@ -302,6 +322,20 @@ export default class HttpServer
         }
     }
 
+    #getRpcCacheControl(serverResponse: JitarServerResponse): string
+    {
+        return this.#isErrorStatus(serverResponse.status)
+            ? HeaderValues.NO_STORE
+            : this.#rpcCacheControl;
+    }
+
+    #getFileCacheControl(serverResponse: JitarServerResponse): string
+    {
+        return this.#isErrorStatus(serverResponse.status)
+            ? HeaderValues.NO_STORE
+            : this.#fileCacheControl;
+    }
+
     #handleError(error: unknown, expressResponse: ExpressResponse, next: NextFunction): void
     {
         if (expressResponse.headersSent)
@@ -312,6 +346,7 @@ export default class HttpServer
         const status = this.#getErrorStatus(error);
         const message = this.#getErrorMessage(error, status);
 
+        expressResponse.removeHeader(HeaderKeys.JITAR_CONTENT_TYPE);
         expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
         expressResponse.status(status).type(ContentTypes.TEXT).send(message);
     }
@@ -339,6 +374,11 @@ export default class HttpServer
     #hasStatus(error: unknown): error is Error & { status: number }
     {
         return error instanceof Error && 'status' in error && typeof error.status === 'number';
+    }
+
+    #isErrorStatus(status: number): boolean
+    {
+        return status > 399;
     }
 
     #extractHeaders(expressRequest: ExpressRequest): Record<string, string>

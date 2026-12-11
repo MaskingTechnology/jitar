@@ -258,6 +258,33 @@ With the serializer the response looks very different.
 
 The serializer creates an object with a full description of the instance that is internally used for sharing data between servers.
 
+## Dry runs
+
+Besides `GET` and `POST`, the RPC endpoint answers `HEAD` and `OPTIONS` requests. Jitar handles these as a dry run: the request takes the same route as a normal call, but the function itself never runs.
+
+A dry run checks everything up to the execution:
+
+* the function exists in the requested version;
+* the function may be called, so a protected function needs the [trust key](../deploy/segmentation.html#trusted-clients);
+* your middleware lets the request through;
+* the arguments match the parameters.
+
+When all checks pass, the response has status `200` and an empty body. Otherwise it gets the status the normal call would get, for example `404` for an unknown function or `400` for invalid arguments. Errors the function throws itself only show when it runs.
+
+A `HEAD` request takes the arguments from the query string, like `GET`. An `OPTIONS` request takes them from the body, like `POST`.
+
+```http
+HEAD http://localhost:3000/rpc/domain/sayHello?name=John HTTP/1.1
+```
+
+Browsers send `OPTIONS` requests as the preflight of a [cross-origin call](../develop/security#cross-origin-requests). `HEAD` requests come from probes, like link checkers or `curl -I`.
+
+A dry run stays a dry run in a distributed setup: the proxy and the gateway forward it as a dry run, so the function doesn't run on the worker either.
+
+::: warning KEEP IN MIND
+Middleware runs for a dry run too. When a middleware does something by itself, like counting calls or writing an audit log, check whether `request.mode` is `'dry'`.
+:::
+
 ## Error handling
 
 When a function throws an error during the execution of an PRC call, its response is automatically assigned to an http status code. By default the code `500` is used, which means that an Internal Server Error has occurred. When integrating with external applications this might not be what you want. If for example some item can not be found in the database, it's better to send a `404` status code.

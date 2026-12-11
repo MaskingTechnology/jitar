@@ -1,5 +1,5 @@
 
-import { ErrorConverter, type Request, Response as ResultResponse } from '@jitar/execution';
+import { ErrorConverter, type Request, Response as ResultResponse, RunModes } from '@jitar/execution';
 import { ContentTypes } from '@jitar/runtime';
 import type { Remote, State } from '@jitar/services';
 import { File } from '@jitar/sourcing';
@@ -128,8 +128,9 @@ export default class HttpRemote implements Remote
             [HeaderKeys.JITAR_PROCEDURE_VERSION]: request.version.toString()
         };
 
+        const method = this.#getRunMethod(request);
         const body = JSON.stringify(Object.fromEntries(request.args));
-        const options: RequestInit = { method: 'POST', redirect: 'manual', headers, body };
+        const options: RequestInit = { method, redirect: 'manual', headers, body };
 
         const response = await this.#httpClient.execute(remoteUrl, options);
         const status = response.status;
@@ -143,6 +144,12 @@ export default class HttpRemote implements Remote
     #encodePath(path: string): string
     {
         return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
+    }
+
+    #getRunMethod(request: Request): string
+    {
+        // The server runs an OPTIONS request with body arguments as a dry run, so the mode survives every hop
+        return request.mode === RunModes.DRY ? 'OPTIONS' : 'POST';
     }
 
     async #callRemote(remoteUrl: string, options: RequestInit): Promise<Response>
@@ -197,7 +204,7 @@ export default class HttpRemote implements Remote
 
         if (typeof id !== 'string')
         {
-            throw new InvalidWorkerId(id);
+            throw new InvalidWorkerId();
         }
 
         return id;

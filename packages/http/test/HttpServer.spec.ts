@@ -4,10 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { RunModes } from '@jitar/execution';
 
+import HttpServer from '../src/HttpServer';
+
+import HttpServerRestartNotSupported from '../src/errors/HttpServerRestartNotSupported';
 import StartingHttpServerFailed from '../src/errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from '../src/errors/StoppingHttpServerFailed';
 
-import { HTTP_SERVERS, MEMORY_SERVERS, VALUES } from './fixtures';
+import { HTTP_SERVERS, MEMORY_SERVERS, MemoryServer, VALUES } from './fixtures';
 
 const defaultServer = HTTP_SERVERS.DEFAULT;
 const unproxiedServer = HTTP_SERVERS.UNPROXIED;
@@ -32,6 +35,23 @@ describe('HttpServer', () =>
     afterAll(async () =>
     {
         await Promise.all([defaultServer.stop(), unproxiedServer.stop(), cacheControlledServer.stop(), HTTP_SERVERS.STARTABLE.stop(), HTTP_SERVERS.CONCURRENT_START.stop()]);
+    });
+
+    describe('constructor', () =>
+    {
+        it('should reject an invalid file cache control', () =>
+        {
+            const create = () => new HttpServer(new MemoryServer(), { fileCacheControl: VALUES.INVALID_CACHE_CONTROL });
+
+            expect(create).toThrow(expect.objectContaining({ code: 'ERR_INVALID_CHAR' }));
+        });
+
+        it('should reject an invalid rpc cache control', () =>
+        {
+            const create = () => new HttpServer(new MemoryServer(), { rpcCacheControl: VALUES.INVALID_CACHE_CONTROL });
+
+            expect(create).toThrow(expect.objectContaining({ code: 'ERR_INVALID_CHAR' }));
+        });
     });
 
     describe('.start()', () =>
@@ -91,6 +111,32 @@ describe('HttpServer', () =>
             await expect(promise).rejects.toEqual(new StartingHttpServerFailed(new Error(VALUES.MESSAGES.START_FAILED)));
             await expect(fetch(`${VALUES.SERVER_URLS.FAILING_START}/health/status`)).rejects.toThrow();
         });
+
+        it('should reject a start after a stop', async () =>
+        {
+            await HTTP_SERVERS.RESTARTED.start();
+            await HTTP_SERVERS.RESTARTED.stop();
+
+            const promise = HTTP_SERVERS.RESTARTED.start();
+
+            await expect(promise).rejects.toBeInstanceOf(HttpServerRestartNotSupported);
+            await expect(fetch(`${VALUES.SERVER_URLS.RESTARTED}/health/status`)).rejects.toThrow();
+            expect(MEMORY_SERVERS.RESTARTED.started).toBe(false);
+        });
+
+        it('should reject a start while stopping', async () =>
+        {
+            await HTTP_SERVERS.STARTED_WHILE_STOPPING.start();
+
+            const stopping = HTTP_SERVERS.STARTED_WHILE_STOPPING.stop();
+            const promise = HTTP_SERVERS.STARTED_WHILE_STOPPING.start();
+
+            await expect(promise).rejects.toBeInstanceOf(HttpServerRestartNotSupported);
+            await stopping;
+
+            await expect(fetch(`${VALUES.SERVER_URLS.STARTED_WHILE_STOPPING}/health/status`)).rejects.toThrow();
+            expect(MEMORY_SERVERS.STARTED_WHILE_STOPPING.started).toBe(false);
+        });
     });
 
     describe('.stop()', () =>
@@ -113,6 +159,19 @@ describe('HttpServer', () =>
             const promise = HTTP_SERVERS.STOPPABLE.stop();
 
             await expect(promise).resolves.toBeUndefined();
+        });
+
+        it('should stop once when stopped again while stopping', async () =>
+        {
+            await HTTP_SERVERS.CONCURRENT_STOP.start();
+
+            const first = HTTP_SERVERS.CONCURRENT_STOP.stop();
+            const second = HTTP_SERVERS.CONCURRENT_STOP.stop();
+
+            await Promise.all([first, second]);
+
+            expect(second).toBe(first);
+            expect(MEMORY_SERVERS.CONCURRENT_STOP.started).toBe(false);
         });
 
         it('should stop listening for requests and reject when the server fails to stop', async () =>
@@ -606,11 +665,27 @@ describe('HttpServer', () =>
             expect(response.headers.get('cache-control')).toBe(VALUES.FILE_CACHE_CONTROL);
         });
 
+        it('should not store a file response that failed', async () =>
+        {
+            const response = await fetch(`${cacheControlledUrl}/${VALUES.FILENAMES.NON_EXISTING}`);
+
+            expect(response.status).toBe(404);
+            expect(response.headers.get('cache-control')).toBe('no-store');
+        });
+
         it('should add the configured cache control to an rpc result', async () =>
         {
             const response = await fetch(`${cacheControlledUrl}/rpc/text`);
 
             expect(response.headers.get('cache-control')).toBe(VALUES.RPC_CACHE_CONTROL);
+        });
+
+        it('should not store an rpc result that failed', async () =>
+        {
+            const response = await fetch(`${cacheControlledUrl}/rpc/failed`);
+
+            expect(response.status).toBe(500);
+            expect(response.headers.get('cache-control')).toBe('no-store');
         });
 
         it('should replace the default cache control of a file with the one of the response', async () =>
@@ -749,6 +824,15 @@ describe('HttpServer', () =>
 
             expect(response.status).toBe(400);
             expect(await response.text()).toBe(VALUES.MESSAGES.BAD_REQUEST_STATUS);
+        });
+
+        it('should not send the jitar content type set before the error', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/invalidHeaders`);
+
+            expect(response.status).toBe(500);
+            expect(response.headers.get('x-jitar-content-type')).toBeNull();
+            expect(await response.text()).toBe(VALUES.MESSAGES.INTERNAL_SERVER_ERROR);
         });
     });
 });

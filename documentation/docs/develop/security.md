@@ -107,7 +107,7 @@ You don't have to worry about this when your application sends its credentials i
 
 When you do use cookies, protect your application in one or more of these ways:
 
-* Set the `SameSite` attribute of the session cookie to `Strict` or `Lax`, so browsers don't send it with requests from other sites (`Lax` still sends it with a GET from a link).
+* Set the `SameSite` attribute of the session cookie to `Strict` or `Lax`, so browsers don't send it with requests from other sites. `Lax` still sends it when another site links to a function with GET, so `Lax` alone is not enough when a function that changes data can be called with GET: combine it with one of the next two.
 * Make sure functions that change data cannot be called with GET, or don't use cookies for them.
 * Reject cross-site requests in middleware, before the authentication middleware.
 
@@ -133,7 +133,7 @@ export default class CrossSiteProtection implements Middleware
 ```
 
 ::: tip TIP
-When your application has a front end on another domain, check the `Origin` header against a list of allowed origins instead of rejecting all cross-site requests.
+This middleware lets `same-site` requests through, so it trusts every subdomain of your domain, like `blog.example.com` next to `app.example.com`. When one of them is not yours or hosts content of others, or when your front end runs on another domain, check the `Origin` header against a list of allowed origins instead, or use a CSRF token.
 :::
 
 ## Forwarded headers
@@ -153,7 +153,7 @@ Jitar adds a few security headers to its responses by itself:
 
 * every response gets `X-Content-Type-Options: nosniff`, so browsers never guess a different content type;
 * errors and the health and worker responses get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Browsers never render these responses as a page, so nothing in them may load or run, and no other site may show them in a frame;
-* function results get `Cache-Control: no-cache` by default (the `rpcCacheControl` option of the [http configuration](../deploy/http-configuration)), so a browser or proxy never reuses a result without checking it first.
+* function results get `Cache-Control: no-cache` by default (the `rpcCacheControl` option of the [http configuration](../deploy/http-configuration)), so a browser or proxy never reuses a result without checking it first. A failed result gets `no-store`.
 
 A function result is yours to change: a header you set on the response [in middleware](./middleware) replaces the default, for example `Cache-Control: no-store` for sensitive data. Jitar sets no `Content-Security-Policy` on function results, so set one in middleware if a result needs it.
 
@@ -177,7 +177,7 @@ Only add `includeSubDomains` when every subdomain of your domain supports HTTPS.
 
 When your front end runs on another domain than Jitar, for example `app.example.com` calling `api.example.com`, browsers only allow the calls when Jitar's responses say so with CORS headers. When both run on the same domain, you don't need any of this.
 
-Browsers first send a preflight request (`OPTIONS`) for every function call of the Jitar client, because it sends a JSON body and its own headers. Jitar answers an `OPTIONS` request with a dry run: the request passes the middleware like a normal call, but the function doesn't run. So a single middleware can add the CORS headers to both the preflight and the actual call.
+Browsers first send a preflight request (`OPTIONS`) for every function call of the Jitar client, because it sends a JSON body and its own headers. Jitar answers an `OPTIONS` request with a dry run: the request passes the middleware like a normal call, but the function doesn't run. So a single middleware can add the CORS headers to both the preflight and the actual call. A `HEAD` request is a dry run too, so the example recognizes a preflight by its `Access-Control-Request-Method` header.
 
 ```ts
 import { Middleware, Request, Response, NextHandler } from 'jitar';
@@ -192,11 +192,18 @@ export default class CrossOriginAccess implements Middleware
 
         if (origin === undefined || ALLOWED_ORIGINS.includes(origin) === false)
         {
-            return next();
+            const response = await next();
+
+            // The response depends on the origin, also without the CORS headers, so caches keep one per origin
+            response.setHeader('Vary', 'Origin');
+
+            return response;
         }
 
         // A preflight request is a dry run without credentials, answered here so no other middleware rejects it
-        const response = request.mode === 'dry'
+        const preflight = request.mode === 'dry' && request.getHeader('access-control-request-method') !== undefined;
+
+        const response = preflight
             ? new Response(200)
             : await next();
 

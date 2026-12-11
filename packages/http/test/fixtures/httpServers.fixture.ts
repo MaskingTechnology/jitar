@@ -16,6 +16,9 @@ const failingRollbackServer = new MemoryServer({ stop: true });
 const concurrentStartServer = new MemoryServer({}, VALUES.START_DELAY);
 const slowFailingStartServer = new MemoryServer({ start: true }, VALUES.START_DELAY);
 const cacheControlledServer = new MemoryServer();
+const restartedServer = new MemoryServer();
+const startedWhileStoppingServer = new MemoryServer();
+const concurrentStopServer = new MemoryServer();
 
 export const MEMORY_SERVERS =
 {
@@ -30,7 +33,10 @@ export const MEMORY_SERVERS =
     FAILING_ROLLBACK: failingRollbackServer,
     CONCURRENT_START: concurrentStartServer,
     SLOW_FAILING_START: slowFailingStartServer,
-    CACHE_CONTROLLED: cacheControlledServer
+    CACHE_CONTROLLED: cacheControlledServer,
+    RESTARTED: restartedServer,
+    STARTED_WHILE_STOPPING: startedWhileStoppingServer,
+    CONCURRENT_STOP: concurrentStopServer
 };
 
 export const HTTP_SERVERS =
@@ -51,5 +57,8 @@ export const HTTP_SERVERS =
     SLOW_START: new HttpServer(slowStartServer, { port: VALUES.PORTS.SLOW_START }),
     CONCURRENT_START: new HttpServer(concurrentStartServer, { port: VALUES.PORTS.CONCURRENT_START }),
     SLOW_FAILING_START: new HttpServer(slowFailingStartServer, { port: VALUES.PORTS.SLOW_FAILING_START }),
-    CACHE_CONTROLLED: new HttpServer(cacheControlledServer, { port: VALUES.PORTS.CACHE_CONTROLLED, fileCacheControl: VALUES.FILE_CACHE_CONTROL, rpcCacheControl: VALUES.RPC_CACHE_CONTROL })
+    CACHE_CONTROLLED: new HttpServer(cacheControlledServer, { port: VALUES.PORTS.CACHE_CONTROLLED, fileCacheControl: VALUES.FILE_CACHE_CONTROL, rpcCacheControl: VALUES.RPC_CACHE_CONTROL }),
+    RESTARTED: new HttpServer(restartedServer, { port: VALUES.PORTS.RESTARTED }),
+    STARTED_WHILE_STOPPING: new HttpServer(startedWhileStoppingServer, { port: VALUES.PORTS.STARTED_WHILE_STOPPING }),
+    CONCURRENT_STOP: new HttpServer(concurrentStopServer, { port: VALUES.PORTS.CONCURRENT_STOP })
 };

@@ -166,28 +166,28 @@ describe('HttpRemote', () =>
         {
             const promise = HTTP_REMOTES.INVALID_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId(null));
+            await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
 
         it('should throw an invalid worker id error when the response is not a json object', async () =>
         {
             const promise = HTTP_REMOTES.NON_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
+            await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
 
         it('should throw an invalid worker id error when the response has no body', async () =>
         {
             const promise = HTTP_REMOTES.EMPTY_BODY_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
+            await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
 
         it('should throw an invalid worker id error when the json is malformed', async () =>
         {
             const promise = HTTP_REMOTES.MALFORMED_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
+            await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
     });
 
@@ -247,6 +247,14 @@ describe('HttpRemote', () =>
                 headers: { 'content-type': 'application/json', 'x-jitar-procedure-version': '1.2.3' },
                 body: JSON.stringify({ name: 'John' })
             });
+        });
+
+        it('should send a dry run as an options request with the arguments in the body', async () =>
+        {
+            await defaultRemote.run(REQUESTS.DRY_TEXT);
+
+            expect(httpClient.lastOptions?.method).toBe('OPTIONS');
+            expect(httpClient.lastOptions?.body).toBe(JSON.stringify({ name: 'John' }));
         });
 
         it('should run a procedure with special characters in its fqn by its encoded fqn', async () =>
