@@ -54,8 +54,8 @@ src/
   - `isHealthy()`: runs all checks in parallel; `true` only when all pass, `false` if any fails or throws.
   - `getHealth()`: returns a `Map<string, boolean>` with the result per check; a throwing check is reported as `false`.
 - **`HealthCheck` (`src/interfaces/HealthCheck.ts`)**: Interface specifying:
-  - `name`: string identifier for the health check.
-  - `timeout`: optional number (milliseconds) before timing out.
+  - `name`: readonly string identifier for the health check.
+  - `timeout`: optional readonly number of milliseconds before the check counts as unhealthy; when it is left out (or `undefined`) the check has no timeout. Both are readonly properties, so implementations can use a getter, a `readonly` field or a plain object.
   - `isHealthy()`: async function returning `Promise<boolean>`.
 - **`States` (`src/definitions/States.ts`)**: State definitions (`STARTING`, `STARTED`, `STOPPING`, `STOPPED`).
 - **Errors (`src/errors/`)**:
