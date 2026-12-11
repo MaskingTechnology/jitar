@@ -22,13 +22,16 @@ Jitar is designed to be as lightweight as possible. It takes care of its own sec
 Jitar protects what it exposes by itself:
 
 * the application files, through the [repository service](#file-access-protection);
-* the protected functions and the worker registration, through the [trust key](../deploy/segmentation.html#trusted-clients), when you configure one.
+* the protected functions and the worker registration, through the [trust key](../deploy/segmentation.html#trusted-clients), when you configure one;
+* its own responses, through [default security headers](#response-headers).
 
 Your application protects what depends on its own logic:
 
 * authentication and authorization of users, [using middleware](#authentication-and-authorization);
 * protection against [cross-site requests](#cross-site-requests) when you use cookies;
 * the client information in [forwarded headers](#forwarded-headers);
+* [HTTPS](#https), and the security headers of your pages, through your proxy;
+* access from a front end on another domain, through [CORS](#cross-origin-requests);
 * everything else your functions need, like rate limiting and input that goes beyond the parameter types.
 
 ## File access protection
@@ -143,3 +146,76 @@ So make sure one of these is true:
 
 * Jitar runs behind a proxy that sets these headers and overwrites any values the client sent.
 * The `proxied` option is set to `false`, so Jitar sets the headers itself from the connection.
+
+## Response headers
+
+Jitar adds a few security headers to its responses by itself:
+
+* every response gets `X-Content-Type-Options: nosniff`, so browsers never guess a different content type;
+* function results, errors and the health and worker responses get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Browsers never render these responses as a page, so nothing in them may load or run, and no other site may show them in a frame;
+* function results get `Cache-Control: no-cache` by default (the `rpcCacheControl` option of the [http configuration](../deploy/http-configuration)), so a browser or proxy never reuses a result without checking it first.
+
+A function result is yours to change: a header you set on the response [in middleware](./middleware) replaces the default, for example `Cache-Control: no-store` for sensitive data.
+
+The application files (your pages, scripts and assets) get `Cache-Control: public, max-age=86400` by default (the `fileCacheControl` option of the [http configuration](../deploy/http-configuration)), and no other headers than `nosniff`. What else they need depends on your application, so set it at your proxy, for example a `Content-Security-Policy` for your pages.
+
+### HTTPS
+
+Jitar speaks plain HTTP. Run it behind a proxy or load balancer that handles HTTPS, and let that proxy send the `Strict-Transport-Security` (HSTS) header. This header tells browsers to only use HTTPS for your domain from then on.
+
+```
+Strict-Transport-Security: max-age=31536000
+```
+
+Jitar doesn't send it itself, because it doesn't know whether a request came in over HTTPS, or which (sub)domains your application uses.
+
+::: warning
+Only add `includeSubDomains` when every subdomain of your domain supports HTTPS. Browsers remember the header for the whole `max-age`, so a mistake locks users out of those subdomains until it expires.
+:::
+
+### Cross-origin requests
+
+When your front end runs on another domain than Jitar, for example `app.example.com` calling `api.example.com`, browsers only allow the calls when Jitar's responses say so with CORS headers. When both run on the same domain, you don't need any of this.
+
+Browsers first send a preflight request (`OPTIONS`) for every function call of the Jitar client, because it sends a JSON body and its own headers. Jitar answers an `OPTIONS` request with a dry run: the request passes the middleware like a normal call, but the function doesn't run. So a single middleware can add the CORS headers to both the preflight and the actual call.
+
+```ts
+import { Middleware, Request, Response, NextHandler } from 'jitar';
+
+const ALLOWED_ORIGINS = ['https://app.example.com'];
+
+export default class CrossOriginAccess implements Middleware
+{
+    async handle(request: Request, next: NextHandler): Promise<Response>
+    {
+        const origin = request.getHeader('origin');
+
+        if (origin === undefined || ALLOWED_ORIGINS.includes(origin) === false)
+        {
+            return next();
+        }
+
+        // A preflight request is a dry run without credentials, answered here so no other middleware rejects it
+        const response = request.mode === 'dry'
+            ? new Response(200)
+            : await next();
+
+        response.setHeader('Access-Control-Allow-Origin', origin);
+        response.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+        response.setHeader('Access-Control-Allow-Headers', 'content-type, authorization, x-jitar-data-encoding, x-jitar-procedure-version');
+        response.setHeader('Access-Control-Expose-Headers', 'x-jitar-content-type');
+        response.setHeader('Vary', 'Origin');
+
+        return response;
+    }
+}
+```
+
+Keep these points in mind:
+
+* **Register it as the first middleware** of the service that receives the calls (the [gateway](../fundamentals/runtime-services.md#gateway), or the [standalone service](../fundamentals/runtime-services#standalone)), so it [runs](./middleware#adding-middleware) before your authentication middleware.
+* **Allow the headers the client sends.** The Jitar client sends `content-type`, `x-jitar-data-encoding` and `x-jitar-procedure-version`. Add the headers of your own application, like `authorization`.
+* **Expose `x-jitar-content-type`.** The Jitar client reads it to restore booleans, numbers and `null` from a result. Browsers hide it from a cross-origin call unless it is exposed.
+* **Never allow every origin (`*`) for an application with users.** Check the origin against a list, like the example does.
+* **Cookies need one more header.** When the front end sends cookies (`credentials: 'include'`), also set `Access-Control-Allow-Credentials: true`, and protect against [cross-site requests](#cross-site-requests).
+* **Errors of later middleware don't get the headers.** When a middleware after this one throws, for example because a user is not logged in, the error skips this middleware. The browser then reports a CORS error instead of the status. The call is still refused, but the front end can't tell why.

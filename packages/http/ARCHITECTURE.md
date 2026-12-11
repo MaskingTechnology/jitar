@@ -47,7 +47,7 @@ flowchart LR
 ### Trust key
 
 - The **only gate** Jitar itself has. It is checked by the runtime (`LocalGateway`, `LocalWorker`), not here.
-- Travels in the **body** for `POST /workers`, and in the `x-jitar-trust-key` **header** for worker reports and removals (a `DELETE` has no body) and for RPC calls.
+- Travels in the `x-jitar-trust-key` **header** for every worker call (registration, reports and removals) and for RPC calls, never in the body: a `DELETE` has no body, and one place keeps it out of the request arguments.
 - The RPC header **travels inward on purpose**: it stays in the Jitar headers, so a gateway forwards it to the worker. Do not strip it.
 - Never log it: the application sets it at startup, so it is a secret.
 
@@ -55,10 +55,11 @@ flowchart LR
 
 - Internal headers (`x-jitar-*`) are part of the wire protocol and are carried into the Jitar model, but a client or peer can set them too. Every value is treated as input: read only known values and never let one select behaviour beyond what the protocol defines.
 
-### OPTIONS dry run
+### Dry runs (OPTIONS and HEAD)
 
-- `OPTIONS` runs the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the access checks for protected and private procedures, but the execution step stops before the arguments are checked and the procedure is executed.
-- Its main purpose is answering **CORS preflight** requests.
+- `OPTIONS` and `HEAD` run the procedure in `RunModes.DRY`: the request passes the same route as a normal run, including the middleware and the access checks for protected and private procedures, but the execution step stops before the arguments are checked and the procedure is executed.
+- `OPTIONS` mainly answers **CORS preflight** requests.
+- `HEAD` answers probes (link checkers, crawlers, `curl -I`): does the procedure exist, and may it be called. It does **not** predict the GET response: the arguments are not checked, so bad arguments still give `200`, and the content type is that of the empty dry run result.
 
 ### Form-encoded bodies
 
@@ -67,6 +68,9 @@ flowchart LR
 ### Application concerns
 
 - Authentication, authorization, CSRF protection, rate limiting, trusting `x-forwarded-*` headers and **caching** belong to the application (see the root security boundary). Response headers set by the application through the Jitar model are its own choice.
+- Jitar does not cache RPC results by default: they get `Cache-Control: no-cache` (configurable with `rpcCacheControl`), so a browser or proxy never reuses a result without checking it first. An application that wants caching for a procedure sets its own `Cache-Control` header on the response (in middleware), which replaces the default. Health and worker responses get no cache control: they are meant for gateways, probes and monitoring, which don't cache, and a shared cache in front of them is a deployment concern.
+- File responses are the application's pages, so their headers (content security policy, framing, referrer policy) depend on the application. Jitar sets only a default `Cache-Control: public, max-age=86400` (one day, configurable with `fileCacheControl`); file responses pass no middleware, so today only a proxy can set the others: the strategy is still open.
+- `Strict-Transport-Security` belongs to whatever terminates TLS, usually the proxy; CORS headers belong to the application (in middleware, answering the `OPTIONS` dry run).
 
 ## Context
 
@@ -144,7 +148,7 @@ flowchart TB
 | --- | --- |
 | `src/*.ts` | The classes: server, remote, remote builder and the default HTTP client |
 | `src/interfaces/` | `HttpClient` — the seam between `HttpRemote` and the actual HTTP implementation |
-| `src/types/` | `HttpConfiguration` (port, body limit, proxied) |
+| `src/types/` | `HttpConfiguration` (port, body limit, proxied, file and RPC cache control) |
 | `src/definitions/` | `as const` constant objects: defaults, header keys/values, ignored and message headers, HTTP-only status codes |
 | `src/errors/` | One error class per failure; client errors extend `BadRequest` |
 
@@ -163,7 +167,7 @@ flowchart LR
     end
 
     subgraph Server["HttpServer (Express routes)"]
-        S1["POST /rpc/*procedure<br/>(also GET, OPTIONS = dry run,<br/>HEAD = 405)"]
+        S1["POST /rpc/*procedure<br/>(also GET,<br/>OPTIONS and HEAD = dry run)"]
         S2["fallback: GET /&lt;path&gt;"]
         S3["GET /health/status<br/>GET /health"]
         S4["POST /workers<br/>POST /workers/:id/report<br/>DELETE /workers/:id"]
@@ -177,11 +181,10 @@ flowchart LR
 
 | Route | Server call | Notes |
 | --- | --- | --- |
-| `GET/POST/OPTIONS /rpc/*procedure` | `server.run` | Args from query (GET) or body (POST/OPTIONS); `OPTIONS` → `RunModes.DRY` |
-| `HEAD /rpc/*procedure` | — | 405 + `Allow` header; registered before GET so HEAD never runs a procedure |
+| `GET/HEAD/POST/OPTIONS /rpc/*procedure` | `server.run` | Args from query (GET/HEAD) or body (POST/OPTIONS); `OPTIONS` and `HEAD` → `RunModes.DRY` |
 | `GET /health`, `GET /health/status` | `server.getHealth` / `isHealthy` | |
-| `POST /workers` | `server.addWorker` | Trust key in the body |
-| `POST /workers/:id/report`, `DELETE /workers/:id` | `server.reportWorker` / `removeWorker` | Trust key in `x-jitar-trust-key` (DELETE has no body) |
+| `POST /workers` | `server.addWorker` | Trust key in `x-jitar-trust-key` |
+| `POST /workers/:id/report`, `DELETE /workers/:id` | `server.reportWorker` / `removeWorker` | Trust key in `x-jitar-trust-key` |
 | any other request | `server.provide` | File serving; malformed percent-encoding → `InvalidPath` (400); decoded only here; asset list and root containment guarded downstream |
 
 - **Jitar headers** — `x-jitar-procedure-version` (request), `x-jitar-content-type` (response), `x-jitar-trust-key` (worker calls; name owned by `@jitar/services`).
@@ -338,15 +341,15 @@ flowchart TD
 - **Inbound** — request headers (lower-cased by Node.js) are forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded, and `content-encoding`, because the body parser has already decoded the body. `host` is kept on purpose.
 - **Proxy awareness** — `proxied: true` (default) trusts the proxy's `x-forwarded-*` headers; `proxied: false` sets them from the socket. Trusting them is the application's responsibility (see the root security boundary).
 - **Peer responses** — `HttpRemote.run` drops the `MessageHeaderKeys` (hop-by-hop headers, `content-length`, `content-encoding`) and the content types (`content-type`, `x-jitar-content-type`) of a peer response: they describe the message between the services, not the result. Everything else (`location`, `set-cookie`, `cache-control`, application headers) is part of the result and travels on.
-- **Outbound** — every response gets `X-Content-Type-Options: nosniff`; `X-Powered-By` is disabled. `HttpServer` never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
+- **Outbound** — every response gets `X-Content-Type-Options: nosniff` (body parser errors included); `X-Powered-By` is disabled. Jitar's own responses (RPC, health, workers, errors), which a browser never renders, also get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`: nothing in them may load or run, and no site may frame them. RPC results get a default `Cache-Control` of `rpcCacheControl` (`no-cache`), file responses one of `fileCacheControl` (`public, max-age=86400`). A header of the `ServerResponse` with the same name replaces these defaults. File responses get no security policy (see the application concerns). `HttpServer` never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
 - **Known limitation: one value per header** — the Jitar header model is a `Map<string, string>`, so a peer response with several `set-cookie` headers keeps only the last one.
 
 ## Design decisions
 
-- **Transport only** — security decisions (trust keys, access levels) live in the runtime; this package only carries the values and guards its own surface (error details, path decoding, body limits, HEAD).
+- **Transport only** — security decisions (trust keys, access levels) live in the runtime; this package only carries the values and guards its own surface (error details, path decoding, body limits, HEAD as a dry run).
 - **Interfaces from `@jitar/services`** — the runtime stays transport-agnostic; another transport could replace this package by implementing `RemoteBuilder` / `Remote`.
 - **Pluggable `HttpClient`** — keeps `HttpRemote` free of `fetch` and testable without a network.
-- **Conservative defaults** — port `3000`, body limit 200 KB, `proxied: true` (`definitions/Defaults.ts`).
-- **Dry runs over `OPTIONS`** — maps to `RunModes.DRY`, mainly to answer CORS preflight requests (see the trust model); `HEAD` is rejected rather than treated as GET.
+- **Conservative defaults** — port `3000`, body limit 200 KB, `proxied: true`, files cached for one day, RPC results `no-cache` (`definitions/Defaults.ts`).
+- **Dry runs over `OPTIONS` and `HEAD`** — both map to `RunModes.DRY`: `OPTIONS` mainly to answer CORS preflight requests, `HEAD` to answer probes without running the procedure (see the trust model). `HEAD` is registered before `GET`, so Express never routes it to the GET handler; its headers and status do not predict those of a GET.
 - **Known limitation: redirects in browsers** — `run` uses `redirect: 'manual'`; browsers return an opaque redirect (status `0`, no headers), so a redirecting procedure called via `jitar/client` cannot expose its `location`.
 - **Known limitation: `provide` is server-only** — it uses `Buffer` (from the `File` model of `@jitar/sourcing`), which browsers lack. Only server-side proxies call it.

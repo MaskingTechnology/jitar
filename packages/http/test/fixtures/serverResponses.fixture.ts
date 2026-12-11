@@ -13,6 +13,7 @@ export const SERVER_RESPONSES =
     HEALTH: createResponse({ database: true, filestore: false }, 'application/json'),
     HEALTHY: createResponse(true, 'application/boolean'),
     FILE: createResponse('<html></html>', VALUES.CONTENT_TYPES.HTML),
+    CACHED_FILE: createResponse('<html></html>', VALUES.CONTENT_TYPES.HTML, { 'Cache-Control': VALUES.CACHE_CONTROL }),
     WORKER_ADDED: createResponse({ id: VALUES.WORKER.ID }, 'application/json'),
     SUCCESS: createResponse(undefined, 'application/undefined'),
 
@@ -25,6 +26,8 @@ export const SERVER_RESPONSES =
         null: createResponse(null, 'application/null'),
         undefined: createResponse(undefined, 'application/undefined'),
         redirect: createResponse(undefined, 'application/undefined', { location: VALUES.REDIRECT_LOCATION }),
+        cached: createResponse('Hello, John!', 'text/plain', { 'Cache-Control': VALUES.CACHE_CONTROL }),
+        secured: createResponse('Hello, John!', 'text/plain', { 'Content-Security-Policy': VALUES.SECURITY_POLICY }),
         messageHeaders: createResponse('Hello, John!', 'text/plain', VALUES.MESSAGE_HEADERS)
     } as Record<string, ServerResponse>
 };

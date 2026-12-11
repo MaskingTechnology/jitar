@@ -1,6 +1,6 @@
 
 import { ErrorConverter, type Request, Response as ResultResponse } from '@jitar/execution';
-import { type AddWorkerRequest, ContentTypes } from '@jitar/runtime';
+import { ContentTypes } from '@jitar/runtime';
 import type { Remote, State } from '@jitar/services';
 import { File } from '@jitar/sourcing';
 
@@ -13,7 +13,6 @@ import InvalidWorkerId from './errors/InvalidWorkerId';
 
 import type HttpClient from './interfaces/HttpClient';
 
-// A media type (RFC 9110, section 8.3.1): a type and subtype of token characters, optionally followed by parameters
 const MEDIA_TYPE_PATTERN = /^[\w!#$%&'*+.^`|~-]+\/[\w!#$%&'*+.^`|~-]+(\s*;.*)?$/;
 
 export default class HttpRemote implements Remote
@@ -31,12 +30,12 @@ export default class HttpRemote implements Remote
 
     async connect(): Promise<void>
     {
-        // Every call opens its own connection
+        return Promise.resolve();
     }
 
     async disconnect(): Promise<void>
     {
-        // Every call closes its own connection
+        return Promise.resolve();
     }
 
     async provide(filename: string): Promise<File>
@@ -78,11 +77,11 @@ export default class HttpRemote implements Remote
     async addWorker(url: string, procedureNames: string[], trustKey?: string): Promise<string>
     {
         const remoteUrl = `${this.#url}/workers`;
-        const body: AddWorkerRequest = { url, procedureNames, trustKey };
+        const body = { url, procedureNames };
         const options =
         {
             method: 'POST',
-            headers: { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON },
+            headers: this.#createWorkerHeaders(trustKey),
             body: JSON.stringify(body)
         };
 
@@ -93,7 +92,7 @@ export default class HttpRemote implements Remote
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
     {
-        const remoteUrl = `${this.#url}/workers/${encodeURIComponent(id)}/report`;
+        const remoteUrl = `${this.#url}/workers/${id}/report`;
         const body = { state };
         const options =
         {
@@ -107,7 +106,7 @@ export default class HttpRemote implements Remote
 
     async removeWorker(id: string, trustKey?: string): Promise<void>
     {
-        const remoteUrl = `${this.#url}/workers/${encodeURIComponent(id)}`;
+        const remoteUrl = `${this.#url}/workers/${id}`;
         const options =
         {
             method: 'DELETE',
@@ -132,7 +131,6 @@ export default class HttpRemote implements Remote
         const body = JSON.stringify(Object.fromEntries(request.args));
         const options: RequestInit = { method: 'POST', redirect: 'manual', headers, body };
 
-        // An error response is a result too, so it is not thrown
         const response = await this.#httpClient.execute(remoteUrl, options);
         const status = response.status;
 
@@ -144,7 +142,6 @@ export default class HttpRemote implements Remote
 
     #encodePath(path: string): string
     {
-        // The segments are encoded separately, so the slashes keep separating them
         return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
     }
 
@@ -166,13 +163,11 @@ export default class HttpRemote implements Remote
     {
         const type = response.headers.get(HeaderKeys.CONTENT_TYPE);
 
-        // A missing or invalid type is served as a stream, so a browser downloads the file instead of interpreting it
         return type !== null && MEDIA_TYPE_PATTERN.test(type)
             ? type
             : HeaderValues.APPLICATION_STREAM;
     }
 
-    // Every response that is not a JSON object with only boolean values is an invalid health, so the caller gets one kind of error
     async #parseHealthResponse(response: Response): Promise<Record<string, boolean>>
     {
         const health: unknown = await response.json().catch(() => undefined);
@@ -195,8 +190,6 @@ export default class HttpRemote implements Remote
         return Object.values(value).every(healthy => typeof healthy === 'boolean');
     }
 
-    // Every response that is not JSON with a string id is an invalid worker id, so the caller gets one kind of error.
-    // The content type is not checked: a body that is not JSON fails to parse.
     async #parseWorkerId(response: Response): Promise<string>
     {
         const result: { id?: unknown } | null | undefined = await response.json().catch(() => undefined);
@@ -204,7 +197,7 @@ export default class HttpRemote implements Remote
 
         if (typeof id !== 'string')
         {
-            throw new InvalidWorkerId();
+            throw new InvalidWorkerId(id);
         }
 
         return id;
@@ -214,7 +207,6 @@ export default class HttpRemote implements Remote
     {
         const headers: Record<string, string> = { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON };
 
-        // A DELETE request has no body, so the trust key travels as a header for both calls
         if (trustKey !== undefined)
         {
             headers[HeaderKeys.JITAR_TRUST_KEY] = trustKey;
@@ -234,18 +226,10 @@ export default class HttpRemote implements Remote
 
         switch (contentType)
         {
-            case ContentTypes.UNDEFINED:
-                return undefined;
-
-            case ContentTypes.NULL:
-                return null;
-
-            case ContentTypes.JSON:
-                return response.json();
-
-            case ContentTypes.BOOLEAN:
-                return await response.text() === 'true';
-
+            case ContentTypes.UNDEFINED: return undefined;
+            case ContentTypes.NULL: return null;
+            case ContentTypes.JSON: return response.json();
+            case ContentTypes.BOOLEAN: return await response.text() === 'true';
             case ContentTypes.NUMBER:
                 return Number(await response.text());
         }
@@ -258,13 +242,11 @@ export default class HttpRemote implements Remote
         const contentType = response.headers.get(HeaderKeys.JITAR_CONTENT_TYPE)
                          ?? response.headers.get(HeaderKeys.CONTENT_TYPE);
 
-        // Only the media type itself is matched, exactly, so parameters (like a charset) and look-alikes are ignored
         return contentType?.split(';')[0].trim().toLowerCase();
     }
 
     #createResponseHeaders(response: Response): Map<string, string>
     {
-        // The names are lower-cased by fetch
         const headers = [...response.headers].filter(([key]) => this.#isTransportHeader(key) === false);
 
         return new Map(headers);
@@ -272,7 +254,6 @@ export default class HttpRemote implements Remote
 
     #isTransportHeader(key: string): boolean
     {
-        // The content types describe how the result was sent; it is decoded now, so they no longer apply
         return MessageHeaderKeys.includes(key)
             || key === HeaderKeys.CONTENT_TYPE
             || key === HeaderKeys.JITAR_CONTENT_TYPE;

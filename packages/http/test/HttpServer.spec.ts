@@ -11,12 +11,14 @@ import { HTTP_SERVERS, MEMORY_SERVERS, VALUES } from './fixtures';
 
 const defaultServer = HTTP_SERVERS.DEFAULT;
 const unproxiedServer = HTTP_SERVERS.UNPROXIED;
+const cacheControlledServer = HTTP_SERVERS.CACHE_CONTROLLED;
 
 const defaultMemoryServer = MEMORY_SERVERS.DEFAULT;
 const unproxiedMemoryServer = MEMORY_SERVERS.UNPROXIED;
 
 const defaultUrl = VALUES.SERVER_URLS.DEFAULT;
 const unproxiedUrl = VALUES.SERVER_URLS.UNPROXIED;
+const cacheControlledUrl = VALUES.SERVER_URLS.CACHE_CONTROLLED;
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
@@ -24,12 +26,12 @@ describe('HttpServer', () =>
 {
     beforeAll(async () =>
     {
-        await Promise.all([defaultServer.start(), unproxiedServer.start(), HTTP_SERVERS.STOPPABLE.start()]);
+        await Promise.all([defaultServer.start(), unproxiedServer.start(), cacheControlledServer.start(), HTTP_SERVERS.STOPPABLE.start()]);
     });
 
     afterAll(async () =>
     {
-        await Promise.all([defaultServer.stop(), unproxiedServer.stop(), HTTP_SERVERS.STARTABLE.stop(), HTTP_SERVERS.CONCURRENT_START.stop()]);
+        await Promise.all([defaultServer.stop(), unproxiedServer.stop(), cacheControlledServer.stop(), HTTP_SERVERS.STARTABLE.stop(), HTTP_SERVERS.CONCURRENT_START.stop()]);
     });
 
     describe('.start()', () =>
@@ -93,8 +95,8 @@ describe('HttpServer', () =>
 
     describe('.stop()', () =>
     {
-        // A failing close of the listener is not tested: it only fails when the listener is not
-        // running, and the http server only keeps a listener that runs
+        // A failing close of the listener is not tested: it only fails when the listener is not running,
+        // the http server only keeps a listener that runs, and waiting for the close event never rejects
 
         it('should stop listening for requests and stop the server', async () =>
         {
@@ -201,13 +203,23 @@ describe('HttpServer', () =>
 
     describe('HEAD /rpc/*procedure', () =>
     {
-        it('should respond with method not allowed without running the procedure', async () =>
+        it('should dry run the procedure with the query arguments', async () =>
         {
-            const response = await fetch(`${defaultUrl}/rpc/headNotRun`, { method: 'HEAD' });
+            await fetch(`${defaultUrl}/rpc/greet?name=John`, { method: 'HEAD' });
 
-            expect(response.status).toBe(405);
-            expect(response.headers.get('allow')).toBe('GET, POST, OPTIONS');
-            expect(defaultMemoryServer.lastRequest).not.toMatchObject({ fqn: 'headNotRun' });
+            expect(defaultMemoryServer.lastRequest).toMatchObject({
+                fqn: 'greet',
+                args: { name: 'John' },
+                mode: RunModes.DRY
+            });
+        });
+
+        it('should respond without a body', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/greet`, { method: 'HEAD' });
+
+            expect(response.status).toBe(200);
+            expect(await response.text()).toBe('');
         });
     });
 
@@ -358,13 +370,24 @@ describe('HttpServer', () =>
         it('should add the worker and respond with its id', async () =>
         {
             const { URL, PROCEDURE_NAMES, TRUST_KEY } = VALUES.WORKER;
-            const body = JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY });
+            const headers = { ...JSON_HEADERS, 'x-jitar-trust-key': TRUST_KEY };
+            const body = JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES });
 
-            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers, body });
 
             expect(defaultMemoryServer.lastRequest).toEqual({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY });
             expect(response.status).toBe(200);
             expect(await response.json()).toEqual({ id: VALUES.WORKER.ID });
+        });
+
+        it('should add the worker without a trust key when the header is missing', async () =>
+        {
+            const { URL, PROCEDURE_NAMES } = VALUES.WORKER;
+            const body = JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES });
+
+            await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(defaultMemoryServer.lastRequest).toEqual({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: undefined });
         });
 
         it('should respond with a bad request for an invalid worker', async () =>
@@ -484,6 +507,96 @@ describe('HttpServer', () =>
 
             expect(response.headers.get('x-content-type-options')).toBe('nosniff');
             expect(response.headers.get('x-powered-by')).toBeNull();
+        });
+
+        it('should add the default and api headers to an error response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/%`);
+
+            expect(response.status).toBe(400);
+            expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+        });
+
+        it('should add the default and api headers to a body parser error', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers: JSON_HEADERS, body: '{ invalid' });
+
+            expect(response.status).toBe(400);
+            expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+        });
+
+        it('should add the api headers to an rpc result', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/text`);
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBe('no-cache');
+        });
+
+        it('should add the api headers to a health response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/health/status`);
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBeNull();
+        });
+
+        it('should add the api headers to a worker response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}`, { method: 'DELETE' });
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+        });
+
+        it('should add the default cache control to a file', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
+
+            expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
+        });
+
+        it('should leave the security policy of a file to the application', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
+
+            expect(response.headers.get('content-security-policy')).toBeNull();
+        });
+
+        it('should add the configured cache control to a file', async () =>
+        {
+            const response = await fetch(`${cacheControlledUrl}/assets/my%20file.html`);
+
+            expect(response.headers.get('cache-control')).toBe(VALUES.FILE_CACHE_CONTROL);
+        });
+
+        it('should add the configured cache control to an rpc result', async () =>
+        {
+            const response = await fetch(`${cacheControlledUrl}/rpc/text`);
+
+            expect(response.headers.get('cache-control')).toBe(VALUES.RPC_CACHE_CONTROL);
+        });
+
+        it('should replace the default cache control of a file with the one of the response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/${VALUES.FILENAMES.CACHED}`);
+
+            expect(response.headers.get('cache-control')).toBe(VALUES.CACHE_CONTROL);
+        });
+
+        it('should replace the default cache control of an rpc result with the one of the response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/cached`);
+
+            expect(response.headers.get('cache-control')).toBe(VALUES.CACHE_CONTROL);
+        });
+
+        it('should replace the default security policy of an rpc result with the one of the response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/secured`);
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.SECURITY_POLICY);
         });
 
         it('should send a text result as is', async () =>

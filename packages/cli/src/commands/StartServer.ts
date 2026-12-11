@@ -60,7 +60,9 @@ export default class StartServer implements Command
         const configuration: HttpConfiguration = {
             port,
             bodyLimit: serviceConfiguration.http?.bodyLimit,
-            proxied: serviceConfiguration.http?.proxied
+            proxied: serviceConfiguration.http?.proxied,
+            fileCacheControl: serviceConfiguration.http?.fileCacheControl,
+            rpcCacheControl: serviceConfiguration.http?.rpcCacheControl
         };
 
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);

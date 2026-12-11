@@ -143,38 +143,51 @@ describe('HttpRemote', () =>
             expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers`);
             expect(httpClient.lastOptions).toEqual({
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES, trustKey: TRUST_KEY })
+                headers: { 'content-type': 'application/json', 'x-jitar-trust-key': TRUST_KEY },
+                body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES })
             });
             expect(id).toBe(VALUES.WORKER.ID);
+        });
+
+        it('should send no trust key header without a trust key', async () =>
+        {
+            const { URL, PROCEDURE_NAMES } = VALUES.WORKER;
+
+            await defaultRemote.addWorker(URL, PROCEDURE_NAMES);
+
+            expect(httpClient.lastOptions).toEqual({
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES })
+            });
         });
 
         it('should throw an invalid worker id error when the response has no valid id', async () =>
         {
             const promise = HTTP_REMOTES.INVALID_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
+            await expect(promise).rejects.toEqual(new InvalidWorkerId(null));
         });
 
         it('should throw an invalid worker id error when the response is not a json object', async () =>
         {
             const promise = HTTP_REMOTES.NON_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
+            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
         });
 
         it('should throw an invalid worker id error when the response has no body', async () =>
         {
             const promise = HTTP_REMOTES.EMPTY_BODY_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
+            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
         });
 
         it('should throw an invalid worker id error when the json is malformed', async () =>
         {
             const promise = HTTP_REMOTES.MALFORMED_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
 
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
+            await expect(promise).rejects.toEqual(new InvalidWorkerId(undefined));
         });
     });
 

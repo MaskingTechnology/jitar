@@ -1,8 +1,8 @@
 
 export default class InvalidWorkerId extends Error
 {
-    constructor()
+    constructor(id?: unknown)
     {
-        super('Invalid worker id');
+        super(`Invalid worker id: ${id}`);
     }
 }

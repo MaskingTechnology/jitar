@@ -23,7 +23,8 @@ export const VALUES =
         INVALID_CONTENT_TYPE: 'invalid.txt',
         NON_EXISTING: 'missing.txt',
         SPECIAL_CHARACTERS: 'assets/my file#1?100%.txt',
-        SPECIAL_CHARACTERS_ENCODED: 'assets/my%20file%231%3F100%25.txt'
+        SPECIAL_CHARACTERS_ENCODED: 'assets/my%20file%231%3F100%25.txt',
+        CACHED: 'cached.html'
     },
 
     CONTENT_TYPES:
@@ -66,6 +67,12 @@ export const VALUES =
 
     REDIRECT_LOCATION: 'https://other.remote',
 
+    CACHE_CONTROL: 'max-age=60',
+    FILE_CACHE_CONTROL: 'max-age=3600',
+    RPC_CACHE_CONTROL: 'private, max-age=10',
+    SECURITY_POLICY: "default-src 'self'",
+    API_SECURITY_POLICY: "default-src 'none'; frame-ancestors 'none'",
+
     // The hop-by-hop headers that fetch can send; it adds transfer-encoding itself for a stream body
     HOP_BY_HOP_HEADERS:
     {
@@ -106,7 +113,8 @@ export const VALUES =
         FAILING_STOP: '38606',
         SLOW_START: '38607',
         CONCURRENT_START: '38608',
-        SLOW_FAILING_START: '38609'
+        SLOW_FAILING_START: '38609',
+        CACHE_CONTROLLED: '38610'
     },
 
     SERVER_URLS:
@@ -119,7 +127,8 @@ export const VALUES =
         FAILING_STOP: 'http://127.0.0.1:38606',
         SLOW_START: 'http://127.0.0.1:38607',
         CONCURRENT_START: 'http://127.0.0.1:38608',
-        SLOW_FAILING_START: 'http://127.0.0.1:38609'
+        SLOW_FAILING_START: 'http://127.0.0.1:38609',
+        CACHE_CONTROLLED: 'http://127.0.0.1:38610'
     },
 
     BODY_LIMIT: 100, // bytes
