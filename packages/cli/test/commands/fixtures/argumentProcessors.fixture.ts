@@ -1,0 +1,24 @@
+
+import ArgumentProcessor from '../../../src/ArgumentProcessor';
+
+import { VALUES } from './values.fixture';
+
+const invalidLogLevel = `--log-level=${VALUES.INVALID_LOG_LEVEL}`;
+
+export const ARGUMENT_PROCESSORS =
+{
+    EMPTY: new ArgumentProcessor(['node', 'script']),
+
+    HELP: new ArgumentProcessor(['node', 'script', 'help']),
+    HELP_SIMPLE: new ArgumentProcessor(['node', 'script', 'help', 'simple']),
+    HELP_COMPLEX: new ArgumentProcessor(['node', 'script', 'help', 'complex']),
+    HELP_UNKNOWN: new ArgumentProcessor(['node', 'script', 'help', 'unknown']),
+
+    INIT_WITHOUT_NAME: new ArgumentProcessor(['node', 'script', 'init', '--template=react']),
+    INIT_WITHOUT_TEMPLATE: new ArgumentProcessor(['node', 'script', 'init', '--name=app']),
+
+    BUILD_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'build', invalidLogLevel]),
+
+    START_WITHOUT_SERVICE: new ArgumentProcessor(['node', 'script', 'start']),
+    START_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'start', '--service=services/standalone.json', invalidLogLevel])
+};

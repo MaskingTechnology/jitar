@@ -1,0 +1,52 @@
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import CommandNotFound from '../src/errors/CommandNotFound';
+
+import { ARGUMENT_PROCESSORS, commandRunner, memoryConsole, OUTPUTS } from './fixtures';
+
+beforeEach(() =>
+{
+    memoryConsole.clear();
+
+    vi.stubGlobal('console', memoryConsole);
+});
+
+afterEach(() =>
+{
+    vi.unstubAllGlobals();
+});
+
+describe('CommandRunner', () =>
+{
+    describe('.run(name, args)', () =>
+    {
+        it('should run the command with the given name', async () =>
+        {
+            await commandRunner.run('about', ARGUMENT_PROCESSORS.NO_COMMAND);
+
+            expect(memoryConsole.lastMessage).toContain('https://jitar.dev');
+        });
+
+        it('should register all commands for the help command', async () =>
+        {
+            await commandRunner.run('help', ARGUMENT_PROCESSORS.HELP);
+
+            expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
+        });
+
+        it('should pass the arguments to the command', async () =>
+        {
+            await commandRunner.run('help', ARGUMENT_PROCESSORS.HELP_BUILD);
+
+            expect(memoryConsole.messages).toEqual(OUTPUTS.BUILD_DETAILS);
+        });
+
+        it('should throw when the command does not exist', () =>
+        {
+            const run = () => commandRunner.run('unknown', ARGUMENT_PROCESSORS.NO_COMMAND);
+
+            expect(run).toThrow(new CommandNotFound('unknown'));
+        });
+    });
+});
