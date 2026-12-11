@@ -1,95 +1,49 @@
 # @jitar/health
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the health package.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the health package. Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing the lifecycle, the loading or the evaluation of `HealthManager`: it holds the context, health model, lifecycles, key patterns and design decisions.
 
-## Purpose
+Decides whether a service is healthy by running its health checks (`name`, optional `timeout`, `isHealthy()`), loaded from health check files or added directly, and combining their results.
 
-This package provides the service health system for the Jitar runtime. It manages the lifecycle of health monitoring, dynamically loads and executes health checks using `@jitar/sourcing`, evaluates overall and individual system health with timeout capabilities, and tracks health manager operational states.
+## Public surface
 
-## Exports
+- `src/index.ts` (the only entry point) exports `States`, `State`, `HealthCheck` (type-only, re-exported by `jitar`) and `HealthManager`. Keep the export order and the `default as <Name>` pattern.
+- The error classes stay internal: no other package handles them specifically (start and stop failures reach `@jitar/services` as service start-up and shut-down failures), so callers can't check them with `instanceof`. Export one only when another package needs to handle it specifically. Same as `@jitar/middleware`.
+- Dependencies: `@jitar/sourcing` (`ModuleImporter`, type-only). Tests also use `ModuleNotLoaded`.
+- `private: true`: not published on its own.
 
-The package exports the following core classes, interfaces, and definitions from `src/index.ts`:
+## Decisions
 
-| Exported Symbol | Type | Description |
-|-----------------|------|-------------|
-| `HealthManager` | class | Manages health checks lifecycle, loading, and evaluation |
-| `HealthCheck` | interface | Interface defining individual health check requirements |
-| `States` | object | Lifecycle state constants (`STARTING`, `STARTED`, `STOPPING`, `STOPPED`) |
-| `State` | type | Type alias for a valid state string (`starting`, `started`, `stopping`, `stopped`) |
+- **Exported states**: `States` and `State` are exported although no other package uses them yet, for symmetry with `@jitar/middleware`, so other packages can check the manager state without importing from `src/`. Do not remove the export without changing the middleware package too.
+- **State guards**: `start()` only runs from `STOPPED` and `stop()` only from `STARTED`; otherwise they return without doing anything. On failure the state is rolled back and the error is wrapped in `StartingHealthManagerFailed` / `StoppingHealthManagerFailed`. The exception is `start()` while `STARTING`: it returns the running start (kept in `#starting`), so every caller waits for the health checks to be loaded and gets the same result or error. `stop()` needs no such guard because it never awaits, so it can't be called while `STOPPING`. Same strategy as `MiddlewareManager` in `@jitar/middleware`.
+- **All-or-nothing start**: `start()` loads and validates every health check file before adding any of them, so a failed start leaves the registered checks as they were (checks added with `addHealthCheck()` before starting are kept).
+- **One-shot lifecycle**: `start()` and `stop()` are meant to be called once, when the surrounding service starts and stops. Concurrent calls are safe (in standalone mode, `@jitar/runtime` shares one manager between the repository and the worker, which start it in parallel). `stop()` is a clean-up, not a pause: it clears **all** health checks, including those added with `addHealthCheck()`, and a next `start()` only reloads the files. Restarting a stopped manager is not supported, even though the guards allow it.
+- **Duck-typed validation**: a health check is valid when its `isHealthy` is a function and its `name` is a string; `timeout` is not validated. `addHealthCheck()` throws `InvalidHealthCheck`; loading a file throws `InvalidHealthCheckModule`, which names the file, so a developer with several health check files knows which one is wrong.
+- **Module loading via importer**: files are loaded through the injected `ModuleImporter`; the module's **default export** must be the health check instance (not a class). Checks are keyed by `name`; a check with the same name replaces the existing one.
+- **Readonly contract**: `name` and `timeout` are readonly properties, so a check can use a getter, a `readonly` field or a plain object. Without a `timeout` (or with `undefined`) a check has no time limit.
+- **Timeout via `Promise.race`**: a check with a `timeout` races a timer that resolves to `false`, so a slow check counts as unhealthy. The timer is cleared when the race settles, so no pending timer keeps the event loop alive (services evaluate their health periodically).
+- **Failures are unhealthy, not errors**: throwing checks never propagate from `isHealthy()` / `getHealth()`; they result in `false`.
 
-## Dependencies
+## Errors
 
-| Package | Usage |
-| --- | --- |
-| `@jitar/errors` | `ServerError` (base class of `InvalidHealthCheck`) |
-| `@jitar/sourcing` | `ModuleImporter` (type) for dynamically importing health check modules |
+| Error | Message | Kind |
+|---|---|---|
+| `InvalidHealthCheck` | `Invalid health check` | validation |
+| `InvalidHealthCheckModule` | `Invalid health check in '{filename}'` | validation |
+| `StartingHealthManagerFailed` | `Starting health manager failed` | lifecycle, takes `cause: unknown` |
+| `StoppingHealthManagerFailed` | `Stopping health manager failed` | lifecycle, takes `cause: unknown` |
 
-## Package structure
-
-```
-src/
-├── HealthManager.ts                    ← Core controller: lifecycle, loading, and execution of health checks
-├── index.ts                            ← Re-exports States, State, HealthCheck, HealthManager
-├── definitions/
-│   └── States.ts                       ← Lifecycle state constants and State type
-├── errors/
-│   ├── InvalidHealthCheck.ts           ← Health check without isHealthy
-│   ├── StartingHealthManagerFailed.ts  ← Wraps startup failure cause
-│   └── StoppingHealthManagerFailed.ts  ← Wraps shutdown failure cause
-└── interfaces/
-    └── HealthCheck.ts                  ← Health check contract
-```
-
-## Architecture
-
-### Overview
-
-- **`HealthManager` (`src/HealthManager.ts`)**: Core controller that manages startup, shutdown, dynamic health check module loading via `ModuleImporter`, registration, and execution of health checks with timeout enforcement.
-  - Constructed with a `ModuleImporter` and an optional list of health check files.
-  - `start()` (only from `stopped`): moves to `starting`, loads all configured health check files (default export of each module), then `started`. On failure it reverts to `stopped` and throws `StartingHealthManagerFailed`.
-  - `stop()` (only from `started`): moves to `stopping`, clears all health checks, then `stopped`. On failure it reverts to `started` and throws `StoppingHealthManagerFailed`.
-  - `loadHealthCheck(filename)`, `addHealthCheck(healthCheck)`, `clearHealthChecks()`: manage registered checks (keyed by `name`).
-  - `isHealthy()`: runs all checks in parallel; `true` only when all pass, `false` if any fails or throws.
-  - `getHealth()`: returns a `Map<string, boolean>` with the result per check; a throwing check is reported as `false`.
-- **`HealthCheck` (`src/interfaces/HealthCheck.ts`)**: Interface specifying:
-  - `name`: string identifier for the health check.
-  - `timeout`: optional number (milliseconds) before timing out.
-  - `isHealthy()`: async function returning `Promise<boolean>`.
-- **`States` (`src/definitions/States.ts`)**: State definitions (`STARTING`, `STARTED`, `STOPPING`, `STOPPED`).
-- **Errors (`src/errors/`)**:
-  - `InvalidHealthCheck`: Extends `ServerError` (from `@jitar/errors`) when a health check is invalid (missing `isHealthy`).
-  - `StartingHealthManagerFailed`: Extends native `Error` wrapping startup failure cause.
-  - `StoppingHealthManagerFailed`: Extends native `Error` wrapping shutdown failure cause.
-
-### Decisions
-
-- **Timeout via `Promise.race`**: When a check defines a `timeout`, it races against a timer that resolves to `false`, so slow checks count as unhealthy.
-- **Failures are unhealthy, not errors**: Throwing health checks never propagate from `isHealthy()` / `getHealth()`; they result in `false`.
-- **Idempotent lifecycle**: `start()` and `stop()` return silently when not in the expected state, and roll back the state on failure.
-- **One-shot lifecycle**: `start()` and `stop()` are called once, when the surrounding service starts and stops. `stop()` is a clean-up, not a pause: it clears **all** health checks, including those added with `addHealthCheck()`, and a next `start()` only reloads the health check files. Restarting a stopped manager is not supported, even though the state guards allow calling `start()` again.
-
-## Coding Conventions
-
-- **Class naming**: PascalCase (`HealthManager`, `InvalidHealthCheck`, etc.).
-- **Exports**: `export default class` / `export default interface` / `export default` objects.
-- **Dependencies**: Relies on `@jitar/errors` and `@jitar/sourcing`.
-- **Formatting**: Semicolons required, Allman brace style, newline at end of file.
+All extend `Error` directly: they are thrown while the service is configured or started and never reach the caller of a procedure (see `CODING_STANDARDS.md` → Errors). A new error that can reach that caller extends a base error from `@jitar/errors`, which then needs to be added back as a dependency.
 
 ## Testing
 
-- Unit tests are located in `test/HealthManager.spec.ts`.
-- Fixtures and mock health checks are located in `test/fixtures/`.
+One spec, `test/HealthManager.spec.ts`, with fixtures in `test/fixtures/`:
 
-## Commands
+- `healthChecks`: good, bad, duplicate name, throwing, timed out and in time checks, plus invalid ones.
+- `modules`: health check files (valid, invalid, named export instead of default, non-existing) and their modules.
+- `moduleImporter`: `MockModuleImporter`, which serves `modules` and throws `ModuleNotLoaded` for unknown files.
+- `healthManagers`: one manager factory per scenario, plus `TestHealthManager`, whose failing `clearHealthChecks()` tests the roll-back of `stop()`.
+- `healthResults`: the expected `getHealth()` maps.
 
-| Command | Script | Description |
-|---------|--------|-------------|
-| `npm run build` | `tsc -p tsconfig.json` | Compile TypeScript source to `./dist` |
-| `npm run test` | `vitest run` | Run unit tests with Vitest |
-| `npm run test-coverage` | `vitest run --coverage` | Run test suite with code coverage |
-| `npm run lint` | `eslint` | Lint source files |
-| `npm run clean` | `shx rm -rf dist` | Remove build artifacts |
+The spec uses fake timers; advance them to test timeouts and check that no timer is left pending.
 
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.
+Scripts: `test`, `test-coverage` (v8), `lint`, `build` (to `./dist`), `clean`.

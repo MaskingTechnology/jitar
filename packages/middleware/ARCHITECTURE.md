@@ -157,6 +157,7 @@ stateDiagram-v2
 ```
 
 - **Guards, not errors**: `start()` returns without doing anything unless the state is `stopped`; `stop()` unless it is `started`.
+- **Shared running start**: a `start()` while `starting` returns the running start (`#starting`), so it settles only when loading has finished, with the same result or error. `stop()` never awaits, so it has no `stopping` window to share.
 - **Roll back on failure**: the state returns to where it was before the call, and the cause is wrapped in the lifecycle error.
 - **`handle()` ignores the state**: the chain runs in any state; guarding requests is left to the caller (`Server.run()` checks its own state, `Client.run()` does not).
 
@@ -271,7 +272,7 @@ flowchart LR
 ## Design decisions
 
 - **All-or-nothing start** — every file is loaded and validated before any is added; a failed start leaves the chain unchanged and the manager `stopped`.
-- **One-shot lifecycle** — `start()` and `stop()` follow the `Client` / `Server` lifecycle once. `stop()` is a clean-up that clears **all** middleware (including directly added ones and the `RunnerMiddleware`); restarting a stopped manager is not supported, even though the guards allow it.
+- **One-shot lifecycle** — `start()` and `stop()` follow the `Client` / `Server` lifecycle once; a concurrent `start()` waits for the running one instead of returning early. `stop()` is a clean-up that clears **all** middleware (including directly added ones and the `RunnerMiddleware`); restarting a stopped manager is not supported, even though the guards allow it.
 - **Duck-typed validation** — checking that `handle` is a function accepts any object shape, including plain objects; `InvalidMiddlewareModule` names the file so a developer with several middleware files knows which one is wrong.
 - **Importer injection** — middleware files are loaded through the injected `ModuleImporter`, so the package has no file-system code; the client injects a `RemoteSourcingManager`, the server a `SourcingManager`.
 - **Runtime management API** — `loadMiddleware()`, `getMiddleware()` and `clearMiddlewares()` are public on purpose, for managing middleware at runtime in the future, although no other package calls them yet.

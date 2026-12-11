@@ -31,13 +31,13 @@ export default class DatabaseHealthCheck implements HealthCheck
 
     get name() { return 'database'; }
 
-    get timeout() { return undefined; }
-    
+    get timeout() { return 1000; } // Optional
+
     async isHealthy(): Promise<boolean> { /* ... */ }
 }
 ```
 
-The health check interface requires you to implement the `name` and  `timeout` getter. The name is used for its registration, and needs to be unique. The timeout specifies the time in milliseconds that the service waits before checking for the health again. If a timeout is not required, return `undefined`. Otherwise set the time in milliseconds.
+The health check interface requires a `name` and an `isHealthy` function. The name is used for its registration, and needs to be unique. The `timeout` is optional and sets the maximum time in milliseconds the check may take. A check that takes longer counts as unhealthy. Without a timeout, the service waits until the check has finished.
 
 ## Adding health checks
 
