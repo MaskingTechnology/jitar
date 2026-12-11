@@ -19,6 +19,19 @@ The package exports the following core classes, interfaces, and definitions from
 
 The table follows the export order of `src/index.ts`; keep both in sync.
 
+### Not exported
+
+These members are internal on purpose:
+
+| Symbol | Reason |
+|--------|--------|
+| `InvalidHealthCheck` | Thrown by `addHealthCheck()`, which no other package calls. |
+| `InvalidHealthCheckModule` | Only reaches other packages wrapped in `StartingHealthManagerFailed`. |
+| `StartingHealthManagerFailed` | Reaches `@jitar/services` as a start-up failure of the service, which is passed on and not handled specifically. |
+| `StoppingHealthManagerFailed` | Same as `StartingHealthManagerFailed`, for stopping. |
+
+Because the errors are not exported, callers can't check for them with `instanceof`. Export one only when another package needs to handle it specifically, and add it to the Exports table. Same as `@jitar/middleware`, whose error classes are internal too.
+
 ## Dependencies
 
 | Package | Usage |
