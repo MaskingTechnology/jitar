@@ -1,6 +1,6 @@
 # @jitar/health
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the health package.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the health package. Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing the lifecycle, the loading or the evaluation of `HealthManager`: it holds the context, health model, lifecycles, key patterns and design decisions.
 
 ## Purpose
 
