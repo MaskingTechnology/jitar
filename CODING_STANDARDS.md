@@ -36,14 +36,14 @@ The first part of this document contains the rules that apply to all packages. T
 
 1. Use `export default` for classes, interfaces, types and constant objects.
 1. Index files re-export using the `export { default as <Name> } from './<Name>';` pattern.
-1. Use `export type` / `export { type ... }` for type-only exports.
+1. Use `export type` for type-only exports: `export type { default as <Name> }` for a type-only default export (interfaces, types), and an inline `type` for a type exported next to a value (`export { default as States, type State }`).
 1. Do not export types/functions unless you need to share them across multiple components.
 1. Do not introduce new types/values to the global namespace.
 1. Public members of a package must be exported via its `src/index.ts`.
 
 ```ts
 export { default as States, type State } from './definitions/States';
-export { default as Middleware } from './interfaces/Middleware';
+export type { default as Middleware } from './interfaces/Middleware';
 export { default as MiddlewareManager } from './MiddlewareManager';
 ```
 
