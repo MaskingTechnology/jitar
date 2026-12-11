@@ -359,6 +359,18 @@ describe('HealthManager', () =>
             const isHealthy = await promise;
             expect(isHealthy).toBeTruthy();
         });
+
+        it('should clear the timeout timer when a health check finishes in time', async () =>
+        {
+            const inTimeManager = HEALTH_MANAGERS.IN_TIME();
+
+            const promise = inTimeManager.isHealthy();
+            await vi.advanceTimersByTimeAsync(VALUES.SHORT_DURATION);
+            await promise;
+
+            const timerCount = vi.getTimerCount();
+            expect(timerCount).toBe(0);
+        });
     });
 
     describe('.getHealth()', () =>

@@ -199,11 +199,16 @@ export default class HealthManager
             return health;
         }
 
-        const timeout = new Promise((resolve) => 
-        {
-            setTimeout(resolve, milliseconds);
-        }).then(() => false);
+        let timer: ReturnType<typeof setTimeout> | undefined;
 
-        return Promise.race([timeout, health]);
+        const timeout = new Promise<boolean>(resolve =>
+        {
+            timer = setTimeout(() => resolve(false), milliseconds);
+        });
+
+        // The timer is cleared when the check finishes first, so it doesn't keep the event loop alive
+        return Promise
+            .race([health, timeout])
+            .finally(() => clearTimeout(timer));
     }
 }
