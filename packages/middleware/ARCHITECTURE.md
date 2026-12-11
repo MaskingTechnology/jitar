@@ -135,11 +135,11 @@ classDiagram
     RunnerMiddleware ..|> Middleware
 ```
 
-- **Ordered chain**: `#middlewares` is an array; the order of `addMiddleware()` / `loadMiddleware()` calls (and of the files given to the constructor) is the execution order.
+- **Ordered chain**: `#middlewares` is an array and its order is the execution order. `addMiddleware()` adds in call order; files loaded by `start()` keep the order given to the constructor; `loadMiddleware()` adds when its import completes, so overlapping (not awaited) calls are added in import-completion order.
 - **Two sources of middleware**: instances added directly (`addMiddleware()`) and files loaded through the `ModuleImporter` (`start()` / `loadMiddleware()`), whose **default export** must be the middleware instance.
 - **Valid middleware**: any value whose `handle` is a function (duck-typed, no class check).
 - **Identity by type**: `getMiddleware(type)` returns the first middleware that is an `instanceof` the given class.
-- **Terminal link**: in the runtime, the `RunnerMiddleware` added after start is always last and never calls `next()`; it hands the request to the `LocalWorker` (client) or `LocalProxy` (server).
+- **Terminal link**: in the runtime, the `RunnerMiddleware` added after start is last when installed and never calls `next()`; it hands the request to the `LocalWorker` (client) or `LocalProxy` (server). Its position is not enforced: whoever holds the manager can still append middleware after it, and those would never run.
 
 ## Lifecycles
 
