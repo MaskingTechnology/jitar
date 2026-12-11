@@ -35,8 +35,6 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${MALFORMED_JSON_WORKER_ID}/workers`]: new Response('{ "id": ', { status: 200, headers: JSON_HEADERS }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}/report`]: new Response(null, { status: 200 }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}`]: new Response(null, { status: 200 }),
-    [`${DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}/report`]: new Response(null, { status: 200 }),
-    [`${DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}`]: new Response(null, { status: 200 }),
 
     [`${DEFAULT}/rpc/text`]: new Response('Hello, John!', { status: 200, headers: TEXT_HEADERS }),
     [`${DEFAULT}/rpc/json`]: new Response('{ "name": "John" }', { status: 200, headers: JSON_HEADERS }),

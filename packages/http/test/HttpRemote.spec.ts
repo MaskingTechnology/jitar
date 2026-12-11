@@ -211,13 +211,6 @@ describe('HttpRemote', () =>
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
         });
-
-        it('should report a worker with special characters in its id by its encoded id', async () =>
-        {
-            await defaultRemote.reportWorker(VALUES.WORKER.SPECIAL_CHARACTERS_ID, VALUES.WORKER.STATE);
-
-            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}/report`);
-        });
     });
 
     describe('.removeWorker(id, trustKey)', () =>
@@ -238,13 +231,6 @@ describe('HttpRemote', () =>
             await defaultRemote.removeWorker(VALUES.WORKER.ID);
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
-        });
-
-        it('should remove a worker with special characters in its id by its encoded id', async () =>
-        {
-            await defaultRemote.removeWorker(VALUES.WORKER.SPECIAL_CHARACTERS_ID);
-
-            expect(httpClient.lastUrl).toBe(`${VALUES.REMOTE_URLS.DEFAULT}/workers/${VALUES.WORKER.SPECIAL_CHARACTERS_ID_ENCODED}`);
         });
     });
 

@@ -71,7 +71,7 @@ export const VALUES =
     FILE_CACHE_CONTROL: 'max-age=3600',
     RPC_CACHE_CONTROL: 'private, max-age=10',
     SECURITY_POLICY: "default-src 'self'",
-    API_SECURITY_POLICY: "default-src 'none'; frame-ancestors 'none'",
+    INFRA_SECURITY_POLICY: "default-src 'none'; frame-ancestors 'none'",
 
     // The hop-by-hop headers that fetch can send; it adds transfer-encoding itself for a stream body
     HOP_BY_HOP_HEADERS:

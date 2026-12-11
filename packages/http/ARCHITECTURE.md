@@ -68,7 +68,8 @@ flowchart LR
 ### Application concerns
 
 - Authentication, authorization, CSRF protection, rate limiting, trusting `x-forwarded-*` headers and **caching** belong to the application (see the root security boundary). Response headers set by the application through the Jitar model are its own choice.
-- Jitar does not cache RPC results by default: they get `Cache-Control: no-cache` (configurable with `rpcCacheControl`), so a browser or proxy never reuses a result without checking it first. An application that wants caching for a procedure sets its own `Cache-Control` header on the response (in middleware), which replaces the default. Health and worker responses get no cache control: they are meant for gateways, probes and monitoring, which don't cache, and a shared cache in front of them is a deployment concern.
+- Jitar does not cache RPC results by default: they get `Cache-Control: no-cache` (configurable with `rpcCacheControl`), so a browser or proxy never reuses a result without checking it first. An application that wants caching for a procedure sets its own `Cache-Control` header on the response (in middleware), which replaces the default. RPC results get no security policy either: what a result may load or run is the application's choice, so it sets its own `Content-Security-Policy` in middleware when it needs one.
+- Health and worker responses are Jitar's own, so Jitar decides their headers: `Cache-Control: no-cache`, so no cache in between serves a stale health or worker id (a worker removal gets none, because a `DELETE` response is never cached).
 - File responses are the application's pages, so their headers (content security policy, framing, referrer policy) depend on the application. Jitar sets only a default `Cache-Control: public, max-age=86400` (one day, configurable with `fileCacheControl`); file responses pass no middleware, so today only a proxy can set the others: the strategy is still open.
 - `Strict-Transport-Security` belongs to whatever terminates TLS, usually the proxy; CORS headers belong to the application (in middleware, answering the `OPTIONS` dry run).
 
@@ -187,8 +188,8 @@ flowchart LR
 | `POST /workers/:id/report`, `DELETE /workers/:id` | `server.reportWorker` / `removeWorker` | Trust key in `x-jitar-trust-key` |
 | any other request | `server.provide` | File serving; malformed percent-encoding → `InvalidPath` (400); decoded only here; asset list and root containment guarded downstream |
 
-- **Jitar headers** — `x-jitar-procedure-version` (request), `x-jitar-content-type` (response), `x-jitar-trust-key` (worker calls; name owned by `@jitar/services`).
-- **Path encoding** — fqn and filenames are encoded **per path segment** on the client, so slashes keep their meaning; the server decodes them again.
+- **Jitar headers** — `x-jitar-procedure-version` (request), `x-jitar-content-type` (RPC responses only), `x-jitar-trust-key` (worker calls; name owned by `@jitar/services`).
+- **Path encoding** — fqn and filenames are encoded **per path segment** on the client, so slashes keep their meaning; the server decodes them again. The worker id goes into the URL as is: the gateway generates it as a UUID.
 
 ## Flows
 
@@ -253,7 +254,7 @@ flowchart LR
 ```
 
 - `HttpServer` adapts Express → `Server`; `HttpRemote` adapts `Remote` → HTTP. Each private method does one step: `#extract…` (input), `#transform…` (output), `#create…` (build headers/objects).
-- Handlers stay thin: extract → (validate) → delegate to `Server` → transform.
+- Handlers stay thin: extract → (validate) → delegate to `Server` → set the default headers of the route → transform.
 
 ### Builder + injectable client
 
@@ -300,7 +301,7 @@ flowchart LR
     A["ServerResponse<br/>contentType: boolean<br/>result: true"] --> B["HttpServer<br/>content-type: text/plain<br/>x-jitar-content-type: boolean<br/>body: 'true'"] --> C["HttpRemote<br/>reads x-jitar-content-type<br/>(fallback content-type)"] --> D["result: true"]
 ```
 
-- Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified.
+- Server: `boolean`, `number`, `undefined`, `null` → `text/plain`; numbers/booleans stringified. Only RPC results get `x-jitar-content-type` (`#run` passes `serialized` to `#transformResponse`); health, worker and file responses carry only `content-type`, which the client falls back to.
 - Client: `undefined` / `null` / `json` / `boolean` / `number` restored by matching the media type of the header exactly against `ContentTypes` (parameters like a charset are ignored); anything else, look-alikes such as `application/nullable+json` included, is text.
 - `302 Found` is sent whenever the `ServerResponse` carries a `location` header.
 
@@ -341,7 +342,18 @@ flowchart TD
 - **Inbound** — request headers (lower-cased by Node.js) are forwarded to the `Server` (and possibly a remote worker), except `IgnoredHeaderKeys` (hop-by-hop headers, `content-length`, `accept-encoding`, `user-agent`), which would break `fetch` when forwarded, and `content-encoding`, because the body parser has already decoded the body. `host` is kept on purpose.
 - **Proxy awareness** — `proxied: true` (default) trusts the proxy's `x-forwarded-*` headers; `proxied: false` sets them from the socket. Trusting them is the application's responsibility (see the root security boundary).
 - **Peer responses** — `HttpRemote.run` drops the `MessageHeaderKeys` (hop-by-hop headers, `content-length`, `content-encoding`) and the content types (`content-type`, `x-jitar-content-type`) of a peer response: they describe the message between the services, not the result. Everything else (`location`, `set-cookie`, `cache-control`, application headers) is part of the result and travels on.
-- **Outbound** — every response gets `X-Content-Type-Options: nosniff` (body parser errors included); `X-Powered-By` is disabled. Jitar's own responses (RPC, health, workers, errors), which a browser never renders, also get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`: nothing in them may load or run, and no site may frame them. RPC results get a default `Cache-Control` of `rpcCacheControl` (`no-cache`), file responses one of `fileCacheControl` (`public, max-age=86400`). A header of the `ServerResponse` with the same name replaces these defaults. File responses get no security policy (see the application concerns). `HttpServer` never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
+- **Outbound** — every response gets `X-Content-Type-Options: nosniff` (body parser errors included); `X-Powered-By` is disabled. Each handler then sets the defaults of its route:
+
+| Response | `Content-Security-Policy` | `Cache-Control` |
+| --- | --- | --- |
+| health, add and report worker | `default-src 'none'; frame-ancestors 'none'` | `no-cache` |
+| remove worker | `default-src 'none'; frame-ancestors 'none'` | — |
+| errors | `default-src 'none'; frame-ancestors 'none'` | — |
+| RPC results | — (application) | `rpcCacheControl` (`no-cache`) |
+| files | — (application) | `fileCacheControl` (`public, max-age=86400`) |
+
+- The infrastructure policy (`HeaderValues.INFRA_SECURITY_POLICY`) is for responses a browser never renders: nothing in them may load or run, and no site may frame them. RPC results and files get none (see the application concerns).
+- `#transformResponse` sets the headers of the `ServerResponse` **after** the defaults, so one with the same name replaces them, and the status, `content-type` and `x-jitar-content-type` **after** those, so the application cannot change how the result is framed. It never sets a `MessageHeaderKeys` header from a `ServerResponse` (compared case-insensitively), so neither a peer nor application middleware can break the framing; every other header the application sets is its own choice.
 - **Known limitation: one value per header** — the Jitar header model is a `Map<string, string>`, so a peer response with several `set-cookie` headers keeps only the last one.
 
 ## Design decisions

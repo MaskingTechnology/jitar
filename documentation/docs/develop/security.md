@@ -152,10 +152,10 @@ So make sure one of these is true:
 Jitar adds a few security headers to its responses by itself:
 
 * every response gets `X-Content-Type-Options: nosniff`, so browsers never guess a different content type;
-* function results, errors and the health and worker responses get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Browsers never render these responses as a page, so nothing in them may load or run, and no other site may show them in a frame;
+* errors and the health and worker responses get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Browsers never render these responses as a page, so nothing in them may load or run, and no other site may show them in a frame;
 * function results get `Cache-Control: no-cache` by default (the `rpcCacheControl` option of the [http configuration](../deploy/http-configuration)), so a browser or proxy never reuses a result without checking it first.
 
-A function result is yours to change: a header you set on the response [in middleware](./middleware) replaces the default, for example `Cache-Control: no-store` for sensitive data.
+A function result is yours to change: a header you set on the response [in middleware](./middleware) replaces the default, for example `Cache-Control: no-store` for sensitive data. Jitar sets no `Content-Security-Policy` on function results, so set one in middleware if a result needs it.
 
 The application files (your pages, scripts and assets) get `Cache-Control: public, max-age=86400` by default (the `fileCacheControl` option of the [http configuration](../deploy/http-configuration)), and no other headers than `nosniff`. What else they need depends on your application, so set it at your proxy, for example a `Content-Security-Policy` for your pages.
 

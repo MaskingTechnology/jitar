@@ -509,45 +509,80 @@ describe('HttpServer', () =>
             expect(response.headers.get('x-powered-by')).toBeNull();
         });
 
-        it('should add the default and api headers to an error response', async () =>
+        it('should add the default and infra headers to an error response', async () =>
         {
             const response = await fetch(`${defaultUrl}/%`);
 
             expect(response.status).toBe(400);
             expect(response.headers.get('x-content-type-options')).toBe('nosniff');
-            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
         });
 
-        it('should add the default and api headers to a body parser error', async () =>
+        it('should add the default and infra headers to a body parser error', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/greet`, { method: 'POST', headers: JSON_HEADERS, body: '{ invalid' });
 
             expect(response.status).toBe(400);
             expect(response.headers.get('x-content-type-options')).toBe('nosniff');
-            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
         });
 
-        it('should add the api headers to an rpc result', async () =>
+        it('should add the infra headers to a health response', async () =>
         {
-            const response = await fetch(`${defaultUrl}/rpc/text`);
+            const response = await fetch(`${defaultUrl}/health`);
 
-            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
             expect(response.headers.get('cache-control')).toBe('no-cache');
         });
 
-        it('should add the api headers to a health response', async () =>
+        it('should add the infra headers to a health status response', async () =>
         {
             const response = await fetch(`${defaultUrl}/health/status`);
 
-            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
-            expect(response.headers.get('cache-control')).toBeNull();
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBe('no-cache');
         });
 
-        it('should add the api headers to a worker response', async () =>
+        it('should add the infra headers to an add worker response', async () =>
+        {
+            const body = JSON.stringify({ url: VALUES.WORKER.URL, procedureNames: VALUES.WORKER.PROCEDURE_NAMES });
+
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBe('no-cache');
+        });
+
+        it('should add the infra headers to a report worker response', async () =>
+        {
+            const body = JSON.stringify({ state: VALUES.WORKER.STATE });
+
+            const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBe('no-cache');
+        });
+
+        it('should add the infra security policy without cache control to a remove worker response', async () =>
         {
             const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}`, { method: 'DELETE' });
 
-            expect(response.headers.get('content-security-policy')).toBe(VALUES.API_SECURITY_POLICY);
+            expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBeNull();
+        });
+
+        it('should add the default cache control to an rpc result', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/text`);
+
+            expect(response.headers.get('cache-control')).toBe('no-cache');
+        });
+
+        it('should leave the security policy of an rpc result to the application', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/text`);
+
+            expect(response.headers.get('content-security-policy')).toBeNull();
         });
 
         it('should add the default cache control to a file', async () =>
@@ -592,11 +627,33 @@ describe('HttpServer', () =>
             expect(response.headers.get('cache-control')).toBe(VALUES.CACHE_CONTROL);
         });
 
-        it('should replace the default security policy of an rpc result with the one of the response', async () =>
+        it('should send the security policy of an rpc result set by the application', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/secured`);
 
             expect(response.headers.get('content-security-policy')).toBe(VALUES.SECURITY_POLICY);
+        });
+
+        it('should keep the content type of the result over the one set by the application', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/retyped`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(response.headers.get('x-jitar-content-type')).toBe('text/plain');
+        });
+
+        it('should not add the jitar content type to a health response', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/health/status`);
+
+            expect(response.headers.get('x-jitar-content-type')).toBeNull();
+        });
+
+        it('should not add the jitar content type to a file', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
+
+            expect(response.headers.get('x-jitar-content-type')).toBeNull();
         });
 
         it('should send a text result as is', async () =>

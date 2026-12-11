@@ -11,9 +11,20 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
 - **Throw, don't respond**: handlers throw and return their promise, so Express 5 passes every rejection on to the one error handler registered last. An unhandled rejection ends the Node.js process.
 - **Error responses leak nothing**: only messages of Jitar client errors (no `.status`, below 500) reach the client; everything else gets the `STATUS_CODES` text. Error responses are always `text/plain`, because a message can echo request input.
 - **Default response headers**: every response, error responses included, starts with `X-Content-Type-Options: nosniff`. Its middleware is registered before the body parsers, because Express skips it for a body parser error.
-- **API headers**: Jitar's own responses (RPC, health, workers, errors) get `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` through `#transformApiResponse` (errors in `#handleError`). RPC results also get the `rpcCacheControl` (default `no-cache`); health and worker responses get none, because their callers (gateways, probes, monitoring) don't cache. File responses get no security policy (they are the application's pages), only the `fileCacheControl` (default `public, max-age=86400`). These are defaults only: a header of the `ServerResponse` with the same name replaces them (Node.js compares header names case-insensitively).
+- **Headers per route**: each handler sets its own default headers before `#transformResponse`:
+
+  | Response | `Content-Security-Policy` | `Cache-Control` |
+  | --- | --- | --- |
+  | health, add and report worker | `INFRA_SECURITY_POLICY` | `no-cache` |
+  | remove worker | `INFRA_SECURITY_POLICY` | none (a `DELETE` response is never cached) |
+  | errors (`#handleError`) | `INFRA_SECURITY_POLICY` | none |
+  | RPC results | none (the application's choice) | `rpcCacheControl` (default `no-cache`) |
+  | files | none (the application's pages) | `fileCacheControl` (default `public, max-age=86400`) |
+
+  `INFRA_SECURITY_POLICY` is `default-src 'none'; frame-ancestors 'none'`. These are defaults only: `#transformResponse` sets the headers of the `ServerResponse` next, so one with the same name replaces them (Node.js compares header names case-insensitively). It sets the status and `content-type` after them, so the application cannot change the content type.
+- **`x-jitar-content-type` only on RPC results**: `#run` passes `serialized = true` to `#transformResponse`, the only caller that does. Health, worker and file responses carry only `content-type`, which `HttpRemote` falls back to.
 - **`HEAD /rpc/*procedure` is a dry run, registered before GET**: Express otherwise routes HEAD to the GET handler and runs the procedure.
-- **Encode per path segment**: `HttpRemote` URL-encodes each segment of an fqn or filename and the worker id, so slashes keep their meaning.
+- **Encode per path segment**: `HttpRemote` URL-encodes each segment of an fqn or filename, so slashes keep their meaning. The worker id goes into the URL as is: the gateway generates it as a UUID (`IdGenerator` of `@jitar/services`).
 - **`IgnoredHeaderKeys`** extends `MessageHeaderKeys` with the headers `fetch` sets itself (`accept-encoding`, `user-agent`, `expect`): together the headers that make `fetch` reject a forwarded request, plus `content-encoding`: the body parser has already decoded the body, so forwarding it would make the worker decode the plain body again. `host` is kept on purpose: procedures may read it, and `fetch` replaces it. It is typed `readonly string[]` (not `as const`), so `includes` accepts any header name.
 - **`MessageHeaderKeys`** holds the headers of a single HTTP message (hop-by-hop, `content-length`, `content-encoding`). `HttpRemote.run` drops them (and both content types) from a peer response, and `HttpServer` never sets them from a `ServerResponse`. Typed `readonly string[]`, like `IgnoredHeaderKeys`.
 - **Trust key in the header**: every worker call (add, report, remove) sends the trust key in `x-jitar-trust-key`, never in the body. The header name comes from `HeaderKeys` of `@jitar/services`, which owns it.
@@ -34,5 +45,5 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
 
 - **`HttpRemote.spec.ts`** uses `TestHttpClient`, which returns a clone of the predefined `Response` per URL (a body can only be read once; see `httpResponses.fixture.ts`) and records `lastUrl` and `lastOptions`.
 - **`HttpServer.spec.ts`** runs over real HTTP: each server listens on its own fixed port (`VALUES.PORTS`) and wraps a `MemoryServer`. Send requests with `fetch` and check both `lastRequest` on the `MemoryServer` and the HTTP response.
-- **`MemoryServer`** returns canned `ServerResponse`s (`serverResponses.fixture.ts`, run responses selected by fqn). It throws for the `FAILING_WORKER` values to reach the error handler (the real `Server` never throws), fails `start`/`stop` when constructed with `{ start: true }` / `{ stop: true }`, and takes a start delay as second argument. Like the real `Server`, it ignores a stop until started. It releases the runtime globals after construction, so several servers fit in one process.
+- **`MemoryServer`** returns canned `ServerResponse`s (`serverResponses.fixture.ts`, run responses selected by fqn, `VALUES.FILENAMES.CACHED` gets a file with its own `Cache-Control`). It throws for the `FAILING_WORKER` values to reach the error handler (the real `Server` never throws), fails `start`/`stop` when constructed with `{ start: true }` / `{ stop: true }`, and takes a start delay as second argument. Like the real `Server`, it ignores a stop until started. It releases the runtime globals after construction, so several servers fit in one process.
 - `HttpRemoteBuilder` and `FetchHttpClient` are not tested: they only delegate.

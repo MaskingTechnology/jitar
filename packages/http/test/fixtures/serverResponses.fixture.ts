@@ -28,6 +28,7 @@ export const SERVER_RESPONSES =
         redirect: createResponse(undefined, 'application/undefined', { location: VALUES.REDIRECT_LOCATION }),
         cached: createResponse('Hello, John!', 'text/plain', { 'Cache-Control': VALUES.CACHE_CONTROL }),
         secured: createResponse('Hello, John!', 'text/plain', { 'Content-Security-Policy': VALUES.SECURITY_POLICY }),
+        retyped: createResponse('Hello, John!', 'text/plain', { 'Content-Type': VALUES.CONTENT_TYPES.HTML }),
         messageHeaders: createResponse('Hello, John!', 'text/plain', VALUES.MESSAGE_HEADERS)
     } as Record<string, ServerResponse>
 };
