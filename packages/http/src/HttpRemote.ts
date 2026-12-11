@@ -1,22 +1,26 @@
 
-import { ErrorConverter, Request, Response as ResultResponse } from '@jitar/execution';
-import { AddWorkerRequest } from '@jitar/runtime';
+import { ErrorConverter, type Request, Response as ResultResponse, RunModes } from '@jitar/execution';
+import { ContentTypes } from '@jitar/runtime';
 import type { Remote, State } from '@jitar/services';
 import { File } from '@jitar/sourcing';
-import { Validator } from '@jitar/validation';
 
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
+import MessageHeaderKeys from './definitions/MessageHeaderKeys';
+
+import InvalidHealth from './errors/InvalidHealth';
 import InvalidWorkerId from './errors/InvalidWorkerId';
+
 import type HttpClient from './interfaces/HttpClient';
+
+const MEDIA_TYPE_PATTERN = /^[\w!#$%&'*+.^`|~-]+\/[\w!#$%&'*+.^`|~-]+(\s*;.*)?$/;
 
 export default class HttpRemote implements Remote
 {
     readonly #url: string;
     readonly #httpClient: HttpClient;
-    
+
     readonly #errorConverter = new ErrorConverter();
-    readonly #validator = new Validator();
 
     constructor(url: string, httpClient: HttpClient)
     {
@@ -24,23 +28,24 @@ export default class HttpRemote implements Remote
         this.#httpClient = httpClient;
     }
 
-    connect(): Promise<void>
+    async connect(): Promise<void>
     {
-        return Promise.resolve();
+        return;
     }
 
-    disconnect(): Promise<void>
+    async disconnect(): Promise<void>
     {
-        return Promise.resolve();
+        return;
     }
 
     async provide(filename: string): Promise<File>
     {
-        const remoteUrl = `${this.#url}/${filename}`;
+        const path = this.#encodePath(filename);
+        const remoteUrl = `${this.#url}/${path}`;
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
-        const type = response.headers.get(HeaderKeys.CONTENT_TYPE) ?? HeaderValues.APPLICATION_STREAM;
+        const type = this.#extractFileType(response);
         const result = await response.arrayBuffer();
         const content = Buffer.from(result);
 
@@ -64,7 +69,7 @@ export default class HttpRemote implements Remote
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
-        const health = await response.json();
+        const health = await this.#parseHealthResponse(response);
 
         return new Map(Object.entries(health));
     }
@@ -72,36 +77,17 @@ export default class HttpRemote implements Remote
     async addWorker(url: string, procedureNames: string[], trustKey?: string): Promise<string>
     {
         const remoteUrl = `${this.#url}/workers`;
-        const body: AddWorkerRequest = { url, procedureNames, trustKey };
+        const body = { url, procedureNames };
         const options =
         {
             method: 'POST',
-            headers: { 'Content-Type': HeaderValues.APPLICATION_JSON },
+            headers: this.#createWorkerHeaders(trustKey),
             body: JSON.stringify(body)
         };
 
         const response = await this.#callRemote(remoteUrl, options);
 
-        const contentType = response.headers.get(HeaderKeys.CONTENT_TYPE);
-
-        if (contentType === null || contentType.includes(HeaderValues.APPLICATION_JSON) === false)
-        {
-            throw new InvalidWorkerId();
-        }
-
-        const result = await response.json();
-
-        const validation = this.#validator.validate(result,
-        {
-            id: { type: 'string', required: true }
-        });
-
-        if (validation.valid === false)
-        {
-            throw new InvalidWorkerId();
-        }
-
-        return result.id;
+        return this.#parseWorkerId(response);
     }
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
@@ -132,38 +118,45 @@ export default class HttpRemote implements Remote
 
     async run(request: Request): Promise<ResultResponse>
     {
-        request.setHeader(HeaderKeys.CONTENT_TYPE, HeaderValues.APPLICATION_JSON);
+        const fqn = this.#encodePath(request.fqn);
+        const remoteUrl = `${this.#url}/rpc/${fqn}`;
 
-        const argsObject = Object.fromEntries(request.args);
-        const headersObject = Object.fromEntries(request.headers);
-
-        const versionString = request.version.toString();
-        headersObject[HeaderKeys.JITAR_PROCEDURE_VERSION] = versionString;
-
-        const remoteUrl = `${this.#url}/rpc/${request.fqn}`;
-        const body = await this.#createRequestBody(argsObject);
-        const options =
+        const headers =
         {
-            method: 'POST',
-            redirect: 'manual',
-            headers: headersObject,
-            body: body
+            ...Object.fromEntries(request.headers),
+            [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON,
+            [HeaderKeys.JITAR_PROCEDURE_VERSION]: request.version.toString()
         };
 
-        const response = await this.#callRemote(remoteUrl, options, false);
+        const method = this.#getRunMethod(request);
+        const body = JSON.stringify(Object.fromEntries(request.args));
+        const options: RequestInit = { method, redirect: 'manual', headers, body };
+
+        const response = await this.#httpClient.execute(remoteUrl, options);
         const status = response.status;
 
         const result = await this.#getResponseResult(response);
-        const headers = this.#createResponseHeaders(response);
+        const resultHeaders = this.#createResponseHeaders(response);
 
-        return new ResultResponse(status, result, headers);
+        return new ResultResponse(status, result, resultHeaders);
     }
 
-    async #callRemote(remoteUrl: string, options: object, throwOnError = true): Promise<Response>
+    #encodePath(path: string): string
+    {
+        return path.split('/').map(segment => encodeURIComponent(segment)).join('/');
+    }
+
+    #getRunMethod(request: Request): string
+    {
+        // The server runs an OPTIONS request with body arguments as a dry run, so the mode survives every hop
+        return request.mode === RunModes.DRY ? 'OPTIONS' : 'POST';
+    }
+
+    async #callRemote(remoteUrl: string, options: RequestInit): Promise<Response>
     {
         const response = await this.#httpClient.execute(remoteUrl, options);
 
-        if (throwOnError && this.#isErrorResponse(response))
+        if (this.#isErrorResponse(response))
         {
             const result = await this.#getResponseResult(response);
 
@@ -173,11 +166,54 @@ export default class HttpRemote implements Remote
         return response;
     }
 
+    #extractFileType(response: Response): string
+    {
+        const type = response.headers.get(HeaderKeys.CONTENT_TYPE);
+
+        return type !== null && MEDIA_TYPE_PATTERN.test(type)
+            ? type
+            : HeaderValues.APPLICATION_STREAM;
+    }
+
+    async #parseHealthResponse(response: Response): Promise<Record<string, boolean>>
+    {
+        const health: unknown = await response.json().catch(() => undefined);
+
+        if (this.#isHealthRecord(health) === false)
+        {
+            throw new InvalidHealth();
+        }
+
+        return health;
+    }
+
+    #isHealthRecord(value: unknown): value is Record<string, boolean>
+    {
+        if (typeof value !== 'object' || value === null || Array.isArray(value))
+        {
+            return false;
+        }
+
+        return Object.values(value).every(healthy => typeof healthy === 'boolean');
+    }
+
+    async #parseWorkerId(response: Response): Promise<string>
+    {
+        const result: { id?: unknown } | null | undefined = await response.json().catch(() => undefined);
+        const id = result?.id;
+
+        if (typeof id !== 'string')
+        {
+            throw new InvalidWorkerId();
+        }
+
+        return id;
+    }
+
     #createWorkerHeaders(trustKey?: string): Record<string, string>
     {
         const headers: Record<string, string> = { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON };
 
-        // A DELETE request has no body, so the trust key travels as a header for both calls
         if (trustKey !== undefined)
         {
             headers[HeaderKeys.JITAR_TRUST_KEY] = trustKey;
@@ -191,55 +227,42 @@ export default class HttpRemote implements Remote
         return response.status < 200 || response.status > 399;
     }
 
-    async #createRequestBody(body: unknown): Promise<string>
+    async #getResponseResult(response: Response): Promise<unknown>
     {
-        return JSON.stringify(body);
+        const contentType = this.#extractResultType(response);
+
+        switch (contentType)
+        {
+            case ContentTypes.UNDEFINED: return undefined;
+            case ContentTypes.NULL: return null;
+            case ContentTypes.JSON: return response.json();
+            case ContentTypes.BOOLEAN: return await response.text() === 'true';
+            case ContentTypes.NUMBER:
+                return Number(await response.text());
+        }
+
+        return response.text();
     }
 
-    async #getResponseResult(response: Response): Promise<unknown>
+    #extractResultType(response: Response): string | undefined
     {
         const contentType = response.headers.get(HeaderKeys.JITAR_CONTENT_TYPE)
                          ?? response.headers.get(HeaderKeys.CONTENT_TYPE);
 
-        if (contentType?.includes('undefined'))
-        {
-            return undefined;
-        }
-
-        if (contentType?.includes('null'))
-        {
-            return null;
-        }
-
-        if (contentType?.includes('json'))
-        {
-            return response.json();
-        }
-
-        const content = await response.text();
-
-        if (contentType?.includes('boolean'))
-        {
-            return content === 'true';
-        }
-
-        if (contentType?.includes('number'))
-        {
-            return Number(content);
-        }
-
-        return content;
+        return contentType?.split(';')[0].trim().toLowerCase();
     }
 
     #createResponseHeaders(response: Response): Map<string, string>
     {
-        const headers = new Map();
+        const headers = [...response.headers].filter(([key]) => this.#isTransportHeader(key) === false);
 
-        for (const [name, value] of response.headers)
-        {
-            headers.set(name, value);
-        }
+        return new Map(headers);
+    }
 
-        return headers;
+    #isTransportHeader(key: string): boolean
+    {
+        return MessageHeaderKeys.includes(key)
+            || key === HeaderKeys.CONTENT_TYPE
+            || key === HeaderKeys.JITAR_CONTENT_TYPE;
     }
 }

@@ -45,6 +45,15 @@ When working within a specific package under `packages/*`, refer to:
   - Adhere strictly to the naming conventions and code structure outlined in `CODING_STANDARDS.md`.
   - Do not deviate from established design patterns without explicit instruction.
 
+## Security Boundary
+
+Jitar is a lightweight runtime: it secures **itself**, and the applications it runs secure **themselves**.
+
+- **Jitar's responsibility:** everything Jitar exposes or decides on its own: the worker and repository endpoints, trust keys and access levels (public / protected), path handling for files, and what internal details reach a client in errors and logs.
+- **The application's responsibility:** everything that depends on what the application does: authentication and authorization (in middleware), CSRF protection for cookie-based sessions, rate limiting, and trusting the `x-forwarded-*` headers (only behind a proxy that sets them).
+
+Apply this when designing, implementing or reviewing: a `SEC` finding is about Jitar's own responsibility. An application concern gets a documentation entry in `documentation/docs/develop/security.md` instead, so users know what to protect themselves.
+
 ## Linting & Code Quality
 
 - **Configuration:** Source of truth is defined in the root `eslint.config.mjs`.

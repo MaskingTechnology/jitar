@@ -1,33 +1,57 @@
 
-import express, { Express, NextFunction, Request, Response } from 'express';
-import { Server as Http } from 'node:http';
+import { once } from 'node:events';
+import { type Server as Http, STATUS_CODES, validateHeaderValue } from 'node:http';
 
-import { RunModes } from '@jitar/execution';
-import { ContentTypes, Server, ServerResponse } from '@jitar/runtime';
-import { Validator } from '@jitar/validation';
+import express, { type Express, type NextFunction, type Request as ExpressRequest, type Response as ExpressResponse } from 'express';
+
+import { ErrorConverter, type RunMode, RunModes } from '@jitar/execution';
+import { ContentTypes, type Server as JitarServer, type ServerResponse as JitarServerResponse } from '@jitar/runtime';
+import { type ValidationScheme, Validator } from '@jitar/validation';
 
 import Defaults from './definitions/Defaults';
 import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
-import { type HttpConfiguration } from './definitions/HttpConfiguration';
 import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
+import MessageHeaderKeys from './definitions/MessageHeaderKeys';
+import StatusCodes from './definitions/StatusCodes';
+
+import HttpServerRestartNotSupported from './errors/HttpServerRestartNotSupported';
+import InvalidPath from './errors/InvalidPath';
+import InvalidWorkerRequest from './errors/InvalidWorkerRequest';
+import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
+import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
+
+import type HttpConfiguration from './types/HttpConfiguration';
+
+const FALLBACK_ERROR_MESSAGE = 'Server error';
 
 export default class HttpServer
 {
-    readonly #server: Server;
+    readonly #server: JitarServer;
     readonly #port: string;
     readonly #app: Express;
     readonly #proxied: boolean;
+    readonly #fileCacheControl: string;
+    readonly #rpcCacheControl: string;
+
     #http?: Http;
+    #pendingStart?: Promise<void>;
+    #stopping?: Promise<void>;
 
     readonly #validator = new Validator();
+    readonly #errorConverter = new ErrorConverter();
 
-    constructor(server: Server, configuration: HttpConfiguration)
+    constructor(server: JitarServer, configuration: HttpConfiguration)
     {
         this.#port = configuration.port ?? Defaults.PORT_NUMBER;
         this.#proxied = configuration.proxied ?? Defaults.PROXIED;
+        this.#fileCacheControl = configuration.fileCacheControl ?? Defaults.FILE_CACHE_CONTROL;
+        this.#rpcCacheControl = configuration.rpcCacheControl ?? Defaults.RPC_CACHE_CONTROL;
 
         const bodyLimit = configuration.bodyLimit ?? Defaults.BODY_LIMIT;
+
+        validateHeaderValue(HeaderKeys.CACHE_CONTROL, this.#fileCacheControl);
+        validateHeaderValue(HeaderKeys.CACHE_CONTROL, this.#rpcCacheControl);
 
         this.#server = server;
         this.#app = express();
@@ -36,337 +60,385 @@ export default class HttpServer
         this.#setupRoutes();
     }
 
-    async start(): Promise<void>
+    start(): Promise<void>
     {
-        await this.#server.start();
+        this.#pendingStart ??= this.#start().finally(() => { this.#pendingStart = undefined; });
 
-        return this.#startHttp();
+        return this.#pendingStart;
     }
 
-    async stop(): Promise<void>
+    stop(): Promise<void>
     {
-        await this.#stopHttp();
+        // The lifecycle is one-shot, like the one of the server: the first stop is final
+        this.#stopping ??= this.#stop();
 
-        return this.#server.stop();
+        return this.#stopping;
     }
 
     #setupExpress(bodyLimit: number): void
     {
-        this.#app.use(express.json({ limit: bodyLimit }));
-        this.#app.use(express.urlencoded({ extended: false }));
-        this.#app.use(this.#addDefaultHeaders.bind(this));
-
         this.#app.disable(HeaderKeys.POWERED_BY);
+
+        this.#app.use((_$0, response, next) => this.#addDefaultHeaders(response, next));
+
+        this.#app.use(express.json({ limit: bodyLimit }));
+        this.#app.use(express.urlencoded({ extended: false, limit: bodyLimit }));
     }
 
     #setupRoutes(): void
     {
-        this.#app.get('/health', (request, response) => { this.#getHealth(request, response); });
-        this.#app.get('/health/status', (request, response) => { this.#isHealthy(request, response); });
+        this.#app.get('/health', (_$1, response) => this.#getHealth(response));
+        this.#app.get('/health/status', (_$2, response) => this.#isHealthy(response));
 
-        this.#app.get('/rpc/*procedure', (request, response) => { this.#runGet(request, response); });
-        this.#app.post('/rpc/*procedure', (request, response) => { this.#runPost(request, response); });
-        this.#app.options('/rpc/*procedure', (request, response) => { this.#runOptions(request, response); });
+        this.#app.head('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractQueryArguments(request), RunModes.DRY));
+        this.#app.get('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractQueryArguments(request), RunModes.NORMAL));
+        this.#app.post('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.NORMAL));
+        this.#app.options('/rpc/*procedure', (request, response) => this.#run(request, response, this.#extractBodyArguments(request), RunModes.DRY));
 
-        this.#app.post('/workers', (request, response) => { this.#addWorker(request, response); });
-        this.#app.post('/workers/:id/report', (request, response) => { this.#reportWorker(request, response); });
-        this.#app.delete('/workers/:id', (request, response) => { this.#removeWorker(request, response); });
+        this.#app.post('/workers', (request, response) => this.#addWorker(request, response));
+        this.#app.post('/workers/:id/report', (request, response) => this.#reportWorker(request, response));
+        this.#app.delete('/workers/:id', (request, response) => this.#removeWorker(request, response));
 
-        this.#app.use((request, response) => { this.#provide(request, response); });
+        this.#app.use((request, response) => this.#provide(request, response));
+
+        this.#app.use((error: unknown, _$4: ExpressRequest, response: ExpressResponse, next: NextFunction) => this.#handleError(error, response, next));
     }
 
-    #startHttp(): Promise<void>
+    async #start(): Promise<void>
+    {
+        if (this.#stopping !== undefined)
+        {
+            throw new HttpServerRestartNotSupported();
+        }
+
+        try
+        {
+            await this.#server.start();
+
+            await this.#startHttp();
+        }
+        catch (error: unknown)
+        {
+            await this.#rollBackStart();
+
+            throw new StartingHttpServerFailed(error);
+        }
+    }
+
+    async #startHttp(): Promise<void>
     {
         if (this.#http !== undefined)
         {
-            return Promise.resolve();
+            return;
         }
 
-        return new Promise((resolve, reject) => 
-        {
-            this.#http = this.#app.listen(this.#port, reject);
+        const http = this.#app.listen(this.#port);
 
-            resolve();
-        });
+        await once(http, 'listening');
+
+        this.#http = http;
     }
 
-    #stopHttp(): Promise<void>
+    async #rollBackStart(): Promise<void>
+    {
+        // Best effort: the error that made the start fail is the one that gets reported.
+        return await this.#server.stop().catch(() => undefined);
+    }
+
+    async #stop(): Promise<void>
+    {
+        await this.#pendingStart?.catch(() => undefined);
+
+        try
+        {
+            await this.#stopHttp();
+            await this.#server.stop();
+        }
+        catch (error: unknown)
+        {
+            throw new StoppingHttpServerFailed(error);
+        }
+    }
+
+    async #stopHttp(): Promise<void>
     {
         if (this.#http === undefined)
         {
-            return Promise.resolve();
+            return;
         }
 
-        return new Promise(resolve => { this.#http!.close(() => resolve()); });
+        const http = this.#http;
+
+        this.#http = undefined;
+
+        await once(http.close(), 'close');
     }
 
-    #addDefaultHeaders(request: Request, response: Response, next: NextFunction): void
+    #addDefaultHeaders(expressResponse: ExpressResponse, next: NextFunction): void
     {
-        response.setHeader(HeaderKeys.CONTENT_TYPE_OPTIONS, HeaderValues.NO_SNIFF);
+        expressResponse.setHeader(HeaderKeys.CONTENT_TYPE_OPTIONS, HeaderValues.NO_SNIFF);
 
-        return next();
+        next();
     }
 
-    async #getHealth(request: Request, response: Response): Promise<Response>
+    async #getHealth(expressResponse: ExpressResponse): Promise<ExpressResponse>
     {
         const serverResponse = await this.#server.getHealth();
 
-        return this.#transformResponse(response, serverResponse);
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, HeaderValues.NO_CACHE);
+
+        return this.#transformResponse(expressResponse, serverResponse);
     }
 
-    async #isHealthy(request: Request, response: Response): Promise<Response>
+    async #isHealthy(expressResponse: ExpressResponse): Promise<ExpressResponse>
     {
         const serverResponse = await this.#server.isHealthy();
 
-        return this.#transformResponse(response, serverResponse);
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, HeaderValues.NO_CACHE);
+
+        return this.#transformResponse(expressResponse, serverResponse);
     }
 
-    async #runGet(request: Request, response: Response): Promise<Response>
+    async #run(expressRequest: ExpressRequest, expressResponse: ExpressResponse, args: Record<string, unknown>, mode: RunMode): Promise<ExpressResponse>
     {
-        const fqn = this.#extractFqn(request);
-        const version = this.#extractVersion(request);
-        const args = this.#extractQueryArguments(request);
-        const headers = this.#extractHeaders(request);
-        const mode = RunModes.NORMAL;
+        const fqn = this.#extractFqn(expressRequest);
+        const version = this.#extractVersion(expressRequest);
+        const headers = this.#extractHeaders(expressRequest);
 
         const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
+        const cacheControl = this.#getRpcCacheControl(serverResponse);
 
-        return this.#transformResponse(response, serverResponse);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, cacheControl);
+
+        return this.#transformResponse(expressResponse, serverResponse, true);
     }
 
-    async #runPost(request: Request, response: Response): Promise<Response>
+    async #addWorker(expressRequest: ExpressRequest, expressResponse: ExpressResponse): Promise<ExpressResponse>
     {
-        const fqn = this.#extractFqn(request);
-        const version = this.#extractVersion(request);
-        const args = this.#extractBodyArguments(request);
-        const headers = this.#extractHeaders(request);
-        const mode = RunModes.NORMAL;
+        const args = this.#extractBodyArguments(expressRequest);
 
-        const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
-
-        return this.#transformResponse(response, serverResponse);
-    }
-
-    async #runOptions(request: Request, response: Response): Promise<Response>
-    {
-        // Perform a dry run
-
-        const fqn = this.#extractFqn(request);
-        const version = this.#extractVersion(request);
-        const args = this.#extractBodyArguments(request);
-        const headers = this.#extractHeaders(request);
-        const mode = RunModes.DRY;
-
-        const serverResponse = await this.#server.run({ fqn, version, args, headers, mode });
-
-        return this.#transformResponse(response, serverResponse);
-    }
-
-    async #addWorker(request: Request, response: Response): Promise<Response>
-    {
-        const args = this.#extractBodyArguments(request);
-
-        const validation = this.#validator.validate(args,
+        this.#validateWorkerRequest(args,
         {
             url: { type: 'url', required: true },
-            procedureNames: { type: 'list', required: true, items: { type: 'string' } },
-            trustKey: { type: 'string', required: false }
+            procedureNames: { type: 'list', required: true, items: { type: 'string' } }
         });
-
-        if (validation.valid === false)
-        {
-            return response.status(400).send(validation.errors.join('\n'));
-        }
 
         const url = args.url as string;
         const procedureNames = args.procedureNames as string[];
-        const trustKey = args.trustKey as string | undefined;
+        const trustKey = expressRequest.get(HeaderKeys.JITAR_TRUST_KEY);
 
-        try
-        {
-            const serverResponse = await this.#server.addWorker({ url, procedureNames, trustKey });
+        const serverResponse = await this.#server.addWorker({ url, procedureNames, trustKey });
 
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, HeaderValues.NO_CACHE);
 
-            return response.status(500).send(message);
-        }
+        return this.#transformResponse(expressResponse, serverResponse);
     }
 
-    async #reportWorker(request: Request, response: Response): Promise<Response>
+    async #reportWorker(expressRequest: ExpressRequest, expressResponse: ExpressResponse): Promise<ExpressResponse>
     {
-        const args =
-        {
-            id: request.params.id,
-            state: request.body.state,
-            trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY]
-        };
+        const id = expressRequest.params.id as string;
+        const state = expressRequest.body?.state;
+        const trustKey = expressRequest.get(HeaderKeys.JITAR_TRUST_KEY);
 
-        const validation = this.#validator.validate(args,
-        {
-            id: { type: 'string', required: true },
-            state: { type: 'string', required: true },
-            trustKey: { type: 'string', required: false }
-        });
+        this.#validateWorkerRequest({ state }, { state: { type: 'string', required: true } });
+
+        const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
+
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, HeaderValues.NO_CACHE);
+
+        return this.#transformResponse(expressResponse, serverResponse);
+    }
+
+    async #removeWorker(expressRequest: ExpressRequest, expressResponse: ExpressResponse): Promise<ExpressResponse>
+    {
+        const id = expressRequest.params.id as string;
+        const trustKey = expressRequest.get(HeaderKeys.JITAR_TRUST_KEY);
+
+        const serverResponse = await this.#server.removeWorker({ id, trustKey });
+
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+
+        return this.#transformResponse(expressResponse, serverResponse);
+    }
+
+    #validateWorkerRequest(args: Record<string, unknown>, scheme: ValidationScheme): void
+    {
+        const validation = this.#validator.validate(args, scheme);
 
         if (validation.valid === false)
         {
-            return response.status(400).send(validation.errors.join('\n'));
-        }
-
-        const id = args.id as string;
-        const state = args.state as string;
-        const trustKey = args.trustKey as string | undefined;
-
-        try
-        {
-            const serverResponse = await this.#server.reportWorker({ id, state, trustKey });
-
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
-
-            return response.status(500).send(message);
+            throw new InvalidWorkerRequest(validation);
         }
     }
 
-    async #removeWorker(request: Request, response: Response): Promise<Response>
+    async #provide(expressRequest: ExpressRequest, expressResponse: ExpressResponse): Promise<ExpressResponse>
     {
-        const args = { id: request.params.id, trustKey: request.headers[HeaderKeys.JITAR_TRUST_KEY] };
-
-        const validation = this.#validator.validate(args,
-        {
-            id: { type: 'string', required: true },
-            trustKey: { type: 'string', required: false }
-        });
-
-        if (validation.valid === false)
-        {
-            return response.status(400).send(validation.errors.join('\n'));
-        }
-
-        const id = args.id as string;
-        const trustKey = args.trustKey as string | undefined;
-
-        try
-        {
-            const serverResponse = await this.#server.removeWorker({ id, trustKey });
-
-            return this.#transformResponse(response, serverResponse);
-        }
-        catch (error: unknown)
-        {
-            const message = error instanceof Error ? error.message : 'Server error';
-
-            return response.status(500).send(message);
-        }
-    }
-
-    async #provide(request: Request, response: Response): Promise<Response>
-    {
-        const path = request.path.substring(1).trim();
-        const filename = decodeURIComponent(path);
+        const path = expressRequest.path.substring(1).trim();
+        const filename = this.#decodePath(path);
 
         const serverResponse = await this.#server.provide({ filename });
+        const cacheControl = this.#getFileCacheControl(serverResponse);
 
-        return this.#transformResponse(response, serverResponse);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, cacheControl);
+
+        return this.#transformResponse(expressResponse, serverResponse);
     }
 
-    #extractFqn(request: Request): string
+    #extractFqn(expressRequest: ExpressRequest): string
     {
-        const decodedFqn = decodeURIComponent(request.path.trim());
+        const segments = expressRequest.params.procedure as string[];
 
-        return decodedFqn.substring(5).trim();
+        return segments.join('/').trim();
     }
 
-    #extractVersion(request: Request): string | undefined
+    #extractVersion(expressRequest: ExpressRequest): string | undefined
     {
-        const versionString = request.headers[HeaderKeys.JITAR_PROCEDURE_VERSION];
-
-        return Array.isArray(versionString) ? versionString[0] : versionString;
+        return expressRequest.get(HeaderKeys.JITAR_PROCEDURE_VERSION);
     }
 
-    #extractQueryArguments(request: Request): Record<string, unknown>
+    #extractQueryArguments(expressRequest: ExpressRequest): Record<string, unknown>
     {
-        const args: Record<string, unknown> = {};
+        return { ...expressRequest.query };
+    }
 
-        for (const [key, value] of Object.entries(request.query))
+    #extractBodyArguments(expressRequest: ExpressRequest): Record<string, unknown>
+    {
+        return expressRequest.body ?? {};
+    }
+
+    #decodePath(path: string): string
+    {
+        try
         {
-            args[key] = value;
+            return decodeURIComponent(path);
+        }
+        catch
+        {
+            throw new InvalidPath(path);
+        }
+    }
+
+    #getRpcCacheControl(serverResponse: JitarServerResponse): string
+    {
+        return this.#isErrorStatus(serverResponse.status)
+            ? HeaderValues.NO_STORE
+            : this.#rpcCacheControl;
+    }
+
+    #getFileCacheControl(serverResponse: JitarServerResponse): string
+    {
+        return this.#isErrorStatus(serverResponse.status)
+            ? HeaderValues.NO_STORE
+            : this.#fileCacheControl;
+    }
+
+    #handleError(error: unknown, expressResponse: ExpressResponse, next: NextFunction): void
+    {
+        if (expressResponse.headersSent)
+        {
+            return next(error);
         }
 
-        return args;
+        const status = this.#getErrorStatus(error);
+        const message = this.#getErrorMessage(error, status);
+
+        expressResponse.removeHeader(HeaderKeys.JITAR_CONTENT_TYPE);
+        expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
+        expressResponse.status(status).type(ContentTypes.TEXT).send(message);
     }
 
-    #extractBodyArguments(request: Request): Record<string, unknown>
+    #getErrorStatus(error: unknown): number
     {
-        return request.body;
+        if (this.#hasStatus(error))
+        {
+            return error.status;
+        }
+
+        return this.#errorConverter.toStatus(error);
     }
 
-    #extractHeaders(request: Request): Record<string, string>
+    #getErrorMessage(error: unknown, status: number): string
+    {
+        if (error instanceof Error && this.#hasStatus(error) === false && status < 500)
+        {
+            return error.message;
+        }
+
+        return STATUS_CODES[status] ?? FALLBACK_ERROR_MESSAGE;
+    }
+
+    #hasStatus(error: unknown): error is Error & { status: number }
+    {
+        return error instanceof Error && 'status' in error && typeof error.status === 'number';
+    }
+
+    #isErrorStatus(status: number): boolean
+    {
+        return status > 399;
+    }
+
+    #extractHeaders(expressRequest: ExpressRequest): Record<string, string>
     {
         const headers: Record<string, string> = {};
 
-        for (const [key, value] of Object.entries(request.headers))
+        for (const [key, value] of Object.entries(expressRequest.headers))
         {
-            if (value === undefined) continue;
-
-            const lowerKey = key.toLowerCase();
-            const stringValue = value.toString();
-
-            if (IgnoredHeaderKeys.includes(lowerKey))
+            if (value === undefined || IgnoredHeaderKeys.includes(key))
             {
                 continue;
             }
 
-            headers[lowerKey] = stringValue;
+            headers[key] = value.toString();
         }
 
         if (this.#proxied === false)
         {
-            headers[HeaderKeys.X_FORWARDED_PROTO] = request.protocol;
-            headers[HeaderKeys.X_FORWARDED_HOST] = request.host;
-            headers[HeaderKeys.X_FORWARDED_FOR] = request.ip!;
+            headers[HeaderKeys.X_FORWARDED_PROTO] = expressRequest.protocol;
+            headers[HeaderKeys.X_FORWARDED_HOST] = expressRequest.host;
+            headers[HeaderKeys.X_FORWARDED_FOR] = expressRequest.ip ?? '';
         }
 
         return headers;
     }
 
-    #transformResponse(response: Response, serverResponse: ServerResponse): Response
+    #transformResponse(expressResponse: ExpressResponse, serverResponse: JitarServerResponse, serialized = false): ExpressResponse
     {
         const status = this.#transformStatus(serverResponse);
         const contentType = this.#transformContentType(serverResponse);
 
-        response.status(status);
-        response.setHeader(HeaderKeys.CONTENT_TYPE, contentType);
-        response.setHeader(HeaderKeys.JITAR_CONTENT_TYPE, serverResponse.contentType);
-
         for (const [name, value] of Object.entries(serverResponse.headers))
         {
-            response.setHeader(name, value);
+            if (MessageHeaderKeys.includes(name.toLowerCase()))
+            {
+                continue;
+            }
+
+            // Application specific headers are added to the response, and allow overwriting defaults
+            expressResponse.setHeader(name, value);
         }
 
-        const result = this.#transformResult(serverResponse);
+        expressResponse.status(status);
+        expressResponse.setHeader(HeaderKeys.CONTENT_TYPE, contentType);
 
-        return response.send(result);
+        if (serialized) expressResponse.setHeader(HeaderKeys.JITAR_CONTENT_TYPE, serverResponse.contentType);
+
+        const result = this.#transformResult(serverResponse.result);
+
+        return expressResponse.send(result);
     }
 
-    #transformStatus(serverResponse: ServerResponse): number
+    #transformStatus(serverResponse: JitarServerResponse): number
     {
-        if (serverResponse.headers.location !== undefined)
-        {
-            return 302;
-        }
-
-        return serverResponse.status;
+        return serverResponse.headers.location !== undefined
+            ? StatusCodes.FOUND
+            : serverResponse.status;
     }
 
-    #transformContentType(serverResponse: ServerResponse): string
+    #transformContentType(serverResponse: JitarServerResponse): string
     {
         const contentType = serverResponse.contentType.toLowerCase();
 
@@ -382,10 +454,8 @@ export default class HttpServer
         return contentType;
     }
 
-    #transformResult(serverResponse: ServerResponse): unknown
+    #transformResult(result: unknown): unknown
     {
-        const result = serverResponse.result;
-
         if (typeof result === 'number' || typeof result === 'boolean')
         {
             return String(result);

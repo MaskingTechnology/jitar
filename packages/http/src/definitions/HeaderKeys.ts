@@ -3,8 +3,9 @@ import { HeaderKeys as ServiceHeaderKeys } from '@jitar/services';
 
 const HeaderKeys =
 {
+    CACHE_CONTROL: 'cache-control',
+    CONTENT_SECURITY_POLICY: 'content-security-policy',
     CONTENT_TYPE: 'content-type',
-    CONTENT_LENGTH: 'content-length',
     CONTENT_TYPE_OPTIONS: 'x-content-type-options',
     JITAR_CONTENT_TYPE: 'x-jitar-content-type',
     JITAR_PROCEDURE_VERSION: 'x-jitar-procedure-version',

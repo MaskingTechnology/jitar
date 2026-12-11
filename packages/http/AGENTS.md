@@ -1,192 +1,52 @@
 # @jitar/http
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information.
+Extends the root [`AGENTS.md`](../../AGENTS.md). The HTTP transport layer: `HttpServer` exposes a Jitar `Server` as an Express app, and `HttpRemote` implements `Remote` over HTTP. Private package.
 
-## Purpose
+Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire protocol, the server lifecycle or error handling: it holds the consumers, routes, flows, patterns and design decisions.
 
-This package provides the HTTP transport layer for the Jitar runtime. It implements HTTP-based communication for both client-side remoting (`HttpRemote`) and server-side hosting (`HttpServer`), enabling procedures to be exposed and invoked over HTTP/HTTPS. The package is private (`"private": true`).
+## Constraints
 
-## Exports
+- **Narrow public surface**: `src/index.ts` exports only `HttpServer`, `HttpRemoteBuilder` and the `HttpConfiguration` type. `HttpRemote` is only created through `HttpRemoteBuilder`.
+- **Client side is browser-safe**: `jitar/client` bundles `HttpRemoteBuilder`, so `HttpRemote` and `FetchHttpClient` use only APIs that exist in browsers and Node.js. The one exception is `HttpRemote.provide`, which uses `Buffer` (from the `File` model of `@jitar/sourcing`, `Buffer | string`) and is server-only: call it only from server code. Making it browser-safe means changing that model to `Uint8Array | string`.
+- **Throw, don't respond**: handlers throw and return their promise, so Express 5 passes every rejection on to the one error handler registered last. An unhandled rejection ends the Node.js process.
+- **Error responses leak nothing**: only messages of Jitar client errors (no `.status`, below 500) reach the client; everything else gets the `STATUS_CODES` text. Error responses are always `text/plain`, because a message can echo request input.
+- **Default response headers**: every response, error responses included, starts with `X-Content-Type-Options: nosniff`. Its middleware is registered before the body parsers, because Express skips it for a body parser error.
+- **Headers per route**: each handler sets its own default headers before `#transformResponse`:
 
-All exports come from `src/index.ts` (single entry point).
+  | Response | `Content-Security-Policy` | `Cache-Control` |
+  | --- | --- | --- |
+  | health, add and report worker | `INFRA_SECURITY_POLICY` | `no-cache` |
+  | remove worker | `INFRA_SECURITY_POLICY` | none (a `DELETE` response is never cached) |
+  | errors (`#handleError`) | `INFRA_SECURITY_POLICY` | none |
+  | RPC results | none (the application's choice) | `rpcCacheControl` (default `no-cache`) |
+  | files | none (the application's pages) | `fileCacheControl` (default `public, max-age=86400`) |
+  | failed RPC results and files (status 400 or higher) | none | `no-store` (the server returns a failure as a response, which must not be cached like a result or file) |
 
-| Exported Symbol | Type | Description |
-|-----------------|------|-------------|
-| `HttpConfiguration` | type | Configuration type for `HttpServer` (port, body limit, proxied flag) |
-| `HttpRemote` | class | HTTP implementation of the `Remote` interface |
-| `HttpRemoteBuilder` | class | `RemoteBuilder` implementation creating `HttpRemote` instances |
-| `HttpServer` | class | Express-based HTTP server wrapping a Jitar `Server` |
-
-Not exported (internal only): `FetchHttpClient`, `HttpClient`, `InvalidWorkerId`, and the `definitions/` constants.
-
-## Dependencies
-
-| Package | Usage |
-| --- | --- |
-| `@jitar/execution` | Core execution types: `Request`, `Response`, `ErrorConverter`, `RunModes` |
-| `@jitar/runtime` | Runtime types: `Server`, `ServerResponse`, `ContentTypes`, `AddWorkerRequest` |
-| `@jitar/services` | Service interfaces: `Remote`, `RemoteBuilder`, `State` |
-| `@jitar/sourcing` | File management: `File` |
-| `@jitar/validation` | Validation utilities: `Validator` |
-| `express` | HTTP server framework (types from dev dependency `@types/express`) |
-
-The Node.js built-in `node:http` (`Server`) is used for the underlying HTTP listener.
-
-## Package structure
-
-```
-src/
-├── definitions/                ← Constants and configuration type
-│   ├── Defaults.ts             ← Default port, body limit, proxied flag
-│   ├── HeaderKeys.ts           ← HTTP header key constants
-│   ├── HeaderValues.ts         ← HTTP header value constants
-│   ├── HttpConfiguration.ts    ← HttpServer configuration type
-│   └── IgnoredHeaderKeys.ts    ← Headers excluded from forwarding
-├── errors/
-│   └── InvalidWorkerId.ts      ← Thrown on invalid addWorker responses
-├── interfaces/
-│   └── HttpClient.ts           ← HTTP client contract used by HttpRemote
-├── FetchHttpClient.ts          ← Native fetch implementation of HttpClient
-├── HttpRemote.ts               ← Client-side Remote implementation
-├── HttpRemoteBuilder.ts        ← Builds HttpRemote instances
-├── HttpServer.ts               ← Server-side Express hosting
-└── index.ts                    ← Public API re-exports
-```
-
-## Architecture
-
-### Overview
-
-#### Client-Side: HTTP Remoting
-
-The client-side provides an HTTP-based implementation of the `Remote` interface, enabling procedure calls, file serving, and health checks over HTTP.
-
-##### `HttpRemote`
-
-Implements the `Remote` interface. Key responsibilities:
-
-- **`run(request)`** — Invokes a remote procedure via POST on `/rpc/<fqn>`. Serializes the request arguments as a JSON body, adds Jitar-specific headers (`x-jitar-procedure-version`), and deserializes the response based on `x-jitar-content-type` (falling back to `content-type`). Errors are not thrown here; the status is returned in the `Response`.
-- **`provide(filename)`** — Retrieves a static file from the server, inferring the content type from the response headers (defaults to `application/octet-stream`).
-- **`isHealthy()` / `getHealth()`** — Health check endpoints (`/health/status`, `/health`).
-- **`addWorker(url, procedureNames, trustKey?)`** — Registers a worker on the server, validates the response has a valid `id` field.
-- **`reportWorker(id, state, trustKey?)`** — Reports a worker's state.
-- **`removeWorker(id, trustKey?)`** — Removes a registered worker.
-
-Both send the trust key (when given) in the `x-jitar-trust-key` header, because a DELETE request has no body. `addWorker` sends it in the body.
-
-Error handling: Responses with status codes outside 200–399 trigger an `ErrorConverter` to produce an appropriate error. The `#callRemote` method has a `throwOnError` parameter to control this behavior.
-
-##### `HttpRemoteBuilder`
-
-Implements `RemoteBuilder`. Creates `HttpRemote` instances, optionally accepting a custom `HttpClient` implementation (defaults to `FetchHttpClient`).
-
-##### `FetchHttpClient`
-
-A thin wrapper around the native `fetch` API that implements the `HttpClient` interface.
-
-##### `HttpClient` (interface)
-
-Defines the contract for HTTP clients used by `HttpRemote`:
-
-```typescript
-interface HttpClient
-{
-    execute(url: string, options?: RequestInit): Promise<Response>;
-}
-```
-
-#### Server-Side: HTTP Hosting
-
-The server-side exposes an Express.js application that handles incoming HTTP requests and routes them to the underlying Jitar `Server`.
-
-##### `HttpServer`
-
-Wraps an Express application and a Jitar `Server`. `start()` starts the Jitar server and then the HTTP listener; `stop()` stops them in reverse order. Key responsibilities:
-
-- **Route setup** — Registers the following routes:
-  - `GET /health` — Full health status (JSON)
-  - `GET /health/status` — Simple health check (`true`/`false`)
-  - `GET/POST/OPTIONS /rpc/*procedure` — Procedure invocation (GET via query parameters, POST via body, OPTIONS performs a dry run via `RunModes.DRY`)
-  - `POST /workers` — Add a worker
-  - `POST /workers/:id/report` — Report worker state (trust key from the `x-jitar-trust-key` header)
-  - `DELETE /workers/:id` — Remove a worker (trust key from the `x-jitar-trust-key` header)
-  - Fallback (any unmatched request) — File serving (static file provision)
-
-- **Middleware pipeline** — Parses data for requests (JSON and URL-encoded), enforces body size limits, and adds default headers (including `X-Content-Type-Options: nosniff`). Disables Express's `X-Powered-By` header.
-
-- **Request extraction** — Extracts FQN from the URL path, procedure version from headers, query/body arguments, and headers (filtering out connection-specific headers like `connection`, `content-length`, `accept-encoding`, `user-agent`, `keep-alive`). Worker requests are validated with `Validator` (400 on validation errors).
-
-- **Response transformation** — Maps the internal `ServerResponse` to an HTTP response, handling content type mapping (boolean, number, undefined, null → `text/plain`), status codes (302 when a `location` header is present), and result serialization. The original content type is always passed in `x-jitar-content-type`.
-
-##### `HttpConfiguration`
-
-Configuration type for `HttpServer`:
-
-```typescript
-type HttpConfiguration = {
-    readonly port?: string;       // Default: '3000'
-    readonly bodyLimit?: number;  // Default: 200 KB (1024 * 200)
-    readonly proxied?: boolean;   // Default: true (when behind a reverse proxy)
-};
-```
-
-When `proxied` is `false`, the server adds `x-forwarded-proto`, `x-forwarded-host`, and `x-forwarded-for` headers manually.
-
-### Decisions
-
-- **Pluggable HTTP client**: `HttpRemote` depends on the `HttpClient` interface instead of `fetch` directly, so custom clients (and test clients) can be injected via `HttpRemoteBuilder`.
-- **Jitar content type header**: The original content type is transported in `x-jitar-content-type` so primitive results (boolean, number, null, undefined) can be restored on the client while being sent as `text/plain`.
-- **Proxy-aware by default**: `proxied` defaults to `true`; forwarding headers are only added manually when the server is not behind a reverse proxy.
-- **Dry runs over OPTIONS**: `OPTIONS /rpc/*procedure` maps to `RunModes.DRY`.
-
-## Coding Conventions
-
-- **Private fields** — Use the `#` private field syntax (e.g., `readonly #url: string`).
-- **Allman brace style** — Opening braces on a new line, except for single-line functions.
-- **Default parameters** — Use the `??` nullish coalescing operator with defaults from the `Defaults` constant.
-- **No inline ESLint disables** — Do not use `// eslint-disable-next-line` without explicit approval. (The one exception is `TestHttpClient.execute` which uses `@typescript-eslint/no-unused-vars`.)
-- **Export style** — Use `export default` for classes, `export { type ... }` for types, and `export { ... }` for named re-exports in `index.ts`.
-- **Import ordering** — Standard library imports first, then monorepo packages (`@jitar/*`), then local files.
-
-## Definitions
-
-| File | Description |
-|---|---|
-| `Defaults` | Default configuration values (port, body limit, proxied flag) |
-| `HeaderKeys` | HTTP header key constants (content-type, x-jitar-content-type, x-jitar-procedure-version, x-jitar-trust-key, etc.). `JITAR_TRUST_KEY` takes its value from `HeaderKeys` of `@jitar/services`, which owns the trust key and which the runtime uses too |
-| `HeaderValues` | HTTP header value constants (application/json, application/octet-stream, nosniff) |
-| `IgnoredHeaderKeys` | Headers to exclude from forwarding (connection, content-length, accept-encoding, user-agent, keep-alive) |
-| `HttpConfiguration` | Configuration type for the HTTP server |
+  The constructor checks `fileCacheControl` and `rpcCacheControl` with `validateHeaderValue` of `node:http`, so an invalid value (like one with a newline) throws `ERR_INVALID_CHAR` at startup instead of making every file or RPC request fail with a 500. `INFRA_SECURITY_POLICY` is `default-src 'none'; frame-ancestors 'none'`. These are defaults only: `#transformResponse` sets the headers of the `ServerResponse` next, so one with the same name replaces them (Node.js compares header names case-insensitively). It sets the status and `content-type` after them, so the application cannot change the content type.
+- **`x-jitar-content-type` only on RPC results**: `#run` passes `serialized = true` to `#transformResponse`, the only caller that does. Health, worker and file responses carry only `content-type`, which `HttpRemote` falls back to. `#handleError` removes it, because it may have been set (by `#transformResponse` or an application header) before the error.
+- **`HEAD /rpc/*procedure` is a dry run, registered before GET**: Express otherwise routes HEAD to the GET handler and runs the procedure.
+- **`HttpRemote.run` keeps the run mode**: it sends a dry run as `OPTIONS` with the arguments in the JSON body, which the next `HttpServer` runs as a dry run again. A `POST` would make a forwarded dry run (by a proxy or gateway) execute the procedure at the worker.
+- **Encode per path segment**: `HttpRemote` URL-encodes each segment of an fqn or filename, so slashes keep their meaning. The worker id goes into the URL as is: the gateway generates it as a UUID (`IdGenerator` of `@jitar/services`).
+- **`IgnoredHeaderKeys`** extends `MessageHeaderKeys` with the headers `fetch` sets itself (`accept-encoding`, `user-agent`, `expect`): together the headers that make `fetch` reject a forwarded request, plus `content-encoding`: the body parser has already decoded the body, so forwarding it would make the worker decode the plain body again. `host` is kept on purpose: procedures may read it, and `fetch` replaces it. It is typed `readonly string[]` (not `as const`), so `includes` accepts any header name.
+- **`MessageHeaderKeys`** holds the headers of a single HTTP message (hop-by-hop, `content-length`, `content-encoding`). `HttpRemote.run` drops them (and both content types) from a peer response, and `HttpServer` never sets them from a `ServerResponse`. Typed `readonly string[]`, like `IgnoredHeaderKeys`.
+- **Trust key in the header**: every worker call (add, report, remove) sends the trust key in `x-jitar-trust-key`, never in the body. The header name comes from `HeaderKeys` of `@jitar/services`, which owns it.
+- **Redirects**: a known limitation in browsers (see ARCHITECTURE.md). The open alternatives are failing with a clear error on status `0`, or sending the location in a Jitar header the client can read.
 
 ## Errors
 
-| Error | When Thrown |
-|---|---|
-| `InvalidWorkerId` | When `addWorker` receives a response that is not valid JSON or lacks a valid `id` field |
+| Error | Thrown when | Message |
+| --- | --- | --- |
+| `InvalidPath` (`BadRequest`) | a file path has a malformed percent-encoding | `Invalid path '<path>'` |
+| `InvalidWorkerRequest` (`BadRequest`) | an add or report worker request fails validation (a remove request has nothing to validate: the route only matches a non-empty id and the trust key is a single string header) | `Invalid worker request` + each validation error on its own `\n => ` line |
+| `InvalidWorkerId` | `addWorker` gets a body that is not JSON or has no string `id` (one error kind, so the content type is not checked) | `Invalid worker id` |
+| `InvalidHealth` | `getHealth` gets a body that is not a JSON object with only boolean values (one error kind, like `InvalidWorkerId`) | `Invalid health` |
+| `StartingHttpServerFailed` | `start()` fails (`cause` = original error, e.g. `EADDRINUSE`) | `Starting http server failed` |
+| `StoppingHttpServerFailed` | `stop()` fails (`cause` = original error) | `Stopping http server failed` |
+| `HttpServerRestartNotSupported` | `start()` is called once `stop()` has been called (the lifecycle is one-shot, like the one of the `Server`) | `Restarting a stopped http server is not supported` |
 
 ## Testing
 
-Tests use **Vitest** with **v8** coverage provider.
-
-- **`HttpRemote.spec.ts`** — Unit tests for `HttpRemote` using a `TestHttpClient` fixture that maps URLs to predefined `Response` objects.
-- **`HttpServer.spec.ts`** — Placeholder tests (server integration requires a running server; currently stubs with `expect(true).toBe(true)`).
-
-### Test Fixtures
-
-- **`TestHttpClient`** — Implements `HttpClient`, returning predefined responses based on the requested URL.
-- **`values.fixtures.ts`** — Defines input/output test data, including `Request` objects, `Response` objects, and expected outputs.
-- **`httpResponses.fixture.ts`** — Maps URLs to their corresponding `Response` fixtures.
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm run build` | Build with tsc |
-| `npm run test` | Run tests with Vitest |
-| `npm run test-coverage` | Run tests with coverage |
-| `npm run lint` | Lint with ESLint |
-| `npm run clean` | Remove `dist/` directory |
-
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.
+- **`HttpRemote.spec.ts`** uses `TestHttpClient`, which returns a clone of the predefined `Response` per URL (a body can only be read once; see `httpResponses.fixture.ts`) and records `lastUrl` and `lastOptions`.
+- **`HttpServer.spec.ts`** runs over real HTTP: each server listens on its own fixed port (`VALUES.PORTS`) and wraps a `MemoryServer`. Send requests with `fetch` and check both `lastRequest` on the `MemoryServer` and the HTTP response.
+- **`MemoryServer`** returns canned `ServerResponse`s (`serverResponses.fixture.ts`, run responses selected by fqn, `VALUES.FILENAMES.CACHED` gets a file with its own `Cache-Control`, `VALUES.FILENAMES.NON_EXISTING` a 404). It throws for the `FAILING_WORKER` values to reach the error handler (the real `Server` never throws), fails `start`/`stop` when constructed with `{ start: true }` / `{ stop: true }`, and takes a start delay as second argument. Like the real `Server`, it ignores a stop until started. Unlike it, it allows a restart, so the lifecycle tests show that `HttpServer` refuses one itself. It releases the runtime globals after construction, so several servers fit in one process.
+- `HttpRemoteBuilder` and `FetchHttpClient` are not tested: they only delegate.

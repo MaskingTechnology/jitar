@@ -109,13 +109,11 @@ export default class ExecutionManager implements Runner
 
     getProcedure(fqn: string): Procedure | undefined
     {
-        // Includes private procedures, so the caller can enforce the access level (see LocalWorker)
         return this.#application.getProcedure(fqn);
     }
 
     async run(request: Request): Promise<Response>
     {
-        // Access levels are not enforced here, but by the caller (see LocalWorker)
         const implementation = this.#getImplementation(request.fqn, request.version);
 
         const args: unknown[] = this.#argumentConstructor.extract(implementation.parameters, request.args);
@@ -130,7 +128,6 @@ export default class ExecutionManager implements Runner
 
     async #loadSegments(): Promise<void>
     {
-        // All segments are imported before any is added, so a failure leaves the application unchanged
         const segments = await Promise.all(this.#segmentFiles.map(filename => this.#importSegment(filename)));
 
         segments.forEach(segment => this.#application.addSegment(segment));
