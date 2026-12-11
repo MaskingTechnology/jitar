@@ -11,12 +11,6 @@ import StoppingHealthManagerFailed from './errors/StoppingHealthManagerFailed';
 
 import type HealthCheck from './interfaces/HealthCheck';
 
-type HealthCheckResult =
-{
-    name: string;
-    isHealthy: boolean;
-}
-
 export default class HealthManager
 {
     #state: State = States.STOPPED;
@@ -98,38 +92,20 @@ export default class HealthManager
 
     async isHealthy(): Promise<boolean>
     {
-        const promises: Promise<boolean>[] = [];
-
-        for (const healthCheck of this.#healthChecks.values())
-        {
-            const promise = this.#executeHealthCheck(healthCheck);
-
-            promises.push(promise);
-        }
+        const promises = [...this.#healthChecks.values()].map(healthCheck => this.#executeHealthCheck(healthCheck));
 
         return Promise.all(promises)
-            .then(results => results.every(result => result))
+            .then(results => results.every(result => result === true))
             .catch(() => false);
     }
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        const promises: Promise<{ name: string, isHealthy: boolean; }>[] = [];
+        const promises = [...this.#healthChecks].map(([name, healthCheck]) => this.#getHealthEntry(name, healthCheck));
 
-        for (const [name, healthCheck] of this.#healthChecks)
-        {
-            const promise = this.#executeHealthCheck(healthCheck)
-                .then(result => ({ name, isHealthy: result }))
-                .catch(() => ({ name, isHealthy: false }));
+        const entries = await Promise.all(promises);
 
-            promises.push(promise);
-        }
-
-        const healthChecks = new Map<string, boolean>();
-
-        return Promise.allSettled(promises)
-            .then(results => results.forEach(result => this.#handleHealthCheckResult(result, healthChecks)))
-            .then(() => healthChecks);
+        return new Map(entries);
     }
 
     async #start(): Promise<void>
@@ -177,16 +153,11 @@ export default class HealthManager
             && typeof healthCheck.name === 'string';
     }
 
-    #handleHealthCheckResult(result: PromiseSettledResult<HealthCheckResult>, healthChecks: Map<string, boolean>): void
+    async #getHealthEntry(name: string, healthCheck: HealthCheck): Promise<[string, boolean]>
     {
-        if (result.status !== 'fulfilled')
-        {
-            healthChecks.set(result.reason.name, false);
+        const healthy = await this.#executeHealthCheck(healthCheck).catch(() => false);
 
-            return;
-        }
-
-        healthChecks.set(result.value.name, result.value.isHealthy);
+        return [name, healthy];
     }
 
     async #executeHealthCheck(healthCheck: HealthCheck): Promise<boolean>
