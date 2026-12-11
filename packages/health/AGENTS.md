@@ -12,10 +12,12 @@ The package exports the following core classes, interfaces, and definitions from
 
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
-| `HealthManager` | class | Manages health checks lifecycle, loading, and evaluation |
-| `HealthCheck` | interface | Interface defining individual health check requirements |
 | `States` | object | Lifecycle state constants (`STARTING`, `STARTED`, `STOPPING`, `STOPPED`) |
 | `State` | type | Type alias for a valid state string (`starting`, `started`, `stopping`, `stopped`) |
+| `HealthCheck` | interface (type-only export) | Interface defining individual health check requirements, re-exported by `jitar` |
+| `HealthManager` | class | Manages health checks lifecycle, loading, and evaluation |
+
+The table follows the export order of `src/index.ts`; keep both in sync.
 
 ## Dependencies
 
@@ -65,6 +67,7 @@ src/
 
 ### Decisions
 
+- **Exported states**: `States` and `State` are exported although no other package uses them yet, for symmetry with `@jitar/middleware`, which exports its states the same way (`@jitar/runtime` tests use it to check the manager state). This lets other packages check the health manager state without importing from `src/`. Do not remove the export without changing the middleware package too.
 - **Duck-typed validation**: a health check is valid when its `isHealthy` is a function and its `name` is a string. `timeout` is not validated. `addHealthCheck()` throws `InvalidHealthCheck`; loading a file throws `InvalidHealthCheckModule`. Same validation approach as `MiddlewareManager` in `@jitar/middleware`.
 - **All-or-nothing start**: `start()` loads and validates every health check file before adding any of them, so a failed start leaves the registered checks as they were (checks added with `addHealthCheck()` before starting are kept).
 - **Timeout via `Promise.race`**: When a check defines a `timeout`, it races against a timer that resolves to `false`, so slow checks count as unhealthy. The timer is cleared when the race settles, so a finished check leaves no pending timer that keeps the event loop alive (services evaluate their health periodically).
