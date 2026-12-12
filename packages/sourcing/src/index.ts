@@ -1,9 +1,9 @@
 
-export type { FileReader, FileSystem } from './files';
-export { Files, File, FileManager, LocalFileManager, RemoteFileManager, InvalidLocation, FileNotFound } from './files';
+export type { FileSystem } from './files';
+export { Files, File, FileManager, LocalFileManager, InvalidPath, FileNotFound } from './files';
 
-export type  { Module, ModuleImporter } from './modules';
-export { ImportManager, ModuleNotLoaded } from './modules';
+export type { Module, ModuleImporter } from './modules';
+export { ModuleNotLoaded } from './modules';
 
 export { default as SourcingManager } from './SourcingManager';
 export { default as LocalSourcingManager } from './LocalSourcingManager';

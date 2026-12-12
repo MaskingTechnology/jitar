@@ -1,5 +1,5 @@
 
-import { LogLevel, LogLevels } from '../definitions/LogLevel';
+import LogLevels, { type LogLevel } from '../definitions/LogLevels';
 import InvalidLogLevel from '../errors/InvalidLogLevel';
 
 export default class LogLevelParser

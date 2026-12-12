@@ -1,2 +1,4 @@
 
-export { default as FileManager } from './fileManager.fixture';
+export * from './configurationManagers.fixture';
+export * from './configurations.fixture';
+export * from './filenames.fixture';

@@ -63,7 +63,7 @@ Do not report something as a problem unless you checked it in the code. When you
 ### Security
 
 - [ ] Data from requests, files, environment variables and configuration is validated before use (`@jitar/validation` where the package already uses it)
-- [ ] File paths built from external input cannot escape their root directory (compare the `InvalidLocation` check in `sourcing/src/files/FileManager.ts`)
+- [ ] File paths built from external input cannot escape their root directory (compare the `InvalidPath` check in `sourcing/src/files/FileManager.ts`)
 - [ ] Trust checks (such as the trust key in `LocalWorker`) and access levels (`public`, `protected`, `private`) are not bypassed or weakened
 - [ ] No secrets, tokens or credentials are logged, hard-coded or returned in errors or responses
 - [ ] Deserialization does not resolve arbitrary classes or execute code from untrusted input

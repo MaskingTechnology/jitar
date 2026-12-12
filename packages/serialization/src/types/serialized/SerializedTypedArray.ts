@@ -1,10 +1,10 @@
 
-import Serialized from '../Serialized';
+import type Serialized from '../Serialized';
 
 type SerializedTypedArray = Serialized &
 {
     type: string;
-    bytes: number[]
+    base64: string
 }
 
 export default SerializedTypedArray;

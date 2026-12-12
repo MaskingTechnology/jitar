@@ -1,20 +1,21 @@
 
-import { Request, Response } from '@jitar/execution';
+import type { Request, Response } from '@jitar/execution';
 
-import Remote from '../common/Remote';
+import type Remote from '../common/Remote';
 import ReportedStateManager from '../common/ReportedStateManager';
+import States from '../common/definitions/States';
 import type { State } from '../common/definitions/States';
 
-import Worker from './Worker';
+import type Worker from './Worker';
 
 type Configuration =
 {
-    url: string;
-    trustKey?: string;
-    procedureNames: Set<string>;
-    remote: Remote;
-    unavailableThreshold?: number;
-    stoppedThreshold?: number;
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly procedureNames: Set<string>;
+    readonly remote: Remote;
+    readonly unavailableThreshold?: number;
+    readonly stoppedThreshold?: number;
 };
 
 export default class RemoteWorker implements Worker
@@ -27,15 +28,18 @@ export default class RemoteWorker implements Worker
     readonly #remote: Remote;
     readonly #stateManager: ReportedStateManager;
 
+    #connected = false;
+
     constructor(configuration: Configuration)
     {
         this.#url = configuration.url;
         this.#trustKey = configuration.trustKey;
-        this.#procedureNames = configuration.procedureNames;
+        this.#procedureNames = new Set(configuration.procedureNames);
         this.#remote = configuration.remote;
         this.#stateManager = new ReportedStateManager(configuration.unavailableThreshold, configuration.stoppedThreshold);
     }
 
+    // Typed, because without it the getter takes the type of the setter's parameter (string)
     get id(): string | undefined { return this.#id; }
 
     set id(id: string) { this.#id = id; }
@@ -52,16 +56,35 @@ export default class RemoteWorker implements Worker
         {
             await this.#remote.connect();
 
-            await this.updateState();
+            this.#connected = true;
+
+            // A worker registers when it is ready, so its registration counts as its first report.
+            // Otherwise the gateway can't route to it until its first scheduled report.
+            this.#stateManager.report(States.AVAILABLE);
         });
     }
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
+        // A worker that stops reporting gets the stopped state from its updates, while its remote is still connected
+        if (this.#stateManager.isStopped())
         {
-            await this.#remote.disconnect();
-        });
+            return this.#disconnect();
+        }
+
+        return this.#stateManager.stop(() => this.#disconnect());
+    }
+
+    async #disconnect(): Promise<void>
+    {
+        if (this.#connected === false)
+        {
+            return;
+        }
+
+        await this.#remote.disconnect();
+
+        this.#connected = false;
     }
 
     getProcedureNames(): string[]

@@ -65,7 +65,7 @@ When setting an argument it is important to remember that it is added to each an
 :::
 
 ::: tip OPTIONAL ARGUMENTS
-The middleware can set optional arguments. These are arguments that are prefixed with a *, i.e. `*name`. This means that jitar will automatically pass the argument to a function if it has a parameter with the same name.
+The middleware can set optional arguments. These are arguments that are prefixed with a *, i.e. `*name`. This means that jitar will automatically pass the argument to a function if it has a parameter with the same name. Only top-level parameters are matched; variables of destructured parameters (like `name` in `function greet({ name })`) don't receive optional arguments.
 :::
 
 The `response` contains besides the actual value the response headers. It has the following interface.
@@ -80,6 +80,10 @@ response.setHeader('X-My-Header', 'value');
 const myHeader = response.getHeader('X-My-Header');
 response.removeHeader('X-My-Header');
 ```
+
+::: tip CACHING
+Jitar sends every function result with a `Cache-Control: no-cache` header by default, so browsers and proxies don't reuse a result without checking it first. The `rpcCacheControl` option of the [http configuration](../deploy/http-configuration) changes this default for all functions. To allow caching for a single function, set your own `Cache-Control` header on the response, for example `response.setHeader('Cache-Control', 'max-age=60')`. It replaces the default.
+:::
 
 Because all middleware is chained, the `next` parameter must always be called. This function does not take any arguments, all the arguments will be provided automatically. Note that the handle function is async so it can return a promise.
 

@@ -3,20 +3,20 @@ import type { ValidationScheme } from '@jitar/validation';
 
 type RuntimeConfiguration =
 {
-    source: string;
-    target: string;
-    segments: string;
-    resources: string;
-    
-    build:
+    readonly source: string;
+    readonly target: string;
+    readonly segments: string;
+    readonly resources: string;
+
+    readonly build:
     {
-        ignore: string[];
+        readonly ignore: string[];
     }
 
-    meta:
+    readonly meta:
     {
-        root: string;
-        configFile: string;
+        readonly root: string;
+        readonly configFile: string;
     }
 };
 
@@ -29,9 +29,8 @@ const DefaultValues =
     TARGET: './dist',
     SEGMENTS: './segments',
     RESOURCES: './resources',
-    BUILD: { ignore: [] },
     BUILD_IGNORE: []
-};
+} as const;
 
 const validationScheme: ValidationScheme =
 {
@@ -47,6 +46,6 @@ const validationScheme: ValidationScheme =
         },
         required: false
     }
-} as const;
+};
 
 export { DefaultValues, validationScheme };

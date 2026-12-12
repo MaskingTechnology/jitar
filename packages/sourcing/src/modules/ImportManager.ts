@@ -1,31 +1,33 @@
 
 import ModuleNotLoaded from './errors/ModuleNotLoaded';
-import ModuleImporter from './interfaces/ModuleImporter';
-import ModuleLocator from './interfaces/ModuleLocator';
-import Module from './types/Module';
+import type ModuleImporter from './interfaces/ModuleImporter';
+import type ModuleResolver from './interfaces/ModuleResolver';
+import type Module from './types/Module';
 
 export default class ImportManager implements ModuleImporter
 {
-    readonly #moduleLocator: ModuleLocator;
+    readonly #moduleResolver: ModuleResolver;
 
-    constructor(moduleLocator: ModuleLocator)
+    constructor(moduleResolver: ModuleResolver)
     {
-        this.#moduleLocator = moduleLocator;
+        this.#moduleResolver = moduleResolver;
     }
 
-    async import(filename: string): Promise<Module>
+    async import(specifier: string): Promise<Module>
     {
-        const location = this.#moduleLocator.locate(filename);
-        
+        const url = this.#moduleResolver.resolve(specifier);
+
         try
         {
             // We must await here to catch and translate the error.
 
-            return await import(location);
+            return await import(url);
         }
         catch (error: unknown)
         {
-            throw new ModuleNotLoaded(location, error);
+            // Do NOT use the URL in the error message, as it may contain
+            // sensitive information. The cause keeps the details for logging.
+            throw new ModuleNotLoaded(specifier, error);
         }
     }
 }

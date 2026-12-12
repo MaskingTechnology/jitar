@@ -84,7 +84,7 @@ Spec files only import fixtures from `'./fixtures'`, never from an individual fi
 
 ### Packages without tests
 
-A package that has a test script but no tests yet keeps a placeholder so `vitest run` does not fail (see `packages/runtime/test/dummy.spec.ts`). Replace it when you add real tests:
+A package that has a test script but no tests yet keeps a placeholder so `vitest run` does not fail. Replace it when you add real tests:
 
 ```ts
 
@@ -183,7 +183,7 @@ describe('.debug(...message)', () =>
 });
 ```
 
-A stateless helper may be created directly in the spec when it needs no setup, e.g. `const parser = new Parser();` or `const serializer = new MapSerializer();`.
+A stateless helper may be created directly in the spec when it needs no setup, e.g. `const parser = new Parser();`.
 
 ### Test body: Arrange, Act, Assert
 

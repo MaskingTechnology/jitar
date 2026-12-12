@@ -1,10 +1,12 @@
 
+export type { ESBindingPattern, ESDeclaration, ESInitializer } from './model';
+
 export {
-    ESBinding, ESIdentifierBinding, ESArrayBinding, ESObjectBinding, ESPropertyBinding, ESBindingElement,
-    ESDeclaration, ESBlock, ESExpression, ESVariable,
+    ESBindingIdentifier, ESArrayBindingPattern, ESObjectBindingPattern, ESBindingProperty, ESBindingRest, ESBindingElement,
+    ESBlock, ESExpression, ESVariable,
     ESFunction, ESArrowFunction, ESGeneratorFunction, ESParameter,
-    ESClass, ESClassMember, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter,
-    ESModule, ESModuleMember, ESExport, ESImport, ESStatement
+    ESClass, ESClassElement, ESField, ESMethod, ESGeneratorMethod, ESConstructor, ESGetter, ESSetter, ESStaticBlock,
+    ESModule, ESImport, ESImportSpecifier, ESDynamicImport, ESExport, ESExportSpecifier, ESStatement
 } from './model';
 
 export { Reflector } from './dynamic';

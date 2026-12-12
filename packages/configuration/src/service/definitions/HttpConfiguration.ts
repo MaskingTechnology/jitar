@@ -3,8 +3,10 @@ import type { ValidationScheme } from '@jitar/validation';
 
 type HttpConfiguration =
 {
-    bodyLimit?: number;
-    proxied?: boolean;
+    readonly bodyLimit?: number;
+    readonly proxied?: boolean;
+    readonly fileCacheControl?: string;
+    readonly rpcCacheControl?: string;
 };
 
 export default HttpConfiguration;
@@ -12,7 +14,9 @@ export default HttpConfiguration;
 const validationScheme: ValidationScheme =
 {
     bodyLimit: { type: 'integer', required: false },
-    proxied: { type: 'boolean', required: false }
-} as const;
+    proxied: { type: 'boolean', required: false },
+    fileCacheControl: { type: 'string', required: false },
+    rpcCacheControl: { type: 'string', required: false }
+};
 
 export { validationScheme };

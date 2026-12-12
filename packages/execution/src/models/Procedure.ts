@@ -1,12 +1,11 @@
 
 import type Implementation from './Implementation';
-import Version from './Version';
+import type Version from './Version';
 
 export default class Procedure
 {
     readonly #fqn: string;
-    readonly #implementations = new Map<Version, Implementation>();
-    #latestImplementation?: Implementation;
+    readonly #implementations = new Map<string, Implementation>();
 
     constructor(fqn: string)
     {
@@ -31,51 +30,38 @@ export default class Procedure
 
     addImplementation(implementation: Implementation): this
     {
-        this.#implementations.set(implementation.version, implementation);
-
-        if (this.#isNewLatestImplementation(implementation))
-        {
-            this.#latestImplementation = implementation;
-        }
+        // Keyed by the version number, so adding an existing version replaces its implementation
+        this.#implementations.set(implementation.version.toString(), implementation);
 
         return this;
     }
 
-    #isNewLatestImplementation(implementation: Implementation): boolean
-    {
-        return this.#latestImplementation === undefined
-            || implementation.version.greater(this.#latestImplementation.version);
-    }
-
     getImplementation(version: Version): Implementation | undefined
     {
-        const selectedVersion = this.#selectAvailableVersion(version);
+        const exactImplementation = this.#implementations.get(version.toString());
 
-        return this.#implementations.get(selectedVersion);
+        return exactImplementation ?? this.#selectClosestLowerImplementation(version);
     }
 
-    #selectAvailableVersion(version: Version): Version
+    #selectClosestLowerImplementation(version: Version): Implementation | undefined
     {
-        let selectedVersion = Version.DEFAULT;
+        let selectedImplementation: Implementation | undefined = undefined;
 
-        for (const implementationVersion of this.#implementations.keys())
+        for (const implementation of this.#implementations.values())
         {
-            if (implementationVersion.equals(version))
-            {
-                return implementationVersion;
-            }
+            const implementationVersion = implementation.version;
 
             if (implementationVersion.greater(version))
             {
                 continue;
             }
 
-            if (selectedVersion.less(implementationVersion))
+            if (selectedImplementation === undefined || selectedImplementation.version.less(implementationVersion))
             {
-                selectedVersion = implementationVersion;
+                selectedImplementation = implementation;
             }
         }
 
-        return selectedVersion;
+        return selectedImplementation;
     }
 }

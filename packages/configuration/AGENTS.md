@@ -1,160 +1,60 @@
 # @jitar/configuration
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the configuration package.
+Extends the root [`AGENTS.md`](../../AGENTS.md). Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a manager, builder, reader or definition: it holds the consumers, layered structure, configuration model, pipelines and design decisions.
 
 ## Purpose
 
-This package provides configuration loading, parsing, and validation for the Jitar runtime. It reads JSON configuration files, replaces environment variables with their values, validates configurations against schemas, and exposes configuration types for runtime and service layers.
+Loads an optional environment file, reads JSON configuration files with `${VAR}` interpolation, validates them, and provides the `RuntimeConfiguration` and `ServiceConfiguration` types. Private package: only consumed inside the monorepo.
 
-It is a **private** package within the Jitar monorepo and is not published independently.
+## Public surface
 
-## Exports
+`src/index.ts` exports `LocalConfigurationManager` and the types `RuntimeConfiguration`, `ServiceConfiguration`, `StandaloneConfiguration`, `ProxyConfiguration`, `WorkerConfiguration`, `GatewayConfiguration` and `RepositoryConfiguration`. Everything else stays internal:
 
-The package exports the following at its entry point (`dist/index.js`):
+- `ConfigurationManager` is the base class that takes any `FileManager`; a `*ConfigurationManager` subclass only creates its file manager.
+- `HttpConfiguration` and `RemoteWorkerConfiguration` are reached through `ServiceConfiguration.http` / `.remoteWorker`. Export a sub-type from the entry point only when another package imports it.
 
-| Exported Symbol | Type | Description |
-| --- | --- | --- |
-| `ConfigurationManager` | class | Public facade for all configuration operations |
-| `RuntimeConfiguration` | type | Build-time configuration (source, target, segments, resources, build) |
-| `ServiceConfiguration` | type | Runtime service configuration (url, setUp, tearDown, middleware, healthChecks, http, gateway, proxy, repository, standalone, worker, remoteWorker) |
-| `StandaloneConfiguration` | type | Standalone service sub-type definition |
-| `ProxyConfiguration` | type | Proxy service sub-type definition |
-| `WorkerConfiguration` | type | Worker service sub-type definition |
-| `GatewayConfiguration` | type | Gateway service sub-type definition |
-| `RepositoryConfiguration` | type | Repository service sub-type definition |
-| `HttpConfiguration` | type | HTTP service sub-type definition |
+`ConfigurationManager` methods:
 
-`RemoteWorkerConfiguration` is part of `ServiceConfiguration` (and exported from `service/index.ts`) but is not re-exported from the package entry point.
-
-The `ConfigurationManager` exposes three methods:
-
-- `configureEnvironment(filename?: string)` — loads `.env` files (default: `.env`).
-- `getRuntimeConfiguration(filename?: string)` — builds runtime configuration (default filename: `'./jitar.json'`).
-- `getServiceConfiguration(filename: string)` — builds service configuration.
+- `configureEnvironment(filename?)` loads nothing without a filename; callers pass their optional setting (`--env-file` in the CLI, `environmentFile` in the Vite plugin) straight through.
+- `getRuntimeConfiguration(filename?)` reads `./jitar.json` by default and applies all defaults when that default file is missing.
+- `getServiceConfiguration(filename)` always requires the file. All service types are optional here; `ServerBuilder` in `@jitar/runtime` checks that exactly one is set.
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/sourcing` | `FileManager` interface and `LocalFileManager` for file operations |
-| `@jitar/validation` | `Validator` class and `ValidationScheme` / `ValidationResult` types for configuration validation |
-| `dotenv` | `.env` file loading |
+| `@jitar/sourcing` | `FileManager` (injected into `ConfigurationManager`), `LocalFileManager` (created by `LocalConfigurationManager`) |
+| `@jitar/validation` | `Validator`, `ValidationScheme` and `ValidationResult` for validating configurations |
+| `dotenv` | Loading the environment file |
 
-All intra-monorepo dependencies use workspace aliases (`@jitar/...`). Never use relative paths across `packages/`.
+## Constraints
 
-## Package structure
+- **Fail loudly on anything given**: a given environment or configuration file must exist (`EnvironmentFileNotFound`, `ConfigurationFileNotFound`), and every used `${VAR}` must be set (`EnvironmentVariableNotSet`), so a typo or a missing secret like `trustKey` never falls back silently.
+- **Builders own the missing-file decision**: each builder checks `ConfigurationReader.exists()` once before `read()`; the reader itself stays a plain read/interpolate/parse utility.
+- **Interpolation limits are a format decision**: the pattern `/\${([^}]*)}/g` works on the raw JSON text (values JSON-escaped), which is what allows `"port": ${PORT}`. Keep these limits as they are unless explicitly instructed:
+  - any text between `${` and `}` is the name, so `${}` and `${ HOST }` are looked up as-is (the error shows the full placeholder);
+  - there is no escape syntax for a literal `${...}`;
+  - placeholders in keys are replaced too.
+- **`dotenv` reads locally**: `EnvironmentConfigurator` checks existence through the `FileManager`, but `dotenv` reads the resolved path from the local file system. `dotenv` returns its error instead of throwing, so the configurator checks the result.
+- **Definition files**: one `definitions/<X>Configuration.ts` holds the type (`export default`), its `validationScheme` and, for runtime, `DefaultValues` (named exports), so a field is added in one place.
+- **Feature prefixes**: sub-module `index.ts` files rename on re-export (`Configurator` → `EnvironmentConfigurator`, `ConfigurationBuilder` → `RuntimeConfigurationBuilder` / `ServiceConfigurationBuilder`).
 
-The package is organized into four logical modules:
+## Error messages
 
-```
-src/
-├── index.ts                          ← Main exports (types + ConfigurationManager)
-├── ConfigurationManager.ts           ← Orchestrator — composes all sub-components
-├── environment/                      ← .env file handling
-│   └── Configurator.ts               ← EnvironmentConfigurator (dotenv)
-├── runtime/                          ← Runtime configuration (source, target, segments, resources, build)
-│   ├── ConfigurationBuilder.ts       ← RuntimeConfigurationBuilder
-│   ├── definitions/                  ← RuntimeConfiguration type, DefaultValues, validationScheme
-│   └── errors/                       ← RuntimeConfigurationInvalid
-├── service/                          ← Service configuration (url, http, gateway, proxy, repository, standalone, worker, remoteWorker)
-│   ├── ConfigurationBuilder.ts       ← ServiceConfigurationBuilder
-│   ├── definitions/                  ← ServiceConfiguration + sub-type definitions and validation schemes
-│   └── errors/                       ← ServiceConfigurationInvalid
-└── utils/                            ← Shared utility: JSON reading with env var interpolation
-    ├── ConfigurationReader.ts        ← Reads JSON, replaces ${VAR} patterns
-    └── errors/                       ← InvalidConfigurationFile
-```
-
-## Architecture
-
-### Overview
-
-#### Component Responsibilities
-
-| Component | Responsibility |
-|---|---|
-| `ConfigurationManager` | Public facade — composes `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` |
-| `EnvironmentConfigurator` | Loads `.env` files via `dotenv` |
-| `ConfigurationReader` | Reads JSON files, replaces `${VAR}` patterns with `process.env` values, throws `InvalidConfigurationFile` for non-JSON |
-| `RuntimeConfigurationBuilder` | Builds `RuntimeConfiguration` with defaults, adds `meta` (root, configFile) |
-| `ServiceConfigurationBuilder` | Builds `ServiceConfiguration` with sub-type discriminated unions, adds `meta` |
-| `RuntimeConfiguration` | Type + validation scheme for build-time configuration |
-| `ServiceConfiguration` | Type + validation scheme for runtime service configuration (aggregates all sub-types) |
-
-#### Key Data Flow
-
-1. `ConfigurationManager` is instantiated with an optional `rootPath` (defaults to `'./'`).
-2. It creates a `LocalFileManager` for the root path, a shared `ConfigurationReader` and a shared `Validator`, and composes an `EnvironmentConfigurator`, `RuntimeConfigurationBuilder`, and `ServiceConfigurationBuilder` with them.
-3. `configureEnvironment()` loads `.env` files (via `dotenv`), resolving the path through the file manager.
-4. `getRuntimeConfiguration()` / `getServiceConfiguration()` delegate to their respective builders.
-5. Each builder uses a `ConfigurationReader` (which reads JSON, interpolates env vars) and a `Validator` (from `@jitar/validation`).
-6. Validation failures throw package-specific error classes (`RuntimeConfigurationInvalid`, `ServiceConfigurationInvalid`).
-
-#### Validation Schemes
-
-Each configuration type exports a `validationScheme` (of type `ValidationScheme` from `@jitar/validation`). Supported scheme types include: `string`, `url`, `integer`, `boolean`, `list` (with optional `items`), and `group` (with nested `fields`). All fields are optional unless explicitly marked `required: true`.
-
-### Decisions
-
-- **Private package**: This package is not published. It is consumed only by other packages within the monorepo.
-- **Environment variable interpolation**: Missing env vars resolve to the string `'null'` (not `null`). This is a known behavior — document it when adding env var usage.
-- **ConfigurationReader returns `{}` for non-existing files**: This allows builders to apply all defaults when no configuration file is present.
-- **ConfigurationReader throws `InvalidConfigurationFile` for non-JSON files**: Only `.json` files are accepted.
-
-## Coding Conventions
-
-Follow the monorepo-wide conventions documented in the root [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) and the root [`AGENTS.md`](../../AGENTS.md).
-
-Package-specific conventions:
-
-- **1 file per logical component** (class, type, or error).
-- **Group related types and their validation schemes** in the same file (e.g., `RuntimeConfiguration.ts` contains the type definition, `DefaultValues`, and `validationScheme`).
-- **Classes and default types**: `export default` (e.g., `export default class ConfigurationBuilder`).
-- **Named exports for shared values**: `const DefaultValues`, `validationScheme` are exported via `export { ... }`.
-- **Index files**: Re-export from sub-modules using `export { default as <Name> }` pattern.
-- **Private fields**: Use JavaScript private syntax (`#fieldName`).
-- **Import ordering**: External dependencies first, then core (workspace) dependencies, then runtime dependencies, then types.
-- **Imports within the package**: Use relative paths. Imports across packages: use workspace aliases (`@jitar/...`).
-- **Every sub-module** (`runtime/`, `service/`, `utils/`, `environment/`) must have an `index.ts` that re-exports all public members.
-- **Do not export types/functions** unless they need to be shared across components.
-- **Never use `null`** — use `undefined` unless an external library requires it.
-- **Do not disable ESLint rules** with inline comments without explicit approval.
-- **Always run `npm run lint`** after modifying TypeScript files.
-- **Always run `npm run test`** to verify all tests pass before considering changes complete.
-
-## Error Classes
-
-- `RuntimeConfigurationInvalid` — thrown when runtime configuration fails validation. Message format: `Invalid runtime configuration '<filename>'\n<error messages joined by '\n'>`.
-- `ServiceConfigurationInvalid` — thrown when service configuration fails validation. Message format: `Invalid server configuration '<filename>'\n => <error messages joined by '\n => '>`.
-- `InvalidConfigurationFile` — thrown when a configuration file exists but is not JSON (checked via `file.type.includes('json')`). Message format: `<filename> is not a valid configuration file.`
+| Error | Thrown when | Message |
+| --- | --- | --- |
+| `RuntimeConfigurationInvalid` | runtime validation fails | `Invalid runtime configuration '<filename>'\n => <errors joined by '\n => '>` |
+| `ServiceConfigurationInvalid` | service validation fails | `Invalid service configuration '<filename>'\n => <errors joined by '\n => '>` |
+| `ConfigurationFileNotFound` | service file, or a given runtime file, is missing | `Configuration file '<filename>' not found` |
+| `EnvironmentFileNotFound` | given environment file is missing | `Environment file '<filename>' not found` |
+| `EnvironmentFileNotLoaded` | `dotenv` cannot load an existing file (`cause` = `dotenv` error) | `Environment file '<filename>' could not be loaded` |
+| `EnvironmentVariableNotSet` | a `${VAR}` is not set (full placeholder shown) | `Environment variable for '<placeholder>' in '<filename>' is not set` |
+| `InvalidConfigurationContent` | JSON cannot be parsed (`cause` = `SyntaxError`) | `Configuration file '<filename>' does not contain valid JSON` |
+| `InvalidConfigurationFile` | file type does not include `json` | `Configuration file '<filename>' is not a JSON file` |
 
 ## Testing
 
-- **Framework**: `vitest` (configured via `vitest.config.ts`).
-- **Coverage**: `v8` provider.
-- **Commands**: `npm run test` (run tests), `npm run test-coverage` (run with coverage).
-- **Test files**: Named `<ComponentName>.spec.ts`, placed in `test/<module>/` (service configuration tests live in `test/server/`).
-- **Fixtures**: Organized in `test/<module>/fixtures/` mirroring source structure.
-- **Patterns**:
-  - Use `vi.stubEnv()` / `vi.unstubAllEnvs()` for environment variable tests.
-  - Use `await expect(promise).resolves.toEqual(...)` for success cases.
-  - Use `await expect(promise).rejects.toEqual(new <ErrorClass>(...))` for error cases.
-  - Implement `TestFileManager` in fixtures to mock the `FileManager` interface.
-
-## Build and Validation
-
-TypeScript extends the root `tsconfig.json` with `rootDir: ./src` and `outDir: ./dist`. Test files and `vite.config.ts` are excluded from compilation.
-
-## Commands
-
-| Command | Description |
-| --- | --- |
-| `npm run build` | Compile TypeScript (`tsc -p tsconfig.json`) |
-| `npm run clean` | Remove `dist/` directory (`shx rm -rf dist`) |
-| `npm run lint` | Run ESLint (configured at monorepo root) |
-| `npm run test` | Run all tests via `vitest` |
-| `npm run test-coverage` | Run tests with coverage report (`vitest run --coverage`) |
-
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.
+- Use the real `FileManager` from `@jitar/sourcing` on the in-memory `TestFileSystem` (`test/fixtures/TestFileSystem.ts`), rooted at `PATHS.ROOT` (`test/fixtures/paths.fixture.ts`); `File` fixtures supply the mime type. Tests use no real files.
+- For `EnvironmentConfigurator` only the failure cases are tested; the not-loaded case uses a file that exists in the `TestFileSystem` but not on disk. `LocalConfigurationManager` is not tested.
+- Stub variables with `vi.stubEnv()` and call `vi.unstubAllEnvs()` in `afterEach`, so a failing assertion can't leak them into other tests.
+- Assert errors with `await expect(promise).rejects.toEqual(new <ErrorClass>(...))`.

@@ -1,7 +1,7 @@
 
-import { ConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
+import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
 import { HttpRemoteBuilder, HttpServer, type HttpConfiguration } from '@jitar/http';
-import { LogLevel, LogLevelParser } from '@jitar/logging';
+import { type LogLevel, LogLevelParser } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 
@@ -41,7 +41,7 @@ export default class StartServer implements Command
         const logLevelString = args.getOptionalArgument('--log-level', undefined);
         const logLevel = this.#parseLogLevel(logLevelString);
 
-        const configurationManager = new ConfigurationManager();
+        const configurationManager = new LocalConfigurationManager();
 
         await configurationManager.configureEnvironment(environmentFile);
 
@@ -60,7 +60,9 @@ export default class StartServer implements Command
         const configuration: HttpConfiguration = {
             port,
             bodyLimit: serviceConfiguration.http?.bodyLimit,
-            proxied: serviceConfiguration.http?.proxied
+            proxied: serviceConfiguration.http?.proxied,
+            fileCacheControl: serviceConfiguration.http?.fileCacheControl,
+            rpcCacheControl: serviceConfiguration.http?.rpcCacheControl
         };
 
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);

@@ -1,7 +1,7 @@
 
 
-import { File, FileManager, FileReader } from './files';
-import { Module, ImportManager, ModuleImporter } from './modules';
+import type { File, FileManager, FileReader } from './files';
+import type { Module, ImportManager, ModuleImporter } from './modules';
 
 export default abstract class SourcingManager implements FileReader, ModuleImporter
 {
@@ -18,27 +18,30 @@ export default abstract class SourcingManager implements FileReader, ModuleImpor
 
     get importManager() { return this.#importManager; }
 
-    async filter(...patterns: string[]): Promise<string[]>
+    async glob(...patterns: string[]): Promise<string[]>
     {
-        const files = await Promise.all(patterns.map(pattern => this.#fileManager.filter(pattern)));
+        const paths = await Promise.all(patterns.map(pattern => this.#fileManager.glob(pattern)));
 
-        return files.flat().map(file => this.#fileManager.getRelativeLocation(file));
+        // A file can match multiple patterns, but must be returned only once.
+        const uniquePaths = new Set(paths.flat());
+
+        return [...uniquePaths].map(path => this.#fileManager.getRelativePath(path));
     }
 
-    exists(filename: string): Promise<boolean>
+    exists(path: string): Promise<boolean>
     {
-        return this.#fileManager.exists(filename);
+        return this.#fileManager.exists(path);
     }
 
-    read(filename: string): Promise<File>
+    read(path: string): Promise<File>
     {
-        return this.#fileManager.read(filename);
+        return this.#fileManager.read(path);
     }
 
-    import(filename: string): Promise<Module>
+    import(specifier: string): Promise<Module>
     {
-        return this.#importManager.import(filename);
+        return this.#importManager.import(specifier);
     }
 
-    abstract fork(location: string): SourcingManager;
+    abstract fork(path: string): SourcingManager;
 }

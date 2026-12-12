@@ -1,6 +1,6 @@
 
-import { LogLevel, LogLevels } from './definitions/LogLevel';
-import type Writer from './Writer';
+import LogLevels, { type LogLevel } from './definitions/LogLevels';
+import type Writer from './interfaces/Writer';
 
 export default class Logger
 {
@@ -76,34 +76,50 @@ export default class Logger
         return `[${moment}][${logLevel}] ${message}`;
     }
 
-    #interpretValue(value: unknown, level = 0): string
+    #interpretValue(value: unknown, level = 0, ancestors: unknown[] = []): string
     {
-        let result: string;
-
-        switch (typeof value)
-        {
-            case 'string': result = value; break;
-            case 'object': result = this.#interpretObject(value, level + 1); break;
-            case 'undefined': result = 'undefined'; break;
-            case 'function': result = 'function'; break;
-            default: result = String(value); break;
-        }
-
         const prefix = this.#indent(level);
+        const result = this.#formatValue(value, level, ancestors);
 
         return `${prefix}${result}`;
     }
 
-    #interpretObject(object: unknown, level: number): string
+    #formatValue(value: unknown, level: number, ancestors: unknown[]): string
+    {
+        // Values like a Map with an object key, a throwing getter or toJSON can make formatting fail
+        try
+        {
+            switch (typeof value)
+            {
+                case 'string': return value;
+                case 'object': return this.#interpretObject(value, level + 1, ancestors);
+                case 'function': return 'function';
+                default: return String(value);
+            }
+        }
+        catch
+        {
+            return '[Unformattable]';
+        }
+    }
+
+    #interpretObject(object: unknown, level: number, ancestors: unknown[]): string
     {
         if (object === null)
         {
             return 'null';
         }
 
+        if (ancestors.includes(object))
+        {
+            return '[Circular]';
+        }
+
+        const objectAncestors = [...ancestors, object];
+
         if (Array.isArray(object))
         {
-            const items = object.map(value => this.#interpretValue(value, level)).join(',\n');
+            const items = object.map(value => this.#interpretValue(value, level, objectAncestors)).join(',\n');
 
             const postfix = this.#indent(level - 1);
 
@@ -113,15 +129,76 @@ export default class Logger
         if (object instanceof Error)
         {
             const causeValue = object.cause !== undefined
-                ? this.#interpretValue(object.cause, level + 1)
+                ? this.#interpretValue(object.cause, level + 1, objectAncestors)
                 : undefined;
 
             const cause = causeValue !== undefined ? `\n=>${causeValue}` : '';
 
-            return `${object.message}${cause}`;
+            const description = object.message !== ''
+                ? `${object.name}: ${object.message}`
+                : object.name;
+
+            return `${description}${cause}`;
         }
 
-        return JSON.stringify(object);
+        return JSON.stringify(object, this.#createReplacer(ancestors));
+    }
+
+    #createReplacer(enclosingAncestors: unknown[]): (this: unknown, key: string, value: unknown) => unknown
+    {
+        const ancestors: unknown[] = [];
+        const convertObject = (object: object): unknown => this.#convertObject(object);
+
+        // A function expression is required here, because JSON.stringify provides the parent object through 'this'
+        return function (this: unknown, key: string, value: unknown): unknown
+        {
+            if (typeof value === 'bigint')
+            {
+                return value.toString();
+            }
+
+            if (typeof value !== 'object' || value === null)
+            {
+                return value;
+            }
+
+            while (ancestors.length > 0 && ancestors.at(-1) !== this)
+            {
+                ancestors.pop();
+            }
+
+            if (enclosingAncestors.includes(value) || ancestors.includes(value))
+            {
+                return '[Circular]';
+            }
+
+            const converted = convertObject(value);
+
+            // The converted value becomes the parent ('this') of its children, so it must be on the chain as well
+            ancestors.push(value, converted);
+
+            return converted;
+        };
+    }
+
+    #convertObject(object: object): unknown
+    {
+        if (object instanceof Error)
+        {
+            return object.message;
+        }
+
+        if (object instanceof Map)
+        {
+            return Object.fromEntries(object);
+        }
+
+        if (object instanceof Set)
+        {
+            return [...object];
+        }
+
+        return object;
     }
 
     #indent(level: number): string

@@ -1,0 +1,38 @@
+
+import { describe, expect, it } from 'vitest';
+
+import { ModuleNotLoaded } from '../../src';
+
+import { IMPORT_MANAGERS, MODULES } from './fixtures';
+
+const importManager = IMPORT_MANAGERS.TEST;
+
+describe('modules/ImportManager', () =>
+{
+    describe('.import(specifier)', () =>
+    {
+        it('should import the module from the resolved URL', async () =>
+        {
+            const module = await importManager.import(MODULES.INPUTS.MODULE);
+
+            expect(module.name).toBe(MODULES.OUTPUTS.MODULE_NAME);
+        });
+
+        it('should throw an error with the cause when the module fails to load', async () =>
+        {
+            const promise = importManager.import(MODULES.INPUTS.FAULTY_MODULE);
+
+            await expect(promise).rejects.toEqual(new ModuleNotLoaded(MODULES.INPUTS.FAULTY_MODULE, MODULES.OUTPUTS.FAULTY_MODULE_ERROR));
+            await expect(promise).rejects.toHaveProperty('cause', MODULES.OUTPUTS.FAULTY_MODULE_ERROR);
+        });
+
+        it('should throw an error when the module does not exist', async () =>
+        {
+            const promise = importManager.import(MODULES.INPUTS.NON_EXISTING_MODULE);
+
+            // The cause is a Node.js error with a machine specific message, so only its type is checked.
+            await expect(promise).rejects.toEqual(new ModuleNotLoaded(MODULES.INPUTS.NON_EXISTING_MODULE, undefined));
+            await expect(promise).rejects.toHaveProperty('cause', expect.any(Error));
+        });
+    });
+});

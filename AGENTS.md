@@ -27,6 +27,8 @@ The repository has the following skills available:
 
 - **`code-review`** — Use when reviewing a pull request or diff. Checks formatting, correctness, package-specific conventions, tests, and security.
 - **`implementation`** — Use when implementing or modifying code. Covers architecture, conventions, and key implementation details.
+- **`review-package`** — Use when reviewing a whole package (not a diff). Checks bugs, security, architecture, coding standards, tests, docs and improvements, and writes the findings to `packages/<package>/REVIEW_RESULTS.md` in a fixed format.
+- **`write-architecture`** — Use when writing or updating a package's architecture document. Inspects the package and writes `packages/<package>/ARCHITECTURE.md` in a fixed format with mermaid diagrams.
 - **`write-test`** — Use when writing, updating, or validating tests and fixtures. Covers file layout, fixture patterns, test doubles, naming, and assertions.
 
 Consult these skills when performing code reviews, implementing changes, or writing tests.
@@ -42,6 +44,15 @@ When working within a specific package under `packages/*`, refer to:
   - Read `CODING_STANDARDS.md` before generating new modules or refactoring core logic.
   - Adhere strictly to the naming conventions and code structure outlined in `CODING_STANDARDS.md`.
   - Do not deviate from established design patterns without explicit instruction.
+
+## Security Boundary
+
+Jitar is a lightweight runtime: it secures **itself**, and the applications it runs secure **themselves**.
+
+- **Jitar's responsibility:** everything Jitar exposes or decides on its own: the worker and repository endpoints, trust keys and access levels (public / protected), path handling for files, and what internal details reach a client in errors and logs.
+- **The application's responsibility:** everything that depends on what the application does: authentication and authorization (in middleware), CSRF protection for cookie-based sessions, rate limiting, and trusting the `x-forwarded-*` headers (only behind a proxy that sets them).
+
+Apply this when designing, implementing or reviewing: a `SEC` finding is about Jitar's own responsibility. An application concern gets a documentation entry in `documentation/docs/develop/security.md` instead, so users know what to protect themselves.
 
 ## Linting & Code Quality
 

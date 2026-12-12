@@ -22,7 +22,7 @@ This package publishes **three entry points** via Rollup:
 |-----------------|------|-------------|
 | `BuildHelper` | class | From `@jitar/build` |
 | `ConfigurationManager` | class | From `@jitar/configuration` |
-| `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServerError`, `Teapot`, `Unauthorized` | class | Error classes from `@jitar/errors` |
+| `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServerError`, `ServiceUnavailable`, `Teapot`, `Unauthorized` | class | Error classes from `@jitar/errors` |
 | `Request`, `Response`, `Segment`, `Class`, `Procedure`, `Implementation`, `Version`, `NamedParameter`, `ArrayParameter`, `ObjectParameter` | class | Execution types from `@jitar/execution` |
 | `Middleware`, `NextHandler` | interface / type | From `@jitar/middleware` |
 | `HealthCheck` | interface | From `@jitar/health` |
@@ -31,7 +31,7 @@ This package publishes **three entry points** via Rollup:
 
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
-| `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServerError`, `Teapot`, `Unauthorized` | class | Error classes from `@jitar/errors` |
+| `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServerError`, `ServiceUnavailable`, `Teapot`, `Unauthorized` | class | Error classes from `@jitar/errors` |
 | `Request`, `Response`, `Segment`, `Class`, `Procedure`, `Implementation`, `Version`, `NamedParameter`, `ArrayParameter`, `ObjectParameter` | class | Execution types from `@jitar/execution` |
 | `Middleware`, `NextHandler` | interface / type | From `@jitar/middleware` |
 | `ClientBuilder` | class | From `@jitar/runtime` |

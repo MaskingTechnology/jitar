@@ -22,7 +22,7 @@ Two main entry points are exposed:
 
 | Package | Usage |
 | --- | --- |
-| `@jitar/analysis` | ES module parsing (`Parser`, `ESModule`, `ESImport`, `ESExport`, `ESClass`, `ESFunction`, `ESDeclaration`, etc.) |
+| `@jitar/analysis` | ES module parsing (`Parser`, `ESModule`, `ESImport`, `ESImportSpecifier`, `ESExport`, `ESExportSpecifier`, `ESClass`, `ESFunction`, `ESDeclaration`, the `ESBindingPattern` bindings, etc.) |
 | `@jitar/configuration` | `RuntimeConfiguration` for source, target, resources, segments paths and build options |
 | `@jitar/execution` | `AccessLevels`, `VersionParser` |
 | `@jitar/logging` | `Logger`, `LogLevel` |
@@ -36,12 +36,12 @@ src/
 ├── BuildManager.ts             ← Full application build entry point
 ├── ProjectFileManager.ts       ← Aggregates 4 FileManagers + ignore patterns
 ├── index.ts                    ← Re-exports BuildHelper, BuildManager
-├── definitions/                ← Shared constants (Defaults, Files, Keywords, Values)
+├── definitions/                ← Shared constants (Defaults, Files, Keywords)
 ├── errors/                     ← Package-level error classes (ApplicationModuleNotFound, ApplicationNotRead, ApplicationSegmentNotFound, BuildFailed)
 ├── source/                     ← Source reading / parsing layer
 │   ├── application/            ← ApplicationReader, Application model
 │   ├── module/                 ← ModuleReader, LocationRewriter, Module, Repository
-│   ├── segment/                ← SegmentReader, MemberLocator, Segment, Segmentation, models
+│   ├── segment/                ← SegmentReader, MemberLocator, Validator, Segment, Segmentation, models
 │   └── resource/               ← ResourceReader, ResourcesList
 ├── target/                     ← Target code generation layer
 │   ├── application/            ← ApplicationBuilder (orchestrates module + segment builders)
@@ -65,9 +65,10 @@ Reads and parses the application's source files into intermediate models.
 | `ModuleReader` | Parses all module files using `@jitar/analysis` `Parser`; produces `Module` objects |
 | `LocationRewriter` | Normalizes import/export paths — adds `.js` extension, appends `index.js` for directories |
 | `Module` | Wraps a parsed ES module with its relative filename |
-| `Repository` | Collection of modules with O(1) lookup by filename |
+| `Repository` | Collection of modules with lookup by filename |
 | `SegmentReader` | Reads JSON segment definition files and locates class/function implementations via `MemberLocator` |
 | `MemberLocator` | Traces re-exports back through the module graph to find the actual class or function declaration |
+| `Validator` (segment) | Validates members placed in multiple segments (`ConflictingImplementation`, `ConflictingProcedure`); used by `SegmentReader.readAll` |
 | `Segmentation` | Collection of segments; lookup by segment name or module filename |
 | `Segment` | Holds modules, classes, and procedures for a single segment |
 | `SegmentModule` | Module context within a segment (tracks imports, members, segmented flag) |
@@ -105,7 +106,6 @@ Generates rewritten JavaScript code for the target folder.
 | `Defaults.ts` | `ACCESS_LEVEL: 'private'`, `VERSION_NUMBER: '0.0.0'` |
 | `Files.ts` | `INDEX: 'index.js'`, `JSON: '.json'` |
 | `Keywords.ts` | `DEFAULT: 'default'` |
-| `Values.ts` | `ASTERISK: '*'` |
 
 ### Decisions
 
@@ -115,6 +115,7 @@ Generates rewritten JavaScript code for the target folder.
 - **Functions must be async**: Implementation functions declared in segment files must be `async`. A `FunctionNotAsync` error is thrown otherwise.
 - **Access levels**: Default access is `'private'`. Private procedures throw a `ProcedureNotAccessible` error when called from the remote module.
 - **Versioning**: Default version is `'0.0.0'`. Each implementation carries a semantic version parsed by `VersionParser`.
+- **Members in multiple segments**: A module can be placed in multiple segments, but `SegmentReader.readAll` validates the result with its `Validator`. The same export must have the same name, version and access in every segment (`ConflictingImplementation`), and a procedure (fqn) in multiple segments must have the same implementations — versions, access and declarations — in all of them (`ConflictingProcedure`). "Same" is defined by `SegmentImplementation.isSame()` and `SegmentProcedure.isSame()`. At runtime a worker uses the first segment containing a procedure and the gateway routes by fqn only, so versions of one procedure split over segments would otherwise be missed silently or run the wrong one.
 - **Id generation**: Each member (class or implementation) receives a unique `$N` identifier used by the runtime to match remote calls to local implementations.
 - **The `__run` global**: Remote module generators emit calls to a global `__run(fqn, version, params, this)` function. This function is provided by the Jitar runtime at execution time.
 

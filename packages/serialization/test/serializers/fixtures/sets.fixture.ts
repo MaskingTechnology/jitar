@@ -9,7 +9,7 @@ const serializedNestedSet = { serialized: true, name: 'Set', values: ['hello', {
 
 const nonObject = 42;
 const nonSet = new Map();
-const notSerialized = { name: 'Set', bytes: [] };
+const notSerialized = { name: 'Set', values: [] };
 const invalidName = { serialized: true, name: 'Map', values: [] };
 const invalidValues = { serialized: true, name: 'Set', values: {} };
 

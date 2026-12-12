@@ -1,5 +1,7 @@
 
-export default class InvalidRegExp extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidRegExp extends BadRequest
 {
     constructor(source: unknown, flags: unknown)
     {

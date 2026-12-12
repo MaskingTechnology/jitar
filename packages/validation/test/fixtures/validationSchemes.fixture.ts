@@ -1,5 +1,5 @@
 
-import { ValidationScheme } from '../../src';
+import type { ValidationScheme } from '../../src';
 
 export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
 {
@@ -15,6 +15,14 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
         real: { type: 'real', required: true }
     },
 
+    RANGED_INTEGER: {
+        integer: { type: 'integer', required: true, minimum: 1, maximum: 10 }
+    },
+
+    RANGED_REAL: {
+        real: { type: 'real', required: true, minimum: 0.5, maximum: 1.5 }
+    },
+
     BOOLEAN: {
         boolean: { type: 'boolean', required: true }
     },
@@ -25,10 +33,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
 
     OPTIONAL: {
         string: { type: 'string', required: false },
-        integer: { type: 'integer', required: false },
-        real: { type: 'real', required: false },
-        boolean: { type: 'boolean', required: false },
-        url: { type: 'url', required: false }
+        url: { type: 'url' } // Optional by omission
     },
 
     GROUP: {
@@ -47,7 +52,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
         list: {
             type: 'list',
             required: true,
-            items: { type: 'string', required: true }
+            items: { type: 'string' }
         }
     },
 
@@ -59,29 +64,33 @@ export const VALIDATION_SCHEMES: Record<string, ValidationScheme> =
         }
     },
 
+    NUMERIC_ENUM: {
+        enum: {
+            type: 'enum',
+            required: true,
+            options: [1, 2, 3]
+        }
+    },
+
     COMPLEX: {
         complex: {
             type: 'group',
             required: true,
             fields: {
-                source: { type: 'string', required: true },
+                string: { type: 'string', required: true },
                 integer: { type: 'integer', required: true },
                 boolean: { type: 'boolean', required: true },
                 list: {
                     type: 'list',
                     required: true,
-                    items: { type: 'string', required: true }
+                    items: { type: 'string' }
                 }
             }
         }
     },
 
-    STRICT: {
+    MULTIPLE: {
         string: { type: 'string', required: true },
-        integer: { type: 'integer', required: false }
-    },
-
-    LENIENT: {
-        string: { type: 'string', required: true }
+        integer: { type: 'integer', required: true }
     }
 };

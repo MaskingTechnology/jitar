@@ -6,18 +6,18 @@ import SourcingManager from './SourcingManager';
 
 export default class LocalSourcingManager extends SourcingManager
 {
-    constructor(location: string)
+    constructor(path: string)
     {
-        const fileManager = new LocalFileManager(location);
+        const fileManager = new LocalFileManager(path);
         const importManager = new LocalImportManager(fileManager);
 
         super(fileManager, importManager);
     }
 
-    fork(location: string): LocalSourcingManager
+    fork(path: string): LocalSourcingManager
     {
-        const absoluteLocation = this.fileManager.getAbsoluteLocation(location);
+        const absolutePath = this.fileManager.getAbsolutePath(path);
 
-        return new LocalSourcingManager(absoluteLocation);
+        return new LocalSourcingManager(absolutePath);
     }
 }

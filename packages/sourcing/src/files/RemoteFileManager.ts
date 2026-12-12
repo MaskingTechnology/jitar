@@ -4,8 +4,8 @@ import RemoteFileSystem from './RemoteFileSystem';
 
 export default class RemoteFileManager extends FileManager
 {
-    constructor(location: string, root?: string)
+    constructor(url: string, root?: string)
     {
-        super(new RemoteFileSystem(), location, root);
+        super(new RemoteFileSystem(), url, root);
     }
 }

@@ -1,0 +1,8 @@
+{
+    "./domain/statement": {
+        "Statement": {}
+    },
+    "./domain/reporting": {
+        "createReport": { "access": "public" }
+    }
+}

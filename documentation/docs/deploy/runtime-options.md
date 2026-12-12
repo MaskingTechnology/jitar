@@ -25,7 +25,7 @@ The `--service` argument must be specified to point to the server configuration 
 
 ## Environment file
 
-The `--env-file` argument can be used to specify a file that contains environment variables. This is an optional argument without a default value. 
+The `--env-file` argument can be used to specify a file that contains environment variables. This is an optional argument without a default value. When given, the file must exist.
 
 ## Log level
 

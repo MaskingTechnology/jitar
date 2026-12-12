@@ -1,61 +1,31 @@
 
 import Serializer from '../../src/Serializer';
-import ValueSerializer from '../../src/ValueSerializer';
+import ArraySerializer from '../../src/serializers/ArraySerializer';
+import MapSerializer from '../../src/serializers/MapSerializer';
+import ObjectSerializer from '../../src/serializers/ObjectSerializer';
+import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
 
-class FirstSerializer extends ValueSerializer
-{
-    canSerialize(value: unknown): boolean { return true; }
-
-    canDeserialize(value: unknown): boolean { return true; }
-
-    async serialize(value: unknown): Promise<number> { return 1; }
-
-    async deserialize(value: unknown): Promise<number> { return 1; }
-}
-
-class SecondSerializer extends ValueSerializer
-{
-    canSerialize(value: unknown): boolean { return true; }
-
-    canDeserialize(value: unknown): boolean { return true; }
-
-    async serialize(value: unknown): Promise<number> { return 2; }
-
-    async deserialize(value: unknown): Promise<number> { return 2; }
-}
-
-class NumberSerializer extends ValueSerializer
-{
-    canSerialize(value: unknown): boolean { return typeof value === 'number'; }
-
-    canDeserialize(value: unknown): boolean { return typeof value === 'number'; }
-
-    async serialize(value: number): Promise<number> { return value; }
-
-    async deserialize(value: number): Promise<number> { return value; }
-}
-
-class StringSerializer extends ValueSerializer
-{
-    canSerialize(value: unknown): boolean { return typeof value === 'string'; }
-
-    canDeserialize(value: unknown): boolean { return typeof value === 'string'; }
-
-    async serialize(value: string): Promise<string> { return value; }
-
-    async deserialize(value: string): Promise<string> { return value; }
-}
+import { NESTING } from './nesting.fixture';
+import { FirstSerializer, SecondSerializer, StringSerializer, VALUE_SERIALIZERS } from './valueSerializers.fixture';
 
 const overrideSerializer = new Serializer();
 overrideSerializer.addSerializer(new FirstSerializer());
 overrideSerializer.addSerializer(new SecondSerializer());
 
 const typeSerializer = new Serializer();
-typeSerializer.addSerializer(new NumberSerializer());
+typeSerializer.addSerializer(VALUE_SERIALIZERS.CHILD);
 typeSerializer.addSerializer(new StringSerializer());
+
+// Uses a small maximum depth, so the limit can be reached with readable fixtures
+const limitedSerializer = new Serializer(NESTING.MAXIMUM_DEPTH);
+limitedSerializer.addSerializer(new PrimitiveSerializer());
+limitedSerializer.addSerializer(new ObjectSerializer());
+limitedSerializer.addSerializer(new MapSerializer());
+limitedSerializer.addSerializer(new ArraySerializer());
 
 export const SERIALIZERS =
 {
     OVERRIDE: overrideSerializer,
-    TYPE: typeSerializer
+    TYPE: typeSerializer,
+    LIMITED: limitedSerializer
 };

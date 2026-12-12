@@ -27,14 +27,14 @@ export default class LocationRewriter
 
     #rewriteImport(item: ESImport, filename: string): void
     {
-        const normalizedFrom = this.#sourceFileManager.normalizeLocation(item.from);
+        const posixFrom = this.#sourceFileManager.toPosixPath(item.from);
 
-        if (this.#fileHelper.isApplicationModule(normalizedFrom) === false)
+        if (this.#fileHelper.isApplicationModule(posixFrom) === false)
         {
             return;
         }
 
-        item.from = this.#rewriteFrom(filename, normalizedFrom);
+        item.from = this.#rewriteFrom(filename, posixFrom);
     }
 
     #rewriteExport(item: ESExport, filename: string): void
@@ -44,14 +44,14 @@ export default class LocationRewriter
             return;
         }
 
-        const normalizedFrom = this.#sourceFileManager.normalizeLocation(item.from);
+        const posixFrom = this.#sourceFileManager.toPosixPath(item.from);
 
-        if (this.#fileHelper.isApplicationModule(normalizedFrom) === false)
+        if (this.#fileHelper.isApplicationModule(posixFrom) === false)
         {
             return;
         }
 
-        item.from = this.#rewriteFrom(filename, normalizedFrom);
+        item.from = this.#rewriteFrom(filename, posixFrom);
     }
 
     #rewriteFrom(filename: string, from: string): string

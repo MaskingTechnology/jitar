@@ -34,13 +34,13 @@ export default class Reader
     {
         try
         {
-            const relativeLocation = this.#sourceFileManager.getRelativeLocation(filename);
+            const relativePath = this.#sourceFileManager.getRelativePath(filename);
             const code = await this.#loadCode(filename);
             const module = this.#parser.parse(code);
 
-            this.#locationRewriter.rewrite(module, relativeLocation);
+            this.#locationRewriter.rewrite(module, relativePath);
             
-            return new Module(relativeLocation, module);
+            return new Module(relativePath, module);
         }
         catch (error: unknown)
         {

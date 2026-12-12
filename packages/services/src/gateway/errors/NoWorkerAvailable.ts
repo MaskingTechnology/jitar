@@ -3,14 +3,14 @@ import { ServerError } from '@jitar/errors';
 
 export default class NoWorkerAvailable extends ServerError
 {
-    readonly #name: string;
+    readonly #fqn: string;
 
-    constructor(name: string)
+    constructor(fqn: string)
     {
-        super(`No worker available for procedure '${name}'`);
+        super(`No worker available for procedure '${fqn}'`);
 
-        this.#name = name;
+        this.#fqn = fqn;
     }
 
-    get name() { return this.#name; }
+    get fqn() { return this.#fqn; }
 }

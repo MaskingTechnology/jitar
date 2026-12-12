@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedDate from '../types/serialized/SerializedDate';
 import InvalidDateString from './errors/InvalidDateString';
+
+import type SerializedDate from '../types/serialized/SerializedDate';
 
 export default class DateSerializer extends ValueSerializer
 {
@@ -17,16 +18,25 @@ export default class DateSerializer extends ValueSerializer
         return date instanceof Object
             && date.serialized === true
             && date.name === 'Date'
-            && typeof date.value === 'string';
+            && (typeof date.value === 'string' || date.value === null);
     }
-    
+
     async serialize(date: Date): Promise<SerializedDate>
     {
-        return { serialized: true, name: 'Date', value: date.toISOString() };
+        // An invalid date is a regular value (for example from parsing user input), but has no ISO string.
+
+        const value = Number.isNaN(date.getTime()) ? null : date.toISOString();
+
+        return { serialized: true, name: 'Date', value };
     }
 
     async deserialize(object: SerializedDate): Promise<Date>
     {
+        if (object.value === null)
+        {
+            return new Date(Number.NaN);
+        }
+
         const date = new Date(object.value);
         
         if (date.toString() === 'Invalid Date')

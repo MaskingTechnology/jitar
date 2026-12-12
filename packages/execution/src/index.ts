@@ -1,6 +1,6 @@
 
-export { AccessLevels, AccessLevel } from './definitions/AccessLevel';
-export { default as RunModes, RunMode } from './definitions/RunModes';
+export { AccessLevels, type AccessLevel } from './definitions/AccessLevel';
+export { default as RunModes, type RunMode } from './definitions/RunModes';
 export { default as StatusCodes } from './definitions/StatusCodes';
 
 export { default as ImplementationNotFound } from './errors/ImplementationNotFound';
@@ -11,7 +11,7 @@ export { default as ProcedureNotAccessible } from './errors/ProcedureNotAccessib
 export { default as ProcedureNotFound } from './errors/ProcedureNotFound';
 export { default as UnknownParameter } from './errors/UnknownParameter';
 
-export { default as Runner } from './interfaces/Runner';
+export type { default as Runner } from './interfaces/Runner';
 
 export { default as Segment } from './models/Segment';
 export { default as Class } from './models/Class';

@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedBigInt from '../types/serialized/SerializedBigInt';
 import InvalidBigIntString from './errors/InvalidBigIntString';
+
+import type SerializedBigInt from '../types/serialized/SerializedBigInt';
 
 export default class BigIntSerializer extends ValueSerializer
 {

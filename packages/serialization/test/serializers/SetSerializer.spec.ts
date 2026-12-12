@@ -1,17 +1,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import Serializer from '../../src/Serializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
-import SetSerializer from '../../src/serializers/SetSerializer';
+import { CONTEXTS, ORDERING, SERIALIZERS, SETS } from './fixtures';
 
-import { SETS } from './fixtures';
-
-const serializer = new SetSerializer();
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
+const serializer = SERIALIZERS.SET;
+const orderedSerializer = SERIALIZERS.ORDERED_SET;
+const context = CONTEXTS.ROOT;
+const recorder = ORDERING.RECORDER;
 
 describe('serializers/SetSerializer', () =>
 {
@@ -61,9 +56,9 @@ describe('serializers/SetSerializer', () =>
     {
         it('should serialize a set', async () =>
         {
-            const resultEmptySet = await serializer.serialize(SETS.EMPTY);
-            const resultMixedSet = await serializer.serialize(SETS.MIXED);
-            const resultNestedSet = await serializer.serialize(SETS.NESTED);
+            const resultEmptySet = await serializer.serialize(SETS.EMPTY, context);
+            const resultMixedSet = await serializer.serialize(SETS.MIXED, context);
+            const resultNestedSet = await serializer.serialize(SETS.NESTED, context);
 
             expect(resultEmptySet).toStrictEqual(SETS.EMPTY_SERIALIZED);
             expect(resultMixedSet).toStrictEqual(SETS.MIXED_SERIALIZED);
@@ -75,13 +70,23 @@ describe('serializers/SetSerializer', () =>
     {
         it('should deserialize a set', async () =>
         {
-            const resultEmptySet = await serializer.deserialize(SETS.EMPTY_SERIALIZED);
-            const resultMixedSet = await serializer.deserialize(SETS.MIXED_SERIALIZED);
-            const resultNestedSet = await serializer.deserialize(SETS.NESTED_SERIALIZED);
+            const resultEmptySet = await serializer.deserialize(SETS.EMPTY_SERIALIZED, context);
+            const resultMixedSet = await serializer.deserialize(SETS.MIXED_SERIALIZED, context);
+            const resultNestedSet = await serializer.deserialize(SETS.NESTED_SERIALIZED, context);
 
             expect(resultEmptySet).toStrictEqual(SETS.EMPTY);
             expect(resultMixedSet).toStrictEqual(SETS.MIXED);
             expect(resultNestedSet).toStrictEqual(SETS.NESTED);
+        });
+
+        it('should deserialize the values one after another', async () =>
+        {
+            recorder.clear();
+
+            const result = await orderedSerializer.deserialize(ORDERING.SET_SERIALIZED, context);
+
+            expect(result).toStrictEqual(new Set([1, 2]));
+            expect(recorder.events).toStrictEqual(ORDERING.SEQUENTIAL_EVENTS);
         });
     });
 });

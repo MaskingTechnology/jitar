@@ -1,28 +1,44 @@
 
 import HealthManager from '../../src/HealthManager';
+import type HealthCheck from '../../src/interfaces/HealthCheck';
 
 import { HEALTH_CHECKS } from './healthChecks.fixture';
+import { moduleImporter } from './moduleImporter.fixture';
+import { FILENAMES } from './modules.fixture';
+import { VALUES } from './values.fixture';
 
-const goodManager = new HealthManager();
-goodManager.addHealthCheck(HEALTH_CHECKS.GOOD);
+// Fails on clearing the health checks to test the rollback of stop()
+class TestHealthManager extends HealthManager
+{
+    override clearHealthChecks(): void
+    {
+        throw VALUES.CLEAR_ERROR;
+    }
+}
 
-const badManager = new HealthManager();
-badManager.addHealthCheck(HEALTH_CHECKS.BAD);
+function createManager(healthChecks: HealthCheck[] = [], healthCheckFiles: string[] = []): HealthManager
+{
+    const manager = new HealthManager(moduleImporter, healthCheckFiles);
 
-const errorManager = new HealthManager();
-errorManager.addHealthCheck(HEALTH_CHECKS.ERROR);
+    healthChecks.forEach(healthCheck => manager.addHealthCheck(healthCheck));
 
-const timeoutManager = new HealthManager();
-timeoutManager.addHealthCheck(HEALTH_CHECKS.TIMEDOUT);
+    return manager;
+}
 
-const inTimeManager = new HealthManager();
-inTimeManager.addHealthCheck(HEALTH_CHECKS.INTIME);
-
+// The lifecycle is one-shot and checks can be added, so every test builds its own manager
 export const HEALTH_MANAGERS =
 {
-    GOOD: goodManager,
-    BAD: badManager,
-    ERROR: errorManager,
-    TIMEDOUT: timeoutManager,
-    INTIME: inTimeManager
+    EMPTY: () => createManager(),
+    GOOD: () => createManager([HEALTH_CHECKS.GOOD]),
+    BAD: () => createManager([HEALTH_CHECKS.BAD]),
+    ERROR: () => createManager([HEALTH_CHECKS.ERROR]),
+    TIMED_OUT: () => createManager([HEALTH_CHECKS.TIMED_OUT]),
+    IN_TIME: () => createManager([HEALTH_CHECKS.IN_TIME]),
+    MIXED: () => createManager([HEALTH_CHECKS.GOOD, HEALTH_CHECKS.BAD, HEALTH_CHECKS.ERROR, HEALTH_CHECKS.TIMED_OUT, HEALTH_CHECKS.IN_TIME]),
+    CONFIGURED: () => createManager([], [FILENAMES.GOOD, FILENAMES.BAD]),
+    MISSING_FILE: () => createManager([], [FILENAMES.MISSING]),
+    INVALID_FILE: () => createManager([], [FILENAMES.INVALID]),
+    NO_DEFAULT_FILE: () => createManager([], [FILENAMES.NO_DEFAULT]),
+    PARTIALLY_INVALID_FILE: () => createManager([HEALTH_CHECKS.BAD], [FILENAMES.GOOD, FILENAMES.INVALID]),
+    FAILING_STOP: () => new TestHealthManager(moduleImporter)
 };

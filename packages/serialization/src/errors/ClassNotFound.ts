@@ -1,5 +1,7 @@
 
-export default class ClassNotFound extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class ClassNotFound extends BadRequest
 {
     constructor(name: string)
     {

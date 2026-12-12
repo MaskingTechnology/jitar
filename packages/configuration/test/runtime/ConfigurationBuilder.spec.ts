@@ -1,42 +1,55 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { configurationBuilder, FILENAMES, CONFIGURATIONS, RuntimeConfigurationInvalid, VALIDATION_RESULT } from './fixtures';
+import { RuntimeConfigurationInvalid } from '../../src/runtime';
+import { ConfigurationFileNotFound } from '../../src/utils';
+
+import { configurationBuilder, CONFIGURATIONS, emptyConfigurationBuilder, FILENAMES, VALIDATION_RESULTS } from './fixtures';
 
 describe('runtime/ConfigurationBuilder', () =>
 {
-    it('should build a default runtime configuration without configuration file', async () =>
+    describe('.build(filename)', () =>
     {
-        const promise = configurationBuilder.build();
+        it('should read the default file and apply defaults for missing values when no filename is given', async () =>
+        {
+            const promise = configurationBuilder.build();
 
-        await expect(promise).resolves.toEqual(CONFIGURATIONS.RESULT.DEFAULT);
-    });
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.DEFAULT);
+        });
 
-    it('should build a valid runtime configuration from a valid file', async () =>
-    {
-        const promise = configurationBuilder.build(FILENAMES.VALID);
+        it('should keep all values from the configuration file', async () =>
+        {
+            const promise = configurationBuilder.build(FILENAMES.CUSTOM);
 
-        await expect(promise).resolves.toEqual(CONFIGURATIONS.RESULT.RUNTIME);
-    });
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.CUSTOM);
+        });
 
-    it('should build a valid runtime configuration with build configuration', async () =>
-    {
-        const promise = configurationBuilder.build(FILENAMES.BUILD);
+        it('should apply the default ignore list when the build group has none', async () =>
+        {
+            const promise = configurationBuilder.build(FILENAMES.EMPTY_BUILD);
 
-        await expect(promise).resolves.toEqual(CONFIGURATIONS.RESULT.BUILD);
-    });
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.EMPTY_BUILD);
+        });
 
-    it('should build a default runtime when the configuration file does not exist', async () =>
-    {
-        const promise = configurationBuilder.build(FILENAMES.MISSING);
+        it('should apply all default values when no filename is given and the default file does not exist', async () =>
+        {
+            const promise = emptyConfigurationBuilder.build();
 
-        await expect(promise).resolves.toEqual(CONFIGURATIONS.RESULT.MISSING);
-    });
+            await expect(promise).resolves.toEqual(CONFIGURATIONS.OUTPUT.MISSING);
+        });
 
-    it('should reject an invalid runtime configuration', async () =>
-    {
-        const promise = configurationBuilder.build(FILENAMES.INVALID);
+        it('should throw ConfigurationFileNotFound when the given configuration file does not exist', async () =>
+        {
+            const promise = configurationBuilder.build(FILENAMES.MISSING);
 
-        await expect(promise).rejects.toEqual(new RuntimeConfigurationInvalid(FILENAMES.INVALID, VALIDATION_RESULT));
+            await expect(promise).rejects.toEqual(new ConfigurationFileNotFound(FILENAMES.MISSING));
+        });
+
+        it('should throw RuntimeConfigurationInvalid when the configuration is invalid', async () =>
+        {
+            const promise = configurationBuilder.build(FILENAMES.INVALID);
+
+            await expect(promise).rejects.toEqual(new RuntimeConfigurationInvalid(FILENAMES.INVALID, VALIDATION_RESULTS.INVALID));
+        });
     });
 });

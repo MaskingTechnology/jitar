@@ -40,7 +40,7 @@ Configurations are placed in JSON files. The basic structure looks like this.
 ```
 
 ::: tip NOTE
-The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${ENVIRONMENT_VARIABLE_1}`.
+The configuration also supports environment variables. They can be used by wrapping the variable name in `${}`. For example, `${ENVIRONMENT_VARIABLE_1}`. Loading the configuration fails when a used variable is not set.
 
 ```json
 {
@@ -60,7 +60,7 @@ The following properties are configured at root level:
 * middlewares - optional list of [middleware modules](../develop/middleware.md) to load.
 * SERVICE_TYPE - configuration of the specific service (differs per type).
 
-An instance can only run one type of service. Each service has its own configuration properties. All types and their properties are explained next.
+An instance can only run one type of service, so a configuration must contain exactly one service type. Jitar won't start when it contains none or more than one. Each service has its own configuration properties. All types and their properties are explained next.
 
 ## Worker
 
@@ -141,6 +141,10 @@ A full configuration example looks like this:
     }
 }
 ```
+
+::: warning KEEP IN MIND
+A gateway without a `trustKey` accepts worker registrations from anyone who can reach it. Anyone could then register a worker for any function, receive part of the requests for it (including their arguments) and send back their own results. It could also report or remove other workers. Without a trust key, make sure only your own workers can reach the gateway, for example with a private network or a firewall. Otherwise, configure a trust key on the gateway and on all its workers.
+:::
 
 To configure the monitoring of remote workers, the following properties are available:
 

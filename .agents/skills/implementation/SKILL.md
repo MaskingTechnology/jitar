@@ -110,14 +110,14 @@ export { default as StatusCodes } from './definitions/StatusCodes';
 
 export { default as ProcedureNotFound } from './errors/ProcedureNotFound';
 
-export { default as Runner } from './interfaces/Runner';
+export type { default as Runner } from './interfaces/Runner';
 
 export { default as Segment } from './models/Segment';
 
 export { default as ExecutionManager } from './ExecutionManager';
 ```
 
-- Use `type` for type-only exports (`type RunMode`, `export type { ... }`).
+- Use `type` for type-only exports: `export type { default as Runner }` for a type-only default export (interfaces, types), and an inline `type` next to a value (`type RunMode`).
 - Only export what another package needs. Internal models, helper types and errors that never leave the package stay unexported. The package's `AGENTS.md` lists what is exported and what is internal; update it when you change the public surface.
 - When a package uses sub-modules with their own `index.ts`, the package index re-exports from those.
 

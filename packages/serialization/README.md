@@ -1,7 +1,7 @@
 
 #  Jitar Serialization
 
-This package provides extensible serialization for end-to-end data transportation for the [Jitar](https://jitar.dev) runtime.
+This package provides serialization for end-to-end data transportation for the [Jitar](https://jitar.dev) runtime.
 
 For more information about Jitar:
 
@@ -10,7 +10,15 @@ For more information about Jitar:
 
 ## Supported data types
 
-* Primitives (bool, number, string, etc.)
+* Primitives (boolean, number, string, null, undefined)
+* BigInt
 * Arrays / Maps / Sets
-* Objects / Classes
-* Typed Arrays (Data buffer)
+* Plain objects
+* Class instances (of the classes the application exposes)
+* Errors (the built-in error types and custom error classes)
+* Dates
+* Temporal values (Instant, ZonedDateTime, PlainDateTime, PlainDate, PlainTime, PlainYearMonth, PlainMonthDay, Duration), where the runtime supports Temporal
+* Regular expressions
+* URLs
+* Typed arrays (Int8Array, Uint8Array, Float64Array, BigInt64Array, etc.)
+* Buffers (deserialized as a Uint8Array in runtimes without Buffer)

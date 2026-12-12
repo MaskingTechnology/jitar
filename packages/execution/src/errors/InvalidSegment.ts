@@ -3,8 +3,16 @@ import { ServerError } from '@jitar/errors';
 
 export default class InvalidSegment extends ServerError
 {
-    constructor()
+    readonly #filename?: string;
+
+    constructor(filename?: string)
     {
-        super('Invalid segment');
+        super(filename !== undefined ? `Invalid segment '${filename}'` : 'Invalid segment');
+
+        this.name = 'InvalidSegment';
+
+        this.#filename = filename;
     }
+
+    get filename() { return this.#filename; }
 }

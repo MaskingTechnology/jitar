@@ -1,5 +1,5 @@
 
-import { AccessLevels, AccessLevel } from '../definitions/AccessLevel';
+import { AccessLevels, type AccessLevel } from '../definitions/AccessLevel';
 
 import type Parameter from './Parameter';
 import type Version from './Version';

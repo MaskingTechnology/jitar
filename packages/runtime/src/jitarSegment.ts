@@ -11,7 +11,7 @@ import {
     
 } from '@jitar/execution';
 
-const segment = new Segment('@jitar');
+const jitarSegment = new Segment('@jitar');
 
 const implementationNotFound = new Class('@jitar/execution/ImplementationNotFound', ImplementationNotFound);
 const invalidParameterValue = new Class('@jitar/execution/InvalidParameterValue', InvalidParameterValue);
@@ -20,11 +20,11 @@ const missingParameterValue = new Class('@jitar/execution/MissingParameterValue'
 const procedureNotFound = new Class('@jitar/execution/ProcedureNotFound', ProcedureNotFound);
 const unknownParameter = new Class('@jitar/execution/UnknownParameter', UnknownParameter);
 
-segment.addClass(implementationNotFound);
-segment.addClass(invalidParameterValue);
-segment.addClass(invalidVersionNumber);
-segment.addClass(missingParameterValue);
-segment.addClass(procedureNotFound);
-segment.addClass(unknownParameter);
+jitarSegment.addClass(implementationNotFound);
+jitarSegment.addClass(invalidParameterValue);
+jitarSegment.addClass(invalidVersionNumber);
+jitarSegment.addClass(missingParameterValue);
+jitarSegment.addClass(procedureNotFound);
+jitarSegment.addClass(unknownParameter);
 
-export default segment;
+export default jitarSegment;

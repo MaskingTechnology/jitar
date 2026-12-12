@@ -35,6 +35,6 @@ Run requests and provide files.
 
 Managed by the **local worker** via header `X-Jitar-Data-Encoding` with value `serialized`.
 
-If the incoming request contains this header, the data the worker deserializes the data before execution and will serialize the response data.
+If an incoming request contains this header, the worker deserializes its data before execution and serializes the response data.
 
-Outgoing (remote) requests always set this header, and the worker serializes the request data before sending it.
+Outgoing (remote) requests always set this header: the worker serializes the request data before sending it and deserializes the response data.

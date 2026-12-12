@@ -1,7 +1,8 @@
 
 import ValueSerializer from '../ValueSerializer';
-import SerializedRegExp from '../types/serialized/SerializedRegExp';
 import InvalidRegExp from './errors/InvalidRegExp';
+
+import type SerializedRegExp from '../types/serialized/SerializedRegExp';
 
 export default class RegExpSerializer extends ValueSerializer
 {

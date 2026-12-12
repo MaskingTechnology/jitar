@@ -9,10 +9,11 @@ const serializedNestedMap = { serialized: true, name: 'Map', entries: { keys: ['
 
 const nonObject = 42;
 const nonMap = new Set();
-const notSerialized = { name: 'Map', entries: [], values: [] };
-const invalidName = { serialized: true, name: 'Set', entries: [], values: [] };
-const invalidKeys = { serialized: true, name: 'Map', entries: {}, values: [] };
-const invalidValues = { serialized: true, name: 'Map', entries: [], values: {} };
+const notSerialized = { name: 'Map', entries: { keys: [], values: [] } };
+const invalidName = { serialized: true, name: 'Set', entries: { keys: [], values: [] } };
+const invalidEntries = { serialized: true, name: 'Map', entries: 42 };
+const invalidKeys = { serialized: true, name: 'Map', entries: { keys: {}, values: [] } };
+const invalidValues = { serialized: true, name: 'Map', entries: { keys: [], values: {} } };
 
 export const MAPS =
 {
@@ -26,6 +27,7 @@ export const MAPS =
     NON_MAP: nonMap,
     NOT_SERIALIZED: notSerialized,
     INVALID_NAME: invalidName,
+    INVALID_ENTRIES: invalidEntries,
     INVALID_KEYS: invalidKeys,
     INVALID_VALUES: invalidValues
 };

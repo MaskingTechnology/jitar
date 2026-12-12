@@ -1,5 +1,5 @@
 
-import { RunMode } from '@jitar/execution';
+import type { RunMode } from '@jitar/execution';
 
 type RunRequest =
 {

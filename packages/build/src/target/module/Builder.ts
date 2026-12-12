@@ -34,27 +34,22 @@ export default class Builder
     {
         try
         {
-            const moduleSegments = segmentation.getSegments(module.filename);
+            const segments = segmentation.getImplementationSegments(module.filename);
 
-            if (moduleSegments.length === 0)
+            // The common module overwrites the original module file.
+            // Modules without implementations in any segment only need this module.
+
+            const commonBuild = this.#buildCommonModule(module, resources, segmentation);
+
+            if (segments.length === 0)
             {
-                // For unsegmented modules we only need to build the common module.
-                // This will overwrite the original module file.
-
-                await this.#buildCommonModule(module, resources, segmentation);
+                await commonBuild;
 
                 return;
             }
 
-            const implementationSegments = moduleSegments.filter(segment => segment.getModule(module.filename)?.hasImplementations());
-
-            const commonBuild = this.#buildCommonModule(module, resources, segmentation);
-
-            const segmentBuilds = implementationSegments.map(segment => this.#buildSegmentModule(module, resources, segment, segmentation));
-
-            const remoteBuild = implementationSegments.length > 0
-                ? this.#buildRemoteModule(module, moduleSegments)
-                : Promise.resolve();
+            const segmentBuilds = segments.map(segment => this.#buildSegmentModule(module, resources, segment, segmentation));
+            const remoteBuild = this.#buildRemoteModule(module, segments);
 
             await Promise.all([commonBuild, ...segmentBuilds, remoteBuild]);
         }

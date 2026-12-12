@@ -1,5 +1,7 @@
 
-export default class InvalidDateString extends Error
+import { BadRequest } from '@jitar/errors';
+
+export default class InvalidDateString extends BadRequest
 {
     constructor(dateString: string)
     {

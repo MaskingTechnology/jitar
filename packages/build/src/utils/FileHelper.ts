@@ -1,7 +1,10 @@
 
+import MissingExtension from './errors/MissingExtension';
+
 const DEFAULT_EXTENSION = 'js';
+const PARENT_PART = '..';
 const EXTENSION_PATTERN = /\.js$/;
-const APPLICATION_MODULE_INDICATORS = ['.', '/', 'http:', 'https:'];
+const APPLICATION_MODULE_INDICATORS = ['.', '/'];
 
 export default class FileHelper
 {
@@ -12,19 +15,37 @@ export default class FileHelper
 
         for (const part of parts)
         {
-            const cleanPart = part.trim();
-
-            switch (cleanPart)
+            switch (part)
             {
-                case '': continue;
-                case '.': continue;
-                case '..': translated.pop(); continue;
+                case '':
+                case '.':
+                    continue;
+                
+                case '..':
+                    this.#translateParentPart(translated);
+                    continue;
             }
 
             translated.push(part);
         }
 
         return translated.join('/');
+    }
+
+    #translateParentPart(translated: string[]): void
+    {
+        // Parent references above the root are kept, otherwise the path would point to another file.
+
+        const last = translated.at(-1);
+
+        if (last === undefined || last === PARENT_PART)
+        {
+            translated.push(PARENT_PART);
+
+            return;
+        }
+
+        translated.pop();
     }
 
     makePathRelative(absoluteFilename: string, relativeToPath: string): string
@@ -37,7 +58,9 @@ export default class FileHelper
         const absoluteFilenameParts = absoluteFilename.split('/');
         const relativeToParts = relativeToPath.split('/');
 
-        while (absoluteFilenameParts[0] === relativeToParts[0])
+        while (absoluteFilenameParts.length > 0
+            && relativeToParts.length > 0
+            && absoluteFilenameParts[0] === relativeToParts[0])
         {
             absoluteFilenameParts.shift();
             relativeToParts.shift();
@@ -79,6 +102,13 @@ export default class FileHelper
 
     addSubExtension(filename: string, subExtension: string): string
     {
+        // Without the extension the filename wouldn't change, and the sub module would overwrite the original.
+
+        if (EXTENSION_PATTERN.test(filename) === false)
+        {
+            throw new MissingExtension(filename);
+        }
+
         return filename.replace(EXTENSION_PATTERN, `.${subExtension}.${DEFAULT_EXTENSION}`);
     }
 

@@ -1,8 +1,7 @@
 
-import { ESModule, ESArrayBinding, ESObjectBinding, ESIdentifierBinding, ESBlock, ESModuleMember, ESExport, ESFunction, ESParameter, ESStatement } from '@jitar/analysis';
+import { ESModule, ESBindingProperty, ESBlock, ESExport, ESExportSpecifier, ESFunction, ESStatement, type ESBindingElement, type ESBindingPattern } from '@jitar/analysis';
 import { AccessLevels } from '@jitar/execution';
 
-import { Keywords } from '../../definitions';
 import type { SegmentImplementation as Implementation, Module, Segment } from '../../source';
 
 export default class RemoteGenerator
@@ -40,16 +39,14 @@ export default class RemoteGenerator
         const segmentModules = this.#segments.map(segment => segment.getModule(this.#module.filename));
         const implementations = segmentModules.flatMap(segmentModule => segmentModule!.implementations);
 
-        // Implementation can be duplicated across segments
-        // We need to ensure that each implementation is unique
+        // An implementation can be part of multiple segments, but may only be exported once.
+        // The segment reader guarantees that it has the same configuration in all segments.
 
         const unique = new Map<string, Implementation>();
 
         for (const implementation of implementations)
         {
-            const key = `${implementation.fqn}:${implementation.version.toString()}`;
-
-            unique.set(key, implementation);
+            unique.set(implementation.importKey, implementation);
         }
 
         return [...unique.values()];
@@ -88,12 +85,12 @@ export default class RemoteGenerator
 
     #createExport(implementation: Implementation): ESExport
     {
+        // The implementation must be exported under the same name as the original module exports it.
+
         const identifier = implementation.model.identifier!;
-        const alias = implementation.importKey === Keywords.DEFAULT ? Keywords.DEFAULT : undefined;
+        const specifier = new ESExportSpecifier('named', identifier, implementation.importKey);
 
-        const member = new ESModuleMember(identifier, alias);
-
-        return new ESExport([member], undefined);
+        return new ESExport([specifier], undefined);
     }
 
     #createFunction(implementation: Implementation, code: string): ESFunction
@@ -106,47 +103,40 @@ export default class RemoteGenerator
         return new ESFunction(identifier, parameters, body, isAsync);
     }
 
-    #createArguments(parameters: ESParameter[]): string
+    #createArguments(parameters: ESBindingElement[]): string
     {
-        const result = this.#extractArguments(parameters);
-        
+        const result = parameters.flatMap(parameter => this.#extractArguments(parameter.binding));
+
         return result.join(',');
     }
 
-    #extractArguments(parameters: ESParameter[]): string[]
+    #extractArguments(binding: ESBindingPattern, key?: string): string[]
     {
-        const result: string[] = [];
+        // Destructured parameters are passed as separate named arguments,
+        // the runtime puts them back together using the parameter description of the segment.
 
-        for (const parameter of parameters)
+        switch (binding.kind)
         {
-            if (parameter.binding instanceof ESIdentifierBinding)
-            {
-                const argument = this.#createNamedArgument(parameter.binding);
+            case 'identifier':
+                // A property is identified by its key, its value can be bound to a renamed variable (e.g. { name: label })
+                return [this.#createNamedArgument(key ?? binding.identifier, binding.identifier)];
 
-                result.push(argument);
-            }
-            else if (parameter.binding instanceof ESArrayBinding)
-            {
-                const argumentz = this.#extractArguments(parameter.binding.elements);
+            case 'rest':
+                // The runtime identifies rest parameters by their name including the spread operator
+                return [this.#createNamedArgument(binding.toString(), binding.argument.toString())];
 
-                result.push(...argumentz);
-            }
-            else if (parameter.binding instanceof ESObjectBinding)
-            {
-                const argumentz = this.#extractArguments(parameter.binding.elements);
+            case 'array':
+                return binding.elements.flatMap(element => this.#extractArguments(element.binding));
 
-                result.push(...argumentz);
-            }
+            case 'object':
+                return binding.properties.flatMap(property => property instanceof ESBindingProperty
+                    ? this.#extractArguments(property.value.binding, property.key)
+                    : this.#extractArguments(property));
         }
-        
-        return result;
     }
 
-    #createNamedArgument(binding: ESIdentifierBinding): string
+    #createNamedArgument(key: string, value: string): string
     {
-        const key = binding.identifier;
-        const value = binding.toString(); 
-
         return `'${key}':${value}`;
     }
 }

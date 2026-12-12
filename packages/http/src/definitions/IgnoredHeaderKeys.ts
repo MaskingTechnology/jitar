@@ -1,4 +1,18 @@
 
-const IgnoredHeaderKeys: string[] = ['connection', 'content-length', 'accept-encoding', 'user-agent', 'keep-alive'] as const;
+const IgnoredHeaderKeys: readonly string[] =
+[
+    'connection',
+    'keep-alive',
+    'transfer-encoding',
+    'te',
+    'trailer',
+    'upgrade',
+    'proxy-connection',
+    'content-length',
+    'content-encoding',
+    'accept-encoding',
+    'user-agent',
+    'expect'
+];
 
 export default IgnoredHeaderKeys;

@@ -1,7 +1,5 @@
 
-import { ServerError } from '@jitar/errors';
-
-export default class InvalidHealthCheck extends ServerError
+export default class InvalidHealthCheck extends Error
 {
     constructor()
     {

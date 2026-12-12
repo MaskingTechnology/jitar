@@ -96,7 +96,7 @@ When building a distributed application, you don't want all functions to be avai
 Any client that wants to access a protected function must provide a valid key. It needs to be added to the http header `X-Jitar-Trust-Key`. Any worker that has a valid key is automatically considered a trusted client, and adds the access key to the http header of outgoing requests. Any worker that doesn't have a valid access key is considered an untrusted client and can only access `public` functions.
 
 ::: info NOTE
-To enable trusted clients, the gateway must always have a trusted key configured. Any worker that wants to register itself as a trusted client, must have the same value for the `trustKey` in its configuration.
+To enable trusted clients, the gateway must always have a trusted key configured. Any worker that wants to register itself as a trusted client, must have the same value for the `trustKey` in its configuration. A gateway with a trust key also requires it for reporting a worker's state and removing a worker, so only trusted workers can manage their registration.
 :::
 
 ### Access protection
@@ -117,6 +117,10 @@ Segments enable deploying application pieces on different servers. This requires
 By default a function has private access. This means that the function can only be called within its own segment, and cannot be called from outside.
 
 Protected functions can be called from outside, but only if the client is trusted. This is useful for functions that need to be called by other segments, but not by external applications.
+
+::: warning KEEP IN MIND
+The protection only works when the worker has a [trust key](#trusted-clients). A worker without a `trustKey` trusts every client, so its protected functions can be called by anyone, just like public functions. Always configure a trust key on workers that load segments with protected functions.
+:::
 
 Functions that need to be accessible from outside need to have the public access level.
 
@@ -208,7 +212,7 @@ A module can be placed in more than one segment. This can be useful if a module 
 
 The segmentation system is module oriented, so a module can NOT be divided over multiple segments. If for example a module has two functions they must be placed in the same segment.
 
-Functions that have multiple versions placed in separate modules also MUST be placed in the same segment. Jitar won't be able to group them otherwise.
+Functions that have multiple versions placed in separate modules also MUST be placed in the same segment. Jitar won't be able to group them otherwise, so the build fails when a function has different versions in different segments.
 
 ### Unsegmented modules
 

@@ -40,11 +40,17 @@ export default class StateManager
             return;
         }
 
-        this.setStopping();
+        // A failed stop still ends stopped, otherwise the service can't be started or stopped again
+        try
+        {
+            this.setStopping();
 
-        await task();
-
-        this.setStopped();
+            await task();
+        }
+        finally
+        {
+            this.setStopped();
+        }
     }
 
     isStarted(): boolean

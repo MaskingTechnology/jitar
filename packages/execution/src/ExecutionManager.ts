@@ -65,17 +65,14 @@ export default class ExecutionManager implements Runner
 
     async loadSegment(filename: string): Promise<void>
     {
-        const module = await this.#moduleImporter.import(filename);
+        const segment = await this.#importSegment(filename);
 
-        this.addSegment(module.default as Segment);
+        this.#application.addSegment(segment);
     }
 
-    async addSegment(segment: Segment): Promise<void>
+    addSegment(segment: Segment): void
     {
-        if ((segment instanceof Segment) === false)
-        {
-            throw new InvalidSegment();
-        }
+        this.#validateSegment(segment);
 
         this.#application.addSegment(segment);
     }
@@ -100,14 +97,14 @@ export default class ExecutionManager implements Runner
         return this.#application.getClassByImplementation(implementation);
     }
 
-    getProcedureNames(): string[]
+    getExposedProcedureNames(): string[]
     {
-        return this.#application.getProcedureNames();
+        return this.#application.getExposedProcedureNames();
     }
 
-    hasProcedure(fqn: string): boolean
+    hasExposedProcedure(fqn: string): boolean
     {
-        return this.#application.hasProcedure(fqn);
+        return this.#application.hasExposedProcedure(fqn);
     }
 
     getProcedure(fqn: string): Procedure | undefined
@@ -131,7 +128,27 @@ export default class ExecutionManager implements Runner
 
     async #loadSegments(): Promise<void>
     {
-        await Promise.all(this.#segmentFiles.map(filename => this.loadSegment(filename)));
+        const segments = await Promise.all(this.#segmentFiles.map(filename => this.#importSegment(filename)));
+
+        segments.forEach(segment => this.#application.addSegment(segment));
+    }
+
+    async #importSegment(filename: string): Promise<Segment>
+    {
+        const module = await this.#moduleImporter.import(filename);
+        const segment = module.default;
+
+        this.#validateSegment(segment, filename);
+
+        return segment as Segment;
+    }
+
+    #validateSegment(segment: unknown, filename?: string): void
+    {
+        if ((segment instanceof Segment) === false)
+        {
+            throw new InvalidSegment(filename);
+        }
     }
 
     #clearSegments(): void

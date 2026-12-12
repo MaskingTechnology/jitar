@@ -6,11 +6,12 @@ export default class ItemList<T>
 
     constructor(items: T[])
     {
-        this.#items = items;
+        // Copied, because the list is changed by inserting items
+        this.#items = [...items];
         this.#position = 0;
     }
 
-    get items() { return this.#items; }
+    get items() { return [...this.#items]; }
 
     get position() { return this.#position; }
 
@@ -56,5 +57,22 @@ export default class ItemList<T>
     insert(...item: T[]): void
     {
         this.#items.splice(this.#position, 0, ...item);
+    }
+
+    peek<R>(read: () => R): R
+    {
+        // Reads ahead and returns to the current position afterwards, also when reading fails.
+        // Inserted items are kept.
+
+        const position = this.#position;
+
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            this.#position = position;
+        }
     }
 }

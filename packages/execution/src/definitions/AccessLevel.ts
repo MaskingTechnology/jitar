@@ -9,4 +9,4 @@ const AccessLevels =
 type Keys = keyof typeof AccessLevels;
 type AccessLevel = typeof AccessLevels[Keys];
 
-export { AccessLevels, AccessLevel };
+export { AccessLevels, type AccessLevel };

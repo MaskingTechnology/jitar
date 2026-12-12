@@ -1,4 +1,4 @@
 
-export * from './paths.fixture';
-export * from './fileManager.fixture';
-export * from './sourcingManager.fixture';
+export * from './filenames.fixture';
+export * from './roots.fixture';
+export * from './sourcingManagers.fixture';

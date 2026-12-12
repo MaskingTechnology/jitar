@@ -1,9 +1,9 @@
 
 interface HealthCheck
 {
-    get name(): string;
-    
-    get timeout(): number | undefined;
+    readonly name: string;
+
+    readonly timeout?: number;
 
     isHealthy(): Promise<boolean>;
 }

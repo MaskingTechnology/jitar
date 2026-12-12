@@ -1,12 +1,14 @@
 
 import type { ValidationScheme } from '@jitar/validation';
 
+import IntervalLimits from './IntervalLimits';
+
 type WorkerConfiguration =
 {
-    gateway?: string;
-    segments: string[];
-    trustKey?: string;
-    reportInterval?: number;
+    readonly gateway?: string;
+    readonly segments: string[];
+    readonly trustKey?: string;
+    readonly reportInterval?: number;
 };
 
 export default WorkerConfiguration;
@@ -16,7 +18,7 @@ const validationScheme: ValidationScheme =
     gateway: { type: 'url', required: false },
     segments: { type: 'list', required: true, items: { type: 'string' } },
     trustKey: { type: 'string', required: false },
-    reportInterval: { type: 'integer', required: false }
-} as const;
+    reportInterval: { type: 'integer', required: false, minimum: IntervalLimits.MINIMUM, maximum: IntervalLimits.MAXIMUM }
+};
 
 export { validationScheme };

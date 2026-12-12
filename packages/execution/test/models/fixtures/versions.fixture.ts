@@ -8,6 +8,6 @@ export const VERSIONS =
     EQUAL: new Version(1, 2, 3),
     GREATER: new Version(10, 2, 3),
     LESSER: new Version(1, 1, 3),
-    MAJOR: new Version(1, 0, 0),
-    MAJOR_MINOR: new Version(1, 2, 0)
+    HIGHER_PATCH: new Version(1, 2, 4),
+    LOWER_PATCH: new Version(1, 2, 2)
 };

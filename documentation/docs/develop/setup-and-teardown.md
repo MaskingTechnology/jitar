@@ -43,6 +43,8 @@ All this script does is importing dependencies and performing all actions requir
 Set up scripts are executed before the service starts. If one of the scripts fails, Jitar will exit.
 :::
 
+If all set up scripts succeed, but the service itself fails to start (for example because a worker can't register at its gateway), Jitar runs the tear down scripts before it exits. This way resources opened by the set up scripts, like a database connection, are closed again. When a set up script fails, the tear down scripts are not executed.
+
 The tear down script looks almost the same in this case.
 
 ```ts
@@ -53,5 +55,26 @@ await Database.disconnect();
 ```
 
 ::: warning IMPORTANT
-Tear up scripts are executed after the service has stopped. If one of the scripts fails, Jitar will exit.
+Tear down scripts are executed after the service has stopped. If one of the scripts fails, Jitar will exit.
 :::
+
+## Multiple scripts
+
+Both options take a list, so you can configure multiple set up and tear down scripts. The scripts in a list run in parallel, in no specific order. Each script therefore needs to be independent of the others.
+
+When scripts need to run in a specific order, for example connecting a database before seeding it, group them into a single script that performs the steps in the right order.
+
+```ts
+// src/setUpDatabase.ts
+import { Database } from './Database';
+import { seedDatabase } from './seedDatabase';
+
+await Database.connect(/* ... */);
+await seedDatabase();
+```
+
+```json
+{
+    "setUp": ["./setUpDatabase"]
+}
+```

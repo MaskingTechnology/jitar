@@ -9,7 +9,8 @@ const StatusCodes =
     NOT_FOUND: 404,
     TEAPOT: 418,
     SERVER_ERROR: 500,
-    NOT_IMPLEMENTED: 501
+    NOT_IMPLEMENTED: 501,
+    SERVICE_UNAVAILABLE: 503
 } as const;
 
 export default StatusCodes;

@@ -71,14 +71,14 @@ describe('source/module/LocationRewriter', () =>
                 expect(module.imports[0].from).toBe('../shared/utils.js');
             });
 
-            it('should add the .js extension to a remote application import', () =>
+            it('should not rewrite a remote (URL) import', () =>
             {
                 const module = MODULES.URL_IMPORT();
 
                 rewriter.rewrite(module, FILENAMES.REMOTE_HANDLER);
 
                 expect(module.imports).toHaveLength(1);
-                expect(module.imports[0].from).toBe('https://example.com/modules/handler.js');
+                expect(module.imports[0].from).toBe('https://example.com/modules/handler');
             });
 
             it('should not rewrite a non-application import', () =>
@@ -175,12 +175,12 @@ describe('source/module/LocationRewriter', () =>
                 expect(module.exports[0].from).toBeUndefined();
                 expect(module.exports[1].from).toBe('./greeting.js');
 
-                // Only the location is rewritten, the members stay untouched
+                // Only the location is rewritten, the specifiers stay untouched
 
-                expect(module.imports[0].members).toHaveLength(1);
-                expect(module.imports[0].members[0].identifier).toBe('greet');
-                expect(module.exports[1].members).toHaveLength(1);
-                expect(module.exports[1].members[0].identifier).toBe('reGreet');
+                expect(module.imports[0].specifiers).toHaveLength(1);
+                expect(module.imports[0].specifiers[0].imported).toBe('greet');
+                expect(module.exports[1].specifiers).toHaveLength(1);
+                expect(module.exports[1].specifiers[0].local).toBe('reGreet');
             });
         });
     });

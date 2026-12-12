@@ -1,7 +1,8 @@
 
 type RemoveWorkerRequest =
 {
-    id: string
+    id: string;
+    trustKey?: string;
 };
 
 export default RemoveWorkerRequest;

@@ -1,69 +1,128 @@
 
-import { Logger } from '@jitar/logging';
+import type { Logger } from '@jitar/logging';
 
-import Task from './types/Task';
+import TaskStates from './definitions/TaskStates';
+import type { TaskState } from './definitions/TaskStates';
+import TimeoutLimits from './definitions/TimeoutLimits';
+import InvalidInterval from './errors/InvalidInterval';
 
-const DEFAULT_INTERVAL = 5000;
+import type Task from './types/Task';
 
 export default class ScheduledTask
 {
-    readonly #logger: Logger;
+    readonly #name: string;
     readonly #task: Task;
     readonly #interval: number;
+    readonly #logger: Logger;
 
-    #timeout: ReturnType<typeof setTimeout> | null = null;
+    #state: TaskState = TaskStates.STOPPED;
+    #timeout: ReturnType<typeof setTimeout> | undefined;
+    #execution: Promise<void> | undefined;
 
-    constructor(logger: Logger, task: Task, interval = DEFAULT_INTERVAL)
+    constructor(name: string, task: Task, interval: number, logger: Logger)
     {
-        this.#logger = logger;
+        if (Number.isInteger(interval) === false || interval < TimeoutLimits.MINIMUM || interval > TimeoutLimits.MAXIMUM)
+        {
+            throw new InvalidInterval(name, interval);
+        }
+
+        this.#name = name;
         this.#task = task;
         this.#interval = interval;
+        this.#logger = logger;
     }
+
+    get name() { return this.#name; }
+
+    get state() { return this.#state; }
 
     start(): void
     {
-        this.#scheduleNextExecution();
-    }
+        // The running execution schedules the next one when it finishes, so executions never overlap
+        if (this.#state === TaskStates.STOPPING)
+        {
+            this.#state = TaskStates.EXECUTING;
 
-    stop(): void
-    {
-        if (this.#timeout === null)
+            return;
+        }
+
+        if (this.#state !== TaskStates.STOPPED)
         {
             return;
         }
 
-        clearTimeout(this.#timeout);
+        this.#scheduleNextExecution();
+    }
 
-        this.#timeout = null;
+    async stop(): Promise<void>
+    {
+        if (this.#state === TaskStates.SCHEDULED)
+        {
+            clearTimeout(this.#timeout);
+
+            this.#timeout = undefined;
+            this.#state = TaskStates.STOPPED;
+
+            return;
+        }
+
+        if (this.#state === TaskStates.EXECUTING)
+        {
+            this.#state = TaskStates.STOPPING;
+        }
+
+        await this.#execution;
     }
 
     #scheduleNextExecution(): void
     {
-        this.#timeout = setTimeout(async () =>
+        this.#state = TaskStates.SCHEDULED;
+        this.#timeout = setTimeout(() => this.#run(), this.#interval);
+
+        // Only Node.js returns an object, that would keep the process alive. Browsers return a number.
+        if (typeof this.#timeout === 'object')
         {
-            if (this.#timeout === null)
-            {
-                return;
-            }
+            this.#timeout.unref();
+        }
+    }
 
-            await this.#executeTask();
+    async #run(): Promise<void>
+    {
+        this.#timeout = undefined;
+        this.#state = TaskStates.EXECUTING;
+        this.#execution = this.#executeTask();
 
-            this.#scheduleNextExecution();
+        await this.#execution;
 
-        }, this.#interval);
-
-        this.#timeout.unref();
+        this.#completeExecution();
     }
 
     async #executeTask(): Promise<void>
     {
+        this.#logger.debug(`Executing scheduled task '${this.#name}'`);
+
         try
         {
             await this.#task();
         }
         catch (error: unknown)
         {
-            this.#logger.warn('Scheduled task failed', error);
+            this.#logger.warn(`Scheduled task '${this.#name}' failed`, error);
         }
+    }
+
+    #completeExecution(): void
+    {
+        this.#execution = undefined;
+
+        // The task was stopped during its execution
+        if (this.#state === TaskStates.STOPPING)
+        {
+            this.#state = TaskStates.STOPPED;
+
+            return;
+        }
+
+        this.#scheduleNextExecution();
     }
 }

@@ -3,6 +3,6 @@ export default class DuplicateImplementation extends Error
 {
     constructor(fqn: string, version: string)
     {
-        super(`Duplicate implementation found for '${fqn}' with version '${version}'.`);
+        super(`Procedure '${fqn}' has a duplicate implementation with version '${version}'`);
     }
 }

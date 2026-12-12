@@ -1,16 +1,15 @@
 
-import type ESStatement from './ESStatement';
-import type { Visibility, Location } from './ESClassMember';
-import ESClassMember from './ESClassMember';
+import ESClassElement from './ESClassElement';
+import type ESInitializer from './ESInitializer';
 
-export default class ESField extends ESClassMember
+export default class ESField extends ESClassElement
 {
-    initializer: ESStatement | undefined;
+    initializer: ESInitializer | undefined;
 
-    constructor(identifier: string, visibility: Visibility, location: Location, initializer: ESStatement | undefined)
+    constructor(key: string, isStatic: boolean, isPrivate: boolean, initializer: ESInitializer | undefined)
     {
-        super(identifier, visibility, location);
-        
+        super(key, isStatic, isPrivate);
+
         this.initializer = initializer;
     }
 
@@ -18,15 +17,16 @@ export default class ESField extends ESClassMember
     {
         const initializer = this.initializer?.clone();
 
-        return new ESField(this.identifier, this.visibility, this.location, initializer);
+        return new ESField(this.key, this.isStatic, this.isPrivate, initializer);
     }
 
     toString(): string
     {
-        const location = this.location === 'static' ? 'static ' : '';
-        const visibility = this.visibility === 'private' ? '#' : '';
-        const initializer = this.initializer !== undefined ? `=${this.initializer.toString(true)}` : ';';
+        const prefix = this.isStatic ? 'static ' : '';
+        const hash = this.isPrivate ? '#' : '';
+        const initializer = this.initializer !== undefined ? `=${this.initializer.toString(false)}` : '';
 
-        return `${location}${visibility}${this.identifier}${initializer}`;
+        // Always terminate, because initializers ending with '}' (objects, functions) don't terminate themselves
+        return `${prefix}${hash}${this.key}${initializer};`;
     }
 }

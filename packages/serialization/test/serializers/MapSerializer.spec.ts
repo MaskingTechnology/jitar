@@ -1,17 +1,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import Serializer from '../../src/Serializer';
-import PrimitiveSerializer from '../../src/serializers/PrimitiveSerializer';
-import MapSerializer from '../../src/serializers/MapSerializer';
+import { CONTEXTS, MAPS, SERIALIZERS } from './fixtures';
 
-import { MAPS } from './fixtures';
-
-const serializer = new MapSerializer();
-const parent = new Serializer();
-
-parent.addSerializer(serializer);
-parent.addSerializer(new PrimitiveSerializer());
+const serializer = SERIALIZERS.MAP;
+const context = CONTEXTS.ROOT;
 
 describe('serializers/MapSerializer', () =>
 {
@@ -48,12 +41,14 @@ describe('serializers/MapSerializer', () =>
             const supportsNonObject = serializer.canDeserialize(MAPS.NON_OBJECT);
             const supportsNotSerialized = serializer.canDeserialize(MAPS.NOT_SERIALIZED);
             const supportsInvalidName = serializer.canDeserialize(MAPS.INVALID_NAME);
+            const supportsInvalidEntries = serializer.canDeserialize(MAPS.INVALID_ENTRIES);
             const supportsInvalidKeys = serializer.canDeserialize(MAPS.INVALID_KEYS);
             const supportsInvalidValues = serializer.canDeserialize(MAPS.INVALID_VALUES);
 
             expect(supportsNonObject).toBeFalsy();
             expect(supportsNotSerialized).toBeFalsy();
             expect(supportsInvalidName).toBeFalsy();
+            expect(supportsInvalidEntries).toBeFalsy();
             expect(supportsInvalidKeys).toBeFalsy();
             expect(supportsInvalidValues).toBeFalsy();
         });
@@ -63,9 +58,9 @@ describe('serializers/MapSerializer', () =>
     {
         it('should serialize a map', async () =>
         {
-            const resultEmptyMap = await serializer.serialize(MAPS.EMPTY);
-            const resultMixedMap = await serializer.serialize(MAPS.MIXED);
-            const resultNestedMap = await serializer.serialize(MAPS.NESTED);
+            const resultEmptyMap = await serializer.serialize(MAPS.EMPTY, context);
+            const resultMixedMap = await serializer.serialize(MAPS.MIXED, context);
+            const resultNestedMap = await serializer.serialize(MAPS.NESTED, context);
 
             expect(resultEmptyMap).toStrictEqual(MAPS.EMPTY_SERIALIZED);
             expect(resultMixedMap).toStrictEqual(MAPS.MIXED_SERIALIZED);
@@ -77,9 +72,9 @@ describe('serializers/MapSerializer', () =>
     {
         it('should deserialize a map', async () =>
         {
-            const resultEmptyMap = await serializer.deserialize(MAPS.EMPTY_SERIALIZED);
-            const resultMixedMap = await serializer.deserialize(MAPS.MIXED_SERIALIZED);
-            const resultNestedMap = await serializer.deserialize(MAPS.NESTED_SERIALIZED);
+            const resultEmptyMap = await serializer.deserialize(MAPS.EMPTY_SERIALIZED, context);
+            const resultMixedMap = await serializer.deserialize(MAPS.MIXED_SERIALIZED, context);
+            const resultNestedMap = await serializer.deserialize(MAPS.NESTED_SERIALIZED, context);
 
             expect(resultEmptyMap).toStrictEqual(MAPS.EMPTY);
             expect(resultMixedMap).toStrictEqual(MAPS.MIXED);

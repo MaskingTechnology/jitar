@@ -1,8 +1,8 @@
 
 export default class FileNotLoaded extends Error
 {
-    constructor(filename: string, message: string)
+    constructor(filename: string, cause: unknown)
     {
-        super(`Failed to load segment file '${filename}' because of: ${message}`);
+        super(`Failed to load segment file '${filename}'`, { cause });
     }
 }

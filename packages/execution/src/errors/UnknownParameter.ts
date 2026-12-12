@@ -7,7 +7,7 @@ export default class UnknownParameter extends BadRequest
 
     constructor(parameterName: string)
     {
-        super(`Unknown parameter ${parameterName}`);
+        super(`Unknown parameter '${parameterName}'`);
 
         this.name = 'UnknownParameter';
         

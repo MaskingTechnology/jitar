@@ -1,66 +1,76 @@
 
-import { ESExport, ESImport, ESModule, ESModuleMember } from '@jitar/analysis';
+import { ESExport, ESExportSpecifier, ESImport, ESImportSpecifier, ESModule } from '@jitar/analysis';
 
 // The location rewriter mutates the import/export items in place,
 // so every fixture is a factory that returns a fresh module.
 
+function named(name: string): ESImportSpecifier
+{
+    return new ESImportSpecifier('named', name, name);
+}
+
+function exported(name: string): ESExportSpecifier
+{
+    return new ESExportSpecifier('named', name, name);
+}
+
 export const MODULES =
 {
     FILE_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('greet')], './greeting')
+        new ESImport([named('greet')], './greeting')
     ]),
 
     FILE_IMPORT_WITH_EXTENSION: () => new ESModule([
-        new ESImport([new ESModuleMember('greet')], './greeting.js')
+        new ESImport([named('greet')], './greeting.js')
     ]),
 
     // Uses the Windows path separator
     WINDOWS_FILE_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('greet')], '.\\greeting')
+        new ESImport([named('greet')], '.\\greeting')
     ]),
 
     DIRECTORY_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('config')], './config')
+        new ESImport([named('config')], './config')
     ]),
 
     PARENT_DIRECTORY_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('shared')], '../shared')
+        new ESImport([named('shared')], '../shared')
     ]),
 
     PARENT_FILE_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('utils')], '../shared/utils')
+        new ESImport([named('utils')], '../shared/utils')
     ]),
 
     URL_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('handler')], 'https://example.com/modules/handler')
+        new ESImport([named('handler')], 'https://example.com/modules/handler')
     ]),
 
     RUNTIME_IMPORT: () => new ESModule([
-        new ESImport([new ESModuleMember('doSomething')], '@jitar/runtime')
+        new ESImport([named('doSomething')], '@jitar/runtime')
     ]),
 
     LOCAL_EXPORT: () => new ESModule([
-        new ESExport([new ESModuleMember('handler')], undefined)
+        new ESExport([exported('handler')], undefined)
     ]),
 
     RE_EXPORT_FILE: () => new ESModule([
-        new ESExport([new ESModuleMember('greet')], './greeting')
+        new ESExport([exported('greet')], './greeting')
     ]),
 
     RE_EXPORT_DIRECTORY: () => new ESModule([
-        new ESExport([new ESModuleMember('config')], './config')
+        new ESExport([exported('config')], './config')
     ]),
 
     RE_EXPORT_RUNTIME: () => new ESModule([
-        new ESExport([new ESModuleMember('doSomething')], '@jitar/runtime')
+        new ESExport([exported('doSomething')], '@jitar/runtime')
     ]),
 
     HANDLER: () => new ESModule([
-        new ESImport([new ESModuleMember('greet')], './greeting'),
-        new ESImport([new ESModuleMember('config')], './config'),
-        new ESImport([new ESModuleMember('utils')], '../shared/utils'),
-        new ESImport([new ESModuleMember('doSomething')], '@jitar/runtime'),
-        new ESExport([new ESModuleMember('handler')], undefined),
-        new ESExport([new ESModuleMember('reGreet')], './greeting')
+        new ESImport([named('greet')], './greeting'),
+        new ESImport([named('config')], './config'),
+        new ESImport([named('utils')], '../shared/utils'),
+        new ESImport([named('doSomething')], '@jitar/runtime'),
+        new ESExport([exported('handler')], undefined),
+        new ESExport([exported('reGreet')], './greeting')
     ])
 };

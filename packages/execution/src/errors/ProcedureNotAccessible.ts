@@ -10,5 +10,7 @@ export default class ProcedureNotAccessible extends Forbidden
     constructor(fqn: string, versionNumber: string)
     {
         super(`Procedure '${fqn}' (v${versionNumber}) is not accessible`);
+
+        this.name = 'ProcedureNotAccessible';
     }
 }

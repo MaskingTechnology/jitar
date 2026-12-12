@@ -5,11 +5,11 @@ export default class Response
     #result: unknown;
     readonly #headers: Map<string, string>;
 
-    constructor(status: number, result: unknown = undefined, headers = new Map())
+    constructor(status: number, result: unknown = undefined, headers = new Map<string, string>())
     {
         this.#status = status;
         this.#result = result;
-        this.#headers = headers;
+        this.#headers = this.#normalizeHeaders(headers);
     }
 
     get status() { return this.#status; }
@@ -43,5 +43,12 @@ export default class Response
     removeHeader(name: string): void
     {
         this.#headers.delete(name.toLowerCase());
+    }
+
+    #normalizeHeaders(headers: Map<string, string>): Map<string, string>
+    {
+        const entries = [...headers].map(([name, value]) => [name.toLowerCase(), value] as const);
+
+        return new Map(entries);
     }
 }

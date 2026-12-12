@@ -6,7 +6,8 @@ export default defineConfig({
         // Enables the Temporal API on Node.js versions that ship it behind a flag
         execArgv: ['--harmony-temporal'],
         coverage: {
-            provider: 'v8'
+            provider: 'v8',
+            include: ['src/**/*.ts']
         },
     },
 });

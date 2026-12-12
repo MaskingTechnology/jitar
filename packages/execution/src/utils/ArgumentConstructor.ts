@@ -2,6 +2,7 @@
 import UnknownParameter from '../errors/UnknownParameter';
 import MissingParameterValue from '../errors/MissingParameterValue';
 import InvalidParameterValue from '../errors/InvalidParameterValue';
+import UnsupportedParameterType from '../errors/UnsupportedParameterType';
 
 import ArrayParameter from '../models/ArrayParameter';
 import DestructuredParameter from '../models/DestructuredParameter';
@@ -11,8 +12,9 @@ import type Parameter from '../models/Parameter';
 
 const OPTIONAL_ARGUMENT_PREFIX = '*';
 const OPTIONAL_ARGUMENT_PREFIX_LENGTH = OPTIONAL_ARGUMENT_PREFIX.length;
+const REST_PARAMETER_PREFIX = '...';
 
-export default class ArgumentExtractor
+export default class ArgumentConstructor
 {
     extract(parameters: Parameter[], args: Map<string, unknown>): unknown[]
     {
@@ -22,6 +24,17 @@ export default class ArgumentExtractor
         for (const parameter of parameters)
         {
             const value = this.#extractArgumentValue(parameter, argsCopy);
+
+            if (this.#isRestParameter(parameter))
+            {
+                // Top-level rest values are spread, so the function receives them as separate arguments.
+                // An omitted rest value adds no arguments, so the function receives an empty rest array.
+                const restValues = (value ?? []) as unknown[];
+
+                values.push(...restValues);
+
+                continue;
+            }
 
             values.push(value);
         }
@@ -75,18 +88,27 @@ export default class ArgumentExtractor
         return parameters.find(parameter => parameter.name === name) !== undefined;
     }
 
-    #extractArgumentValue(parameter: Parameter, args: Map<string, unknown>, parent?: Parameter): unknown
+    #extractArgumentValue(parameter: Parameter, args: Map<string, unknown>, parent?: Parameter, inOptionalParent = false): unknown
     {
-        return parameter instanceof NamedParameter
-            ? this.#extractNamedArgumentValue(parameter, args, parent)
-            : this.#extractDestructedArgumentValue(parameter as DestructuredParameter, args);
+        if (parameter instanceof NamedParameter)
+        {
+            return this.#extractNamedArgumentValue(parameter, args, parent, inOptionalParent);
+        }
+
+        if (parameter instanceof DestructuredParameter)
+        {
+            return this.#extractDestructedArgumentValue(parameter, args, inOptionalParent);
+        }
+
+        // For example a parameter instance from another (bundled) copy of this package
+        throw new UnsupportedParameterType(parameter.name);
     }
 
-    #extractNamedArgumentValue(parameter: NamedParameter, args: Map<string, unknown>, parent?: Parameter): unknown
+    #extractNamedArgumentValue(parameter: NamedParameter, args: Map<string, unknown>, parent: Parameter | undefined, inOptionalParent: boolean): unknown
     {
         const value = args.get(parameter.name);
 
-        if (this.#isMissingParameterValue(parameter, value, parent))
+        if (this.#isMissingParameterValue(parameter, value, inOptionalParent))
         {
             throw new MissingParameterValue(parameter.name);
         }
@@ -100,27 +122,29 @@ export default class ArgumentExtractor
         return value;
     }
 
-    #extractDestructedArgumentValue(parameter: DestructuredParameter, args: Map<string, unknown>): unknown
+    #extractDestructedArgumentValue(parameter: DestructuredParameter, args: Map<string, unknown>, inOptionalParent: boolean): unknown
     {
         return parameter instanceof ArrayParameter
-            ? this.#extractArrayArgumentValue(parameter, args)
-            : this.#extractObjectArgumentValue(parameter, args);
+            ? this.#extractArrayArgumentValue(parameter, args, inOptionalParent)
+            : this.#extractObjectArgumentValue(parameter, args, inOptionalParent);
     }
 
-    #extractArrayArgumentValue(parameter: ArrayParameter, args: Map<string, unknown>): unknown[] | undefined
+    #extractArrayArgumentValue(parameter: ArrayParameter, args: Map<string, unknown>, inOptionalParent: boolean): unknown[] | undefined
     {
-        const values = this.#extractVariableValues(parameter, args);
+        const values = this.#extractVariableValues(parameter, args, inOptionalParent);
 
         return values !== undefined ? Object.values(values) : undefined;
     }
 
-    #extractObjectArgumentValue(parameter: ObjectParameter, args: Map<string, unknown>): Record<string, unknown> | undefined
+    #extractObjectArgumentValue(parameter: ObjectParameter, args: Map<string, unknown>, inOptionalParent: boolean): Record<string, unknown> | undefined
     {
-        return this.#extractVariableValues(parameter, args);
+        return this.#extractVariableValues(parameter, args, inOptionalParent);
     }
 
-    #extractVariableValues(parameter: DestructuredParameter, args: Map<string, unknown>): Record<string, unknown> | undefined
+    #extractVariableValues(parameter: DestructuredParameter, args: Map<string, unknown>, inOptionalParent: boolean): Record<string, unknown> | undefined
     {
+        // The variables may be omitted when this parameter, or any of its ancestors, is optional
+        const variablesInOptionalParent = inOptionalParent || parameter.isOptional;
         const useIndex = parameter instanceof ArrayParameter;
         const values: Record<string, unknown> = {};
         const missingValues: string[] = [];
@@ -130,8 +154,7 @@ export default class ArgumentExtractor
 
         for (const variable of parameter.variables)
         {
-            const key = useIndex ? index++ : variable.name;
-            const value = this.#extractArgumentValue(variable, args, parameter);
+            const value = this.#extractArgumentValue(variable, args, parameter, variablesInOptionalParent);
 
             if (value !== undefined)
             {
@@ -141,6 +164,17 @@ export default class ArgumentExtractor
             {
                 missingValues.push(variable.name);
             }
+
+            if (this.#isRestParameter(variable))
+            {
+                // Rest values are merged, so the function destructures them into its rest variable.
+                // A rest variable is always the last one, so the index doesn't need to be updated.
+                this.#mergeRestValues(values, value, useIndex, index);
+
+                continue;
+            }
+
+            const key = useIndex ? index++ : variable.name;
 
             values[key] = value;
         }
@@ -153,26 +187,63 @@ export default class ArgumentExtractor
         return containsValues ? values : undefined;
     }
 
-    #isMissingParameterValue(parameter: Parameter, value: unknown, parent?: Parameter): boolean
+    #mergeRestValues(values: Record<string, unknown>, restValue: unknown, useIndex: boolean, index: number): void
+    {
+        if (restValue === undefined)
+        {
+            return;
+        }
+
+        if (useIndex)
+        {
+            for (const value of restValue as unknown[])
+            {
+                values[index++] = value;
+            }
+
+            return;
+        }
+
+        for (const [key, value] of Object.entries(restValue as Record<string, unknown>))
+        {
+            // Named variables take precedence, because a rest variable never holds the destructured properties
+            if (key in values) continue;
+
+            values[key] = value;
+        }
+    }
+
+    #isMissingParameterValue(parameter: Parameter, value: unknown, inOptionalParent: boolean): boolean
     {
         if (value !== undefined)
         {
             return false;
         }
 
-        return parameter.isOptional !== true
-            && parent?.isOptional !== true;
+        return parameter.isOptional === false
+            && inOptionalParent === false;
     }
 
     #isInvalidRestParameter(parameter: Parameter, value: unknown, parent?: Parameter): boolean
     {
-        if (parameter.name.startsWith('...') === false)
+        if (this.#isRestParameter(parameter) === false || value === undefined)
         {
             return false;
         }
 
-        return (parent === undefined && value instanceof Array === false)
-            || (parent instanceof ArrayParameter && value instanceof Array === false)
-            || (parent instanceof ObjectParameter && value instanceof Object === false);
+        // No instanceof checks, because values can come from another realm or have no prototype (deserialized)
+        return (parent === undefined && Array.isArray(value) === false)
+            || (parent instanceof ArrayParameter && Array.isArray(value) === false)
+            || (parent instanceof ObjectParameter && this.#isObject(value) === false);
+    }
+
+    #isObject(value: unknown): boolean
+    {
+        return typeof value === 'object' && value !== null;
+    }
+
+    #isRestParameter(parameter: Parameter): boolean
+    {
+        return parameter.name.startsWith(REST_PARAMETER_PREFIX);
     }
 }

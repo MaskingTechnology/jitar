@@ -1,6 +1,5 @@
 
 import type { RuntimeConfiguration } from '@jitar/configuration';
-import { Files, LocalFileManager } from '@jitar/sourcing';
 
 import { Application, ApplicationReader } from './source';
 import { LocalModuleGenerator, RemoteModuleGenerator, SegmentGenerator } from './target';
@@ -13,35 +12,20 @@ import ProjectFileManager from './ProjectFileManager';
 
 export default class BuildHelper
 {
-    readonly #fileManager: ProjectFileManager;
     readonly #applicationReader: ApplicationReader;
 
     #application?: Application;
 
     constructor(configuration: RuntimeConfiguration)
     {
-        this.#fileManager = new ProjectFileManager(
-            new LocalFileManager(configuration.source, configuration.meta.root),
-            new LocalFileManager(configuration.target, configuration.meta.root),
-            new LocalFileManager(configuration.resources, configuration.meta.root),
-            new LocalFileManager(configuration.segments, configuration.meta.root),
-            configuration.build.ignore
-        );
+        const fileManager = ProjectFileManager.fromConfiguration(configuration);
 
-        this.#applicationReader = new ApplicationReader(this.#fileManager);
+        this.#applicationReader = new ApplicationReader(fileManager);
     }
 
     async readApplication(): Promise<void>
     {
-        const sourceFileManager = this.#fileManager.source;
-        const resourceFileManager = this.#fileManager.resource;
-        const segmentFileManager = this.#fileManager.segment;
-
-        const moduleFiles = await sourceFileManager.filterWithIgnores(Files.MODULE_PATTERN, this.#fileManager.sourceIgnores);
-        const resourceFiles = await resourceFileManager.filter(Files.RESOURCE_PATTERN);
-        const segmentFiles = await segmentFileManager.filter(Files.SEGMENT_PATTERN);
-
-        this.#application = await this.#applicationReader.read(moduleFiles, resourceFiles, segmentFiles);
+        this.#application = await this.#applicationReader.read();
     }
 
     includesModule(filename: string): boolean
@@ -69,7 +53,7 @@ export default class BuildHelper
         const resources = application.resources;
         const segmentation = application.segmentation;
 
-        const segments = segmentation.getSegments(filename);
+        const segments = segmentation.getImplementationSegments(filename);
 
         if (segments.length === 0)
         {
@@ -87,8 +71,8 @@ export default class BuildHelper
             return generator.generate();
         }
 
-        const generator = new LocalModuleGenerator(module, resources, segmentation);
-            
+        const generator = new LocalModuleGenerator(module, resources, segmentation, segment);
+
         return generator.generate();
     }
 

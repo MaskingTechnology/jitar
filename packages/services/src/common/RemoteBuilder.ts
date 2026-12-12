@@ -1,5 +1,5 @@
 
-import Remote from './Remote';
+import type Remote from './Remote';
 
 interface RemoteBuilder
 {

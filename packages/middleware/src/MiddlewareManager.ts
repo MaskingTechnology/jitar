@@ -6,6 +6,7 @@ import States from './definitions/States';
 import type { State } from './definitions/States';
 
 import InvalidMiddleware from './errors/InvalidMiddleware';
+import InvalidMiddlewareModule from './errors/InvalidMiddlewareModule';
 import StartingMiddlewareManagerFailed from './errors/StartingMiddlewareManagerFailed';
 import StoppingMiddlewareManagerFailed from './errors/StoppingMiddlewareManagerFailed';
 
@@ -15,6 +16,7 @@ import type NextHandler from './types/NextHandler';
 export default class MiddlewareManager
 {
     #state: State = States.STOPPED;
+    #starting?: Promise<void>;
     #middlewares: Middleware[] = [];
 
     readonly #moduleImporter: ModuleImporter;
@@ -30,25 +32,19 @@ export default class MiddlewareManager
 
     async start(): Promise<void>
     {
+        if (this.#state === States.STARTING)
+        {
+            return this.#starting;
+        }
+
         if (this.#state !== States.STOPPED)
         {
             return;
         }
 
-        try
-        {
-            this.#state = States.STARTING;
+        this.#starting = this.#start();
 
-            await this.#loadMiddlewares();
-
-            this.#state = States.STARTED;
-        }
-        catch (error: unknown)
-        {
-            this.#state = States.STOPPED;
-
-            throw new StartingMiddlewareManagerFailed(error);
-        }
+        return this.#starting;
     }
 
     async stop(): Promise<void>
@@ -78,12 +74,12 @@ export default class MiddlewareManager
     {
         const middleware = await this.#loadMiddleware(filename);
 
-        this.addMiddleware(middleware);
+        this.#middlewares.push(middleware);
     }
 
     addMiddleware(middleware: Middleware): void
     {
-        if (middleware?.handle === undefined)
+        if (this.#isValidMiddleware(middleware) === false)
         {
             throw new InvalidMiddleware();
         }
@@ -110,18 +106,48 @@ export default class MiddlewareManager
         return startHandler();
     }
 
+    async #start(): Promise<void>
+    {
+        try
+        {
+            this.#state = States.STARTING;
+
+            await this.#loadMiddlewares();
+
+            this.#state = States.STARTED;
+        }
+        catch (error: unknown)
+        {
+            this.#state = States.STOPPED;
+
+            throw new StartingMiddlewareManagerFailed(error);
+        }
+    }
+
     async #loadMiddlewares(): Promise<void>
     {
+        // All middleware are loaded and validated before any is added, so a failed start leaves the chain untouched
         const middlewares = await Promise.all(this.#middlewareFiles.map(filename => this.#loadMiddleware(filename)));
 
-        middlewares.forEach(middleware => this.addMiddleware(middleware));
+        this.#middlewares.push(...middlewares);
     }
 
     async #loadMiddleware(filename: string): Promise<Middleware>
     {
         const module = await this.#moduleImporter.import(filename);
+        const middleware = module.default as Middleware;
 
-        return module.default as Middleware;
+        if (this.#isValidMiddleware(middleware) === false)
+        {
+            throw new InvalidMiddlewareModule(filename);
+        }
+
+        return middleware;
+    }
+
+    #isValidMiddleware(middleware: Middleware): boolean
+    {
+        return typeof middleware?.handle === 'function';
     }
 
     #getNextHandler(request: Request, index: number): NextHandler

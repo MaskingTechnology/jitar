@@ -1,6 +1,6 @@
 
-import { ClassResolver } from '@jitar/serialization';
 import type { ExecutionManager } from '@jitar/execution';
+import type { ClassResolver } from '@jitar/serialization';
 
 export default class ExecutionClassResolver implements ClassResolver
 {

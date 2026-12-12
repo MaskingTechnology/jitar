@@ -1,13 +1,13 @@
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import TemporalSerializer from '../../src/serializers/TemporalSerializer';
 import InvalidTemporalString from '../../src/serializers/errors/InvalidTemporalString';
 import InvalidTemporalType from '../../src/serializers/errors/InvalidTemporalType';
+import TemporalNotSupported from '../../src/serializers/errors/TemporalNotSupported';
 
-import { TEMPORALS } from './fixtures';
+import { SERIALIZERS, TEMPORALS } from './fixtures';
 
-const serializer = new TemporalSerializer();
+const serializer = SERIALIZERS.TEMPORAL;
 
 const PAIRS =
 [
@@ -101,16 +101,74 @@ describe.skipIf(TEMPORALS.SUPPORTED === false)('serializers/TemporalSerializer',
 
         it('should not deserialize an unknown temporal type', async () =>
         {
-            const deserialize = async () => serializer.deserialize(TEMPORALS.UNKNOWN_TYPE);
+            const promise = serializer.deserialize(TEMPORALS.UNKNOWN_TYPE);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidTemporalType('Calendar'));
+            await expect(promise).rejects.toEqual(new InvalidTemporalType('Calendar'));
         });
 
         it('should not deserialize a temporal with an invalid temporal string', async () =>
         {
-            const deserialize = async () => serializer.deserialize(TEMPORALS.INVALID_TEMPORAL_STRING);
+            const promise = serializer.deserialize(TEMPORALS.INVALID_TEMPORAL_STRING);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidTemporalString('PlainDate', 'hello'));
+            await expect(promise).rejects.toEqual(new InvalidTemporalString('PlainDate', 'hello'));
+        });
+    });
+});
+
+// Temporal is stubbed away, so these tests run on every runtime
+describe('serializers/TemporalSerializer in a runtime without Temporal', () =>
+{
+    describe('.canSerialize(value)', () =>
+    {
+        it('should tell it cannot serialize', () =>
+        {
+            vi.stubGlobal('Temporal', undefined);
+
+            try
+            {
+                const supportsValue = serializer.canSerialize(TEMPORALS.NON_TEMPORAL);
+
+                expect(supportsValue).toBeFalsy();
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
+        });
+    });
+
+    describe('.deserialize(object)', () =>
+    {
+        it('should throw that the temporal type is not supported', async () =>
+        {
+            vi.stubGlobal('Temporal', undefined);
+
+            try
+            {
+                const promise = serializer.deserialize(TEMPORALS.PLAIN_DATE_SERIALIZED);
+
+                await expect(promise).rejects.toEqual(new TemporalNotSupported('PlainDate'));
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
+        });
+
+        it('should still not deserialize an unknown temporal type', async () =>
+        {
+            vi.stubGlobal('Temporal', undefined);
+
+            try
+            {
+                const promise = serializer.deserialize(TEMPORALS.UNKNOWN_TYPE);
+
+                await expect(promise).rejects.toEqual(new InvalidTemporalType('Calendar'));
+            }
+            finally
+            {
+                vi.unstubAllGlobals();
+            }
         });
     });
 });

@@ -1,6 +1,5 @@
 
 import Serializer from './Serializer';
-import ClassResolver from './interfaces/ClassResolver';
 import ArraySerializer from './serializers/ArraySerializer';
 import BigIntSerializer from './serializers/BigIntSerializer';
 import BufferSerializer from './serializers/BufferSerializer';
@@ -16,40 +15,37 @@ import TemporalSerializer from './serializers/TemporalSerializer';
 import TypedArraySerializer from './serializers/TypedArraySerializer';
 import UrlSerializer from './serializers/UrlSerializer';
 
+import type ClassResolver from './interfaces/ClassResolver';
+
 export default class SerializerBuilder
 {
-    public static build(classResolver?: ClassResolver): Serializer
+    static build(classResolver?: ClassResolver): Serializer
     {
         const serializer = new Serializer();
 
         serializer.addSerializer(new PrimitiveSerializer());
         serializer.addSerializer(new ObjectSerializer());
 
-        if (classResolver !== undefined)
+        const classSerializer = classResolver !== undefined
+            ? new ClassSerializer(classResolver)
+            : undefined;
+
+        if (classSerializer !== undefined)
         {
-            serializer.addSerializer(new ClassSerializer(classResolver));
+            serializer.addSerializer(classSerializer);
         }
 
-        serializer.addSerializer(new ErrorSerializer());
+        serializer.addSerializer(new ErrorSerializer(classSerializer));
         serializer.addSerializer(new RegExpSerializer());
         serializer.addSerializer(new BigIntSerializer());
         serializer.addSerializer(new UrlSerializer());
         serializer.addSerializer(new DateSerializer());
-
-        if (typeof Temporal !== 'undefined')
-        {
-            serializer.addSerializer(new TemporalSerializer());
-        }
-
+        serializer.addSerializer(new TemporalSerializer());
         serializer.addSerializer(new SetSerializer());
         serializer.addSerializer(new MapSerializer());
         serializer.addSerializer(new ArraySerializer());
         serializer.addSerializer(new TypedArraySerializer());
-
-        if (typeof Buffer !== 'undefined')
-        {
-            serializer.addSerializer(new BufferSerializer());
-        }
+        serializer.addSerializer(new BufferSerializer());
 
         return serializer;
     }

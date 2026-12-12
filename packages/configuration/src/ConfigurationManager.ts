@@ -1,14 +1,11 @@
 
 import { Validator } from '@jitar/validation';
-import { LocalFileManager } from '@jitar/sourcing';
+import type { FileManager } from '@jitar/sourcing';
 
 import { EnvironmentConfigurator } from './environment';
-import { RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
-import { ServiceConfiguration, ServiceConfigurationBuilder } from './service';
+import { type RuntimeConfiguration, RuntimeConfigurationBuilder } from './runtime';
+import { type ServiceConfiguration, ServiceConfigurationBuilder } from './service';
 import { ConfigurationReader } from './utils';
-
-const DEFAULT_ROOT_PATH = './';
-const DEFAULT_ENVIRONMENT_FILE = '.env';
 
 export default class ConfigurationManager
 {
@@ -16,9 +13,8 @@ export default class ConfigurationManager
     readonly #runtimeConfigurationBuilder: RuntimeConfigurationBuilder;
     readonly #serviceConfigurationBuilder: ServiceConfigurationBuilder;
 
-    constructor(rootPath: string = DEFAULT_ROOT_PATH)
+    constructor(fileManager: FileManager)
     {
-        const fileManager = new LocalFileManager(rootPath);
         const reader = new ConfigurationReader(fileManager);
         const validator = new Validator();
 
@@ -27,7 +23,7 @@ export default class ConfigurationManager
         this.#serviceConfigurationBuilder = new ServiceConfigurationBuilder(reader, validator);
     }
 
-    configureEnvironment(filename: string = DEFAULT_ENVIRONMENT_FILE): Promise<void>
+    configureEnvironment(filename?: string): Promise<void>
     {
         return this.#environmentConfigurator.configure(filename);
     }

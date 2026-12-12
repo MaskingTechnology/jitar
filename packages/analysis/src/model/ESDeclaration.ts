@@ -1,19 +1,10 @@
 
-import ESStatement from './ESStatement';
+import type ESClass from './ESClass';
+import type ESFunction from './ESFunction';
+import type ESVariable from './ESVariable';
 
-export default abstract class ESDeclaration extends ESStatement
-{
-    identifier: string | undefined;
+// A statement that declares names in the module scope. Functions and classes are only declarations
+// when they are named statements of a module; as initializers (including arrow functions) they are expressions.
+type ESDeclaration = ESVariable | ESFunction | ESClass;
 
-    constructor(identifier: string | undefined)
-    {
-        super();
-
-        this.identifier = identifier;
-    }
-
-    is(identifier: string): boolean
-    {
-        return this.identifier === identifier;
-    }
-}
+export type { ESDeclaration as default };

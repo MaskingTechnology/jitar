@@ -13,7 +13,7 @@ interface Service
 
     isHealthy(): Promise<boolean>;
 
-    getHealth(): Promise<Map<string, boolean>>
+    getHealth(): Promise<Map<string, boolean>>;
 
     updateState(): Promise<State>;
 }

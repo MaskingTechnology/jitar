@@ -9,4 +9,8 @@ const ContentTypes =
     TEXT: 'text/plain'
 } as const;
 
+type Keys = keyof typeof ContentTypes;
+type ContentType = typeof ContentTypes[Keys];
+
 export default ContentTypes;
+export type { ContentType };

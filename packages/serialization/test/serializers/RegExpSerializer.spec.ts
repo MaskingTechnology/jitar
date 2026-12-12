@@ -1,18 +1,17 @@
 
 import { describe, expect, it } from 'vitest';
 
-import RegExpSerializer from '../../src/serializers/RegExpSerializer';
 import InvalidRegExp from '../../src/serializers/errors/InvalidRegExp';
 
-import { REGULAR_EXPRESSIONS } from './fixtures';
+import { REGULAR_EXPRESSIONS, SERIALIZERS } from './fixtures';
 
-const serializer = new RegExpSerializer();
+const serializer = SERIALIZERS.REG_EXP;
 
 describe('serializers/RegExpSerializer', () =>
 {
     describe('.canSerialize(value)', () =>
     {
-        it('should tell it can serialize an regular expression', () =>
+        it('should tell it can serialize a regular expression', () =>
         {
             const supportsRegExp = serializer.canSerialize(REGULAR_EXPRESSIONS.VALID);
 
@@ -31,7 +30,7 @@ describe('serializers/RegExpSerializer', () =>
 
     describe('.canDeserialize(value)', () =>
     {
-        it('should tell it can deserialize an regular expression', () =>
+        it('should tell it can deserialize a regular expression', () =>
         {
             const supportsRegExp = serializer.canDeserialize(REGULAR_EXPRESSIONS.VALID_SERIALIZED);
 
@@ -75,16 +74,16 @@ describe('serializers/RegExpSerializer', () =>
 
         it('should not deserialize a regular expression with invalid source', async () =>
         {
-            const deserialize = async () => serializer.deserialize(REGULAR_EXPRESSIONS.INVALID_SOURCE_SERIALIZED);
+            const promise = serializer.deserialize(REGULAR_EXPRESSIONS.INVALID_SOURCE_SERIALIZED);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidRegExp('sel/\\', 'g'));
+            await expect(promise).rejects.toEqual(new InvalidRegExp('sel/\\', 'g'));
         });
 
         it('should not deserialize a regular expression with invalid flag', async () =>
         {
-            const deserialize = async () => serializer.deserialize(REGULAR_EXPRESSIONS.INVALID_FLAG_SERIALIZED);
+            const promise = serializer.deserialize(REGULAR_EXPRESSIONS.INVALID_FLAG_SERIALIZED);
 
-            await expect(deserialize).rejects.toStrictEqual(new InvalidRegExp('\\w+', true));
+            await expect(promise).rejects.toEqual(new InvalidRegExp('\\w+', 'invalid'));
         });
     });
 });

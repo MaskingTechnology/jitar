@@ -8,15 +8,15 @@ export default class Request
     readonly #fqn: string;
     readonly #version: Version;
     readonly #args: Map<string, unknown>;
-    readonly #headers = new Map<string, string>();
+    readonly #headers: Map<string, string>;
     readonly #mode: RunMode;
 
     constructor(fqn: string, version: Version, args: Map<string, unknown>, headers: Map<string, string>, mode: RunMode)
     {
         this.#fqn = fqn;
         this.#version = version;
-        this.#args = args;
-        this.#headers = headers;
+        this.#args = new Map(args);
+        this.#headers = this.#normalizeHeaders(headers);
         this.#mode = mode;
     }
 
@@ -78,5 +78,12 @@ export default class Request
     removeHeader(name: string): void
     {
         this.#headers.delete(name.toLowerCase());
+    }
+
+    #normalizeHeaders(headers: Map<string, string>): Map<string, string>
+    {
+        const entries = [...headers].map(([name, value]) => [name.toLowerCase(), value] as const);
+
+        return new Map(entries);
     }
 }

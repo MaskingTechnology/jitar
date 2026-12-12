@@ -3,6 +3,6 @@ export default class InvalidConfigurationFile extends Error
 {
     constructor(filename: string)
     {
-        super(`${filename} is not a valid configuration file.`);
+        super(`Configuration file '${filename}' is not a JSON file`);
     }
 }

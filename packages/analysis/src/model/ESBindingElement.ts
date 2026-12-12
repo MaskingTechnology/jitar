@@ -1,13 +1,13 @@
 
-import type ESBinding from './ESBinding';
-import type ESStatement from './ESStatement';
+import type ESBindingPattern from './ESBindingPattern';
+import type ESInitializer from './ESInitializer';
 
 export default class ESBindingElement
 {
-    binding: ESBinding;
-    initializer: ESStatement | undefined;
+    binding: ESBindingPattern;
+    initializer: ESInitializer | undefined;
 
-    constructor(binding: ESBinding, initializer: ESStatement | undefined)
+    constructor(binding: ESBindingPattern, initializer: ESInitializer | undefined)
     {
         this.binding = binding;
         this.initializer = initializer;

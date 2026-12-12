@@ -1,42 +1,53 @@
 
-import type ESModuleMember from './ESModuleMember.js';
-import ESStatement from './ESStatement.js';
+import ExportKinds from './definitions/ExportKinds';
+
+import ESStatement from './ESStatement';
+import type ESExportSpecifier from './ESExportSpecifier';
 
 export default class ESExport extends ESStatement
 {
-    members: ESModuleMember[];
+    specifiers: ESExportSpecifier[];
     from: string | undefined;
 
-    constructor(members: ESModuleMember[], from: string | undefined)
+    constructor(specifiers: ESExportSpecifier[], from: string | undefined)
     {
         super();
-        
-        this.members = members;
+
+        this.specifiers = specifiers;
         this.from = from;
     }
 
-    hasMember(identifier: string): boolean
+    // Specifiers are found by the name the module exports them as
+    hasSpecifier(exported: string): boolean
     {
-        return this.members.some(member => member.is(identifier));
+        return this.specifiers.some(specifier => specifier.exported === exported);
     }
 
-    getMember(identifier: string): ESModuleMember | undefined
+    getSpecifier(exported: string): ESExportSpecifier | undefined
     {
-        return this.members.find(member => member.is(identifier));
+        return this.specifiers.find(specifier => specifier.exported === exported);
     }
 
     clone(): ESExport
     {
-        const members = this.members.map(member => member.clone());
+        const specifiers = this.specifiers.map(specifier => specifier.clone());
 
-        return new ESExport(members, this.from);
+        return new ESExport(specifiers, this.from);
     }
 
     toString(): string
     {
-        const members = this.members.map(member => member.toString());
-        const postfix = this.from ? ` from '${this.from}'` : '';
+        const namespace = this.specifiers.find(specifier => specifier.kind === ExportKinds.NAMESPACE);
 
-        return `export {${members.join(',')}}${postfix};`;
+        if (namespace !== undefined)
+        {
+            // A namespace re-export can't be placed within braces (export * [as name] from 'module').
+            return `export ${namespace.toString()} from '${this.from}';`;
+        }
+
+        const specifiers = this.specifiers.map(specifier => specifier.toString());
+        const postfix = this.from !== undefined ? ` from '${this.from}'` : '';
+
+        return `export {${specifiers.join(',')}}${postfix};`;
     }
 }

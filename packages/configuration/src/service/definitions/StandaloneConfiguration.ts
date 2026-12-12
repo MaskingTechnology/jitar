@@ -15,6 +15,6 @@ const validationScheme: ValidationScheme =
 {
     ...repositoryScheme,
     segments: workerScheme.segments
-} as const;
+};
 
 export { validationScheme };

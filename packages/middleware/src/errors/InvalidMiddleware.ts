@@ -1,7 +1,5 @@
 
-import { ServerError } from '@jitar/errors';
-
-export default class InvalidMiddleware extends ServerError
+export default class InvalidMiddleware extends Error
 {
     constructor()
     {

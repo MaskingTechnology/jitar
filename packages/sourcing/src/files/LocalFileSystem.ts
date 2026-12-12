@@ -1,29 +1,19 @@
 
 import fs, { promises as fsp } from 'node:fs';
-import path from 'node:path';
+import nodePath from 'node:path';
 import { glob } from 'glob';
 import mime from 'mime-types';
 
-import FileSystem from './interfaces/FileSystem';
+import type FileSystem from './interfaces/FileSystem';
 
 export default class LocalFileSystem implements FileSystem
 {
-    copy(source: string, destination: string): Promise<void>
-    {
-        return fsp.cp(source, destination, { recursive: true, force: true });
-    }
-
-    delete(location: string): Promise<void>
-    {
-        return fsp.rm(location,  { recursive: true, force: true });
-    }
-
-    async exists(location: string): Promise<boolean>
+    async exists(path: string): Promise<boolean>
     {
         try
         {
-            await fsp.stat(location);
-            
+            await fsp.stat(path);
+
             return true;
         }
         catch
@@ -32,68 +22,70 @@ export default class LocalFileSystem implements FileSystem
         }
     }
 
-    isAbsolute(location: string): boolean
+    isAbsolute(path: string): boolean
     {
-        return path.isAbsolute(location); 
+        return nodePath.isAbsolute(path);
     }
 
     // This method is synchronous because it's used in the
     // LocationRewriter. This class uses a replacer function
     // in a replaceAll method that only accepts synchronous functions.
-    
+
     // This is a limitation of the current implementation and must be
     // addressed in the future.
-    isDirectory(location: string): boolean
+    isDirectory(path: string): boolean
     {
         try
         {
-            const stats = fs.statSync(location);
+            const stats = fs.statSync(path);
 
             return stats.isDirectory();
         }
         catch
         {
-            // We might reference a locations that doesn't exist
-            // because it's a file without an extension and that 
+            // We might reference a path that doesn't exist
+            // because it's a file without an extension and that
             // is not a reason to throw an error.
 
             return false;
         }
     }
 
-    filter(location: string, pattern: string): Promise<string[]>
+    glob(rootPath: string, pattern: string): Promise<string[]>
     {
-        return glob(`${location}/${pattern}`, { absolute: true });
+        // The root path is passed as working directory, so its characters
+        // are never interpreted as glob characters.
+        return glob(pattern, { cwd: rootPath, absolute: true, nodir: true });
     }
 
     join(...paths: string[]): string
     {
-        return path.join(...paths);
+        return nodePath.join(...paths);
     }
 
-    read(location: string): Promise<Buffer>
+    read(path: string): Promise<Buffer>
     {
-        return fsp.readFile(location);
+        return fsp.readFile(path);
     }
-    
-    resolve(location: string): string
+
+    resolve(path: string): string
     {
-        return path.resolve(location);
+        return nodePath.resolve(path);
     }
 
     relative(from: string, to: string): string
     {
-        return path.relative(from, to);
+        return nodePath.relative(from, to);
     }
 
-    normalize(location: string): string
+    toPosixPath(path: string): string
     {
-        return location.replaceAll(path.win32.sep, path.posix.sep);
+        return path.replaceAll(nodePath.win32.sep, nodePath.posix.sep);
     }
 
-    async mimeType(location: string): Promise<string | undefined>
+    async mimeType(path: string): Promise<string | undefined>
     {
-        const mimeType = mime.lookup(location);
+        const mimeType = mime.lookup(path);
 
         if (mimeType === false)
         {
@@ -103,12 +95,12 @@ export default class LocalFileSystem implements FileSystem
         return mimeType;
     }
 
-    async write(location: string, content: string): Promise<void>
+    async write(path: string, content: string): Promise<void>
     {
-        const directory = path.dirname(location);
+        const directory = nodePath.dirname(path);
 
-        fs.mkdirSync(directory, { recursive: true });
+        await fsp.mkdir(directory, { recursive: true });
 
-        return fsp.writeFile(location, content);
+        return fsp.writeFile(path, content);
     }
 }

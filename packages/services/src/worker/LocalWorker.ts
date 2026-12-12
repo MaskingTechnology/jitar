@@ -1,31 +1,35 @@
 
-import { ExecutionManager, Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
-import { HealthManager } from '@jitar/health';
-import type { ScheduleManager, ScheduledTask } from '@jitar/scheduling';
+import { NotFound } from '@jitar/errors';
+import { type ExecutionManager, type Implementation, ProcedureNotFound, Request, Response } from '@jitar/execution';
+import type { HealthManager } from '@jitar/health';
+import type { ScheduleManager } from '@jitar/scheduling';
 import type { Serializer } from '@jitar/serialization';
 
 import StateManager from '../common/StateManager';
 import type { State } from '../common/definitions/States';
-import Gateway from '../gateway/Gateway';
-import Worker from './Worker';
+import TrustKeyComparer from '../common/utils/TrustKeyComparer';
+import type Gateway from '../gateway/Gateway';
+
+import type Worker from './Worker';
+
+import DataEncodings from './definitions/DataEncodings';
+import HeaderKeys from './definitions/HeaderKeys';
 
 import RequestNotTrusted from './errors/RequestNotTrusted';
 
-const JITAR_TRUST_HEADER_KEY = 'X-Jitar-Trust-Key';
-const JITAR_DATA_ENCODING_KEY = 'X-Jitar-Data-Encoding';
-const JITAR_DATA_ENCODING_VALUE = 'serialized';
+const REPORT_TASK_NAME = 'worker report';
 
 type Configuration =
 {
-    url: string;
-    trustKey?: string;
-    gateway?: Gateway;
-    registerAtGateway?: boolean;
-    reportInterval?: number;
-    executionManager: ExecutionManager;
-    serializer: Serializer;
-    healthManager: HealthManager;
-    scheduleManager: ScheduleManager;
+    readonly url: string;
+    readonly trustKey?: string;
+    readonly gateway?: Gateway;
+    readonly registerAtGateway?: boolean;
+    readonly reportInterval?: number;
+    readonly executionManager: ExecutionManager;
+    readonly serializer: Serializer;
+    readonly healthManager: HealthManager;
+    readonly scheduleManager: ScheduleManager;
 };
 
 export default class LocalWorker implements Worker
@@ -39,9 +43,11 @@ export default class LocalWorker implements Worker
     readonly #executionManager: ExecutionManager;
     readonly #serializer: Serializer;
     readonly #healthManager: HealthManager;
-    readonly #reportTask: ScheduledTask;
+    readonly #scheduleManager: ScheduleManager;
+    readonly #reportInterval?: number;
 
     readonly #stateManager = new StateManager();
+    readonly #trustKeyComparer = new TrustKeyComparer();
 
     constructor(configuration: Configuration)
     {
@@ -53,16 +59,16 @@ export default class LocalWorker implements Worker
         this.#executionManager = configuration.executionManager;
         this.#serializer = configuration.serializer;
         this.#healthManager = configuration.healthManager;
-
-        const scheduleManager = configuration.scheduleManager;
-        this.#reportTask = scheduleManager.create(() => this.#report(), configuration.reportInterval);
+        this.#scheduleManager = configuration.scheduleManager;
+        this.#reportInterval = configuration.reportInterval;
     }
 
+    // Typed, because without it the getter takes the type of the setter's parameter (string)
     get id(): string | undefined { return this.#id; }
 
     set id(id: string) { this.#id = id; }
 
-    get state(): State { return this.#stateManager.state; }
+    get state() { return this.#stateManager.state; }
 
     get url() { return this.#url; }
 
@@ -72,58 +78,87 @@ export default class LocalWorker implements Worker
     {
         return this.#stateManager.start(async () =>
         {
-            await Promise.all([
-                this.#executionManager.start(),
-                this.#healthManager.start()
-            ]);
-
-            if (this.#gateway !== undefined)
+            try
             {
-                await this.#gateway.start();
+                await this.#startDependencies();
 
-                if (this.#registerAtGateway)
-                {
-                    this.#id = await this.#gateway.addWorker(this);
-
-                    this.#reportTask.start();
-                }
+                await this.updateState();
             }
+            catch (error: unknown)
+            {
+                // Stopping a dependency that didn't start does nothing, so all can be stopped.
+                // The start error is the one to report, so a failing stop is ignored.
+                await Promise.allSettled([this.#stopDependencies()]);
 
-            await this.updateState();
+                throw error;
+            }
         });
     }
 
     async stop(): Promise<void>
     {
-        return this.#stateManager.stop(async () =>
+        return this.#stateManager.stop(() => this.#stopDependencies());
+    }
+
+    async #startDependencies(): Promise<void>
+    {
+        // Both starts are awaited, so neither is still starting when they're stopped after a failure
+        const results = await Promise.allSettled(
+        [
+            this.#executionManager.start(),
+            this.#healthManager.start()
+        ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
         {
-            if (this.#gateway !== undefined)
-            {
-                if (this.#id !== undefined)
-                {
-                    this.#reportTask.stop();
+            throw failure.reason;
+        }
 
-                    await this.#gateway.removeWorker(this.#id);
-                }
+        if (this.#gateway === undefined)
+        {
+            return;
+        }
 
-                await this.#gateway.stop();
-            }
-            
-            await Promise.all([
-                this.#healthManager.stop(),
-                this.#executionManager.stop()
-            ]);
-        });
+        await this.#gateway.start();
+
+        if (this.#registerAtGateway)
+        {
+            this.#id = await this.#gateway.addWorker(this);
+
+            this.#scheduleManager.createTask(REPORT_TASK_NAME, () => this.#report(), this.#reportInterval);
+        }
+    }
+
+    async #stopDependencies(): Promise<void>
+    {
+        await this.#deregister();
+
+        // Everything gets stopped, even when one of them fails
+        const results = await Promise.allSettled(
+        [
+            this.#gateway?.stop(),
+            this.#healthManager.stop(),
+            this.#executionManager.stop()
+        ]);
+
+        const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+        if (failure !== undefined)
+        {
+            throw failure.reason;
+        }
     }
 
     getProcedureNames(): string[]
     {
-        return this.#executionManager.getProcedureNames();
+        return this.#executionManager.getExposedProcedureNames();
     }
 
     hasProcedure(name: string): boolean
     {
-        return this.#executionManager.hasProcedure(name);
+        return this.#executionManager.hasExposedProcedure(name);
     }
 
     isHealthy(): Promise<boolean>
@@ -155,7 +190,7 @@ export default class LocalWorker implements Worker
             return;
         }
 
-        return this.#gateway.reportWorker(this.#id, state);
+        return this.#gateway.reportWorker(this.#id, state, this.#trustKey);
     }
 
     async run(request: Request): Promise<Response>
@@ -168,7 +203,7 @@ export default class LocalWorker implements Worker
     #mustRunLocal(request: Request): boolean
     {
         return this.#gateway === undefined
-            || this.#executionManager.hasProcedure(request.fqn);
+            || this.#executionManager.hasExposedProcedure(request.fqn);
     }
 
     async #runLocal(request: Request): Promise<Response>
@@ -186,18 +221,18 @@ export default class LocalWorker implements Worker
             throw new RequestNotTrusted();
         }
 
-        const dataEncoding = request.getHeader(JITAR_DATA_ENCODING_KEY);
+        const dataEncoding = request.getHeader(HeaderKeys.JITAR_DATA_ENCODING);
 
-        if (dataEncoding === JITAR_DATA_ENCODING_VALUE)
+        if (dataEncoding === DataEncodings.SERIALIZED)
         {
             request = await this.#deserializeRequest(request);
         }
 
-        request.removeHeader(JITAR_DATA_ENCODING_KEY);
+        request.removeHeader(HeaderKeys.JITAR_DATA_ENCODING);
 
         const response = await this.#executionManager.run(request);
 
-        if (dataEncoding === JITAR_DATA_ENCODING_VALUE)
+        if (dataEncoding === DataEncodings.SERIALIZED)
         {
             return this.#serializeResponse(response);
         }
@@ -213,23 +248,25 @@ export default class LocalWorker implements Worker
 
     #requestNotTrusted(request: Request, implementation: Implementation): boolean
     {
-        // Public requests are always allowed
-        if (implementation.public) return false;
+        if (implementation.public)
+        {
+            return false;
+        }
 
-        const trustKey = request.getHeader(JITAR_TRUST_HEADER_KEY);
+        const trustKey = request.getHeader(HeaderKeys.JITAR_TRUST_KEY);
 
-        return this.#trustKey !== trustKey;
+        return this.#trustKeyComparer.equals(this.#trustKey, trustKey) === false;
     }
 
     async #runRemote(request: Request): Promise<Response>
     {
         request = await this.#serializeRequest(request);
 
-        request.setHeader(JITAR_DATA_ENCODING_KEY, JITAR_DATA_ENCODING_VALUE);
+        request.setHeader(HeaderKeys.JITAR_DATA_ENCODING, DataEncodings.SERIALIZED);
 
         if (this.#trustKey !== undefined)
         {
-            request.setHeader(JITAR_TRUST_HEADER_KEY, this.#trustKey);
+            request.setHeader(HeaderKeys.JITAR_TRUST_KEY, this.#trustKey);
         }
 
         const response = await (this.#gateway as Gateway).run(request);
@@ -237,32 +274,22 @@ export default class LocalWorker implements Worker
         return this.#deserializeResponse(response);
     }
 
-    async #serializeRequest(request: Request): Promise<Request>
+    #serializeRequest(request: Request): Promise<Request>
     {
-        const serializedArgs = new Map<string, unknown>();
-
-        for (const [key, value] of request.args)
-        {
-            const serializedValue = await this.#serializer.serialize(value);
-
-            serializedArgs.set(key, serializedValue);
-        }
-
-        return new Request(request.fqn, request.version, serializedArgs, request.headers, request.mode);
+        return this.#convertArgs(request, value => this.#serializer.serialize(value));
     }
 
-    async #deserializeRequest(request: Request): Promise<Request>
+    #deserializeRequest(request: Request): Promise<Request>
     {
-        const deserializedArgs = new Map<string, unknown>();
+        return this.#convertArgs(request, value => this.#serializer.deserialize(value));
+    }
 
-        for (const [key, value] of request.args)
-        {
-            const deserializedValue = await this.#serializer.deserialize(value);
+    async #convertArgs(request: Request, convert: (value: unknown) => Promise<unknown>): Promise<Request>
+    {
+        const entries = [...request.args].map(async ([key, value]): Promise<[string, unknown]> => [key, await convert(value)]);
+        const convertedArgs = new Map(await Promise.all(entries));
 
-            deserializedArgs.set(key, deserializedValue);
-        }
-
-        return new Request(request.fqn, request.version, deserializedArgs, request.headers, request.mode);
+        return new Request(request.fqn, request.version, convertedArgs, request.headers, request.mode);
     }
 
     async #serializeResponse(response: Response): Promise<Response>
@@ -279,10 +306,46 @@ export default class LocalWorker implements Worker
         return new Response(response.status, deserializedResult, response.headers);
     }
 
+    async #deregister(): Promise<void>
+    {
+        if (this.#gateway === undefined || this.#id === undefined)
+        {
+            return;
+        }
+
+        await this.#scheduleManager.removeTask(REPORT_TASK_NAME);
+
+        try
+        {
+            await this.#gateway.removeWorker(this.#id, this.#trustKey);
+        }
+        catch
+        {
+            // Best-effort: the gateway is often already gone when a cluster shuts down,
+            // and otherwise its monitor removes the worker once it stops reporting
+        }
+    }
+
     async #report(): Promise<void>
     {
         const state = await this.updateState();
 
-        return this.reportState(state);
+        try
+        {
+            await this.reportState(state);
+        }
+        catch (error: unknown)
+        {
+            // The gateway forgets a worker when it restarts, or when the worker didn't report in time
+            if (error instanceof NotFound === false || this.#gateway === undefined)
+            {
+                throw error;
+            }
+
+            this.#id = await this.#gateway.addWorker(this);
+
+            // The gateway takes a registered worker as available, so it needs the actual state
+            await this.reportState(state);
+        }
     }
 }

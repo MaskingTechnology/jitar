@@ -14,10 +14,10 @@ The first part of this document contains the rules that apply to all packages. T
 1. Use PascalCase for enum values.
 1. Use camelCase for function names.
 1. Use camelCase for property names and local variables.
-1. Use JavaScript private (#) for private properties and functions (e.g. `#rootLocation`, `#validateLocation()`).
+1. Use JavaScript private (#) for private properties and functions (e.g. `#rootPath`, `#validatePath()`).
 1. Use UPPER_SNAKE_CASE for the keys of constant objects (e.g. `StatusCodes.NOT_FOUND`).
 1. Use whole words in names when possible.
-1. Name error classes after the situation they describe, without an `Error` suffix (e.g. `ProcedureNotFound`, `InvalidLocation`, `StartingServerFailed`).
+1. Name error classes after the situation they describe, without an `Error` suffix (e.g. `ProcedureNotFound`, `InvalidPath`, `StartingServerFailed`).
 
 ## Files and components
 
@@ -36,14 +36,14 @@ The first part of this document contains the rules that apply to all packages. T
 
 1. Use `export default` for classes, interfaces, types and constant objects.
 1. Index files re-export using the `export { default as <Name> } from './<Name>';` pattern.
-1. Use `export type` / `export { type ... }` for type-only exports.
+1. Use `export type` for type-only exports: `export type { default as <Name> }` for a type-only default export (interfaces, types), and an inline `type` for a type exported next to a value (`export { default as States, type State }`).
 1. Do not export types/functions unless you need to share them across multiple components.
 1. Do not introduce new types/values to the global namespace.
 1. Public members of a package must be exported via its `src/index.ts`.
 
 ```ts
 export { default as States, type State } from './definitions/States';
-export { default as Middleware } from './interfaces/Middleware';
+export type { default as Middleware } from './interfaces/Middleware';
 export { default as MiddlewareManager } from './MiddlewareManager';
 ```
 
@@ -139,11 +139,11 @@ Code may contain a lot of empty rows, as we prefer to group logical steps togeth
 1. Every file starts with an empty line.
 1. Every file ends with a newline.
 1. Always end statements with a semicolon.
-1. Always use brackets for if statements, even if there is just one line of code within.
+1. Always use brackets for if statements, even if there is just one line of code within. The only exception is a dispatch table: a sequence of single-line `if (...) return ...;` statements, or `case ...: return ...;` clauses, that each map an input to a result (see the code examples).
 1. Use brackets for else statements, except when the only statement is an if.
 1. When using the ternary operators, the ? and the : begin on a new line with indentation, if the result would be a very long statement otherwise.
 1. Only surround arrow function parameters when necessary.
-1. Always surround loop and conditional bodies with curly braces.
+1. Always surround loop and conditional bodies with curly braces, except in a dispatch table.
 1. Open curly braces always go on the next line as whatever necessitates them (Allman style). Simple bodies may stay on a single line (e.g. getters).
 1. Parenthesized constructs should have no surrounding whitespace.
 1. A single space follows commas, colons, and semicolons in those constructs.
@@ -217,6 +217,23 @@ const segmentNames = configuration.segments.length === 0
     : configuration.segments;
 
 const message = error instanceof Error ? error.message : String(error);
+```
+
+A dispatch table, the only place where single-line if statements and case clauses without brackets are allowed. A guard clause (for example `if (value === undefined) continue;`) is not a dispatch table and needs brackets.
+
+```ts
+#determineContentType(content: unknown): string
+{
+    if (content === undefined) return ContentTypes.UNDEFINED;
+    if (content === null) return ContentTypes.NULL;
+
+    switch (typeof content)
+    {
+        case 'boolean': return ContentTypes.BOOLEAN;
+        case 'number': return ContentTypes.NUMBER;
+        default: return ContentTypes.TEXT;
+    }
+}
 ```
 
 The preferred way to concatenate strings together.
