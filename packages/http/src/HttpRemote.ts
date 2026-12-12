@@ -28,14 +28,14 @@ export default class HttpRemote implements Remote
         this.#httpClient = httpClient;
     }
 
-    async connect(): Promise<void>
+    connect(): Promise<void>
     {
-        return;
+        return Promise.resolve();
     }
 
-    async disconnect(): Promise<void>
+    disconnect(): Promise<void>
     {
-        return;
+        return Promise.resolve();
     }
 
     async provide(filename: string): Promise<File>
