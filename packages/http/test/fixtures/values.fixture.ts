@@ -112,39 +112,41 @@ export const VALUES =
         'x-invalid': 'line\nbreak'
     },
 
-    // Every server gets its own port, so they can run side by side
+    // Every server gets its own port, so they can run side by side.
+    // The ports stay below 32768, out of the ephemeral ranges of Linux (32768-60999), macOS and Windows (49152-65535):
+    // the system can hand a port in that range to any outgoing connection, which makes the listen fail with EADDRINUSE
     PORTS:
     {
-        DEFAULT: '38601',
-        UNPROXIED: '38602',
-        STARTABLE: '38603',
-        STOPPABLE: '38604',
-        FAILING_START: '38605',
-        FAILING_STOP: '38606',
-        SLOW_START: '38607',
-        CONCURRENT_START: '38608',
-        SLOW_FAILING_START: '38609',
-        CACHE_CONTROLLED: '38610',
-        RESTARTED: '38611',
-        STARTED_WHILE_STOPPING: '38612',
-        CONCURRENT_STOP: '38613'
+        DEFAULT: '19601',
+        UNPROXIED: '19602',
+        STARTABLE: '19603',
+        STOPPABLE: '19604',
+        FAILING_START: '19605',
+        FAILING_STOP: '19606',
+        SLOW_START: '19607',
+        CONCURRENT_START: '19608',
+        SLOW_FAILING_START: '19609',
+        CACHE_CONTROLLED: '19610',
+        RESTARTED: '19611',
+        STARTED_WHILE_STOPPING: '19612',
+        CONCURRENT_STOP: '19613'
     },
 
     SERVER_URLS:
     {
-        DEFAULT: 'http://127.0.0.1:38601',
-        UNPROXIED: 'http://127.0.0.1:38602',
-        STARTABLE: 'http://127.0.0.1:38603',
-        STOPPABLE: 'http://127.0.0.1:38604',
-        FAILING_START: 'http://127.0.0.1:38605',
-        FAILING_STOP: 'http://127.0.0.1:38606',
-        SLOW_START: 'http://127.0.0.1:38607',
-        CONCURRENT_START: 'http://127.0.0.1:38608',
-        SLOW_FAILING_START: 'http://127.0.0.1:38609',
-        CACHE_CONTROLLED: 'http://127.0.0.1:38610',
-        RESTARTED: 'http://127.0.0.1:38611',
-        STARTED_WHILE_STOPPING: 'http://127.0.0.1:38612',
-        CONCURRENT_STOP: 'http://127.0.0.1:38613'
+        DEFAULT: 'http://127.0.0.1:19601',
+        UNPROXIED: 'http://127.0.0.1:19602',
+        STARTABLE: 'http://127.0.0.1:19603',
+        STOPPABLE: 'http://127.0.0.1:19604',
+        FAILING_START: 'http://127.0.0.1:19605',
+        FAILING_STOP: 'http://127.0.0.1:19606',
+        SLOW_START: 'http://127.0.0.1:19607',
+        CONCURRENT_START: 'http://127.0.0.1:19608',
+        SLOW_FAILING_START: 'http://127.0.0.1:19609',
+        CACHE_CONTROLLED: 'http://127.0.0.1:19610',
+        RESTARTED: 'http://127.0.0.1:19611',
+        STARTED_WHILE_STOPPING: 'http://127.0.0.1:19612',
+        CONCURRENT_STOP: 'http://127.0.0.1:19613'
     },
 
     BODY_LIMIT: 100, // bytes
