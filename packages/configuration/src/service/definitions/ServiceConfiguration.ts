@@ -11,7 +11,6 @@ import RemoteWorkerConfiguration, { validationScheme as remoteWorkerValidationSc
 
 type ServiceConfiguration =
 {
-    readonly url: string;
     readonly setUp?: string[];
     readonly tearDown?: string[];
     readonly middleware?: string[];
@@ -37,7 +36,6 @@ export default ServiceConfiguration;
 
 const validationScheme: ValidationScheme =
 {
-    url: { type: 'url', required: true },
     setUp: { type: 'list', required: false, items: { type: 'string' } },
     tearDown: { type: 'list', required: false, items: { type: 'string' } },
     middleware: { type: 'list', required: false, items: { type: 'string' } },

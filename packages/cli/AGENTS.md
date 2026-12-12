@@ -81,6 +81,7 @@ src/
 - **Default command**: If no command is provided, `Cli.start()` defaults to `'help'`.
 - **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`). The `=` separator is required; only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Whitespace around key/value is trimmed.
 - **Version resolution**: `ShowVersion` reads the package's own `package.json` via Node's `createRequire` to resolve the version at runtime. Falls back to `'0.0.0'` on failure.
+- **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
 - **Server shutdown**: `StartServer` registers a `SIGINT` handler that calls `httpServer.stop()`. A guard flag (`isShuttingDown`) prevents double-stops.
 - **Banner**: `StartServer` prints an ASCII art banner before starting the server.
 

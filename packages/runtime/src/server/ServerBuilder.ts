@@ -30,7 +30,7 @@ export default class ServerBuilder
         this.#remoteBuilder = remoteBuilder;
     }
 
-    async build(configuration: ServiceConfiguration, logLevel?: LogLevel): Promise<Server>
+    async build(configuration: ServiceConfiguration, url: string, logLevel?: LogLevel): Promise<Server>
     {
         this.#assureSingleService(configuration);
 
@@ -43,7 +43,7 @@ export default class ServerBuilder
 
         const healthManager = this.#buildHealthManager(healthChecks);
         const scheduleManager = this.#buildScheduleManager(logger);
-        const proxy = await this.#buildLocalProxy(configuration, healthManager, scheduleManager);
+        const proxy = await this.#buildLocalProxy(configuration, url, healthManager, scheduleManager);
 
         const resourceManager = this.#buildResourceManager(setUpScripts, tearDownScripts);
         const middlewareManager = this.#buildMiddlewareManager(middleware);
@@ -63,13 +63,13 @@ export default class ServerBuilder
         }
     }
 
-    #buildLocalProxy(configuration: ServiceConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    #buildLocalProxy(configuration: ServiceConfiguration, url: string, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
-        if (configuration.gateway !== undefined) return this.#buildGatewayProxy(configuration.url, configuration.gateway, healthManager, scheduleManager);
-        if (configuration.worker !== undefined) return this.#buildWorkerProxy(configuration.url, configuration.worker, healthManager, scheduleManager);
-        if (configuration.repository !== undefined) return this.#buildRepositoryProxy(configuration.url, configuration.repository, healthManager);
-        if (configuration.proxy !== undefined) return this.#buildRemoteProxy(configuration.url, configuration.proxy);
-        if (configuration.standalone !== undefined) return this.#buildStandaloneProxy(configuration.url, configuration.standalone, healthManager, scheduleManager);
+        if (configuration.gateway !== undefined) return this.#buildGatewayProxy(url, configuration.gateway, healthManager, scheduleManager);
+        if (configuration.worker !== undefined) return this.#buildWorkerProxy(url, configuration.worker, healthManager, scheduleManager);
+        if (configuration.repository !== undefined) return this.#buildRepositoryProxy(url, configuration.repository, healthManager);
+        if (configuration.proxy !== undefined) return this.#buildRemoteProxy(url, configuration.proxy);
+        if (configuration.standalone !== undefined) return this.#buildStandaloneProxy(url, configuration.standalone, healthManager, scheduleManager);
 
         throw new NoServiceConfigured();
     }

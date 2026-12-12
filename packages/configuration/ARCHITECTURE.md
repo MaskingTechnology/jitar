@@ -122,7 +122,6 @@ classDiagram
         meta
     }
     class ServiceConfiguration {
-        url
         setUp?, tearDown?: string[]
         middleware?, healthChecks?: string[]
         http?
@@ -135,6 +134,8 @@ classDiagram
         configFile
     }
     class HttpConfiguration {
+        host?
+        port?
         bodyLimit?
         proxied?
         fileCacheControl?
@@ -187,6 +188,7 @@ classDiagram
 - **Service types are all optional here**: that exactly one service type is set is checked by `ServerBuilder` in `@jitar/runtime`.
 - **`StandaloneConfiguration` is composed**, both as a type (`RepositoryConfiguration & Pick<WorkerConfiguration, 'segments'>`) and as a scheme (spread + pick), so the two never drift apart.
 - `remoteWorker` (health thresholds for remote workers) and `http` (HTTP server settings) are cross-cutting sections, not service types.
+- **No service URL**: the address of a service is transport knowledge, so it lives in the `http` section as `host` and `port`, both optional. This package applies no defaults for them: the host of the server (the CLI `start` command) does, and builds the service URL from them. `host` is only the address other services use to reach this one; the server listens on all interfaces.
 
 ## Pipelines
 
@@ -310,7 +312,7 @@ flowchart LR
 - Type, validation scheme and defaults for one configuration live in **one file**, so a field is added in one place.
 - Nested sections are validated by embedding sub-schemes as `{ type: 'group', fields: subScheme }`.
 - Fields are optional in the scheme unless `required: true`; the TypeScript type mirrors that with `?`.
-- Numbers that a consumer can only use within a range carry `minimum` / `maximum` in the scheme, so the user gets the error at start-up instead of odd runtime behavior. Shared limits are a constant in `definitions/` (e.g. `IntervalLimits` for `monitorInterval` and `reportInterval`, which become `setTimeout` delays).
+- Numbers that a consumer can only use within a range carry `minimum` / `maximum` in the scheme, so the user gets the error at start-up instead of odd runtime behavior. Shared limits are a constant in `definitions/` (e.g. `IntervalLimits` for `monitorInterval` and `reportInterval`, which become `setTimeout` delays, and `PortLimits` for `http.port`, which excludes `0` because the service address must name the port).
 
 ### Validate, then shape
 

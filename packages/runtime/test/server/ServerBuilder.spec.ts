@@ -12,6 +12,7 @@ import Server from '../../src/server/Server';
 import { ADD_WORKER_REQUESTS, ASSETS, SERVER_BUILDERS, SERVICE_CONFIGURATIONS, SOURCING_MANAGERS, VALUES, resetGlobals } from './fixtures';
 
 const serverBuilder = SERVER_BUILDERS.GENERAL;
+const url = VALUES.URL;
 const logLevel = LogLevels.FATAL;
 const sourcingManager = SOURCING_MANAGERS.MEMORY;
 
@@ -28,11 +29,11 @@ afterEach(() =>
 
 describe('server/ServerBuilder', () =>
 {
-    describe('.build(configuration, logLevel)', () =>
+    describe('.build(configuration, url, logLevel)', () =>
     {
         it('should build a gateway server', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.GATEWAY, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.GATEWAY, url, logLevel);
 
             expect(server).toBeInstanceOf(Server);
             expect(server.proxy.url).toBe(VALUES.URL);
@@ -43,7 +44,7 @@ describe('server/ServerBuilder', () =>
 
         it('should build a worker server', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER, url, logLevel);
 
             expect(server.proxy.provider).toBeInstanceOf(DummyProvider);
             expect(server.proxy.runner).toBeInstanceOf(LocalWorker);
@@ -52,7 +53,7 @@ describe('server/ServerBuilder', () =>
 
         it('should build a repository server', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY, url, logLevel);
 
             expect(server.proxy.provider).toBeInstanceOf(LocalRepository);
             expect(server.proxy.runner).toBeInstanceOf(DummyRunner);
@@ -60,7 +61,7 @@ describe('server/ServerBuilder', () =>
 
         it('should build a proxy server', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.PROXY, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.PROXY, url, logLevel);
 
             expect(server.proxy.provider).toBeInstanceOf(RemoteRepository);
             expect(server.proxy.runner).toBeInstanceOf(RemoteGateway);
@@ -68,7 +69,7 @@ describe('server/ServerBuilder', () =>
 
         it('should build a standalone server', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.STANDALONE, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.STANDALONE, url, logLevel);
 
             expect(server.proxy.provider).toBeInstanceOf(LocalRepository);
             expect(server.proxy.runner).toBeInstanceOf(LocalWorker);
@@ -76,21 +77,21 @@ describe('server/ServerBuilder', () =>
 
         it('should throw when no known service is configured', async () =>
         {
-            const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.UNKNOWN, logLevel);
+            const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.UNKNOWN, url, logLevel);
 
             await expect(promise).rejects.toEqual(new NoServiceConfigured());
         });
 
         it('should throw when more than one service is configured', async () =>
         {
-            const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.MULTIPLE, logLevel);
+            const promise = serverBuilder.build(SERVICE_CONFIGURATIONS.MULTIPLE, url, logLevel);
 
             await expect(promise).rejects.toEqual(new MultipleServicesConfigured(['worker', 'repository']));
         });
 
         it('should map the configured segment names to segment files', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER, url, logLevel);
 
             await server.start();
             await server.stop();
@@ -100,7 +101,7 @@ describe('server/ServerBuilder', () =>
 
         it('should load the resources with assured .js extensions', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.RESOURCES, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.RESOURCES, url, logLevel);
 
             await server.start();
             await server.stop();
@@ -115,7 +116,7 @@ describe('server/ServerBuilder', () =>
 
         it('should register a worker at its configured gateway', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER_WITH_GATEWAY, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.WORKER_WITH_GATEWAY, url, logLevel);
 
             await server.start();
 
@@ -127,14 +128,14 @@ describe('server/ServerBuilder', () =>
 
         it('should fork the sourcing manager for the configured asset root', async () =>
         {
-            await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSET_ROOT, logLevel);
+            await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSET_ROOT, url, logLevel);
 
             expect(sourcingManager.forked).toEqual([VALUES.ASSET_ROOT]);
         });
 
         it('should provide the assets matching the configured patterns', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSETS, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.REPOSITORY_WITH_ASSETS, url, logLevel);
             await server.start();
 
             const response = await server.provide({ filename: 'index.html' });
@@ -145,7 +146,7 @@ describe('server/ServerBuilder', () =>
 
         it('should apply the configured remote worker thresholds', async () =>
         {
-            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.GATEWAY_WITH_THRESHOLDS, logLevel);
+            const server = await serverBuilder.build(SERVICE_CONFIGURATIONS.GATEWAY_WITH_THRESHOLDS, url, logLevel);
             await server.start();
             const addResponse = await server.addWorker(ADD_WORKER_REQUESTS.GENERAL);
             const { id } = addResponse.result as { id: string };

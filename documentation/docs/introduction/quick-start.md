@@ -98,7 +98,7 @@ Jitar provides multiple types of services that can be configured to fit your nee
 ```json
 // services/standalone.json
 {
-    "url": "http://127.0.0.1:3000",
+    "http": { "host": "127.0.0.1", "port": 3000 },
     "standalone":
     {
         "segments": ["default"],

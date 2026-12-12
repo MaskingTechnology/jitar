@@ -8,6 +8,9 @@ import { LocalSourcingManager } from '@jitar/sourcing';
 import ArgumentProcessor from '../ArgumentProcessor';
 import Command from '../Command';
 
+const DEFAULT_HOST = 'localhost';
+const DEFAULT_PORT = 3000;
+
 const banner = `
      ██╗██╗████████╗ █████╗ ██████╗ 
      ██║██║╚══██╔══╝██╔══██╗██╔══██╗
@@ -55,21 +58,26 @@ export default class StartServer implements Command
 
     async #buildServer(runtimeConfiguration: RuntimeConfiguration, serviceConfiguration: ServiceConfiguration, logLevel?: LogLevel): Promise<HttpServer>
     {
-        const [, , port] = serviceConfiguration.url.split(':');
+        const http = serviceConfiguration.http;
+        const host = http?.host ?? DEFAULT_HOST;
+        const port = http?.port ?? DEFAULT_PORT;
+
+        // The host is only the address other services use to reach this one; the server listens on all interfaces
+        const url = `http://${host}:${port}`;
 
         const configuration: HttpConfiguration = {
             port,
-            bodyLimit: serviceConfiguration.http?.bodyLimit,
-            proxied: serviceConfiguration.http?.proxied,
-            fileCacheControl: serviceConfiguration.http?.fileCacheControl,
-            rpcCacheControl: serviceConfiguration.http?.rpcCacheControl
+            bodyLimit: http?.bodyLimit,
+            proxied: http?.proxied,
+            fileCacheControl: http?.fileCacheControl,
+            rpcCacheControl: http?.rpcCacheControl
         };
 
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);
         const remoteBuilder = new HttpRemoteBuilder();
         const serverBuilder = new ServerBuilder(sourcingManager, remoteBuilder);
 
-        const server = await serverBuilder.build(serviceConfiguration, logLevel);
+        const server = await serverBuilder.build(serviceConfiguration, url, logLevel);
 
         return new HttpServer(server, configuration);
     }

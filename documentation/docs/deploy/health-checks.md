@@ -56,7 +56,7 @@ We can use this module file for the registration at the service:
 ```json
 // services/worker.json
 {
-    "url": "http://localhost:3000",
+    "http": { "host": "localhost", "port": 3000 },
     "healthChecks": ["./databaseHealthCheck"],
     "worker":
     {

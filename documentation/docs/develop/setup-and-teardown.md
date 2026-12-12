@@ -19,7 +19,7 @@ The scripts can be configured per service in its configuration. Adding these scr
 
 ```json
 {
-    "url": "http://standalone.example.com:3000",
+    "http": { "host": "standalone.example.com", "port": 3000 },
     "setUp": ["./setUpDatabase"],
     "tearDown": ["./tearDownDatabase"],
     "standalone": {}
