@@ -53,6 +53,8 @@ export const VALUES =
         BAD_REQUEST_STATUS: 'Bad Request',
         INVALID_PATH: "Invalid path '%'",
         INVALID_WORKER_URL: "Invalid worker request\n => Field 'url' is not a valid URL",
+        MISSING_WORKER_PROCEDURE_NAMES: "Invalid worker request\n => Field 'procedureNames' is required",
+        MISSING_WORKER_STATE: "Invalid worker request\n => Field 'state' is required",
         START_FAILED: 'Start failed',
         STOP_FAILED: 'Stop failed',
         BAD_REQUEST: 'Unknown parameter "name"'

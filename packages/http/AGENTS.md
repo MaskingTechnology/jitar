@@ -17,7 +17,7 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
   | --- | --- | --- |
   | health, add and report worker | `INFRA_SECURITY_POLICY` | `no-cache` |
   | remove worker | `INFRA_SECURITY_POLICY` | none (a `DELETE` response is never cached) |
-  | errors (`#handleError`) | `INFRA_SECURITY_POLICY` | none |
+  | errors (`#handleError`) | `INFRA_SECURITY_POLICY` | `no-store` (replaces one set before the error, like the RPC default when an application header is invalid) |
   | RPC results | none (the application's choice) | `rpcCacheControl` (default `no-cache`) |
   | files | none (the application's pages) | `fileCacheControl` (default `public, max-age=86400`) |
   | failed RPC results and files (status 400 or higher) | none | `no-store` (the server returns a failure as a response, which must not be cached like a result or file) |

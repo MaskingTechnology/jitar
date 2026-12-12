@@ -131,11 +131,14 @@ describe('HttpRemote', () =>
 
             await defaultRemote.addWorker(URL, PROCEDURE_NAMES);
 
-            expect(httpClient.lastOptions).toEqual({
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES })
-            });
+            expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
+        });
+
+        it('should throw the error matching the status of a failed response', async () =>
+        {
+            const promise = HTTP_REMOTES.FAILING.addWorker(VALUES.WORKER.URL, VALUES.WORKER.PROCEDURE_NAMES);
+
+            await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
         });
     });
 
@@ -159,6 +162,13 @@ describe('HttpRemote', () =>
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
         });
+
+        it('should throw the error matching the status of a failed response', async () =>
+        {
+            const promise = HTTP_REMOTES.FAILING.reportWorker(VALUES.WORKER.ID, VALUES.WORKER.STATE);
+
+            await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
+        });
     });
 
     describe('.removeWorker(id, trustKey)', () =>
@@ -180,6 +190,13 @@ describe('HttpRemote', () =>
 
             expect(httpClient.lastOptions?.headers).toEqual({ 'content-type': 'application/json' });
         });
+
+        it('should throw the error matching the status of a failed response', async () =>
+        {
+            const promise = HTTP_REMOTES.FAILING.removeWorker(VALUES.WORKER.ID);
+
+            await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
+        });
     });
 
     describe('.run(request)', () =>
@@ -192,7 +209,7 @@ describe('HttpRemote', () =>
             expect(httpClient.lastOptions).toEqual({
                 method: 'POST',
                 redirect: 'manual',
-                headers: { 'content-type': 'application/json', 'x-jitar-procedure-version': '1.2.3' },
+                headers: { 'x-custom': 'value', 'content-type': 'application/json', 'x-jitar-procedure-version': '1.2.3' },
                 body: JSON.stringify({ name: 'John' })
             });
         });

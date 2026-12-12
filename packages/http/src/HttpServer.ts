@@ -347,6 +347,7 @@ export default class HttpServer
         const message = this.#getErrorMessage(error, status);
 
         expressResponse.removeHeader(HeaderKeys.JITAR_CONTENT_TYPE);
+        expressResponse.setHeader(HeaderKeys.CACHE_CONTROL, HeaderValues.NO_STORE);
         expressResponse.setHeader(HeaderKeys.CONTENT_SECURITY_POLICY, HeaderValues.INFRA_SECURITY_POLICY);
         expressResponse.status(status).type(ContentTypes.TEXT).send(message);
     }
@@ -412,7 +413,7 @@ export default class HttpServer
 
         for (const [key, value] of Object.entries(serverResponse.headers))
         {
-            if (MessageHeaderKeys.includes(key))
+            if (MessageHeaderKeys.includes(key.toLowerCase()))
             {
                 continue;
             }

@@ -119,7 +119,7 @@ describe('HttpServer', () =>
 
             const promise = HTTP_SERVERS.RESTARTED.start();
 
-            await expect(promise).rejects.toBeInstanceOf(RestartingHttpServerNotSupported);
+            await expect(promise).rejects.toEqual(new RestartingHttpServerNotSupported());
             await expect(fetch(`${VALUES.SERVER_URLS.RESTARTED}/health/status`)).rejects.toThrow();
             expect(MEMORY_SERVERS.RESTARTED.started).toBe(false);
         });
@@ -131,7 +131,7 @@ describe('HttpServer', () =>
             const stopping = HTTP_SERVERS.STARTED_WHILE_STOPPING.stop();
             const promise = HTTP_SERVERS.STARTED_WHILE_STOPPING.start();
 
-            await expect(promise).rejects.toBeInstanceOf(RestartingHttpServerNotSupported);
+            await expect(promise).rejects.toEqual(new RestartingHttpServerNotSupported());
             await stopping;
 
             await expect(fetch(`${VALUES.SERVER_URLS.STARTED_WHILE_STOPPING}/health/status`)).rejects.toThrow();
@@ -460,6 +460,16 @@ describe('HttpServer', () =>
             expect(await response.text()).toBe(VALUES.MESSAGES.INVALID_WORKER_URL);
         });
 
+        it('should respond with a bad request without procedure names', async () =>
+        {
+            const body = JSON.stringify({ url: VALUES.WORKER.URL });
+
+            const response = await fetch(`${defaultUrl}/workers`, { method: 'POST', headers: JSON_HEADERS, body });
+
+            expect(response.status).toBe(400);
+            expect(await response.text()).toBe(VALUES.MESSAGES.MISSING_WORKER_PROCEDURE_NAMES);
+        });
+
         it('should respond with a server error when adding the worker fails', async () =>
         {
             const body = JSON.stringify({ url: VALUES.FAILING_WORKER.URL, procedureNames: VALUES.WORKER.PROCEDURE_NAMES });
@@ -489,6 +499,7 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST', headers: JSON_HEADERS, body: '{}' });
 
             expect(response.status).toBe(400);
+            expect(await response.text()).toBe(VALUES.MESSAGES.MISSING_WORKER_STATE);
         });
 
         it('should respond with a bad request without a body', async () =>
@@ -496,6 +507,7 @@ describe('HttpServer', () =>
             const response = await fetch(`${defaultUrl}/workers/${VALUES.WORKER.ID}/report`, { method: 'POST' });
 
             expect(response.status).toBe(400);
+            expect(await response.text()).toBe(VALUES.MESSAGES.MISSING_WORKER_STATE);
         });
 
         it('should respond with a server error when reporting the worker fails', async () =>
@@ -575,6 +587,7 @@ describe('HttpServer', () =>
             expect(response.status).toBe(400);
             expect(response.headers.get('x-content-type-options')).toBe('nosniff');
             expect(response.headers.get('content-security-policy')).toBe(VALUES.INFRA_SECURITY_POLICY);
+            expect(response.headers.get('cache-control')).toBe('no-store');
         });
 
         it('should add the default and infra headers to a body parser error', async () =>
@@ -630,31 +643,19 @@ describe('HttpServer', () =>
             expect(response.headers.get('cache-control')).toBeNull();
         });
 
-        it('should add the default cache control to an rpc result', async () =>
+        it('should add the default cache control to an rpc result and leave its security policy to the application', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/text`);
 
             expect(response.headers.get('cache-control')).toBe('no-cache');
-        });
-
-        it('should leave the security policy of an rpc result to the application', async () =>
-        {
-            const response = await fetch(`${defaultUrl}/rpc/text`);
-
             expect(response.headers.get('content-security-policy')).toBeNull();
         });
 
-        it('should add the default cache control to a file', async () =>
+        it('should add the default cache control to a file and leave its security policy to the application', async () =>
         {
             const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
 
             expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
-        });
-
-        it('should leave the security policy of a file to the application', async () =>
-        {
-            const response = await fetch(`${defaultUrl}/assets/my%20file.html`);
-
             expect(response.headers.get('content-security-policy')).toBeNull();
         });
 
@@ -785,6 +786,14 @@ describe('HttpServer', () =>
             expect(await response.text()).toBe('');
         });
 
+        it('should send a result with an upper case content type as text', async () =>
+        {
+            const response = await fetch(`${defaultUrl}/rpc/upperCased`);
+
+            expect(response.headers.get('content-type')).toContain('text/plain');
+            expect(await response.text()).toBe('true');
+        });
+
         it('should not send the message headers of the response', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/messageHeaders`);
@@ -826,12 +835,13 @@ describe('HttpServer', () =>
             expect(await response.text()).toBe(VALUES.MESSAGES.BAD_REQUEST_STATUS);
         });
 
-        it('should not send the jitar content type set before the error', async () =>
+        it('should replace the jitar content type and cache control set before the error', async () =>
         {
             const response = await fetch(`${defaultUrl}/rpc/invalidHeaders`);
 
             expect(response.status).toBe(500);
             expect(response.headers.get('x-jitar-content-type')).toBeNull();
+            expect(response.headers.get('cache-control')).toBe('no-store');
             expect(await response.text()).toBe(VALUES.MESSAGES.INTERNAL_SERVER_ERROR);
         });
     });

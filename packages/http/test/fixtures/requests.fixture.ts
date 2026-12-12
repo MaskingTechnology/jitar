@@ -8,7 +8,7 @@ function createRequest(fqn: string, args = new Map<string, unknown>(), headers =
     return new Request(fqn, new Version(1, 2, 3), args, headers, mode);
 }
 
-const textRequest = createRequest('text', new Map([['name', 'John']]));
+const textRequest = createRequest('text', new Map([['name', 'John']]), new Map([['x-custom', 'value']]));
 const dryTextRequest = createRequest('text', new Map([['name', 'John']]), new Map(), RunModes.DRY);
 
 // Arrives with a content type of its own, which the remote must not change

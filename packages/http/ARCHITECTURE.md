@@ -356,7 +356,7 @@ flowchart TD
 | --- | --- | --- |
 | health, add and report worker | `default-src 'none'; frame-ancestors 'none'` | `no-cache` |
 | remove worker | `default-src 'none'; frame-ancestors 'none'` | — |
-| errors | `default-src 'none'; frame-ancestors 'none'` | — |
+| errors | `default-src 'none'; frame-ancestors 'none'` | `no-store` (replaces one set before the error) |
 | RPC results | — (application) | `rpcCacheControl` (`no-cache`) |
 | files | — (application) | `fileCacheControl` (`public, max-age=86400`) |
 | failed RPC results and files (status 400 or higher) | — (application) | `no-store` |

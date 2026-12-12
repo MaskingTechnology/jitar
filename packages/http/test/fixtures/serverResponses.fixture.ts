@@ -24,6 +24,7 @@ export const SERVER_RESPONSES =
         json: createResponse({ name: 'John' }, 'application/json'),
         boolean: createResponse(true, 'application/boolean'),
         number: createResponse(42, 'application/number'),
+        upperCased: createResponse(true, 'APPLICATION/BOOLEAN'),
         null: createResponse(null, 'application/null'),
         undefined: createResponse(undefined, 'application/undefined'),
         redirect: createResponse(undefined, 'application/undefined', { location: VALUES.REDIRECT_LOCATION }),

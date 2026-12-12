@@ -24,6 +24,9 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${DEFAULT}/workers`]: new Response(`{ "id": "${VALUES.WORKER.ID}" }`, { status: 200, headers: JSON_HEADERS }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}/report`]: new Response(null, { status: 200 }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}`]: new Response(null, { status: 200 }),
+    [`${FAILING}/workers`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
+    [`${FAILING}/workers/${VALUES.WORKER.ID}/report`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
+    [`${FAILING}/workers/${VALUES.WORKER.ID}`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
 
     [`${DEFAULT}/rpc/text`]: new Response('Hello, John!', { status: 200, headers: TEXT_HEADERS }),
     [`${DEFAULT}/rpc/json`]: new Response('{ "name": "John" }', { status: 200, headers: JSON_HEADERS }),
