@@ -137,6 +137,8 @@ classDiagram
     class HttpConfiguration {
         bodyLimit?
         proxied?
+        fileCacheControl?
+        rpcCacheControl?
     }
     class GatewayConfiguration {
         monitorInterval?

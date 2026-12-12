@@ -1,19 +1,25 @@
 
-import HttpClient from '../../src/interfaces/HttpClient';
+import type HttpClient from '../../src/interfaces/HttpClient';
 
 import { HTTP_RESPONSES, NOT_FOUND } from './httpResponses.fixture';
 
 export class TestHttpClient implements HttpClient
 {
-    #lastOptions?: object;
+    #lastUrl?: string;
+    #lastOptions?: RequestInit;
 
-    // Exposed, so the tests can check what was sent (like the headers)
+    // Exposed, so the tests can check what was sent
+    get lastUrl() { return this.#lastUrl; }
+
     get lastOptions() { return this.#lastOptions; }
 
-    async execute(url: string, options: object): Promise<Response>
+    async execute(url: string, options?: RequestInit): Promise<Response>
     {
+        this.#lastUrl = url;
         this.#lastOptions = options;
 
-        return HTTP_RESPONSES[url] ?? NOT_FOUND;
+        const response = HTTP_RESPONSES[url] ?? NOT_FOUND;
+
+        return response.clone();
     }
 }

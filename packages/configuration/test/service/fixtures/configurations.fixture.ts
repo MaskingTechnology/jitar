@@ -16,7 +16,7 @@ const trustKey = 'trust-key';
 const gateway = 'https://gateway';
 const repository = 'https://repository';
 
-const httpConfiguration: HttpConfiguration = { bodyLimit: 1024, proxied: true };
+const httpConfiguration: HttpConfiguration = { bodyLimit: 1024, proxied: true, fileCacheControl: 'max-age=3600', rpcCacheControl: 'no-store' };
 const gatewayConfiguration: GatewayConfiguration = { monitorInterval: 5000, trustKey };
 const proxyConfiguration: ProxyConfiguration = { gateway, repository };
 const repositoryConfiguration: RepositoryConfiguration = { directoryIndex, fallback, assetRoot, assets };
