@@ -3,9 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { NotFound, ServerError } from '@jitar/errors';
 
-import InvalidHealth from '../src/errors/InvalidHealth';
-import InvalidWorkerId from '../src/errors/InvalidWorkerId';
-
 import { HTTP_REMOTES, REQUESTS, VALUES, httpClient } from './fixtures';
 
 const defaultRemote = HTTP_REMOTES.DEFAULT;
@@ -109,27 +106,6 @@ describe('HttpRemote', () =>
 
             await expect(promise).rejects.toEqual(new ServerError(VALUES.MESSAGES.SERVER_ERROR));
         });
-
-        it('should throw an invalid health error when a health status is not a boolean', async () =>
-        {
-            const promise = HTTP_REMOTES.NON_BOOLEAN_HEALTH.getHealth();
-
-            await expect(promise).rejects.toEqual(new InvalidHealth());
-        });
-
-        it('should throw an invalid health error when the response is not a json object', async () =>
-        {
-            const promise = HTTP_REMOTES.NON_OBJECT_HEALTH.getHealth();
-
-            await expect(promise).rejects.toEqual(new InvalidHealth());
-        });
-
-        it('should throw an invalid health error when the json is malformed', async () =>
-        {
-            const promise = HTTP_REMOTES.MALFORMED_JSON_HEALTH.getHealth();
-
-            await expect(promise).rejects.toEqual(new InvalidHealth());
-        });
     });
 
     describe('.addWorker(url, procedureNames, trustKey)', () =>
@@ -160,34 +136,6 @@ describe('HttpRemote', () =>
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ url: URL, procedureNames: PROCEDURE_NAMES })
             });
-        });
-
-        it('should throw an invalid worker id error when the response has no valid id', async () =>
-        {
-            const promise = HTTP_REMOTES.INVALID_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
-
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
-        });
-
-        it('should throw an invalid worker id error when the response is not a json object', async () =>
-        {
-            const promise = HTTP_REMOTES.NON_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
-
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
-        });
-
-        it('should throw an invalid worker id error when the response has no body', async () =>
-        {
-            const promise = HTTP_REMOTES.EMPTY_BODY_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
-
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
-        });
-
-        it('should throw an invalid worker id error when the json is malformed', async () =>
-        {
-            const promise = HTTP_REMOTES.MALFORMED_JSON_WORKER_ID.addWorker(VALUES.WORKER.URL, []);
-
-            await expect(promise).rejects.toEqual(new InvalidWorkerId());
         });
     });
 

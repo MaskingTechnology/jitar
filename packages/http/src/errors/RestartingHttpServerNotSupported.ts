@@ -1,5 +1,5 @@
 
-export default class HttpServerRestartNotSupported extends Error
+export default class RestartingHttpServerNotSupported extends Error
 {
     constructor()
     {

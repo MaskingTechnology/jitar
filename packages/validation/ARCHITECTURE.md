@@ -50,7 +50,6 @@ flowchart LR
 | --- | --- | --- |
 | `configuration` runtime/service builders | `validationScheme` constant next to each configuration type | Throw `RuntimeConfigurationInvalid` / `ServiceConfigurationInvalid` with the joined errors |
 | `http` `HttpServer` | Inline scheme per request handler | `400` response with the errors joined by `\n` |
-| `http` `HttpRemote` | Inline scheme | Throw `InvalidWorkerId` (errors are discarded) |
 
 ## Structure
 

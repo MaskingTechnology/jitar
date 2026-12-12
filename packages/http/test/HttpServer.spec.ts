@@ -6,7 +6,7 @@ import { RunModes } from '@jitar/execution';
 
 import HttpServer from '../src/HttpServer';
 
-import HttpServerRestartNotSupported from '../src/errors/HttpServerRestartNotSupported';
+import RestartingHttpServerNotSupported from '../src/errors/RestartingHttpServerNotSupported';
 import StartingHttpServerFailed from '../src/errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from '../src/errors/StoppingHttpServerFailed';
 
@@ -119,7 +119,7 @@ describe('HttpServer', () =>
 
             const promise = HTTP_SERVERS.RESTARTED.start();
 
-            await expect(promise).rejects.toBeInstanceOf(HttpServerRestartNotSupported);
+            await expect(promise).rejects.toBeInstanceOf(RestartingHttpServerNotSupported);
             await expect(fetch(`${VALUES.SERVER_URLS.RESTARTED}/health/status`)).rejects.toThrow();
             expect(MEMORY_SERVERS.RESTARTED.started).toBe(false);
         });
@@ -131,7 +131,7 @@ describe('HttpServer', () =>
             const stopping = HTTP_SERVERS.STARTED_WHILE_STOPPING.stop();
             const promise = HTTP_SERVERS.STARTED_WHILE_STOPPING.start();
 
-            await expect(promise).rejects.toBeInstanceOf(HttpServerRestartNotSupported);
+            await expect(promise).rejects.toBeInstanceOf(RestartingHttpServerNotSupported);
             await stopping;
 
             await expect(fetch(`${VALUES.SERVER_URLS.STARTED_WHILE_STOPPING}/health/status`)).rejects.toThrow();

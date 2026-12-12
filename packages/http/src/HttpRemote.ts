@@ -8,9 +8,6 @@ import HeaderKeys from './definitions/HeaderKeys';
 import HeaderValues from './definitions/HeaderValues';
 import MessageHeaderKeys from './definitions/MessageHeaderKeys';
 
-import InvalidHealth from './errors/InvalidHealth';
-import InvalidWorkerId from './errors/InvalidWorkerId';
-
 import type HttpClient from './interfaces/HttpClient';
 
 const MEDIA_TYPE_PATTERN = /^[\w!#$%&'*+.^`|~-]+\/[\w!#$%&'*+.^`|~-]+(\s*;.*)?$/;
@@ -69,7 +66,7 @@ export default class HttpRemote implements Remote
         const options = { method: 'GET' };
 
         const response = await this.#callRemote(remoteUrl, options);
-        const health = await this.#parseHealthResponse(response);
+        const health = await response.json();
 
         return new Map(Object.entries(health));
     }
@@ -86,8 +83,9 @@ export default class HttpRemote implements Remote
         };
 
         const response = await this.#callRemote(remoteUrl, options);
+        const data = await response.json();
 
-        return this.#parseWorkerId(response);
+        return data.id;
     }
 
     async reportWorker(id: string, state: State, trustKey?: string): Promise<void>
@@ -175,41 +173,6 @@ export default class HttpRemote implements Remote
             : HeaderValues.APPLICATION_STREAM;
     }
 
-    async #parseHealthResponse(response: Response): Promise<Record<string, boolean>>
-    {
-        const health: unknown = await response.json().catch(() => undefined);
-
-        if (this.#isHealthRecord(health) === false)
-        {
-            throw new InvalidHealth();
-        }
-
-        return health;
-    }
-
-    #isHealthRecord(value: unknown): value is Record<string, boolean>
-    {
-        if (typeof value !== 'object' || value === null || Array.isArray(value))
-        {
-            return false;
-        }
-
-        return Object.values(value).every(healthy => typeof healthy === 'boolean');
-    }
-
-    async #parseWorkerId(response: Response): Promise<string>
-    {
-        const result: { id?: unknown } | null | undefined = await response.json().catch(() => undefined);
-        const id = result?.id;
-
-        if (typeof id !== 'string')
-        {
-            throw new InvalidWorkerId();
-        }
-
-        return id;
-    }
-
     #createWorkerHeaders(trustKey?: string): Record<string, string>
     {
         const headers: Record<string, string> = { [HeaderKeys.CONTENT_TYPE]: HeaderValues.APPLICATION_JSON };
@@ -237,8 +200,7 @@ export default class HttpRemote implements Remote
             case ContentTypes.NULL: return null;
             case ContentTypes.JSON: return response.json();
             case ContentTypes.BOOLEAN: return await response.text() === 'true';
-            case ContentTypes.NUMBER:
-                return Number(await response.text());
+            case ContentTypes.NUMBER: return Number(await response.text());
         }
 
         return response.text();

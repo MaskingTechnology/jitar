@@ -1,11 +1,7 @@
 
 import { VALUES } from './values.fixture';
 
-const {
-    DEFAULT, UNHEALTHY, FAILING,
-    INVALID_WORKER_ID, NON_JSON_WORKER_ID, EMPTY_BODY_WORKER_ID, MALFORMED_JSON_WORKER_ID,
-    NON_BOOLEAN_HEALTH, NON_OBJECT_HEALTH, MALFORMED_JSON_HEALTH
-} = VALUES.REMOTE_URLS;
+const { DEFAULT, UNHEALTHY, FAILING } = VALUES.REMOTE_URLS;
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const TEXT_HEADERS = { 'Content-Type': 'text/plain' };
@@ -24,15 +20,8 @@ const HTTP_RESPONSES: Record<string, Response> =
     [`${FAILING}/health/status`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
     [`${DEFAULT}/health`]: new Response('{ "database": true, "filestore": false }', { status: 200, headers: JSON_HEADERS }),
     [`${FAILING}/health`]: new Response(VALUES.MESSAGES.SERVER_ERROR, { status: 500, headers: TEXT_HEADERS }),
-    [`${NON_BOOLEAN_HEALTH}/health`]: new Response('{ "database": "yes" }', { status: 200, headers: JSON_HEADERS }),
-    [`${NON_OBJECT_HEALTH}/health`]: new Response('[true]', { status: 200, headers: JSON_HEADERS }),
-    [`${MALFORMED_JSON_HEALTH}/health`]: new Response('{ "database": ', { status: 200, headers: JSON_HEADERS }),
 
     [`${DEFAULT}/workers`]: new Response(`{ "id": "${VALUES.WORKER.ID}" }`, { status: 200, headers: JSON_HEADERS }),
-    [`${INVALID_WORKER_ID}/workers`]: new Response('{ "id": null }', { status: 200, headers: JSON_HEADERS }),
-    [`${NON_JSON_WORKER_ID}/workers`]: new Response(VALUES.WORKER.ID, { status: 200, headers: TEXT_HEADERS }),
-    [`${EMPTY_BODY_WORKER_ID}/workers`]: new Response(null, { status: 200 }),
-    [`${MALFORMED_JSON_WORKER_ID}/workers`]: new Response('{ "id": ', { status: 200, headers: JSON_HEADERS }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}/report`]: new Response(null, { status: 200 }),
     [`${DEFAULT}/workers/${VALUES.WORKER.ID}`]: new Response(null, { status: 200 }),
 

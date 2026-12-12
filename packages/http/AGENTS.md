@@ -38,11 +38,9 @@ Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a route, the wire pr
 | --- | --- | --- |
 | `InvalidPath` (`BadRequest`) | a file path has a malformed percent-encoding | `Invalid path '<path>'` |
 | `InvalidWorkerRequest` (`BadRequest`) | an add or report worker request fails validation (a remove request has nothing to validate: the route only matches a non-empty id and the trust key is a single string header) | `Invalid worker request` + each validation error on its own `\n => ` line |
-| `InvalidWorkerId` | `addWorker` gets a body that is not JSON or has no string `id` (one error kind, so the content type is not checked) | `Invalid worker id` |
-| `InvalidHealth` | `getHealth` gets a body that is not a JSON object with only boolean values (one error kind, like `InvalidWorkerId`) | `Invalid health` |
 | `StartingHttpServerFailed` | `start()` fails (`cause` = original error, e.g. `EADDRINUSE`) | `Starting http server failed` |
 | `StoppingHttpServerFailed` | `stop()` fails (`cause` = original error) | `Stopping http server failed` |
-| `HttpServerRestartNotSupported` | `start()` is called once `stop()` has been called (the lifecycle is one-shot, like the one of the `Server`) | `Restarting a stopped http server is not supported` |
+| `RestartingHttpServerNotSupported` | `start()` is called once `stop()` has been called (the lifecycle is one-shot, like the one of the `Server`) | `Restarting a stopped http server is not supported` |
 
 ## Testing
 

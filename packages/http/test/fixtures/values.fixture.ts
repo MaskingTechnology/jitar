@@ -5,14 +5,7 @@ export const VALUES =
     {
         DEFAULT: 'https://default.remote',
         UNHEALTHY: 'https://unhealthy.remote',
-        FAILING: 'https://failing.remote',
-        INVALID_WORKER_ID: 'https://invalid.worker.id.remote',
-        NON_JSON_WORKER_ID: 'https://non.json.worker.id.remote',
-        EMPTY_BODY_WORKER_ID: 'https://empty.body.worker.id.remote',
-        MALFORMED_JSON_WORKER_ID: 'https://malformed.json.worker.id.remote',
-        NON_BOOLEAN_HEALTH: 'https://non.boolean.health.remote',
-        NON_OBJECT_HEALTH: 'https://non.object.health.remote',
-        MALFORMED_JSON_HEALTH: 'https://malformed.json.health.remote'
+        FAILING: 'https://failing.remote'
     },
 
     FILENAMES:

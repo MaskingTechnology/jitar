@@ -15,9 +15,9 @@ import IgnoredHeaderKeys from './definitions/IgnoredHeaderKeys';
 import MessageHeaderKeys from './definitions/MessageHeaderKeys';
 import StatusCodes from './definitions/StatusCodes';
 
-import HttpServerRestartNotSupported from './errors/HttpServerRestartNotSupported';
 import InvalidPath from './errors/InvalidPath';
 import InvalidWorkerRequest from './errors/InvalidWorkerRequest';
+import RestartingHttpServerNotSupported from './errors/RestartingHttpServerNotSupported';
 import StartingHttpServerFailed from './errors/StartingHttpServerFailed';
 import StoppingHttpServerFailed from './errors/StoppingHttpServerFailed';
 
@@ -108,7 +108,7 @@ export default class HttpServer
     {
         if (this.#stopping !== undefined)
         {
-            throw new HttpServerRestartNotSupported();
+            throw new RestartingHttpServerNotSupported();
         }
 
         try
@@ -410,15 +410,15 @@ export default class HttpServer
         const status = this.#transformStatus(serverResponse);
         const contentType = this.#transformContentType(serverResponse);
 
-        for (const [name, value] of Object.entries(serverResponse.headers))
+        for (const [key, value] of Object.entries(serverResponse.headers))
         {
-            if (MessageHeaderKeys.includes(name.toLowerCase()))
+            if (MessageHeaderKeys.includes(key))
             {
                 continue;
             }
 
             // Application specific headers are added to the response, and allow overwriting defaults
-            expressResponse.setHeader(name, value);
+            expressResponse.setHeader(key, value);
         }
 
         expressResponse.status(status);

@@ -35,7 +35,7 @@ flowchart LR
 - **Untrusted: everything else** — requests without a trust key, which in practice are the public RPC calls that enter through the proxy.
 - **No configured key, no gate** — the trust key only means something once it is configured. Without one, a request without a key counts as trusted, worker registration included.
 - **This package parses everything as untrusted** — the runtime checks the trust key after `HttpServer` has parsed the request, so at this point every request looks the same. Validation here is structural: body limits, accepted content types, header shape and path decoding. Access levels and procedure arguments are checked by the runtime.
-- **Peer responses are validated as defense in depth** — not because the peer is untrusted, but so a misconfigured or broken peer gives a clear error instead of corrupting the Jitar models.
+- **Peer responses are parsed, not validated** — they are trusted by channel, so `HttpRemote` takes the worker id and health from the JSON body as is. Only the content type is checked, because it decides how a file or result is read.
 - **Anything that goes out must not leak internals** — no stack traces, internal error messages or trust keys in responses or logs.
 - **The HTTP method says nothing about intent** — procedures run over `GET`, `POST` and `OPTIONS`; a `GET` can change data. Nothing here may assume a method is safe or idempotent.
 
@@ -238,12 +238,12 @@ stateDiagram-v2
     Stopped --> [*]
     note right of Stopping
         stop() again returns the same promise
-        start() rejects with HttpServerRestartNotSupported
+        start() rejects with RestartingHttpServerNotSupported
     end note
 ```
 
 - **Start order**: Jitar `Server` first, then the HTTP listener. **Stop order**: reverse.
-- **One-shot**, like the lifecycle of the Jitar `Server`: the first `stop()` is final. It is memoized for good (`#stopping`), so every later `stop()` gets the same promise, and `start()` rejects with `HttpServerRestartNotSupported` from then on without binding a listener or touching the server. Otherwise a start while the listener drains would bind a new listener in front of a server that is about to stop. A start after a failed start is left to the `Server`, which refuses it as well.
+- **One-shot**, like the lifecycle of the Jitar `Server`: the first `stop()` is final. It is memoized for good (`#stopping`), so every later `stop()` gets the same promise, and `start()` rejects with `RestartingHttpServerNotSupported` from then on without binding a listener or touching the server. Otherwise a start while the listener drains would bind a new listener in front of a server that is about to stop. A start after a failed start is left to the `Server`, which refuses it as well.
 - **Pending start** is memoized (`#pendingStart`), so a stop during startup (for example Ctrl+C) waits instead of racing.
 - Failures are wrapped in `StartingHttpServerFailed` / `StoppingHttpServerFailed` with the original error as `cause`.
 
@@ -318,9 +318,7 @@ flowchart LR
 ### Validation at the boundary
 
 - The add and report worker routes validate their input with `Validator` (`@jitar/validation`) schemas; failure → `InvalidWorkerRequest` (extends `BadRequest`, 400) listing every validation message. The remove route has nothing to validate: the route only matches a non-empty id, and the trust key is read with `request.get` as a single string.
-- `HttpRemote` validates peer responses as defense in depth (see the trust model):
-  - `addWorker` accepts only a JSON body with a string `id`; anything else → `InvalidWorkerId` (one error kind for the caller).
-  - `getHealth` accepts only a JSON object with boolean values; anything else → `InvalidHealth`.
+- `HttpRemote` parses peer responses without validating them (see the trust model); `addWorker` returns the `id` of the JSON body and `getHealth` turns the JSON body into a map. Only the content type is checked:
   - `provide` accepts only a well-formed media type; a missing or invalid one becomes `application/octet-stream`, so a browser downloads the file instead of interpreting it.
   - `run` matches the result type exactly (see the content type round trip).
 - **File paths** — `HttpServer` is the only place that decodes a filename (malformed percent-encoding → `InvalidPath`); the repository, `FileManager` and the file system use it as is, so it is decoded exactly once. The guards are downstream: the repository only serves files from its asset list, and `FileManager` in `@jitar/sourcing` keeps every path inside the root folder (no `..`, no absolute paths).
