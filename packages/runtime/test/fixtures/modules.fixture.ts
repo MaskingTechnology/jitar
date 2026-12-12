@@ -8,7 +8,6 @@ import { SEGMENTS } from './segments.fixture';
 const healthCheck: HealthCheck =
 {
     name: 'test',
-    timeout: undefined,
     isHealthy: async () => true
 };
 

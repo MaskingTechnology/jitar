@@ -5,20 +5,16 @@ import States from './definitions/States';
 import type { State } from './definitions/States';
 
 import InvalidHealthCheck from './errors/InvalidHealthCheck';
+import InvalidHealthCheckModule from './errors/InvalidHealthCheckModule';
 import StartingHealthManagerFailed from './errors/StartingHealthManagerFailed';
 import StoppingHealthManagerFailed from './errors/StoppingHealthManagerFailed';
 
 import type HealthCheck from './interfaces/HealthCheck';
 
-type HealthCheckResult =
-{
-    name: string;
-    isHealthy: boolean;
-}
-
 export default class HealthManager
 {
     #state: State = States.STOPPED;
+    #starting?: Promise<void>;
     readonly #healthChecks = new Map<string, HealthCheck>();
 
     readonly #moduleImporter: ModuleImporter;
@@ -34,25 +30,19 @@ export default class HealthManager
 
     async start(): Promise<void>
     {
+        if (this.#state === States.STARTING)
+        {
+            return this.#starting;
+        }
+
         if (this.#state !== States.STOPPED)
         {
             return;
         }
 
-        try
-        {
-            this.#state = States.STARTING;
+        this.#starting = this.#start();
 
-            await this.#loadHealthChecks();
-
-            this.#state = States.STARTED;
-        }
-        catch (error: unknown)
-        {
-            this.#state = States.STOPPED;
-
-            throw new StartingHealthManagerFailed(error);
-        }
+        return this.#starting;
     }
 
     async stop(): Promise<void>
@@ -82,12 +72,12 @@ export default class HealthManager
     {
         const healthCheck = await this.#loadHealthCheck(filename);
 
-        this.addHealthCheck(healthCheck);
+        this.#healthChecks.set(healthCheck.name, healthCheck);
     }
 
     addHealthCheck(healthCheck: HealthCheck): void
     {
-        if (healthCheck.isHealthy === undefined)
+        if (this.#isValidHealthCheck(healthCheck) === false)
         {
             throw new InvalidHealthCheck();
         }
@@ -102,64 +92,72 @@ export default class HealthManager
 
     async isHealthy(): Promise<boolean>
     {
-        const promises: Promise<boolean>[] = [];
-
-        for (const healthCheck of this.#healthChecks.values())
-        {
-            const promise = this.#executeHealthCheck(healthCheck);
-
-            promises.push(promise);
-        }
+        const promises = [...this.#healthChecks.values()].map(healthCheck => this.#executeHealthCheck(healthCheck));
 
         return Promise.all(promises)
-            .then(results => results.every(result => result))
+            .then(results => results.every(result => result === true))
             .catch(() => false);
     }
 
     async getHealth(): Promise<Map<string, boolean>>
     {
-        const promises: Promise<{ name: string, isHealthy: boolean; }>[] = [];
+        const promises = [...this.#healthChecks].map(([name, healthCheck]) => this.#getHealthEntry(name, healthCheck));
 
-        for (const [name, healthCheck] of this.#healthChecks)
+        const entries = await Promise.all(promises);
+
+        return new Map(entries);
+    }
+
+    async #start(): Promise<void>
+    {
+        try
         {
-            const promise = this.#executeHealthCheck(healthCheck)
-                .then(result => ({ name, isHealthy: result }))
-                .catch(() => ({ name, isHealthy: false }));
+            this.#state = States.STARTING;
 
-            promises.push(promise);
+            await this.#loadHealthChecks();
+
+            this.#state = States.STARTED;
         }
+        catch (error: unknown)
+        {
+            this.#state = States.STOPPED;
 
-        const healthChecks = new Map<string, boolean>();
-
-        return Promise.allSettled(promises)
-            .then(results => results.forEach(result => this.#handleHealthCheckResult(result, healthChecks)))
-            .then(() => healthChecks);
+            throw new StartingHealthManagerFailed(error);
+        }
     }
 
     async #loadHealthChecks(): Promise<void>
     {
+        // All health checks are loaded and validated before any is added, so a failed start leaves the registered checks untouched
         const healthChecks = await Promise.all(this.#healthCheckFiles.map(filename => this.#loadHealthCheck(filename)));
 
-        healthChecks.forEach(healthCheck => this.addHealthCheck(healthCheck));
+        healthChecks.forEach(healthCheck => this.#healthChecks.set(healthCheck.name, healthCheck));
     }
 
     async #loadHealthCheck(filename: string): Promise<HealthCheck>
     {
         const module = await this.#moduleImporter.import(filename);
+        const healthCheck = module.default as HealthCheck;
 
-        return module.default as HealthCheck;
-    }
-
-    #handleHealthCheckResult(result: PromiseSettledResult<HealthCheckResult>, healthChecks: Map<string, boolean>): void
-    {
-        if (result.status !== 'fulfilled')
+        if (this.#isValidHealthCheck(healthCheck) === false)
         {
-            healthChecks.set(result.reason.name, false);
-
-            return;
+            throw new InvalidHealthCheckModule(filename);
         }
 
-        healthChecks.set(result.value.name, result.value.isHealthy);
+        return healthCheck;
+    }
+
+    #isValidHealthCheck(healthCheck: HealthCheck): boolean
+    {
+        return typeof healthCheck?.isHealthy === 'function'
+            && typeof healthCheck.name === 'string';
+    }
+
+    async #getHealthEntry(name: string, healthCheck: HealthCheck): Promise<[string, boolean]>
+    {
+        const healthy = await this.#executeHealthCheck(healthCheck).catch(() => false);
+
+        return [name, healthy];
     }
 
     async #executeHealthCheck(healthCheck: HealthCheck): Promise<boolean>
@@ -172,11 +170,16 @@ export default class HealthManager
             return health;
         }
 
-        const timeout = new Promise((resolve) => 
-        {
-            setTimeout(resolve, milliseconds);
-        }).then(() => false);
+        let timer: ReturnType<typeof setTimeout> | undefined;
 
-        return Promise.race([timeout, health]);
+        const timeout = new Promise<boolean>(resolve =>
+        {
+            timer = setTimeout(() => resolve(false), milliseconds);
+        });
+
+        // The timer is cleared when the check finishes first, so it doesn't keep the event loop alive
+        return Promise
+            .race([health, timeout])
+            .finally(() => clearTimeout(timer));
     }
 }

@@ -21,6 +21,8 @@ failingManager.addMiddleware(MIDDLEWARES.FAILING);
 
 const startableManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST, FILENAMES.THIRD]);
 const startedTwiceManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST]);
+const startedConcurrentlyManager = new MiddlewareManager(moduleImporter, [FILENAMES.FIRST]);
+const invalidFileStartedConcurrentlyManager = new MiddlewareManager(moduleImporter, [FILENAMES.INVALID]);
 const nonExistingFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.NON_EXISTING]);
 const invalidFileManager = new MiddlewareManager(moduleImporter, [FILENAMES.INVALID]);
 
@@ -47,6 +49,8 @@ export const MIDDLEWARE_MANAGERS =
     FAILING: failingManager,
     STARTABLE: startableManager,
     STARTED_TWICE: startedTwiceManager,
+    STARTED_CONCURRENTLY: startedConcurrentlyManager,
+    INVALID_FILE_STARTED_CONCURRENTLY: invalidFileStartedConcurrentlyManager,
     NON_EXISTING_FILE: nonExistingFileManager,
     INVALID_FILE: invalidFileManager,
     PARTIALLY_INVALID_FILE: partiallyInvalidFileManager,

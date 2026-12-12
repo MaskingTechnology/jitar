@@ -16,6 +16,7 @@ import type NextHandler from './types/NextHandler';
 export default class MiddlewareManager
 {
     #state: State = States.STOPPED;
+    #starting?: Promise<void>;
     #middlewares: Middleware[] = [];
 
     readonly #moduleImporter: ModuleImporter;
@@ -31,25 +32,19 @@ export default class MiddlewareManager
 
     async start(): Promise<void>
     {
+        if (this.#state === States.STARTING)
+        {
+            return this.#starting;
+        }
+
         if (this.#state !== States.STOPPED)
         {
             return;
         }
 
-        try
-        {
-            this.#state = States.STARTING;
+        this.#starting = this.#start();
 
-            await this.#loadMiddlewares();
-
-            this.#state = States.STARTED;
-        }
-        catch (error: unknown)
-        {
-            this.#state = States.STOPPED;
-
-            throw new StartingMiddlewareManagerFailed(error);
-        }
+        return this.#starting;
     }
 
     async stop(): Promise<void>
@@ -109,6 +104,24 @@ export default class MiddlewareManager
         const startHandler = this.#getNextHandler(request, 0);
 
         return startHandler();
+    }
+
+    async #start(): Promise<void>
+    {
+        try
+        {
+            this.#state = States.STARTING;
+
+            await this.#loadMiddlewares();
+
+            this.#state = States.STARTED;
+        }
+        catch (error: unknown)
+        {
+            this.#state = States.STOPPED;
+
+            throw new StartingMiddlewareManagerFailed(error);
+        }
     }
 
     async #loadMiddlewares(): Promise<void>

@@ -5,8 +5,6 @@ class DatabaseHealthCheck implements HealthCheck
 {
     get name() { return 'database'; }
 
-    get timeout() { return undefined; }
-
     async isHealthy(): Promise<boolean>
     {
         // Check database connection

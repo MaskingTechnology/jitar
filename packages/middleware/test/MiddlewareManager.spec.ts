@@ -56,6 +56,31 @@ describe('MiddlewareManager', () =>
             expect(response.result).toBe('1'); // Would be '11' when loaded twice
         });
 
+        it('should wait for the running start when already starting', async () =>
+        {
+            const manager = MIDDLEWARE_MANAGERS.STARTED_CONCURRENTLY;
+            const first = manager.start();
+
+            await manager.start();
+
+            const response = await manager.handle(createRequest());
+            expect(manager.state).toBe(States.STARTED);
+            expect(response.result).toBe('1'); // Would be undefined when not loaded yet, '11' when loaded twice
+            await first;
+        });
+
+        it('should throw when the running start fails while already starting', async () =>
+        {
+            const manager = MIDDLEWARE_MANAGERS.INVALID_FILE_STARTED_CONCURRENTLY;
+            const first = manager.start();
+
+            const second = manager.start();
+
+            await expect(second).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddlewareModule(FILENAMES.INVALID)));
+            await expect(first).rejects.toEqual(new StartingMiddlewareManagerFailed(new InvalidMiddlewareModule(FILENAMES.INVALID)));
+            expect(manager.state).toBe(States.STOPPED);
+        });
+
         it('should throw and stay stopped when a middleware file cannot be loaded', async () =>
         {
             const manager = MIDDLEWARE_MANAGERS.NON_EXISTING_FILE;
