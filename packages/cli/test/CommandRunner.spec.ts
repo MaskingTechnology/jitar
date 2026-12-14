@@ -57,6 +57,13 @@ describe('CommandRunner', () =>
             await expect(promise).rejects.toEqual(new CommandNotFound('unknown'));
         });
 
+        it('should point to the help command when the command does not exist', async () =>
+        {
+            const promise = commandRunner.run('unknown', ARGUMENT_PROCESSORS.NO_COMMAND);
+
+            await expect(promise).rejects.toThrow(VALUES.UNKNOWN_COMMAND_MESSAGE);
+        });
+
         it('should validate the options before running the command', async () =>
         {
             const promise = commandRunner.run('help', ARGUMENT_PROCESSORS.HELP_UNKNOWN_OPTION);

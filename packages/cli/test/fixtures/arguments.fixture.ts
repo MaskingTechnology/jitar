@@ -7,7 +7,6 @@ const spacedOptions = ['node', 'script', 'command', '--option', 'value', ' --pad
 const noCommand = ['node', 'script'];
 const about = ['node', 'script', 'about'];
 const version = ['node', 'script', 'version'];
-const unknown = ['node', 'script', 'unknown'];
 const inheritedKey = ['node', 'script', 'constructor'];
 const versionFlag = ['node', 'script', '--version'];
 const versionShortFlag = ['node', 'script', '-v'];
@@ -24,7 +23,6 @@ export const ARGUMENTS =
     NO_COMMAND: noCommand,
     ABOUT: about,
     VERSION: version,
-    UNKNOWN: unknown,
     INHERITED_KEY: inheritedKey,
     VERSION_FLAG: versionFlag,
     VERSION_SHORT_FLAG: versionShortFlag,

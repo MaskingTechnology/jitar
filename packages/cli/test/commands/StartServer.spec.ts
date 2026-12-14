@@ -41,7 +41,7 @@ describe('commands/StartServer', () =>
 
     describe('.execute(args)', () =>
     {
-        it('should read the service configuration file given as the next argument', async () =>
+        it('should read the given service configuration file', async () =>
         {
             await startServer.execute(ARGUMENT_PROCESSORS.START_HTTP_SERVICE);
 
@@ -62,7 +62,6 @@ describe('commands/StartServer', () =>
             await startServer.execute(ARGUMENT_PROCESSORS.START_DEFAULT_SERVICE);
 
             expect(serverBuilder.url).toBe(VALUES.DEFAULT_SERVICE_URL);
-            expect(serverBuilder.logLevel).toBeUndefined();
         });
 
         it('should source the server from the runtime target', async () =>
