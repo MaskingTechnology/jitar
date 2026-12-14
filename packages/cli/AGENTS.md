@@ -1,6 +1,6 @@
 # @jitar/cli
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the CLI package.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with information specific to the CLI package. Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing the command routing, the argument parsing, the option validation or a command's collaborators: it holds the context, command model, flows, key patterns and design decisions.
 
 ## Purpose
 
