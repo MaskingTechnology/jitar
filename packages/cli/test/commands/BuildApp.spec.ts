@@ -18,5 +18,12 @@ describe('commands/BuildApp', () =>
 
             await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
         });
+
+        it('should read a log level given as the next argument', async () =>
+        {
+            const promise = buildApp.execute(ARGUMENT_PROCESSORS.BUILD_INVALID_LOG_LEVEL_SPACED);
+
+            await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
+        });
     });
 });

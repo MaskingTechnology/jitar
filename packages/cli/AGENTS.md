@@ -35,7 +35,7 @@ src/
 ├── Cli.ts                    ← Main entry point; reads process.argv, delegates to CommandRunner
 ├── Command.ts                ← Interface defining name, description, options, execute()
 ├── CommandRunner.ts          ← Registry of commands; routes by name to the correct handler
-├── ArgumentProcessor.ts      ← Parses process.argv into command name + key=value map
+├── ArgumentProcessor.ts      ← Parses process.argv into command name + key/value map
 ├── Option.ts                 ← Type describing a command option (key, required, defaultValue, description)
 ├── index.ts                  ← Re-exports Cli
 ├── commands/                 ← Concrete command implementations
@@ -61,7 +61,7 @@ src/
 | `Cli` | Entry point. Reads `process.argv` via `ArgumentProcessor`, defaults to `'help'` if no command given, calls `CommandRunner.run()` |
 | `Command` | Interface with `name`, `description`, `options` (array of `Option`), and `execute(args: ArgumentProcessor): Promise<void>` |
 | `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and calls `execute()` |
-| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue)` |
+| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue)` |
 | `Option` | Type: `{ key, required, defaultValue?, description }` — describes a command's expected options |
 
 #### Commands
@@ -79,7 +79,7 @@ src/
 
 - **Command routing**: `CommandRunner` registers all commands in its constructor. No dynamic imports or reflection — commands are explicitly instantiated and added.
 - **Default command**: If no command is provided, `Cli.start()` defaults to `'help'`.
-- **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`). The `=` separator is required; only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Whitespace around key/value is trimmed.
+- **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`) or, for options, `--key value` (e.g., `--name myapp`). With `=`, only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Without `=`, an argument starting with `--` takes the next argument as its value, unless that one starts with `--` too (then the option has no value; a value starting with `--` needs the `=` form). Plain arguments (without `--`) never take the next argument, so `help build` gives the key `build` without a value. Whitespace around key/value is trimmed.
 - **Version resolution**: `ShowVersion` reads the package's own `package.json` via Node's `createRequire` to resolve the version at runtime. Falls back to `'0.0.0'` on failure.
 - **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
 - **Server shutdown**: `StartServer` registers a `SIGINT` handler that calls `httpServer.stop()`. A guard flag (`isShuttingDown`) prevents double-stops.
@@ -98,7 +98,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 ### Argument Processing
 
-- Arguments are parsed as `key=value` pairs from `process.argv` (index 2 onward). The key and value are trimmed.
+- Arguments are parsed as `key=value` or `--key value` pairs from `process.argv` (index 3 onward, after the command name). The key and value are trimmed.
 - `getRequiredArgument(name)` throws `MissingArgument` if the key is not present.
 - `getOptionalArgument(name, defaultValue)` returns the value or the provided default.
 - The command name is always at `process.argv[COMMAND_INDEX]` where `COMMAND_INDEX = 2`.

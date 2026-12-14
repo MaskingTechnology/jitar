@@ -18,7 +18,9 @@ export const ARGUMENT_PROCESSORS =
     INIT_WITHOUT_TEMPLATE: new ArgumentProcessor(['node', 'script', 'init', '--name=app']),
 
     BUILD_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'build', invalidLogLevel]),
+    BUILD_INVALID_LOG_LEVEL_SPACED: new ArgumentProcessor(['node', 'script', 'build', '--log-level', VALUES.INVALID_LOG_LEVEL]),
 
     START_WITHOUT_SERVICE: new ArgumentProcessor(['node', 'script', 'start']),
-    START_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'start', '--service=services/standalone.json', invalidLogLevel])
+    START_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'start', '--service=services/standalone.json', invalidLogLevel]),
+    START_INVALID_LOG_LEVEL_SPACED: new ArgumentProcessor(['node', 'script', 'start', '--service', 'services/standalone.json', '--log-level', VALUES.INVALID_LOG_LEVEL])
 };

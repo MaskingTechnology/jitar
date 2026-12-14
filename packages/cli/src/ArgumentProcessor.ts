@@ -3,6 +3,7 @@ import MissingArgument from './errors/MissingArgument';
 
 const COMMAND_INDEX = 2;
 const SEPARATOR = '=';
+const OPTION_PREFIX = '--';
 
 export default class ArgumentProcessor
 {
@@ -44,16 +45,29 @@ export default class ArgumentProcessor
 
     #parseArguments(args: string[]): Map<string, string | undefined>
     {
+        // Supports `--key', '--key=value' and '--key value'
+        
         const commandArgs = args.slice(COMMAND_INDEX + 1);
 
         const map = new Map<string, string | undefined>();
 
-        commandArgs.forEach((arg) =>
+        for (let index = 0; index < commandArgs.length; index++)
         {
-            const [key, value] = this.#splitArgument(arg);
+            const [key, value] = this.#splitArgument(commandArgs[index]);
+            const nextArg = commandArgs[index + 1];
+
+            if (value === undefined && this.#takesNextArgument(key, nextArg))
+            {
+                map.set(key.trim(), nextArg.trim());
+
+                // The next argument is the value of this option, so it is not a key itself
+                index++;
+
+                continue;
+            }
 
             map.set(key.trim(), value?.trim());
-        });
+        }
 
         return map;
     }
@@ -72,5 +86,15 @@ export default class ArgumentProcessor
         const value = arg.slice(separatorIndex + SEPARATOR.length);
 
         return [key, value];
+    }
+
+    #takesNextArgument(key: string, nextArg: string | undefined): nextArg is string
+    {
+        if (key.trim().startsWith(OPTION_PREFIX) === false || nextArg === undefined)
+        {
+            return false;
+        }
+
+        return nextArg.trim().startsWith(OPTION_PREFIX) === false;
     }
 }

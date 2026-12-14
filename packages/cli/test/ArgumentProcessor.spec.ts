@@ -6,6 +6,7 @@ import MissingArgument from '../src/errors/MissingArgument';
 import { ARGUMENT_PROCESSORS } from './fixtures';
 
 const generalProcessor = ARGUMENT_PROCESSORS.GENERAL;
+const spacedProcessor = ARGUMENT_PROCESSORS.SPACED_OPTIONS;
 const noCommandProcessor = ARGUMENT_PROCESSORS.NO_COMMAND;
 
 describe('ArgumentProcessor', () =>
@@ -56,6 +57,22 @@ describe('ArgumentProcessor', () =>
 
             expect(containsKey).toBeFalsy();
         });
+
+        it('should not contain the value of an option as key', () =>
+        {
+            const containsKey = spacedProcessor.containsKey('value');
+
+            expect(containsKey).toBeFalsy();
+        });
+
+        it('should contain both of two plain arguments as keys', () =>
+        {
+            const containsPlain = spacedProcessor.containsKey('plain');
+            const containsOther = spacedProcessor.containsKey('other');
+
+            expect(containsPlain).toBeTruthy();
+            expect(containsOther).toBeTruthy();
+        });
     });
 
     describe('.getRequiredArgument(name)', () =>
@@ -101,6 +118,41 @@ describe('ArgumentProcessor', () =>
 
             expect(run).toThrow(new MissingArgument('missing'));
         });
+
+        it('should return the option value given as the next argument', () =>
+        {
+            const value = spacedProcessor.getRequiredArgument('--option');
+
+            expect(value).toBe('value');
+        });
+
+        it('should return the trimmed option value given as the next argument', () =>
+        {
+            const value = spacedProcessor.getRequiredArgument('--padded');
+
+            expect(value).toBe('value');
+        });
+
+        it('should return the option value after an option without a value', () =>
+        {
+            const value = spacedProcessor.getRequiredArgument('--assigned');
+
+            expect(value).toBe('value');
+        });
+
+        it('should throw when an option is followed by another option', () =>
+        {
+            const run = () => spacedProcessor.getRequiredArgument('--flag');
+
+            expect(run).toThrow(new MissingArgument('--flag'));
+        });
+
+        it('should throw when the last option has no value', () =>
+        {
+            const run = () => spacedProcessor.getRequiredArgument('--last');
+
+            expect(run).toThrow(new MissingArgument('--last'));
+        });
     });
 
     describe('.getOptionalArgument(name, defaultValue)', () =>
@@ -122,6 +174,20 @@ describe('ArgumentProcessor', () =>
         it('should return the default value when the argument key is missing', () =>
         {
             const value = generalProcessor.getOptionalArgument('missing', 'default');
+
+            expect(value).toBe('default');
+        });
+
+        it('should return the option value given as the next argument', () =>
+        {
+            const value = spacedProcessor.getOptionalArgument('--option', 'default');
+
+            expect(value).toBe('value');
+        });
+
+        it('should return the default value when a plain argument is followed by another one', () =>
+        {
+            const value = spacedProcessor.getOptionalArgument('plain', 'default');
 
             expect(value).toBe('default');
         });

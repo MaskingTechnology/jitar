@@ -19,6 +19,8 @@ The server accepts a few command line arguments to configure its runtime behavio
 jitar start --service=services/standalone.json --env-file=.env --log-level=info
 ```
 
+A value can also be given as the next argument, like `--log-level info`. Use the `=` form for a value that starts with `--`.
+
 ## Service file
 
 The `--service` argument must be specified to point to the server configuration file. More information regarding the configuration file can be found in the [runtime services](../fundamentals/runtime-services#basic-configuration) section.

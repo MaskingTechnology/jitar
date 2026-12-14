@@ -27,5 +27,12 @@ describe('commands/StartServer', () =>
 
             await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
         });
+
+        it('should read the service and log level given as the next argument', async () =>
+        {
+            const promise = startServer.execute(ARGUMENT_PROCESSORS.START_INVALID_LOG_LEVEL_SPACED);
+
+            await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
+        });
     });
 });
