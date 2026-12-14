@@ -38,9 +38,11 @@ export default class ArgumentProcessor
         return value;
     }
 
-    getOptionalArgument<T>(name: string, defaultValue: T): T
+    getOptionalArgument(name: string): string | undefined;
+    getOptionalArgument(name: string, defaultValue: string): string;
+    getOptionalArgument(name: string, defaultValue?: string): string | undefined
     {
-        return this.#args.get(name) as T ?? defaultValue;
+        return this.#args.get(name) ?? defaultValue;
     }
 
     #parseArguments(args: string[]): Map<string, string | undefined>

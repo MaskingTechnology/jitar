@@ -62,7 +62,7 @@ src/
 | `Cli` | Entry point. Parses the arguments (default `process.argv`) via `ArgumentProcessor`, defaults to `'help'` if no command given, calls `CommandRunner.run()` |
 | `Command` | Interface with `name`, `description`, `options` (array of `Option`), and `execute(args: ArgumentProcessor): Promise<void>` |
 | `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and calls `execute()` |
-| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue)` |
+| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue?)` (`string \| undefined`, or `string` with a default) |
 | `Option` | Type: `{ key, required, defaultValue?, description }` — describes a command's expected options |
 
 #### Commands
@@ -101,7 +101,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 - Arguments are parsed as `key=value` or `--key value` pairs from `process.argv` (index 3 onward, after the command name). The key and value are trimmed.
 - `getRequiredArgument(name)` throws `MissingArgument` if the key is not present.
-- `getOptionalArgument(name, defaultValue)` returns the value or the provided default.
+- `getOptionalArgument(name)` returns the value or `undefined`; `getOptionalArgument(name, defaultValue)` (an overload with a string default) returns the value or the default, typed `string`. No generic and no cast: a value from the command line is always a string, and a command parses it itself (for example `--log-level` with `LogLevelParser`).
 - The command name is always at `process.argv[COMMAND_INDEX]` where `COMMAND_INDEX = 2`.
 
 ### Command Implementation Patterns
@@ -128,8 +128,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 ### Error Handling
 
 - All errors extend `Error` directly (never custom base classes).
-- Error messages follow CODING_STANDARDS: indefinite articles for indefinite entities, present tense, named definite entities.
-- Note the `CommandNotFound` message omits quotes around the command name (unlike other errors which wrap values in quotes).
+- Error messages follow CODING_STANDARDS: indefinite articles for indefinite entities, present tense, named definite entities, and named values in single quotes.
 
 ### Code Style
 
@@ -144,7 +143,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 | Class | Trigger | Message Pattern |
 | --- | --- | --- |
-| `CommandNotFound` | Unknown command name passed to `CommandRunner.run()` | ``Command ${name} not found`` |
+| `CommandNotFound` | Unknown command name passed to `CommandRunner.run()` | ``Command '${name}' not found`` |
 | `MissingArgument` | `ArgumentProcessor.getRequiredArgument()` called with absent key | ``Missing argument '${name}'`` |
 
 ## Testing

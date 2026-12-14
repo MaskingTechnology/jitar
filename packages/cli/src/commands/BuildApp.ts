@@ -30,10 +30,10 @@ export default class BuildApp implements Command
 
     async execute(args: ArgumentProcessor): Promise<void>
     {
-        const environmentFile = args.getOptionalArgument('--env-file', undefined);
-        const runtimeConfigFile = args.getOptionalArgument('--config', undefined);
+        const environmentFile = args.getOptionalArgument('--env-file');
+        const runtimeConfigFile = args.getOptionalArgument('--config');
 
-        const logLevelString = args.getOptionalArgument('--log-level', undefined);
+        const logLevelString = args.getOptionalArgument('--log-level');
         const logLevel = this.#parseLogLevel(logLevelString);
 
         await this.#configurationManager.configureEnvironment(environmentFile);

@@ -192,4 +192,28 @@ describe('ArgumentProcessor', () =>
             expect(value).toBe('default');
         });
     });
+
+    describe('.getOptionalArgument(name)', () =>
+    {
+        it('should return the argument value', () =>
+        {
+            const value = generalProcessor.getOptionalArgument('key');
+
+            expect(value).toBe('value');
+        });
+
+        it('should return undefined when the argument value is missing', () =>
+        {
+            const value = generalProcessor.getOptionalArgument('flag');
+
+            expect(value).toBeUndefined();
+        });
+
+        it('should return undefined when the argument key is missing', () =>
+        {
+            const value = generalProcessor.getOptionalArgument('missing');
+
+            expect(value).toBeUndefined();
+        });
+    });
 });
