@@ -1,12 +1,14 @@
 
 import { LocalConfigurationManager, type RuntimeConfiguration, type ServiceConfiguration } from '@jitar/configuration';
 import { type HttpConfiguration, HttpRemoteBuilder, type HttpServer, HttpServerBuilder } from '@jitar/http';
-import { Logger, type LogLevel, LogLevelParser } from '@jitar/logging';
+import { Logger, type LogLevel } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 
 import type ArgumentProcessor from '../ArgumentProcessor';
+import RuntimeOptions from '../definitions/RuntimeOptions';
 import type Command from '../interfaces/Command';
+import RuntimeSettingsLoader from '../utils/RuntimeSettingsLoader';
 
 const DEFAULT_HOST = 'localhost';
 const DEFAULT_PORT = 3000;
@@ -31,13 +33,11 @@ export default class StartServer implements Command
     readonly options =
     [
         { key: '--service', required: true, description: 'Path to the service configuration file' },
-
-        { key: '--env-file', required: false, description: 'Path to the environment file' },
-        { key: '--config', required: false, description: 'Path to the configuration file', defaultValue: 'jitar.json' },
-        { key: '--log-level', required: false, description: 'Level of logging [info, debug, warn, error, fatal]', defaultValue: 'info' },
+        ...RuntimeOptions
     ];
 
     readonly #configurationManager: LocalConfigurationManager;
+    readonly #runtimeSettingsLoader: RuntimeSettingsLoader;
     readonly #serverBuilder: ServerBuilder;
     readonly #httpServerBuilder: HttpServerBuilder;
     readonly #logger: Logger;
@@ -51,6 +51,7 @@ export default class StartServer implements Command
         logger: Logger = new Logger())
     {
         this.#configurationManager = configurationManager;
+        this.#runtimeSettingsLoader = new RuntimeSettingsLoader(configurationManager);
         this.#serverBuilder = serverBuilder;
         this.#httpServerBuilder = httpServerBuilder;
         this.#logger = logger;
@@ -58,16 +59,11 @@ export default class StartServer implements Command
 
     async execute(args: ArgumentProcessor): Promise<void>
     {
-        const environmentFile = args.getOptionalArgument('--env-file');
-        const runtimeConfigFile = args.getOptionalArgument('--config');
         const serviceConfigFile = args.getRequiredArgument('--service');
 
-        const logLevelString = args.getOptionalArgument('--log-level');
-        const logLevel = this.#parseLogLevel(logLevelString);
+        const { configuration: runtimeConfiguration, logLevel } = await this.#runtimeSettingsLoader.load(args);
 
-        await this.#configurationManager.configureEnvironment(environmentFile);
-
-        const runtimeConfiguration = await this.#configurationManager.getRuntimeConfiguration(runtimeConfigFile);
+        // Read after the runtime settings, because the loader configures the environment it may use
         const serviceConfiguration = await this.#configurationManager.getServiceConfiguration(serviceConfigFile);
 
         const httpServer = await this.#buildServer(runtimeConfiguration, serviceConfiguration, logLevel);
@@ -92,7 +88,6 @@ export default class StartServer implements Command
             rpcCacheControl: http?.rpcCacheControl
         };
 
-        // Created here, because it depends on the runtime configuration
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);
 
         const server = await this.#serverBuilder.build(serviceConfiguration, url, sourcingManager, logLevel);
@@ -130,17 +125,5 @@ export default class StartServer implements Command
 
             process.exitCode = 1;
         }
-    }
-
-    #parseLogLevel(logLevel: string | undefined): LogLevel | undefined
-    {
-        if (logLevel === undefined)
-        {
-            return;
-        }
-
-        const logLevelParser = new LogLevelParser();
-
-        return logLevelParser.parse(logLevel);
     }
 }

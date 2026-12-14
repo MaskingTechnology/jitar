@@ -38,7 +38,12 @@ src/
 ├── interfaces/
 │   └── Command.ts            ← Interface defining name, description, options, execute()
 ├── types/
-│   └── Option.ts             ← Type describing a command option (key, required, defaultValue, description)
+│   ├── Option.ts             ← Type describing a command option (key, required, defaultValue, description)
+│   └── RuntimeSettings.ts    ← Type returned by RuntimeSettingsLoader (runtime configuration, log level)
+├── definitions/
+│   └── RuntimeOptions.ts     ← The --env-file, --config and --log-level options shared by build and start
+├── utils/
+│   └── RuntimeSettingsLoader.ts ← Reads the runtime options, configures the environment, loads the runtime configuration
 ├── commands/                 ← Concrete command implementations
 │   ├── BuildApp.ts           ← Builds the application (delegates to BuildManager)
 │   ├── InitApp.ts            ← Initializes a new project from a template (delegates to InitManager)
@@ -109,6 +114,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - **Info-only commands** (`ShowAbout`, `ShowVersion`): `options = []`, simply print to `console`.
 - **Help command** (`ShowHelp`): Receives the `Set<Command>` in its constructor so it can introspect all commands. Supports listing all commands or showing details for a specific one.
 - **Delegating commands** (`BuildApp`, `InitApp`, `StartServer`): Extract arguments via `ArgumentProcessor` and call the collaborators they received in their constructor.
+- **Runtime settings** (`BuildApp`, `StartServer`): both spread `RuntimeOptions` into their `options` and load the runtime through a `RuntimeSettingsLoader` (created in the constructor from the injected configuration manager): it reads `--env-file`, `--config` and `--log-level`, parses the log level first (so an invalid one is reported before any file is read), configures the environment and returns the runtime configuration with the log level. Change these steps there, not in a command. `StartServer` reads `--service` before, and the service configuration after it (the environment may be used in it).
 - **Injected collaborators**: `Cli` and the delegating commands receive their collaborators through the constructor, with the real ones as default values, so `jitar/src/cli.ts` (which only passes the version number) and `CommandRunner` create them without other arguments and tests can pass memory versions:
 
   | Class | Constructor | Data from `execute` goes to |
@@ -152,7 +158,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - Run tests: `npm run test`
 - Run with coverage: `npm run test-coverage`
 - Test file convention: `<name>.spec.ts` placed in `test/` directory.
-- Each test folder has its own `fixtures/` folder, re-exported via its `index.ts`: `test/fixtures/` for the specs in `test/` (`Cli`, `CommandRunner`, `ArgumentProcessor`), and `test/commands/fixtures/` for the command specs (including the test doubles).
+- Each test folder has its own `fixtures/` folder, re-exported via its `index.ts`: `test/fixtures/` for the specs in `test/` (`Cli`, `CommandRunner`, `ArgumentProcessor`), `test/commands/fixtures/` for the command specs (including the test doubles), and `test/utils/fixtures/` for the `RuntimeSettingsLoader` spec (which reuses the `MemoryConfigurationManager` of the command fixtures).
 - `StartServer` tests take a `signalListeners` snapshot before each test and restore it after, so the shutdown listeners the command adds are called directly and never handle a real signal of the test process. They also restore `process.exitCode`, which a failing stop sets to 1. A second shutdown signal exits the process, so it is not tested.
 
 ## Build

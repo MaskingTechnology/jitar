@@ -3,8 +3,6 @@ import ArgumentProcessor from '../../../src/ArgumentProcessor';
 
 import { VALUES } from './values.fixture';
 
-const invalidLogLevel = `--log-level=${VALUES.INVALID_LOG_LEVEL}`;
-
 export const ARGUMENT_PROCESSORS =
 {
     EMPTY: new ArgumentProcessor(['node', 'script']),
@@ -20,13 +18,8 @@ export const ARGUMENT_PROCESSORS =
     INIT_WITHOUT_TEMPLATE: new ArgumentProcessor(['node', 'script', 'init', '--name=app']),
 
     BUILD: new ArgumentProcessor(['node', 'script', 'build', `--env-file=${VALUES.ENVIRONMENT_FILE}`, `--config=${VALUES.CONFIG_FILE}`, `--log-level=${VALUES.LOG_LEVEL}`]),
-    BUILD_WITHOUT_OPTIONS: new ArgumentProcessor(['node', 'script', 'build']),
-    BUILD_INVALID_LOG_LEVEL:new ArgumentProcessor(['node', 'script', 'build', invalidLogLevel]),
-    BUILD_INVALID_LOG_LEVEL_SPACED: new ArgumentProcessor(['node', 'script', 'build', '--log-level', VALUES.INVALID_LOG_LEVEL]),
 
     START_HTTP_SERVICE: new ArgumentProcessor(['node', 'script', 'start', '--service', VALUES.HTTP_SERVICE_FILE, '--env-file', VALUES.ENVIRONMENT_FILE, '--config', VALUES.CONFIG_FILE, '--log-level', VALUES.LOG_LEVEL]),
     START_DEFAULT_SERVICE: new ArgumentProcessor(['node', 'script', 'start', `--service=${VALUES.DEFAULT_SERVICE_FILE}`]),
-    START_WITHOUT_SERVICE:new ArgumentProcessor(['node', 'script', 'start']),
-    START_INVALID_LOG_LEVEL: new ArgumentProcessor(['node', 'script', 'start', '--service=services/standalone.json', invalidLogLevel]),
-    START_INVALID_LOG_LEVEL_SPACED: new ArgumentProcessor(['node', 'script', 'start', '--service', 'services/standalone.json', '--log-level', VALUES.INVALID_LOG_LEVEL])
+    START_WITHOUT_SERVICE: new ArgumentProcessor(['node', 'script', 'start'])
 };

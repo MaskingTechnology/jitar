@@ -1,7 +1,6 @@
 
 export const VALUES =
 {
-    INVALID_LOG_LEVEL: 'verbose',
     PROJECT_NAME: 'app',
     TEMPLATE_NAME: 'react',
     DEFAULT_LOCATION: './',

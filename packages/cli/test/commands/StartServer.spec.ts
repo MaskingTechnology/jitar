@@ -41,12 +41,10 @@ describe('commands/StartServer', () =>
 
     describe('.execute(args)', () =>
     {
-        it('should read the configuration files given as options', async () =>
+        it('should read the service configuration file given as the next argument', async () =>
         {
             await startServer.execute(ARGUMENT_PROCESSORS.START_HTTP_SERVICE);
 
-            expect(configurationManager.environmentFile).toBe(VALUES.ENVIRONMENT_FILE);
-            expect(configurationManager.runtimeConfigFile).toBe(VALUES.CONFIG_FILE);
             expect(configurationManager.serviceConfigFile).toBe(VALUES.HTTP_SERVICE_FILE);
         });
 
@@ -130,20 +128,6 @@ describe('commands/StartServer', () =>
             const promise = startServer.execute(ARGUMENT_PROCESSORS.START_WITHOUT_SERVICE);
 
             await expect(promise).rejects.toEqual(new MissingArgument('--service'));
-        });
-
-        it('should throw when the log level is invalid', async () =>
-        {
-            const promise = startServer.execute(ARGUMENT_PROCESSORS.START_INVALID_LOG_LEVEL);
-
-            await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
-        });
-
-        it('should read the service and log level given as the next argument', async () =>
-        {
-            const promise = startServer.execute(ARGUMENT_PROCESSORS.START_INVALID_LOG_LEVEL_SPACED);
-
-            await expect(promise).rejects.toEqual(new Error(`Invalid log level '${VALUES.INVALID_LOG_LEVEL}'`));
         });
     });
 });

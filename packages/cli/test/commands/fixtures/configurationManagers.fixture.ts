@@ -9,6 +9,7 @@ export class MemoryConfigurationManager extends LocalConfigurationManager
 {
     readonly #serviceConfigurations: Map<string, ServiceConfiguration>;
 
+    #environmentConfigured = false;
     #environmentFile?: string;
     #runtimeConfigFile?: string;
     #serviceConfigFile?: string;
@@ -26,8 +27,19 @@ export class MemoryConfigurationManager extends LocalConfigurationManager
 
     get serviceConfigFile() { return this.#serviceConfigFile; }
 
+    get environmentConfigured() { return this.#environmentConfigured; }
+
+    clear(): void
+    {
+        this.#environmentConfigured = false;
+        this.#environmentFile = undefined;
+        this.#runtimeConfigFile = undefined;
+        this.#serviceConfigFile = undefined;
+    }
+
     async configureEnvironment(filename?: string): Promise<void>
     {
+        this.#environmentConfigured = true;
         this.#environmentFile = filename;
     }
 
