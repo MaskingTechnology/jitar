@@ -3,8 +3,8 @@ import path from 'node:path';
 
 import { InitManager } from '@jitar/init';
 
-import ArgumentProcessor from '../ArgumentProcessor';
-import Command from '../Command';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Command from '../interfaces/Command';
 
 const DEFAULT_LOCATION = './';
 

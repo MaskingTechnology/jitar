@@ -1,5 +1,5 @@
 
-import type Command from '../../../src/Command';
+import type Command from '../../../src/interfaces/Command';
 import BuildApp from '../../../src/commands/BuildApp';
 import InitApp from '../../../src/commands/InitApp';
 import ShowAbout from '../../../src/commands/ShowAbout';

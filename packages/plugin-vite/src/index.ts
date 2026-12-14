@@ -2,7 +2,7 @@
 import path from 'node:path';
 
 import { LocalConfigurationManager, BuildHelper } from 'jitar';
-import { normalizePath, PluginOption, ResolvedConfig } from 'vite';
+import { normalizePath, type PluginOption, type ResolvedConfig } from 'vite';
 
 const JITAR_SOURCE_ID = 'jitar';
 const JITAR_CLIENT_ID = 'jitar/client';

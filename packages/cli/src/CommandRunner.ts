@@ -1,16 +1,15 @@
 
-import Command from './Command';
+import type ArgumentProcessor from './ArgumentProcessor';
+import type Command from './interfaces/Command';
 
-import ShowHelp from './commands/ShowHelp';
-import ShowAbout from './commands/ShowAbout';
-import ShowVersion from './commands/ShowVersion';
-import InitApp from './commands/InitApp';
 import BuildApp from './commands/BuildApp';
+import InitApp from './commands/InitApp';
+import ShowAbout from './commands/ShowAbout';
+import ShowHelp from './commands/ShowHelp';
+import ShowVersion from './commands/ShowVersion';
 import StartServer from './commands/StartServer';
 
 import CommandNotFound from './errors/CommandNotFound';
-
-import ArgumentManager from './ArgumentProcessor';
 
 export default class CommandRunner
 {
@@ -26,7 +25,7 @@ export default class CommandRunner
         this.#commands.add(new StartServer());
     }
 
-    async run(name: string, args: ArgumentManager): Promise<void>
+    async run(name: string, args: ArgumentProcessor): Promise<void>
     {
         for (const command of this.#commands)
         {

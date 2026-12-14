@@ -3,7 +3,8 @@ import type { Validator } from '@jitar/validation';
 
 import { ConfigurationFileNotFound, type ConfigurationReader } from '../utils';
 
-import ServiceConfiguration, { validationScheme } from './definitions/ServiceConfiguration';
+import type ServiceConfiguration from './definitions/ServiceConfiguration';
+import { validationScheme } from './definitions/ServiceConfiguration';
 import ServiceConfigurationInvalid from './errors/ServiceConfigurationInvalid';
 
 export default class ConfigurationBuilder

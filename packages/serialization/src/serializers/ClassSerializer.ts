@@ -1,5 +1,5 @@
 
-import { ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingPattern } from '@jitar/analysis';
+import { type ESClass, ESBindingIdentifier, ESBindingRest, Reflector, type ESBindingPattern } from '@jitar/analysis';
 
 import ValueSerializer from '../ValueSerializer';
 import ClassNotFound from '../errors/ClassNotFound';

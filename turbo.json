@@ -8,7 +8,8 @@
         "outputs": ["dist/**"]
       },
       "lint": {
-        "dependsOn": ["^lint"]
+        "dependsOn": ["^lint"],
+        "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs"]
       },
       "test": {
         "dependsOn": ["^build"]

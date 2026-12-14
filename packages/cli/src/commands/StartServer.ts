@@ -1,12 +1,12 @@
 
-import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
-import { HttpRemoteBuilder, type HttpServer, HttpServerBuilder, type HttpConfiguration } from '@jitar/http';
+import { LocalConfigurationManager, type RuntimeConfiguration, type ServiceConfiguration } from '@jitar/configuration';
+import { type HttpConfiguration, HttpRemoteBuilder, type HttpServer, HttpServerBuilder } from '@jitar/http';
 import { Logger, type LogLevel, LogLevelParser } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 
-import ArgumentProcessor from '../ArgumentProcessor';
-import Command from '../Command';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Command from '../interfaces/Command';
 
 const DEFAULT_HOST = 'localhost';
 const DEFAULT_PORT = 3000;

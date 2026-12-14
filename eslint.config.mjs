@@ -30,6 +30,7 @@ export default defineConfig(
         rules: {
             "@typescript-eslint/no-unsafe-function-type": "off",
             "@typescript-eslint/consistent-type-definitions": "off",
+            "@typescript-eslint/consistent-type-imports": "error",
             "semi": ["error", "always"],
             "eol-last": ["error", "always"],
             "brace-style": ["error", "allman", { "allowSingleLine": true }],

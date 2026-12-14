@@ -1,6 +1,6 @@
 
-import type ArgumentProcessor from './ArgumentProcessor';
-import type Option from './Option';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Option from '../types/Option';
 
 interface Command
 {

@@ -1,5 +1,5 @@
 
-import SegmentImports from './Imports';
+import type SegmentImports from './Imports';
 
 type File = Record<string, SegmentImports>;
 

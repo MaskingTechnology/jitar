@@ -1,6 +1,6 @@
 
-import type Command from '../../../src/Command';
-import type Option from '../../../src/Option';
+import type Command from '../../../src/interfaces/Command';
+import type Option from '../../../src/types/Option';
 
 export default class DummyCommand implements Command
 {

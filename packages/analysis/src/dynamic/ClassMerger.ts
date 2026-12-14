@@ -1,5 +1,5 @@
 
-import { ESClass, ESClassElement } from '../model';
+import { ESClass, type ESClassElement } from '../model';
 
 export default class ClassMerger
 {

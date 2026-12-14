@@ -3,8 +3,8 @@ import { BuildManager } from '@jitar/build';
 import { LocalConfigurationManager } from '@jitar/configuration';
 import { type LogLevel, LogLevelParser } from '@jitar/logging';
 
-import ArgumentProcessor from '../ArgumentProcessor';
-import Command from '../Command';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Command from '../interfaces/Command';
 
 export default class BuildApp implements Command
 {

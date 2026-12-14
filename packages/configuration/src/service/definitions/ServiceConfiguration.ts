@@ -1,13 +1,21 @@
 
 import type { ValidationScheme } from '@jitar/validation';
 
-import GatewayConfiguration, { validationScheme as gatewayValidationScheme } from './GatewayConfiguration';
-import HttpConfiguration, { validationScheme as httpValidationScheme } from './HttpConfiguration';
-import ProxyConfiguration, { validationScheme as proxyValidationScheme } from './ProxyConfiguration';
-import RepositoryConfiguration, { validationScheme as repositoryValidationScheme } from './RepositoryConfiguration';
-import StandaloneConfiguration, { validationScheme as standaloneValidationScheme } from './StandaloneConfiguration';
-import WorkerConfiguration, { validationScheme as workerValidationScheme } from './WorkerConfiguration';
-import RemoteWorkerConfiguration, { validationScheme as remoteWorkerValidationScheme } from './RemoteWorkerConfiguration';
+import type GatewayConfiguration from './GatewayConfiguration';
+import type HttpConfiguration from './HttpConfiguration';
+import type ProxyConfiguration from './ProxyConfiguration';
+import type RepositoryConfiguration from './RepositoryConfiguration';
+import type StandaloneConfiguration from './StandaloneConfiguration';
+import type WorkerConfiguration from './WorkerConfiguration';
+import type RemoteWorkerConfiguration from './RemoteWorkerConfiguration';
+
+import { validationScheme as gatewayValidationScheme } from './GatewayConfiguration';
+import { validationScheme as httpValidationScheme } from './HttpConfiguration';
+import { validationScheme as proxyValidationScheme } from './ProxyConfiguration';
+import { validationScheme as repositoryValidationScheme } from './RepositoryConfiguration';
+import { validationScheme as standaloneValidationScheme } from './StandaloneConfiguration';
+import { validationScheme as workerValidationScheme } from './WorkerConfiguration';
+import { validationScheme as remoteWorkerValidationScheme } from './RemoteWorkerConfiguration';
 
 type ServiceConfiguration =
 {

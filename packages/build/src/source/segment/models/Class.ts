@@ -1,5 +1,5 @@
 
-import { ESClass } from '@jitar/analysis';
+import type { ESClass } from '@jitar/analysis';
 
 import Member from './Member';
 

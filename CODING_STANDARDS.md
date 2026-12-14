@@ -85,7 +85,7 @@ export type { RunMode };
 1. Imports per import block are sorted alphabetically.
 1. Use workspace aliases (`@jitar/...`) for imports from other packages. Never use relative paths across `packages/`.
 1. Use relative paths for imports within the same package.
-1. Use `import type` for type-only imports.
+1. Use `import type` for type-only imports, and an inline `type` for a type imported next to values (`import { type Request, Response } from '@jitar/execution'`). A default export that is only used as a type next to imported values gets its own `import type` line. This is enforced by the `@typescript-eslint/consistent-type-imports` lint rule.
 
 ## null and undefined
 

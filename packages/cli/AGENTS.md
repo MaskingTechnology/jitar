@@ -12,7 +12,7 @@ The single exported entry point is `Cli`, which takes the Jitar version number a
 
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
-| `Cli` | class | Main entry point; constructed with the Jitar version number, the arguments (default `process.argv`) and a `CommandRunner` (default a new one with that version); `start()` parses the arguments via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
+| `Cli` | class | Main entry point; constructed with the Jitar version number and the arguments (default `process.argv`), and creates a `CommandRunner` with that version; `start()` parses the arguments via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
 
 ## Dependencies
 
@@ -32,11 +32,13 @@ The single exported entry point is `Cli`, which takes the Jitar version number a
 ```
 src/
 ├── Cli.ts                    ← Main entry point; takes the arguments (default process.argv), delegates to CommandRunner
-├── Command.ts                ← Interface defining name, description, options, execute()
 ├── CommandRunner.ts          ← Registry of commands; routes by name to the correct handler
 ├── ArgumentProcessor.ts      ← Parses process.argv into command name + key/value map
-├── Option.ts                 ← Type describing a command option (key, required, defaultValue, description)
 ├── index.ts                  ← Re-exports Cli
+├── interfaces/
+│   └── Command.ts            ← Interface defining name, description, options, execute()
+├── types/
+│   └── Option.ts             ← Type describing a command option (key, required, defaultValue, description)
 ├── commands/                 ← Concrete command implementations
 │   ├── BuildApp.ts           ← Builds the application (delegates to BuildManager)
 │   ├── InitApp.ts            ← Initializes a new project from a template (delegates to InitManager)
@@ -111,7 +113,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
   | Class | Constructor | Data from `execute` goes to |
   | --- | --- | --- |
-  | `Cli` | `versionNumber`, `args = process.argv`, `commandRunner = new CommandRunner(versionNumber)` | — |
+  | `Cli` | `versionNumber`, `args = process.argv` (it creates the `CommandRunner` itself; tests run the real commands through it) | — |
   | `CommandRunner` | `versionNumber`, passed to `ShowVersion` (the commands themselves are created here, see Command routing) | — |
   | `InitApp` | `initManager` | `init(projectName, templateName, rootPath)` |
   | `BuildApp` | `configurationManager`, `buildManager` | `build(configuration, logLevel)` |
