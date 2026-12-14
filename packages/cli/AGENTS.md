@@ -31,7 +31,7 @@ The single exported entry point is `Cli`, which takes the Jitar version number a
 
 ```
 src/
-├── Cli.ts                    ← Main entry point; takes the arguments (default process.argv), delegates to CommandRunner
+├── Cli.ts                    ← Main entry point; takes the version number and the arguments (default process.argv), delegates to CommandRunner
 ├── CommandRunner.ts          ← Registry of commands; routes by name to the correct handler
 ├── ArgumentProcessor.ts      ← Parses process.argv into command name + key/value map
 ├── index.ts                  ← Re-exports Cli
@@ -62,7 +62,7 @@ src/
 | `Cli` | Entry point. Parses the arguments (default `process.argv`) via `ArgumentProcessor`, defaults to `'help'` if no command given, calls `CommandRunner.run()` |
 | `Command` | Interface with `name`, `description`, `options` (array of `Option`), and `execute(args: ArgumentProcessor): Promise<void>` |
 | `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and calls `execute()` |
-| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue?)` (`string \| undefined`, or `string` with a default) |
+| `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string \| undefined>` (`undefined` for an option without a value). Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue?)` (`string \| undefined`, or `string` with a default) |
 | `Option` | Type: `{ key, required, defaultValue?, description }` — describes a command's expected options |
 
 #### Commands
@@ -99,7 +99,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 ### Argument Processing
 
-- Arguments are parsed as `key=value` or `--key value` pairs from `process.argv` (index 3 onward, after the command name). The key and value are trimmed.
+- Arguments are parsed as `key=value` or `--key value` pairs from the arguments given to `Cli` (default `process.argv`; index 3 onward, after the command name). The key and value are trimmed.
 - `getRequiredArgument(name)` throws `MissingArgument` if the key is not present.
 - `getOptionalArgument(name)` returns the value or `undefined`; `getOptionalArgument(name, defaultValue)` (an overload with a string default) returns the value or the default, typed `string`. No generic and no cast: a value from the command line is always a string, and a command parses it itself (for example `--log-level` with `LogLevelParser`).
 - The command name is always at `process.argv[COMMAND_INDEX]` where `COMMAND_INDEX = 2`.
@@ -152,7 +152,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - Run tests: `npm run test`
 - Run with coverage: `npm run test-coverage`
 - Test file convention: `<name>.spec.ts` placed in `test/` directory.
-- Fixtures live in `test/fixtures/` and are re-exported via `test/fixtures/index.ts`.
+- Each test folder has its own `fixtures/` folder, re-exported via its `index.ts`: `test/fixtures/` for the specs in `test/` (`Cli`, `CommandRunner`, `ArgumentProcessor`), and `test/commands/fixtures/` for the command specs (including the test doubles).
 - `StartServer` tests take a `signalListeners` snapshot before each test and restore it after, so the shutdown listeners the command adds are called directly and never handle a real signal of the test process. They also restore `process.exitCode`, which a failing stop sets to 1. A second shutdown signal exits the process, so it is not tested.
 
 ## Build
