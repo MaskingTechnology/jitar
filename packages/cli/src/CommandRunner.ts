@@ -11,9 +11,12 @@ import StartServer from './commands/StartServer';
 
 import CommandNotFound from './errors/CommandNotFound';
 
+import OptionValidator from './utils/OptionValidator';
+
 export default class CommandRunner
 {
     readonly #commands = new Set<Command>();
+    readonly #optionValidator = new OptionValidator();
 
     constructor(versionNumber: string)
     {
@@ -31,6 +34,8 @@ export default class CommandRunner
         {
             if (command.name === name)
             {
+                this.#optionValidator.validate(command, args);
+
                 return command.execute(args);
             }
         }

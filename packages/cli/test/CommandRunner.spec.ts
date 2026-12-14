@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CommandNotFound from '../src/errors/CommandNotFound';
+import UnknownOption from '../src/errors/UnknownOption';
 
 import { ARGUMENT_PROCESSORS, commandRunner, memoryConsole, OUTPUTS, VALUES } from './fixtures';
 
@@ -54,6 +55,14 @@ describe('CommandRunner', () =>
             const promise = commandRunner.run('unknown', ARGUMENT_PROCESSORS.NO_COMMAND);
 
             await expect(promise).rejects.toEqual(new CommandNotFound('unknown'));
+        });
+
+        it('should validate the options before running the command', async () =>
+        {
+            const promise = commandRunner.run('help', ARGUMENT_PROCESSORS.HELP_UNKNOWN_OPTION);
+
+            await expect(promise).rejects.toEqual(new UnknownOption('help', '--verbose'));
+            expect(memoryConsole.messages).toEqual([]);
         });
     });
 });

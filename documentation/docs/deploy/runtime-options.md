@@ -21,6 +21,8 @@ jitar start --service=services/standalone.json --env-file=.env --log-level=info
 
 A value can also be given as the next argument, like `--log-level info`. Use the `=` form for a value that starts with `--`.
 
+Every option needs a value, and an option the command doesn't know is rejected, so a typo like `--log-levl` fails instead of being ignored. Use `jitar help start` to list the options.
+
 ## Service file
 
 The `--service` argument must be specified to point to the server configuration file. More information regarding the configuration file can be found in the [runtime services](../fundamentals/runtime-services#basic-configuration) section.

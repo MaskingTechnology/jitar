@@ -15,6 +15,7 @@ const helpFlag = ['node', 'script', '--help'];
 const helpShortFlag = ['node', 'script', '-h'];
 const help = ['node', 'script', 'help'];
 const helpBuild = ['node', 'script', 'help', 'build'];
+const helpUnknownOption = ['node', 'script', 'help', '--verbose=true'];
 
 export const ARGUMENTS =
 {
@@ -30,5 +31,6 @@ export const ARGUMENTS =
     HELP_FLAG: helpFlag,
     HELP_SHORT_FLAG: helpShortFlag,
     HELP: help,
-    HELP_BUILD: helpBuild
+    HELP_BUILD: helpBuild,
+    HELP_UNKNOWN_OPTION: helpUnknownOption
 };

@@ -26,6 +26,17 @@ export default class ArgumentProcessor
         return this.#args.has(key);
     }
 
+    // Only the arguments starting with '--' are options; plain arguments (like `help build`) are not
+    getOptionKeys(): string[]
+    {
+        return [...this.#args.keys()].filter(key => this.isOptionKey(key));
+    }
+
+    isOptionKey(key: string): boolean
+    {
+        return key.startsWith(OPTION_PREFIX);
+    }
+
     getRequiredArgument(name: string): string
     {
         const value = this.#args.get(name);

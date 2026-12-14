@@ -44,6 +44,7 @@ src/
 │   ├── CommandAliases.ts     ← Flags mapped to commands (--help / -h, --version / -v)
 │   └── RuntimeOptions.ts     ← The --env-file, --config and --log-level options shared by build and start
 ├── utils/
+│   ├── OptionValidator.ts    ← Checks the given options against the declared options of a command
 │   └── RuntimeSettingsLoader.ts ← Reads the runtime options, configures the environment, loads the runtime configuration
 ├── commands/                 ← Concrete command implementations
 │   ├── BuildApp.ts           ← Builds the application (delegates to BuildManager)
@@ -54,7 +55,9 @@ src/
 │   └── StartServer.ts        ← Starts the HTTP server (delegates to ServerBuilder and HttpServerBuilder)
 └── errors/
     ├── CommandNotFound.ts    ← Thrown when an unknown command is requested
-    └── MissingArgument.ts    ← Thrown when a required argument is missing
+    ├── MissingArgument.ts    ← Thrown when a required argument is missing
+    ├── MissingOptionValue.ts ← Thrown when an option is given without a value
+    └── UnknownOption.ts      ← Thrown when a command does not declare a given option
 ```
 
 ## Architecture
@@ -67,7 +70,7 @@ src/
 | --- | --- |
 | `Cli` | Entry point. Parses the arguments (default `process.argv`) via `ArgumentProcessor`, defaults to `'help'` if no command given, resolves the `CommandAliases`, calls `CommandRunner.run()` |
 | `Command` | Interface with `name`, `description`, `options` (array of `Option`), and `execute(args: ArgumentProcessor): Promise<void>` |
-| `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and calls `execute()` |
+| `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and validates the options (`OptionValidator`) and calls `execute()` |
 | `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string \| undefined>` (`undefined` for an option without a value). Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue?)` (`string \| undefined`, or `string` with a default) |
 | `Option` | Type: `{ key, required, defaultValue?, description }` — describes a command's expected options |
 
@@ -87,6 +90,7 @@ src/
 - **Command routing**: `CommandRunner` registers all commands in its constructor. No dynamic imports or reflection — commands are explicitly instantiated and added.
 - **Default command**: If no command is provided, `Cli.start()` defaults to `'help'` (`DEFAULT_COMMAND`).
 - **Command aliases**: `Cli` maps `--help` / `-h` to `help` and `--version` / `-v` to `version` (`definitions/CommandAliases.ts`), because those are what most users try first. The table is a `Map`, so an inherited object key like `constructor` never counts as an alias. Any other unknown command fails with `CommandNotFound`, whose message points to `jitar help`.
+- **Option validation**: before `execute`, `CommandRunner` checks the given options against the declared `options` of the command (`utils/OptionValidator.ts`): an undeclared option fails with `UnknownOption`, a declared option without a value with `MissingOptionValue` (every option takes a value), and a missing required option with `MissingArgument`. Only arguments starting with `--` are options (`ArgumentProcessor.getOptionKeys()`); plain arguments and declarations like `[command]` of `help` are positional and not checked. So the declarations are what the CLI accepts, not only the help text: add an option to `options` before reading it in `execute`. The defaults in the declarations are still only shown in the help; the other packages apply them.
 - **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`) or, for options, `--key value` (e.g., `--name myapp`). With `=`, only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Without `=`, an argument starting with `--` takes the next argument as its value, unless that one starts with `--` too (then the option has no value; a value starting with `--` needs the `=` form). Plain arguments (without `--`) never take the next argument, so `help build` gives the key `build` without a value. Whitespace around key/value is trimmed.
 - **Version resolution**: the `jitar` package owns the version, so `packages/jitar/src/cli.ts` reads its own `../package.json` (`createRequire`, relative to itself: one folder deep in both `src/` and `dist/`) and passes the version to `new Cli(version)`, which passes it through `CommandRunner` to `ShowVersion`. This package reads no `package.json`, so the version no longer depends on where Rollup puts the code, and there is no `'0.0.0'` fallback that could hide a wrong path.
 - **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, sourcingManager, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
@@ -152,7 +156,9 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 | Class | Trigger | Message Pattern |
 | --- | --- | --- |
 | `CommandNotFound` | Unknown command name passed to `CommandRunner.run()` | ``Command '${name}' not found. Use 'jitar help' to list the commands`` |
-| `MissingArgument` | `ArgumentProcessor.getRequiredArgument()` called with absent key | ``Missing argument '${name}'`` |
+| `MissingArgument` | A required option is missing (`OptionValidator`), or `ArgumentProcessor.getRequiredArgument()` is called with an absent key | ``Missing argument '${name}'`` |
+| `MissingOptionValue` | A declared option given without a value (`OptionValidator`) | ``Missing value for option '${key}'`` |
+| `UnknownOption` | An option the command does not declare (`OptionValidator`) | ``Unknown option '${key}' for command '${commandName}'. Use 'jitar help ${commandName}' to list its options`` |
 
 ## Testing
 
