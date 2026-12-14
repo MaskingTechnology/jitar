@@ -57,5 +57,59 @@ describe('Cli', () =>
 
             await expect(promise).rejects.toEqual(new CommandNotFound('unknown'));
         });
+
+        it('should point to the help command when the command does not exist', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.UNKNOWN);
+
+            const promise = cli.start();
+
+            await expect(promise).rejects.toThrow(VALUES.UNKNOWN_COMMAND_MESSAGE);
+        });
+
+        it('should show the version for the --version flag', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.VERSION_FLAG);
+
+            await cli.start();
+
+            expect(memoryConsole.messages).toEqual([VALUES.VERSION_OUTPUT]);
+        });
+
+        it('should show the version for the -v flag', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.VERSION_SHORT_FLAG);
+
+            await cli.start();
+
+            expect(memoryConsole.messages).toEqual([VALUES.VERSION_OUTPUT]);
+        });
+
+        it('should show help for the --help flag', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.HELP_FLAG);
+
+            await cli.start();
+
+            expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
+        });
+
+        it('should show help for the -h flag', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.HELP_SHORT_FLAG);
+
+            await cli.start();
+
+            expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
+        });
+
+        it('should not treat an inherited object key as an alias', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.INHERITED_KEY);
+
+            const promise = cli.start();
+
+            await expect(promise).rejects.toEqual(new CommandNotFound('constructor'));
+        });
     });
 });

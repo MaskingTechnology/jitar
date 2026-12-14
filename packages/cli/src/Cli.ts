@@ -1,6 +1,9 @@
 
 import ArgumentProcessor from './ArgumentProcessor';
 import CommandRunner from './CommandRunner';
+import CommandAliases from './definitions/CommandAliases';
+
+const DEFAULT_COMMAND = 'help';
 
 export default class Cli
 {
@@ -15,8 +18,18 @@ export default class Cli
 
     async start(): Promise<void>
     {
-        const commandName = this.#argumentProcessor.getCommand() ?? 'help';
+        const commandName = this.#resolveCommandName(this.#argumentProcessor.getCommand());
 
         return this.#commandRunner.run(commandName, this.#argumentProcessor);
+    }
+
+    #resolveCommandName(name: string | undefined): string
+    {
+        if (name === undefined)
+        {
+            return DEFAULT_COMMAND;
+        }
+
+        return CommandAliases.get(name) ?? name;
     }
 }
