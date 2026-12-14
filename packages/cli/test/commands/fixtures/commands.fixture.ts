@@ -13,6 +13,7 @@ import DummyCommand from './DummyCommand';
 import { httpServerBuilder } from './httpServerBuilders.fixture';
 import { initManager } from './initManagers.fixture';
 import { serverBuilder } from './serverBuilders.fixture';
+import { VALUES } from './values.fixture';
 
 const simpleCommand = new DummyCommand('simple', 'Command without options.');
 
@@ -30,7 +31,7 @@ export const COMMANDS =
 {
     SHOW_HELP: new ShowHelp(helpCommands),
     SHOW_ABOUT: new ShowAbout(),
-    SHOW_VERSION: new ShowVersion(),
+    SHOW_VERSION: new ShowVersion(VALUES.VERSION_NUMBER),
     INIT_APP: new InitApp(initManager),
     BUILD_APP: new BuildApp(configurationManager, buildManager),
     START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder),

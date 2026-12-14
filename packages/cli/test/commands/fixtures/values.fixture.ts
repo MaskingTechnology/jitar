@@ -14,5 +14,6 @@ export const VALUES =
     HTTP_SERVICE_URL: 'http://127.0.0.1:4000',
     DEFAULT_SERVICE_URL: 'http://localhost:3000',
     TARGET_PATH: './dist',
-    VERSION_PATTERN: /^v\d+\.\d+\.\d+$/
+    VERSION_NUMBER: '1.2.3',
+    VERSION_OUTPUT: 'v1.2.3'
 };

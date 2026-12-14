@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cli from '../src/Cli';
 import CommandNotFound from '../src/errors/CommandNotFound';
 
-import { ARGUMENTS, commandRunner, memoryConsole, OUTPUTS } from './fixtures';
+import { ARGUMENTS, memoryConsole, OUTPUTS, VALUES } from './fixtures';
 
 beforeEach(() =>
 {
@@ -24,7 +24,7 @@ describe('Cli', () =>
     {
         it('should run the command from the given arguments', async () =>
         {
-            const cli = new Cli(ARGUMENTS.ABOUT, commandRunner);
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.ABOUT);
 
             await cli.start();
 
@@ -33,16 +33,25 @@ describe('Cli', () =>
 
         it('should show help when no command is given', async () =>
         {
-            const cli = new Cli(ARGUMENTS.NO_COMMAND, commandRunner);
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.NO_COMMAND);
 
             await cli.start();
 
             expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
         });
 
+        it('should pass the version number to the commands it creates', async () =>
+        {
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.VERSION);
+
+            await cli.start();
+
+            expect(memoryConsole.messages).toEqual([VALUES.VERSION_OUTPUT]);
+        });
+
         it('should reject when the command does not exist', async () =>
         {
-            const cli = new Cli(ARGUMENTS.UNKNOWN, commandRunner);
+            const cli = new Cli(VALUES.VERSION_NUMBER, ARGUMENTS.UNKNOWN);
 
             const promise = cli.start();
 

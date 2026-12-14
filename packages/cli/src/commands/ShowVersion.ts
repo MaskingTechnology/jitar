@@ -1,13 +1,6 @@
 
-import { createRequire } from 'node:module';
-
 import ArgumentProcessor from '../ArgumentProcessor';
 import Command from '../Command';
-
-const require = createRequire(import.meta.url);
-
-const PACKAGE_JSON = '../package.json';
-const UNKNOWN_VERSION = '0.0.0';
 
 export default class ShowVersion implements Command
 {
@@ -17,28 +10,15 @@ export default class ShowVersion implements Command
 
     readonly #versionNumber: string;
 
-    constructor()
+    // The jitar package passes its own version, because only it knows where its package.json is
+    constructor(versionNumber: string)
     {
-        this.#versionNumber = this.#getVersionNumber();
+        this.#versionNumber = versionNumber;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     async execute(args: ArgumentProcessor): Promise<void>
     {
         console.log(`v${this.#versionNumber}`);
-    }
-
-    #getVersionNumber(): string
-    {
-        try
-        {
-            const { version } = require(PACKAGE_JSON);
-
-            return version ?? UNKNOWN_VERSION;
-        }
-        catch
-        {
-            return UNKNOWN_VERSION;
-        }
     }
 }

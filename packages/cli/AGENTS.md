@@ -6,13 +6,13 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with information speci
 
 This package provides the command-line interface for the Jitar runtime. It parses command-line arguments, routes to the appropriate command handler, and delegates to other packages (`@jitar/build`, `@jitar/init`, `@jitar/runtime`, `@jitar/http`) for actual work.
 
-The single exported entry point is `Cli`, which takes the arguments (default `process.argv`), extracts the command name and arguments, and delegates to `CommandRunner`.
+The single exported entry point is `Cli`, which takes the Jitar version number and the arguments (default `process.argv`), extracts the command name and arguments, and delegates to `CommandRunner`.
 
 ## Exports
 
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
-| `Cli` | class | Main entry point; constructed with the arguments (default `process.argv`) and a `CommandRunner` (default a new one); `start()` parses the arguments via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
+| `Cli` | class | Main entry point; constructed with the Jitar version number, the arguments (default `process.argv`) and a `CommandRunner` (default a new one with that version); `start()` parses the arguments via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
 
 ## Dependencies
 
@@ -26,7 +26,6 @@ The single exported entry point is `Cli`, which takes the arguments (default `pr
 | `@jitar/runtime` | `ServerBuilder` — used by the `start` command |
 | `@jitar/sourcing` | `LocalSourcingManager` — used by the `start` command |
 
-Node built-in `node:module` (`createRequire`) is used by `ShowVersion`.
 
 ## Package structure
 
@@ -43,7 +42,7 @@ src/
 │   ├── InitApp.ts            ← Initializes a new project from a template (delegates to InitManager)
 │   ├── ShowAbout.ts          ← Prints Jitar information
 │   ├── ShowHelp.ts           ← Lists commands or shows details for a specific command
-│   ├── ShowVersion.ts        ← Prints the installed version
+│   ├── ShowVersion.ts        ← Prints the version number it received
 │   └── StartServer.ts        ← Starts the HTTP server (delegates to ServerBuilder and HttpServerBuilder)
 └── errors/
     ├── CommandNotFound.ts    ← Thrown when an unknown command is requested
@@ -70,7 +69,7 @@ src/
 | --- | --- | --- | --- |
 | `ShowHelp` | `help` | `[command]` (optional) — command name to show details for | None (lists all registered commands) |
 | `ShowAbout` | `about` | none | None |
-| `ShowVersion` | `version` | none | Reads `../package.json` via `createRequire` |
+| `ShowVersion` | `version` | none | The version number from its constructor |
 | `InitApp` | `init` | `--name` (required), `--template` (required: `react`, `vue`, `backend`), `--location` (optional, default `'./'`) | `InitManager` from `@jitar/init` |
 | `BuildApp` | `build` | `--env-file` (optional), `--config` (optional, default `'jitar.json'`), `--log-level` (optional: `info`, `debug`, `warn`, `error`, `fatal`; default `'info'`) | `BuildManager` from `@jitar/build` |
 | `StartServer` | `start` | `--service` (required), `--env-file` (optional), `--config` (optional, default `'jitar.json'`), `--log-level` (optional; default `'info'`) | `ServerBuilder` from `@jitar/runtime`, `HttpServerBuilder` from `@jitar/http` |
@@ -80,7 +79,7 @@ src/
 - **Command routing**: `CommandRunner` registers all commands in its constructor. No dynamic imports or reflection — commands are explicitly instantiated and added.
 - **Default command**: If no command is provided, `Cli.start()` defaults to `'help'`.
 - **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`) or, for options, `--key value` (e.g., `--name myapp`). With `=`, only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Without `=`, an argument starting with `--` takes the next argument as its value, unless that one starts with `--` too (then the option has no value; a value starting with `--` needs the `=` form). Plain arguments (without `--`) never take the next argument, so `help build` gives the key `build` without a value. Whitespace around key/value is trimmed.
-- **Version resolution**: `ShowVersion` reads the package's own `package.json` via Node's `createRequire` to resolve the version at runtime. Falls back to `'0.0.0'` on failure.
+- **Version resolution**: the `jitar` package owns the version, so `packages/jitar/src/cli.ts` reads its own `../package.json` (`createRequire`, relative to itself: one folder deep in both `src/` and `dist/`) and passes the version to `new Cli(version)`, which passes it through `CommandRunner` to `ShowVersion`. This package reads no `package.json`, so the version no longer depends on where Rollup puts the code, and there is no `'0.0.0'` fallback that could hide a wrong path.
 - **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, sourcingManager, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
 - **Server shutdown**: `StartServer` registers one handler for `SIGINT` (Ctrl+C) and `SIGTERM` (`docker stop`, Kubernetes, systemd and most process managers), the `SHUTDOWN_SIGNALS` constant, that calls `httpServer.stop()`. Without a `SIGTERM` listener Node.js would exit at once, skipping the tearDown scripts and the deregistration of a worker at its gateway. `#stopServer` awaits the stop: a failure is reported once with `Logger.fatal` (like `packages/jitar/src/cli.ts` does for other errors, because the signal handler runs outside its `try`) and sets `process.exitCode = 1`. A listener disables Node's default exit on the signal, so the `#isShuttingDown` flag makes a second signal end the process with `process.exit(1)`, for a stop that hangs (for example on a hanging tearDown script).
 - **Banner**: `StartServer` prints an ASCII art banner before starting the server.
@@ -108,11 +107,12 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - **Info-only commands** (`ShowAbout`, `ShowVersion`): `options = []`, simply print to `console`.
 - **Help command** (`ShowHelp`): Receives the `Set<Command>` in its constructor so it can introspect all commands. Supports listing all commands or showing details for a specific one.
 - **Delegating commands** (`BuildApp`, `InitApp`, `StartServer`): Extract arguments via `ArgumentProcessor` and call the collaborators they received in their constructor.
-- **Injected collaborators**: `Cli` and the delegating commands receive their collaborators through the constructor, with the real ones as default values, so `jitar/src/cli.ts` and `CommandRunner` create them without arguments and tests can pass memory versions:
+- **Injected collaborators**: `Cli` and the delegating commands receive their collaborators through the constructor, with the real ones as default values, so `jitar/src/cli.ts` (which only passes the version number) and `CommandRunner` create them without other arguments and tests can pass memory versions:
 
   | Class | Constructor | Data from `execute` goes to |
   | --- | --- | --- |
-  | `Cli` | `args = process.argv`, `commandRunner = new CommandRunner()` | — |
+  | `Cli` | `versionNumber`, `args = process.argv`, `commandRunner = new CommandRunner(versionNumber)` | — |
+  | `CommandRunner` | `versionNumber`, passed to `ShowVersion` (the commands themselves are created here, see Command routing) | — |
   | `InitApp` | `initManager` | `init(projectName, templateName, rootPath)` |
   | `BuildApp` | `configurationManager`, `buildManager` | `build(configuration, logLevel)` |
   | `StartServer` | `configurationManager`, `serverBuilder` (with an `HttpRemoteBuilder`), `httpServerBuilder` | `serverBuilder.build(configuration, url, sourcingManager, logLevel)`, `httpServerBuilder.build(server, configuration)` |

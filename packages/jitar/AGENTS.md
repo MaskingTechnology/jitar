@@ -39,7 +39,7 @@ This package publishes **three entry points** via Rollup:
 
 ### CLI (`src/cli.ts`)
 
-CLI entry point (`#!/usr/bin/env node`) — instantiates `Cli` from `@jitar/cli` and starts it; on failure logs with `Logger.fatal()` from `@jitar/logging` and sets `process.exitCode = 1`.
+CLI entry point (`#!/usr/bin/env node`) — reads the version from its own `../package.json` (`createRequire`; the version belongs to this package, and the path holds from both `src/` and `dist/`), instantiates `Cli` from `@jitar/cli` with it and starts it; on failure logs with `Logger.fatal()` from `@jitar/logging` and sets `process.exitCode = 1`.
 
 ## Dependencies
 
@@ -76,7 +76,7 @@ Build tooling (`devDependencies`): `rollup`, `@rollup/plugin-node-resolve`, `@ro
 ```
 src/
 ├── lib.ts       ← Server-side library exports (BuildHelper, ConfigurationManager, errors, execution types, middleware, health)
-├── cli.ts       ← CLI entry point — instantiates `Cli` from `@jitar/cli` with a `Logger`
+├── cli.ts       ← CLI entry point — instantiates `Cli` from `@jitar/cli` with the package version and a `Logger`
 └── client.ts    ← Browser/client-side exports (errors, execution types, middleware, ClientBuilder, HttpRemoteBuilder)
 rollup.config.js        ← Bundle and type declaration configuration
 rollup.definitions.js   ← SERVER_EXTERNALS list

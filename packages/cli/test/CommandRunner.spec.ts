@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CommandNotFound from '../src/errors/CommandNotFound';
 
-import { ARGUMENT_PROCESSORS, commandRunner, memoryConsole, OUTPUTS } from './fixtures';
+import { ARGUMENT_PROCESSORS, commandRunner, memoryConsole, OUTPUTS, VALUES } from './fixtures';
 
 beforeEach(() =>
 {
@@ -33,6 +33,13 @@ describe('CommandRunner', () =>
             await commandRunner.run('help', ARGUMENT_PROCESSORS.HELP);
 
             expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
+        });
+
+        it('should pass the version number to the version command', async () =>
+        {
+            await commandRunner.run('version', ARGUMENT_PROCESSORS.NO_COMMAND);
+
+            expect(memoryConsole.messages).toEqual([VALUES.VERSION_OUTPUT]);
         });
 
         it('should pass the arguments to the command', async () =>

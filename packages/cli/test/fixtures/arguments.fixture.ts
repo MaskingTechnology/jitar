@@ -6,6 +6,7 @@ const general = ['node', 'script', 'command', 'key=value', 'flag', ' spaced = va
 const spacedOptions = ['node', 'script', 'command', '--option', 'value', ' --padded ', ' value ', '--flag', '--assigned=value', 'plain', 'other', '--last'];
 const noCommand = ['node', 'script'];
 const about = ['node', 'script', 'about'];
+const version = ['node', 'script', 'version'];
 const unknown = ['node', 'script', 'unknown'];
 const help = ['node', 'script', 'help'];
 const helpBuild = ['node', 'script', 'help', 'build'];
@@ -16,6 +17,7 @@ export const ARGUMENTS =
     SPACED_OPTIONS: spacedOptions,
     NO_COMMAND: noCommand,
     ABOUT: about,
+    VERSION: version,
     UNKNOWN: unknown,
     HELP: help,
     HELP_BUILD: helpBuild

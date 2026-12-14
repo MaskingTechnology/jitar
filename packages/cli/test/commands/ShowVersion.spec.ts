@@ -19,17 +19,13 @@ afterEach(() =>
 
 describe('commands/ShowVersion', () =>
 {
-    // The actual version number depends on the location of the bundled package.json,
-    // so only the format of the version is checked here
-
     describe('.execute(args)', () =>
     {
-        it('should show the version number', async () =>
+        it('should show the given version number', async () =>
         {
             await showVersion.execute(ARGUMENT_PROCESSORS.EMPTY);
 
-            expect(memoryConsole.messages).toHaveLength(1);
-            expect(memoryConsole.lastMessage).toMatch(VALUES.VERSION_PATTERN);
+            expect(memoryConsole.messages).toEqual([VALUES.VERSION_OUTPUT]);
         });
     });
 });

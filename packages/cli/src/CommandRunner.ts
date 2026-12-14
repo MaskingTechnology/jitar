@@ -16,11 +16,11 @@ export default class CommandRunner
 {
     readonly #commands = new Set<Command>();
 
-    constructor()
+    constructor(versionNumber: string)
     {
         this.#commands.add(new ShowHelp(this.#commands));
         this.#commands.add(new ShowAbout());
-        this.#commands.add(new ShowVersion());
+        this.#commands.add(new ShowVersion(versionNumber));
         this.#commands.add(new InitApp());
         this.#commands.add(new BuildApp());
         this.#commands.add(new StartServer());

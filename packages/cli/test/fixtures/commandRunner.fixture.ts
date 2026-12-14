@@ -1,4 +1,6 @@
 
 import CommandRunner from '../../src/CommandRunner';
 
-export const commandRunner = new CommandRunner();
+import { VALUES } from './values.fixture';
+
+export const commandRunner = new CommandRunner(VALUES.VERSION_NUMBER);
