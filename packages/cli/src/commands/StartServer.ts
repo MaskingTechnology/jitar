@@ -1,7 +1,7 @@
 
 import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
 import { HttpRemoteBuilder, HttpServer, type HttpConfiguration } from '@jitar/http';
-import { type LogLevel, LogLevelParser } from '@jitar/logging';
+import { Logger, type LogLevel, LogLevelParser } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 
@@ -36,6 +36,10 @@ export default class StartServer implements Command
         { key: '--config', required: false, description: 'Path to the configuration file', defaultValue: 'jitar.json' },
         { key: '--log-level', required: false, description: 'Level of logging [info, debug, warn, error, fatal]', defaultValue: 'info' },
     ];
+
+    #isShuttingDown = false;
+
+    readonly #logger = new Logger();
 
     async execute(args: ArgumentProcessor): Promise<void>
     {
@@ -86,22 +90,34 @@ export default class StartServer implements Command
 
     #runServer(httpServer: HttpServer): Promise<void>
     {
-        let isShuttingDown = false;
-
-        const stopServer = async () =>
-        {
-            if (isShuttingDown) return;
-
-            isShuttingDown = true;
-
-            httpServer.stop();
-        };
-
-        SHUTDOWN_SIGNALS.forEach(signal => process.on(signal, stopServer));
+        SHUTDOWN_SIGNALS.forEach(signal => process.on(signal, () => this.#stopServer(httpServer)));
 
         console.log(banner);
 
         return httpServer.start();
+    }
+
+    async #stopServer(httpServer: HttpServer): Promise<void>
+    {
+        if (this.#isShuttingDown)
+        {
+            // A listener replaces the default exit on a signal, so a second one must end a stop that hangs
+            process.exit(1);
+        }
+
+        this.#isShuttingDown = true;
+
+        try
+        {
+            await httpServer.stop();
+        }
+        catch (error: unknown)
+        {
+            // The signal handler runs outside the caller of the command, so report the error here
+            this.#logger.fatal(error);
+
+            process.exitCode = 1;
+        }
     }
 
     #parseLogLevel(logLevel: string | undefined): LogLevel | undefined
