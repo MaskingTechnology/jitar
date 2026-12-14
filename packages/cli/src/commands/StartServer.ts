@@ -11,6 +11,8 @@ import Command from '../Command';
 const DEFAULT_HOST = 'localhost';
 const DEFAULT_PORT = 3000;
 
+const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
+
 const banner = `
      ██╗██╗████████╗ █████╗ ██████╗ 
      ██║██║╚══██╔══╝██╔══██╗██╔══██╗
@@ -86,14 +88,16 @@ export default class StartServer implements Command
     {
         let isShuttingDown = false;
 
-        process.on('SIGINT', async () => 
+        const stopServer = async () =>
         {
             if (isShuttingDown) return;
 
             isShuttingDown = true;
 
             httpServer.stop();
-        });
+        };
+
+        SHUTDOWN_SIGNALS.forEach(signal => process.on(signal, stopServer));
 
         console.log(banner);
 
