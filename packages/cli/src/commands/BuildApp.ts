@@ -17,6 +17,17 @@ export default class BuildApp implements Command
         { key: '--log-level', required: false, description: 'Level of logging [info, debug, warn, error, fatal]', defaultValue: 'info' }
     ];
 
+    readonly #configurationManager: LocalConfigurationManager;
+    readonly #buildManager: BuildManager;
+
+    constructor(
+        configurationManager: LocalConfigurationManager = new LocalConfigurationManager(),
+        buildManager: BuildManager = new BuildManager())
+    {
+        this.#configurationManager = configurationManager;
+        this.#buildManager = buildManager;
+    }
+
     async execute(args: ArgumentProcessor): Promise<void>
     {
         const environmentFile = args.getOptionalArgument('--env-file', undefined);
@@ -25,15 +36,11 @@ export default class BuildApp implements Command
         const logLevelString = args.getOptionalArgument('--log-level', undefined);
         const logLevel = this.#parseLogLevel(logLevelString);
 
-        const configurationManager = new LocalConfigurationManager();
+        await this.#configurationManager.configureEnvironment(environmentFile);
 
-        await configurationManager.configureEnvironment(environmentFile);
+        const configuration = await this.#configurationManager.getRuntimeConfiguration(runtimeConfigFile);
 
-        const configuration = await configurationManager.getRuntimeConfiguration(runtimeConfigFile);
-
-        const buildManager = new BuildManager(configuration, logLevel);
-
-        return buildManager.build();
+        return this.#buildManager.build(configuration, logLevel);
     }
 
     #parseLogLevel(logLevel: string | undefined): LogLevel | undefined

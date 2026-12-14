@@ -6,21 +6,21 @@ This file extends the root [`AGENTS.md`](../../AGENTS.md) with information speci
 
 This package provides the command-line interface for the Jitar runtime. It parses command-line arguments, routes to the appropriate command handler, and delegates to other packages (`@jitar/build`, `@jitar/init`, `@jitar/runtime`, `@jitar/http`) for actual work.
 
-The single exported entry point is `Cli`, which reads `process.argv`, extracts the command name and arguments, and delegates to `CommandRunner`.
+The single exported entry point is `Cli`, which takes the arguments (default `process.argv`), extracts the command name and arguments, and delegates to `CommandRunner`.
 
 ## Exports
 
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
-| `Cli` | class | Main entry point; `start()` reads `process.argv` via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
+| `Cli` | class | Main entry point; constructed with the arguments (default `process.argv`) and a `CommandRunner` (default a new one); `start()` parses the arguments via `ArgumentProcessor` and runs the requested command through `CommandRunner` |
 
 ## Dependencies
 
 | Package | Usage |
 | --- | --- |
 | `@jitar/build` | `BuildManager` — invoked by the `build` command |
-| `@jitar/configuration` | `ConfigurationManager`, `RuntimeConfiguration`, `ServiceConfiguration` — loaded by `build` and `start` commands |
-| `@jitar/http` | `HttpServer`, `HttpRemoteBuilder`, `HttpConfiguration` — used by the `start` command |
+| `@jitar/configuration` | `LocalConfigurationManager`, `RuntimeConfiguration`, `ServiceConfiguration` — loaded by `build` and `start` commands |
+| `@jitar/http` | `HttpServerBuilder`, `HttpServer`, `HttpRemoteBuilder`, `HttpConfiguration` — used by the `start` command |
 | `@jitar/init` | `InitManager` — invoked by the `init` command |
 | `@jitar/logging` | `LogLevel`, `LogLevelParser` — parsed by `build` and `start` commands |
 | `@jitar/runtime` | `ServerBuilder` — used by the `start` command |
@@ -32,7 +32,7 @@ Node built-in `node:module` (`createRequire`) is used by `ShowVersion`.
 
 ```
 src/
-├── Cli.ts                    ← Main entry point; reads process.argv, delegates to CommandRunner
+├── Cli.ts                    ← Main entry point; takes the arguments (default process.argv), delegates to CommandRunner
 ├── Command.ts                ← Interface defining name, description, options, execute()
 ├── CommandRunner.ts          ← Registry of commands; routes by name to the correct handler
 ├── ArgumentProcessor.ts      ← Parses process.argv into command name + key/value map
@@ -44,7 +44,7 @@ src/
 │   ├── ShowAbout.ts          ← Prints Jitar information
 │   ├── ShowHelp.ts           ← Lists commands or shows details for a specific command
 │   ├── ShowVersion.ts        ← Prints the installed version
-│   └── StartServer.ts        ← Starts the HTTP server (delegates to ServerBuilder)
+│   └── StartServer.ts        ← Starts the HTTP server (delegates to ServerBuilder and HttpServerBuilder)
 └── errors/
     ├── CommandNotFound.ts    ← Thrown when an unknown command is requested
     └── MissingArgument.ts    ← Thrown when a required argument is missing
@@ -58,7 +58,7 @@ src/
 
 | Component | Responsibility |
 | --- | --- |
-| `Cli` | Entry point. Reads `process.argv` via `ArgumentProcessor`, defaults to `'help'` if no command given, calls `CommandRunner.run()` |
+| `Cli` | Entry point. Parses the arguments (default `process.argv`) via `ArgumentProcessor`, defaults to `'help'` if no command given, calls `CommandRunner.run()` |
 | `Command` | Interface with `name`, `description`, `options` (array of `Option`), and `execute(args: ArgumentProcessor): Promise<void>` |
 | `CommandRunner` | Registry holding all commands in a `Set<Command>`. Constructor registers all command instances. `run(name, args)` iterates to find the matching command by `name` and calls `execute()` |
 | `ArgumentProcessor` | Extracts the command name from `process.argv[2]` (index 0 = node, 1 = script). Parses remaining args as `key=value` or `--key value` pairs into a `Map<string, string>`. Provides `getRequiredArgument(name)` (throws `MissingArgument` if absent) and `getOptionalArgument(name, defaultValue)` |
@@ -73,7 +73,7 @@ src/
 | `ShowVersion` | `version` | none | Reads `../package.json` via `createRequire` |
 | `InitApp` | `init` | `--name` (required), `--template` (required: `react`, `vue`, `backend`), `--location` (optional, default `'./'`) | `InitManager` from `@jitar/init` |
 | `BuildApp` | `build` | `--env-file` (optional), `--config` (optional, default `'jitar.json'`), `--log-level` (optional: `info`, `debug`, `warn`, `error`, `fatal`; default `'info'`) | `BuildManager` from `@jitar/build` |
-| `StartServer` | `start` | `--service` (required), `--env-file` (optional), `--config` (optional, default `'jitar.json'`), `--log-level` (optional; default `'info'`) | `ServerBuilder` from `@jitar/runtime`, `HttpServer` from `@jitar/http` |
+| `StartServer` | `start` | `--service` (required), `--env-file` (optional), `--config` (optional, default `'jitar.json'`), `--log-level` (optional; default `'info'`) | `ServerBuilder` from `@jitar/runtime`, `HttpServerBuilder` from `@jitar/http` |
 
 ### Decisions
 
@@ -81,7 +81,7 @@ src/
 - **Default command**: If no command is provided, `Cli.start()` defaults to `'help'`.
 - **Argument format**: CLI arguments use `key=value` syntax (e.g., `--name=myapp`) or, for options, `--key value` (e.g., `--name myapp`). With `=`, only the first `=` separates key and value, so values may contain `=` themselves (e.g., `--env-file=a=b` gives `a=b`). Without `=`, an argument starting with `--` takes the next argument as its value, unless that one starts with `--` too (then the option has no value; a value starting with `--` needs the `=` form). Plain arguments (without `--`) never take the next argument, so `help build` gives the key `build` without a value. Whitespace around key/value is trimmed.
 - **Version resolution**: `ShowVersion` reads the package's own `package.json` via Node's `createRequire` to resolve the version at runtime. Falls back to `'0.0.0'` on failure.
-- **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
+- **Service address**: a service configuration has no `url`. `StartServer` builds the service URL as `http://<host>:<port>` from the `http` section (defaults `localhost` and `3000`, the `DEFAULT_HOST` / `DEFAULT_PORT` constants) and passes it to `ServerBuilder.build(configuration, url, sourcingManager, logLevel)`, so the runtime stays transport-agnostic. The host is only the address other services use to reach this one; `HttpServer` gets only the port and listens on all interfaces.
 - **Server shutdown**: `StartServer` registers one handler for `SIGINT` (Ctrl+C) and `SIGTERM` (`docker stop`, Kubernetes, systemd and most process managers), the `SHUTDOWN_SIGNALS` constant, that calls `httpServer.stop()`. Without a `SIGTERM` listener Node.js would exit at once, skipping the tearDown scripts and the deregistration of a worker at its gateway. `#stopServer` awaits the stop: a failure is reported once with `Logger.fatal` (like `packages/jitar/src/cli.ts` does for other errors, because the signal handler runs outside its `try`) and sets `process.exitCode = 1`. A listener disables Node's default exit on the signal, so the `#isShuttingDown` flag makes a second signal end the process with `process.exit(1)`, for a stop that hangs (for example on a hanging tearDown script).
 - **Banner**: `StartServer` prints an ASCII art banner before starting the server.
 
@@ -107,8 +107,20 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 - **Info-only commands** (`ShowAbout`, `ShowVersion`): `options = []`, simply print to `console`.
 - **Help command** (`ShowHelp`): Receives the `Set<Command>` in its constructor so it can introspect all commands. Supports listing all commands or showing details for a specific one.
-- **Delegating commands** (`BuildApp`, `InitApp`, `StartServer`): Extract arguments via `ArgumentProcessor`, construct the delegated package's objects, and call their methods.
-- **Injected collaborator** (`InitApp`): the constructor takes an `InitManager` (defaulting to a new one), and passes the `--location` to `init(projectName, templateName, rootPath)`. Tests pass a `MemoryInitManager` (`test/commands/fixtures/initManagers.fixture.ts`) that records the last project instead of copying a template. `BuildApp` and `StartServer` still create their collaborators themselves (ARC-01 in `REVIEW_RESULTS.md`).
+- **Delegating commands** (`BuildApp`, `InitApp`, `StartServer`): Extract arguments via `ArgumentProcessor` and call the collaborators they received in their constructor.
+- **Injected collaborators**: `Cli` and the delegating commands receive their collaborators through the constructor, with the real ones as default values, so `jitar/src/cli.ts` and `CommandRunner` create them without arguments and tests can pass memory versions:
+
+  | Class | Constructor | Data from `execute` goes to |
+  | --- | --- | --- |
+  | `Cli` | `args = process.argv`, `commandRunner = new CommandRunner()` | — |
+  | `InitApp` | `initManager` | `init(projectName, templateName, rootPath)` |
+  | `BuildApp` | `configurationManager`, `buildManager` | `build(configuration, logLevel)` |
+  | `StartServer` | `configurationManager`, `serverBuilder` (with an `HttpRemoteBuilder`), `httpServerBuilder` | `serverBuilder.build(configuration, url, sourcingManager, logLevel)`, `httpServerBuilder.build(server, configuration)` |
+
+  - A collaborator is created once, before the configuration is read, so whatever depends on the configuration is a method argument, not a constructor argument (`BuildManager`, `ServerBuilder`). Keep it that way when adding a collaborator.
+  - `StartServer` still creates the `LocalSourcingManager` itself, because it needs the runtime `target`; it is a plain value passed to the server builder.
+  - The configuration manager is typed as `LocalConfigurationManager`, because `@jitar/configuration` does not export its `ConfigurationManager` base.
+  - Test doubles live in `test/commands/fixtures/`: `MemoryInitManager`, `MemoryConfigurationManager` (returns fixed configurations, by service file name), `MemoryBuildManager`, `MemoryServerBuilder` and `MemoryHttpServerBuilder` (creates a `MemoryHttpServer` that never listens). Each records what it got.
 - **Init next steps**: `InitApp` prints `cd <location>/<name>` (`path.join`), because the project is created inside the `--location`, not in the current folder.
 
 ### Error Handling
@@ -140,6 +152,7 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - Run with coverage: `npm run test-coverage`
 - Test file convention: `<name>.spec.ts` placed in `test/` directory.
 - Fixtures live in `test/fixtures/` and are re-exported via `test/fixtures/index.ts`.
+- `StartServer` tests take a `signalListeners` snapshot before each test and restore it after, so the shutdown listeners the command adds are called directly and never handle a real signal of the test process. A second shutdown signal exits the process, so it is not tested.
 
 ## Build
 

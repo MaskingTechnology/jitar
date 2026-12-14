@@ -16,7 +16,7 @@ Two main entry points are exposed:
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
 | `BuildHelper` | class | On-demand code generation. Constructed with a `RuntimeConfiguration`; exposes `readApplication()`, `includesModule(filename)`, `generateModuleCode(filename, segmentNames?)` and `generateSegmentCode(segmentName)` |
-| `BuildManager` | class | Full application build. Constructed with a `RuntimeConfiguration` and optional `LogLevel`; exposes `build()` |
+| `BuildManager` | class | Full application build. Constructed without arguments; exposes `build(configuration, logLevel?)` with a `RuntimeConfiguration` and optional `LogLevel`, so the CLI can receive the manager in its constructor before the configuration is read |
 
 ## Dependencies
 

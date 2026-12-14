@@ -7,10 +7,10 @@ export default class Cli
     readonly #argumentProcessor: ArgumentProcessor;
     readonly #commandRunner: CommandRunner;
 
-    constructor()
+    constructor(args: string[] = process.argv, commandRunner: CommandRunner = new CommandRunner())
     {
-        this.#argumentProcessor = new ArgumentProcessor(process.argv);
-        this.#commandRunner = new CommandRunner();
+        this.#argumentProcessor = new ArgumentProcessor(args);
+        this.#commandRunner = commandRunner;
     }
 
     async start(): Promise<void>

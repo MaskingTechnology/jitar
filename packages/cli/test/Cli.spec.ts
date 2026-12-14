@@ -4,9 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cli from '../src/Cli';
 import CommandNotFound from '../src/errors/CommandNotFound';
 
-import { ARGUMENTS, memoryConsole, OUTPUTS } from './fixtures';
-
-const originalArguments = process.argv;
+import { ARGUMENTS, commandRunner, memoryConsole, OUTPUTS } from './fixtures';
 
 beforeEach(() =>
 {
@@ -18,20 +16,15 @@ beforeEach(() =>
 afterEach(() =>
 {
     vi.unstubAllGlobals();
-
-    process.argv = originalArguments;
 });
 
 describe('Cli', () =>
 {
-    // The Cli reads process.argv on construction, so it is created per test
-
     describe('.start()', () =>
     {
-        it('should run the command from the process arguments', async () =>
+        it('should run the command from the given arguments', async () =>
         {
-            process.argv = ARGUMENTS.ABOUT;
-            const cli = new Cli();
+            const cli = new Cli(ARGUMENTS.ABOUT, commandRunner);
 
             await cli.start();
 
@@ -40,8 +33,7 @@ describe('Cli', () =>
 
         it('should show help when no command is given', async () =>
         {
-            process.argv = ARGUMENTS.NO_COMMAND;
-            const cli = new Cli();
+            const cli = new Cli(ARGUMENTS.NO_COMMAND, commandRunner);
 
             await cli.start();
 
@@ -50,8 +42,7 @@ describe('Cli', () =>
 
         it('should reject when the command does not exist', async () =>
         {
-            process.argv = ARGUMENTS.UNKNOWN;
-            const cli = new Cli();
+            const cli = new Cli(ARGUMENTS.UNKNOWN, commandRunner);
 
             const promise = cli.start();
 

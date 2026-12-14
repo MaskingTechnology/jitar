@@ -7,8 +7,12 @@ import ShowHelp from '../../../src/commands/ShowHelp';
 import ShowVersion from '../../../src/commands/ShowVersion';
 import StartServer from '../../../src/commands/StartServer';
 
+import { buildManager } from './buildManagers.fixture';
+import { configurationManager } from './configurationManagers.fixture';
 import DummyCommand from './DummyCommand';
+import { httpServerBuilder } from './httpServerBuilders.fixture';
 import { initManager } from './initManagers.fixture';
+import { serverBuilder } from './serverBuilders.fixture';
 
 const simpleCommand = new DummyCommand('simple', 'Command without options.');
 
@@ -28,6 +32,8 @@ export const COMMANDS =
     SHOW_ABOUT: new ShowAbout(),
     SHOW_VERSION: new ShowVersion(),
     INIT_APP: new InitApp(initManager),
-    BUILD_APP: new BuildApp(),
-    START_SERVER: new StartServer()
+    BUILD_APP: new BuildApp(configurationManager, buildManager),
+    START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder),
+    // Remembers that it is shutting down, so the shutdown is tested on its own instance
+    STOPPABLE_START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder)
 };

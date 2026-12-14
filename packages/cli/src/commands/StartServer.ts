@@ -1,6 +1,6 @@
 
 import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
-import { HttpRemoteBuilder, HttpServer, type HttpConfiguration } from '@jitar/http';
+import { HttpRemoteBuilder, type HttpServer, HttpServerBuilder, type HttpConfiguration } from '@jitar/http';
 import { Logger, type LogLevel, LogLevelParser } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
@@ -37,9 +37,23 @@ export default class StartServer implements Command
         { key: '--log-level', required: false, description: 'Level of logging [info, debug, warn, error, fatal]', defaultValue: 'info' },
     ];
 
+    readonly #configurationManager: LocalConfigurationManager;
+    readonly #serverBuilder: ServerBuilder;
+    readonly #httpServerBuilder: HttpServerBuilder;
+
     #isShuttingDown = false;
 
     readonly #logger = new Logger();
+
+    constructor(
+        configurationManager: LocalConfigurationManager = new LocalConfigurationManager(),
+        serverBuilder: ServerBuilder = new ServerBuilder(new HttpRemoteBuilder()),
+        httpServerBuilder: HttpServerBuilder = new HttpServerBuilder())
+    {
+        this.#configurationManager = configurationManager;
+        this.#serverBuilder = serverBuilder;
+        this.#httpServerBuilder = httpServerBuilder;
+    }
 
     async execute(args: ArgumentProcessor): Promise<void>
     {
@@ -50,12 +64,10 @@ export default class StartServer implements Command
         const logLevelString = args.getOptionalArgument('--log-level', undefined);
         const logLevel = this.#parseLogLevel(logLevelString);
 
-        const configurationManager = new LocalConfigurationManager();
+        await this.#configurationManager.configureEnvironment(environmentFile);
 
-        await configurationManager.configureEnvironment(environmentFile);
-
-        const runtimeConfiguration = await configurationManager.getRuntimeConfiguration(runtimeConfigFile);
-        const serviceConfiguration = await configurationManager.getServiceConfiguration(serviceConfigFile);
+        const runtimeConfiguration = await this.#configurationManager.getRuntimeConfiguration(runtimeConfigFile);
+        const serviceConfiguration = await this.#configurationManager.getServiceConfiguration(serviceConfigFile);
 
         const httpServer = await this.#buildServer(runtimeConfiguration, serviceConfiguration, logLevel);
 
@@ -79,13 +91,12 @@ export default class StartServer implements Command
             rpcCacheControl: http?.rpcCacheControl
         };
 
+        // Created here, because it depends on the runtime configuration
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);
-        const remoteBuilder = new HttpRemoteBuilder();
-        const serverBuilder = new ServerBuilder(sourcingManager, remoteBuilder);
 
-        const server = await serverBuilder.build(serviceConfiguration, url, logLevel);
+        const server = await this.#serverBuilder.build(serviceConfiguration, url, sourcingManager, logLevel);
 
-        return new HttpServer(server, configuration);
+        return this.#httpServerBuilder.build(server, configuration);
     }
 
     #runServer(httpServer: HttpServer): Promise<void>

@@ -11,25 +11,19 @@ import ProjectFileManager from './ProjectFileManager';
 
 export default class BuildManager
 {
-    readonly #applicationReader: ApplicationReader;
-    readonly #applicationBuilder: ApplicationBuilder;
-
-    constructor(configuration: RuntimeConfiguration, logLevel?: LogLevel)
+    async build(configuration: RuntimeConfiguration, logLevel?: LogLevel): Promise<void>
     {
         const logger = new Logger(logLevel);
         const fileManager = ProjectFileManager.fromConfiguration(configuration);
 
-        this.#applicationReader = new ApplicationReader(fileManager);
-        this.#applicationBuilder = new ApplicationBuilder(fileManager, logger);
-    }
+        const applicationReader = new ApplicationReader(fileManager);
+        const applicationBuilder = new ApplicationBuilder(fileManager, logger);
 
-    async build(): Promise<void>
-    {
         try
         {
-            const application = await this.#applicationReader.read();
+            const application = await applicationReader.read();
 
-            await this.#applicationBuilder.build(application);
+            await applicationBuilder.build(application);
         }
         catch (error: unknown)
         {
