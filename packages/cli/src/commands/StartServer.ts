@@ -1,12 +1,19 @@
 
-import { LocalConfigurationManager, RuntimeConfiguration, ServiceConfiguration } from '@jitar/configuration';
-import { HttpRemoteBuilder, HttpServer, type HttpConfiguration } from '@jitar/http';
-import { type LogLevel, LogLevelParser } from '@jitar/logging';
+import { LocalConfigurationManager, type RuntimeConfiguration, type ServiceConfiguration } from '@jitar/configuration';
+import { type HttpConfiguration, HttpRemoteBuilder, type HttpServer, HttpServerBuilder } from '@jitar/http';
+import { Logger, type LogLevel } from '@jitar/logging';
 import { ServerBuilder } from '@jitar/runtime';
 import { LocalSourcingManager } from '@jitar/sourcing';
 
-import ArgumentProcessor from '../ArgumentProcessor';
-import Command from '../Command';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import RuntimeOptions from '../definitions/RuntimeOptions';
+import type Command from '../interfaces/Command';
+import RuntimeSettingsLoader from '../utils/RuntimeSettingsLoader';
+
+const DEFAULT_HOST = 'localhost';
+const DEFAULT_PORT = 3000;
+
+const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 
 const banner = `
      ██╗██╗████████╗ █████╗ ██████╗ 
@@ -26,27 +33,38 @@ export default class StartServer implements Command
     readonly options =
     [
         { key: '--service', required: true, description: 'Path to the service configuration file' },
-
-        { key: '--env-file', required: false, description: 'Path to the environment file' },
-        { key: '--config', required: false, description: 'Path to the configuration file', defaultValue: 'jitar.json' },
-        { key: '--log-level', required: false, description: 'Level of logging [info, debug, warn, error, fatal]', defaultValue: 'info' },
+        ...RuntimeOptions
     ];
+
+    readonly #configurationManager: LocalConfigurationManager;
+    readonly #runtimeSettingsLoader: RuntimeSettingsLoader;
+    readonly #serverBuilder: ServerBuilder;
+    readonly #httpServerBuilder: HttpServerBuilder;
+    readonly #logger: Logger;
+
+    #isShuttingDown = false;
+
+    constructor(
+        configurationManager: LocalConfigurationManager = new LocalConfigurationManager(),
+        serverBuilder: ServerBuilder = new ServerBuilder(new HttpRemoteBuilder()),
+        httpServerBuilder: HttpServerBuilder = new HttpServerBuilder(),
+        logger: Logger = new Logger())
+    {
+        this.#configurationManager = configurationManager;
+        this.#runtimeSettingsLoader = new RuntimeSettingsLoader(configurationManager);
+        this.#serverBuilder = serverBuilder;
+        this.#httpServerBuilder = httpServerBuilder;
+        this.#logger = logger;
+    }
 
     async execute(args: ArgumentProcessor): Promise<void>
     {
-        const environmentFile = args.getOptionalArgument('--env-file', undefined);
-        const runtimeConfigFile = args.getOptionalArgument('--config', undefined);
         const serviceConfigFile = args.getRequiredArgument('--service');
 
-        const logLevelString = args.getOptionalArgument('--log-level', undefined);
-        const logLevel = this.#parseLogLevel(logLevelString);
+        const { configuration: runtimeConfiguration, logLevel } = await this.#runtimeSettingsLoader.load(args);
 
-        const configurationManager = new LocalConfigurationManager();
-
-        await configurationManager.configureEnvironment(environmentFile);
-
-        const runtimeConfiguration = await configurationManager.getRuntimeConfiguration(runtimeConfigFile);
-        const serviceConfiguration = await configurationManager.getServiceConfiguration(serviceConfigFile);
+        // Read after the runtime settings, because the loader configures the environment it may use
+        const serviceConfiguration = await this.#configurationManager.getServiceConfiguration(serviceConfigFile);
 
         const httpServer = await this.#buildServer(runtimeConfiguration, serviceConfiguration, logLevel);
 
@@ -55,52 +73,57 @@ export default class StartServer implements Command
 
     async #buildServer(runtimeConfiguration: RuntimeConfiguration, serviceConfiguration: ServiceConfiguration, logLevel?: LogLevel): Promise<HttpServer>
     {
-        const [, , port] = serviceConfiguration.url.split(':');
+        const http = serviceConfiguration.http;
+        const host = http?.host ?? DEFAULT_HOST;
+        const port = http?.port ?? DEFAULT_PORT;
+
+        // The host is only the address other services use to reach this one; the server listens on all interfaces
+        const url = `http://${host}:${port}`;
 
         const configuration: HttpConfiguration = {
             port,
-            bodyLimit: serviceConfiguration.http?.bodyLimit,
-            proxied: serviceConfiguration.http?.proxied,
-            fileCacheControl: serviceConfiguration.http?.fileCacheControl,
-            rpcCacheControl: serviceConfiguration.http?.rpcCacheControl
+            bodyLimit: http?.bodyLimit,
+            proxied: http?.proxied,
+            fileCacheControl: http?.fileCacheControl,
+            rpcCacheControl: http?.rpcCacheControl
         };
 
         const sourcingManager = new LocalSourcingManager(runtimeConfiguration.target);
-        const remoteBuilder = new HttpRemoteBuilder();
-        const serverBuilder = new ServerBuilder(sourcingManager, remoteBuilder);
 
-        const server = await serverBuilder.build(serviceConfiguration, logLevel);
+        const server = await this.#serverBuilder.build(serviceConfiguration, url, sourcingManager, logLevel);
 
-        return new HttpServer(server, configuration);
+        return this.#httpServerBuilder.build(server, configuration);
     }
 
     #runServer(httpServer: HttpServer): Promise<void>
     {
-        let isShuttingDown = false;
-
-        process.on('SIGINT', async () => 
-        {
-            if (isShuttingDown) return;
-
-            isShuttingDown = true;
-
-            httpServer.stop();
-        });
+        SHUTDOWN_SIGNALS.forEach(signal => process.on(signal, () => this.#stopServer(httpServer)));
 
         console.log(banner);
 
         return httpServer.start();
     }
 
-    #parseLogLevel(logLevel: string | undefined): LogLevel | undefined
+    async #stopServer(httpServer: HttpServer): Promise<void>
     {
-        if (logLevel === undefined)
+        if (this.#isShuttingDown)
         {
-            return;
+            // A listener replaces the default exit on a signal, so a second one must end a stop that hangs
+            process.exit(1);
         }
 
-        const logLevelParser = new LogLevelParser();
+        this.#isShuttingDown = true;
 
-        return logLevelParser.parse(logLevel);
+        try
+        {
+            await httpServer.stop();
+        }
+        catch (error: unknown)
+        {
+            // The signal handler runs outside the caller of the command, so report the error here
+            this.#logger.fatal(error);
+
+            process.exitCode = 1;
+        }
     }
 }

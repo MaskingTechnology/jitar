@@ -1,7 +1,7 @@
 
 import type { RuntimeConfiguration } from '@jitar/configuration';
 
-import { Application, ApplicationReader } from './source';
+import { type Application, ApplicationReader } from './source';
 import { LocalModuleGenerator, RemoteModuleGenerator, SegmentGenerator } from './target';
 
 import ApplicationNotRead from './errors/ApplicationNotRead';

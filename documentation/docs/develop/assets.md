@@ -17,7 +17,7 @@ Assets like images, documents, etc. can be placed in any location inside the sou
 
 ```json
 {
-    "url": "http://repository.example.com:3000",
+    "http": { "host": "repository.example.com", "port": 3000 },
     "repository":
     {
         "directoryIndex": "index.html",

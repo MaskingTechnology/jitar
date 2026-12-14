@@ -1,7 +1,7 @@
 
 type HttpConfiguration =
 {
-    readonly port?: string;
+    readonly port?: number;
     readonly bodyLimit?: number;
     readonly proxied?: boolean;
     readonly fileCacheControl?: string;

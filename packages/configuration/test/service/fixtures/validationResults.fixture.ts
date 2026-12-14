@@ -6,8 +6,8 @@ const invalidResult: ValidationResult =
     valid: false,
     errors:
     [
-        "Unknown field 'unknown'",
-        "Field 'url' is required",
+        "Unknown field 'url'",
+        "Field 'http.port' is less than 1",
         "Field 'gateway.monitorInterval' is less than 1",
         "Field 'proxy.gateway' is not a valid URL",
         "Field 'proxy.repository' is required",

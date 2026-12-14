@@ -112,7 +112,11 @@ src/
 
 ### ServerBuilder
 
-The constructor takes a `SourcingManager` and a `RemoteBuilder`; `build(configuration, logLevel?)` is async (repositories resolve asset globs, optionally on a fork to the `assetRoot`).
+The constructor takes a `RemoteBuilder`; `build(configuration, url, sourcingManager, logLevel?)` is async (repositories resolve asset globs, optionally on a fork to the `assetRoot`).
+
+- The `sourcingManager` is passed per build, because it depends on the runtime configuration (the CLI creates a `LocalSourcingManager` for its `target`), while the builder itself is created before that configuration is read (the CLI receives it in the constructor of its `start` command).
+
+- The `url` is the address other services use to reach this server (for example a worker registering at its gateway). It is passed in, not read from the configuration: building it is the job of the transport host (the CLI builds `http://<host>:<port>` from the `http` section), so the runtime stays transport-agnostic.
 
 - First checks that at most one service type is configured (`MultipleServicesConfigured` otherwise, naming the types). No match throws `NoServiceConfigured`.
 - Every service type becomes a `LocalProxy`, with `DummyProvider` / `DummyRunner` for the unused role:

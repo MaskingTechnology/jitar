@@ -1,5 +1,5 @@
 
-import { Logger } from '@jitar/logging';
+import type { Logger } from '@jitar/logging';
 import type { FileManager } from '@jitar/sourcing';
 
 import type { Application, Segment } from '../../source';

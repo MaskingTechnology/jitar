@@ -1,5 +1,5 @@
 
-import { ESFunction, ESClass, ESVariable } from '@jitar/analysis';
+import { type ESFunction, ESClass, ESVariable } from '@jitar/analysis';
 import { AccessLevels, VersionParser } from '@jitar/execution';
 import type { FileManager } from '@jitar/sourcing';
 
@@ -23,7 +23,7 @@ import Class from './models/Class';
 import Procedure from './models/Procedure';
 import Implementation from './models/Implementation';
 
-import SegmentFile from './types/File';
+import type SegmentFile from './types/File';
 
 import MemberLocator from './MemberLocator';
 import Validator from './Validator';

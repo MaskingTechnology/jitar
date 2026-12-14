@@ -85,6 +85,7 @@ flowchart LR
     end
 
     subgraph HTTP["@jitar/http"]
+        HSB[HttpServerBuilder]
         HS[HttpServer]
         HRB[HttpRemoteBuilder]
     end
@@ -99,7 +100,8 @@ flowchart LR
         XP["express + node:http"]
     end
 
-    CLI --> HS & HRB
+    CLI --> HSB & HRB
+    HSB --> HS
     JIT --> HRB
     HS --> RT & EX & VA & ER & XP
     HRB --> SV & EX & SO
@@ -110,13 +112,14 @@ flowchart LR
 ```mermaid
 flowchart LR
     CLI[StartServer] -->|new| HRB[HttpRemoteBuilder]
-    CLI -->|"new ServerBuilder(sourcing, remoteBuilder)"| SB[ServerBuilder]
-    SB -->|build| S[Server]
-    CLI -->|"new HttpServer(server, configuration)"| HS[HttpServer]
+    CLI -->|"new ServerBuilder(remoteBuilder)"| SB[ServerBuilder]
+    SB -->|"build(configuration, url, sourcing)"| S[Server]
+    CLI -->|"new HttpServerBuilder()"| HSB[HttpServerBuilder]
+    HSB -->|"build(server, configuration)"| HS[HttpServer]
     SB -.->|"remoteBuilder.build(url)"| HR[HttpRemote]
 ```
 
-- **Public surface** — only `HttpServer`, `HttpRemoteBuilder` and the `HttpConfiguration` type leave the package (`src/index.ts`). `HttpRemote`, `FetchHttpClient`, errors and definitions stay internal.
+- **Public surface** — only `HttpServer`, `HttpServerBuilder`, `HttpRemoteBuilder` and the `HttpConfiguration` type leave the package (`src/index.ts`). `HttpServerBuilder` only creates the `HttpServer` (`build(server, configuration)`), so the CLI can receive it in its constructor and tests can replace it. `HttpRemote`, `FetchHttpClient`, errors and definitions stay internal.
 - **Two runtimes** — `HttpRemoteBuilder`/`HttpRemote` run in Node.js **and** the browser (via `jitar/client`); `HttpServer` is Node.js only.
 
 ## Package structure
@@ -124,6 +127,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Entry["Entry points (src/*.ts)"]
+        HSB[HttpServerBuilder]
         HS[HttpServer]
         HRB[HttpRemoteBuilder]
     end
@@ -143,13 +147,14 @@ flowchart TB
     HRB --> HR --> HC
     FHC -.implements.-> HC
     HRB --> FHC
+    HSB --> HS
     HS --> TYP
     HS & HR --> DEF & ERR
 ```
 
 | Folder | Responsibility |
 | --- | --- |
-| `src/*.ts` | The classes: server, remote, remote builder and the default HTTP client |
+| `src/*.ts` | The classes: server, server builder, remote, remote builder and the default HTTP client |
 | `src/interfaces/` | `HttpClient` — the seam between `HttpRemote` and the actual HTTP implementation |
 | `src/types/` | `HttpConfiguration` (port, body limit, proxied, file and RPC cache control) |
 | `src/definitions/` | `as const` constant objects: defaults, header keys/values, ignored and message headers, HTTP-only status codes |

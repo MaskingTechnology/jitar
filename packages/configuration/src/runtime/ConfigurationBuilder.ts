@@ -3,7 +3,8 @@ import type { Validator } from '@jitar/validation';
 
 import { ConfigurationFileNotFound, type ConfigurationReader } from '../utils';
 
-import RuntimeConfiguration, { DefaultValues, validationScheme } from './definitions/RuntimeConfiguration';
+import type RuntimeConfiguration from './definitions/RuntimeConfiguration';
+import { DefaultValues, validationScheme } from './definitions/RuntimeConfiguration';
 import RuntimeConfigurationInvalid from './errors/RuntimeConfigurationInvalid';
 
 export default class ConfigurationBuilder

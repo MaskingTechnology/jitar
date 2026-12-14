@@ -62,6 +62,7 @@ Apply this when designing, implementing or reviewing: a `SEC` finding is about J
     - Semicolons required (`"semi": ["error", "always"]`).
     - Allman brace style (`"brace-style": ["error", "allman"]`), with `allowSingleLine: true`.
     - Newline at end of file (`"eol-last": ["error", "always"]`).
+    - Type-only imports use `import type` or an inline `type` (`"@typescript-eslint/consistent-type-imports": "error"`).
     - Custom rule: `jitar/empty-first-line` (errors on NO leading blank lines in files).
   - Ignored paths: `dist/`, `node_modules/`, `coverage/`, `templates/`, test fixtures (`**/test/**/fixtures/**/*`), and config files (`*config*`).
   - TypeScript extends root `tsconfig.json` with `target: esnext`, `module: esnext`, `moduleResolution: bundler`.

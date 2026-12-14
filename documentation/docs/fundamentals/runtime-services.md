@@ -25,8 +25,7 @@ Configurations are placed in JSON files. The basic structure looks like this.
 
 ```json
 {
-    "url": "SERVICE_URL",
-    "http": { },
+    "http": { "host": "SERVICE_HOST", "port": SERVICE_PORT },
     "setUp": ["SET_UP_SCRIPT"],
     "tearDown": ["TEAR_DOWN_SCRIPT"],
     "healthChecks": ["HEALTH_CHECK_SCRIPT"],
@@ -52,8 +51,7 @@ The configuration also supports environment variables. They can be used by wrapp
 
 The following properties are configured at root level:
 
-* url - service url containing protocol, address and port (e.g. `http://service.example.com:3000`).
-* http - [http](../deploy/http-configuration.md) specific properties.
+* http - optional [http](../deploy/http-configuration.md) properties, including the host and port other services use to reach this service (default `localhost` and `3000`).
 * setUp - optional list of [set up scripts](../develop/setup-and-teardown.md) that gets executed on startup.
 * tearDown - optional list of [tear down scripts](../develop/setup-and-teardown.md) that gets executed on shutdown.
 * healthChecks - optional list of [health check modules](../deploy/health-checks.md) for checking the service health.
@@ -91,7 +89,7 @@ A full configuration example looks like this:
 
 ```json
 {
-    "url": "http://worker.example.com:3000",
+    "http": { "host": "worker.example.com", "port": 3000 },
     "worker":
     {
         "gateway": "http://gateway.example.com:3000",
@@ -133,7 +131,7 @@ A full configuration example looks like this:
 
 ```json
 {
-    "url": "http://gateway.example.com:3000",
+    "http": { "host": "gateway.example.com", "port": 3000 },
     "gateway":
     {
         "monitorInterval": 5000,
@@ -155,7 +153,7 @@ These properties are configured separately from the gateway, in the `remoteWorke
 
 ```json
 {
-    "url": "http://gateway.example.com:3000",
+    "http": { "host": "gateway.example.com", "port": 3000 },
     "gateway":
     {
         "monitorInterval": 5000,
@@ -194,7 +192,7 @@ A full configuration example looks like this.
 
 ```json
 {
-    "url": "http://repository.example.com:3000",
+    "http": { "host": "repository.example.com", "port": 3000 },
     "repository":
     {
         "directoryIndex": "index.html",
@@ -230,7 +228,7 @@ A full configuration example looks like this:
 
 ```json
 {
-    "url": "http://proxy.example.com:3000",
+    "http": { "host": "proxy.example.com", "port": 3000 },
     "proxy":
     {
         "gateway": "http://gateway.example.com:3000",
@@ -265,7 +263,7 @@ A full configuration example looks like this:
 
 ```json
 {
-    "url": "http://standalone.example.com:3000",
+    "http": { "host": "standalone.example.com", "port": 3000 },
     "standalone":
     {
         "directoryIndex": "index.html",

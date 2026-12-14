@@ -229,6 +229,7 @@ sequenceDiagram
     participant SB as SegmentBuilder
     participant T as Target FileManager
 
+    Note over BM: build(configuration, logLevel?) creates the reader and builder for that configuration
     BM->>AR: read()
     AR-->>BM: Application
     BM->>AB: build(application)

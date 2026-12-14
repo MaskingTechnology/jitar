@@ -112,19 +112,19 @@ export const VALUES =
     // the system can hand a port in that range to any outgoing connection, which makes the listen fail with EADDRINUSE
     PORTS:
     {
-        DEFAULT: '19601',
-        UNPROXIED: '19602',
-        STARTABLE: '19603',
-        STOPPABLE: '19604',
-        FAILING_START: '19605',
-        FAILING_STOP: '19606',
-        SLOW_START: '19607',
-        CONCURRENT_START: '19608',
-        SLOW_FAILING_START: '19609',
-        CACHE_CONTROLLED: '19610',
-        RESTARTED: '19611',
-        STARTED_WHILE_STOPPING: '19612',
-        CONCURRENT_STOP: '19613'
+        DEFAULT: 19601,
+        UNPROXIED: 19602,
+        STARTABLE: 19603,
+        STOPPABLE: 19604,
+        FAILING_START: 19605,
+        FAILING_STOP: 19606,
+        SLOW_START: 19607,
+        CONCURRENT_START: 19608,
+        SLOW_FAILING_START: 19609,
+        CACHE_CONTROLLED: 19610,
+        RESTARTED: 19611,
+        STARTED_WHILE_STOPPING: 19612,
+        CONCURRENT_STOP: 19613
     },
 
     SERVER_URLS:

@@ -1,6 +1,6 @@
 
-import Command from '../Command';
-import ArgumentProcessor from '../ArgumentProcessor';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Command from '../interfaces/Command';
 
 const information = `
 Jitar is a JavaScript Distributed Runtime created and maintained by Masking Technology.

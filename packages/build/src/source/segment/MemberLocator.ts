@@ -8,8 +8,8 @@ import CircularExport from './errors/CircularExport';
 import MissingModuleExport from './errors/MissingModuleExport';
 import ModuleNotFound from './errors/ModuleNotFound';
 
-import ExportInfo from './types/ExportInfo';
-import ImportInfo from './types/ImportInfo';
+import type ExportInfo from './types/ExportInfo';
+import type ImportInfo from './types/ImportInfo';
 
 type TraceEntry = { filename: string, importKey: string };
 type Trace = TraceEntry[];

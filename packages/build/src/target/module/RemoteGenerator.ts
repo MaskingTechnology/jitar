@@ -1,5 +1,5 @@
 
-import { ESModule, ESBindingProperty, ESBlock, ESExport, ESExportSpecifier, ESFunction, ESStatement, type ESBindingElement, type ESBindingPattern } from '@jitar/analysis';
+import { ESModule, ESBindingProperty, ESBlock, ESExport, ESExportSpecifier, ESFunction, type ESStatement, type ESBindingElement, type ESBindingPattern } from '@jitar/analysis';
 import { AccessLevels } from '@jitar/execution';
 
 import type { SegmentImplementation as Implementation, Module, Segment } from '../../source';

@@ -1,6 +1,6 @@
 
-import ArgumentProcessor from '../ArgumentProcessor';
-import Command from '../Command';
+import type ArgumentProcessor from '../ArgumentProcessor';
+import type Command from '../interfaces/Command';
 
 const LABEL_PADDING = 3;
 
@@ -76,7 +76,7 @@ export default class ShowHelp implements Command
         {
             const key = option.key.padEnd(paddingSize, ' ');
             const description = option.description;
-            const defaultValue = option.defaultValue ? `default: ${option.defaultValue}` : 'no default value';
+            const defaultValue = option.defaultValue !== undefined ? `default: ${option.defaultValue}` : 'no default value';
             const required = option.required ? 'required' : `optional - ${defaultValue}`;
 
             console.log(`  ${key} ${description} (${required})`);

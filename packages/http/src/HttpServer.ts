@@ -28,7 +28,7 @@ const FALLBACK_ERROR_MESSAGE = 'Server error';
 export default class HttpServer
 {
     readonly #server: JitarServer;
-    readonly #port: string;
+    readonly #port: number;
     readonly #app: Express;
     readonly #proxied: boolean;
     readonly #fileCacheControl: string;

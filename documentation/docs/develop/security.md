@@ -42,7 +42,7 @@ The first endpoint is for requesting [assets](./assets). By default all files ar
 
 ```json
 {
-    "url": "http://repository.example.com:3000",
+    "http": { "host": "repository.example.com", "port": 3000 },
     "repository":
     {
         "assets": ["*.html", "*.js", "*.css", "assets/**/*"]

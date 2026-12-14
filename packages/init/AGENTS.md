@@ -36,16 +36,15 @@ templates/                ← Bundled project templates (backend, react, vue)
 
 #### InitManager
 
-The `InitManager` class has two private fields:
+The `InitManager` class has one private field:
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `#templateRootPath` | `string` | Resolved path to the `templates/` directory relative to the module. |
-| `#projectRootPath` | `string` | Resolved absolute path where the new project will be created (defaults to `./`). |
 
-**Constructor**: Accepts an optional `rootPath` string (defaults to `'./'`). Resolves the template root path and project root path.
+**Constructor**: Takes no arguments. Resolves the template root path.
 
-**`init(projectName: string, templateName: string): Promise<void>`**: The single public method. Validates both names, verifies the template exists as a directory, then copies the template folder to the project root.
+**`init(projectName: string, templateName: string, rootPath = './'): Promise<void>`**: The single public method. Validates both names, verifies the template exists as a directory, then copies the template folder to `<rootPath>/<projectName>` (`rootPath` resolved against the working directory).
 
 #### Error Classes
 
@@ -87,13 +86,13 @@ Templates are validated by checking if the requested template name corresponds t
 
 ## Consumed By
 
-The CLI package imports and uses `InitManager`:
+The CLI package imports and uses `InitManager`. It receives one instance in the constructor of its `InitApp` command, which is why the location is an argument of `init` instead of the constructor:
 
 ```typescript
 import { InitManager } from '@jitar/init';
 
-const initManager = new InitManager(rootPath);
-await initManager.init(projectName, templateName);
+const initManager = new InitManager();
+await initManager.init(projectName, templateName, rootPath);
 ```
 
 The CLI `InitApp` command passes three CLI arguments:

@@ -1,5 +1,5 @@
 
-import { ESModule, ESFunction, ESBindingIdentifier, ESBindingProperty, ESImport, ESImportSpecifier, ESVariable, ESExport, ESExportSpecifier, ESExpression, type ESBindingElement, type ESBindingPattern, type ESObjectBindingPattern } from '@jitar/analysis';
+import { ESModule, type ESFunction, ESBindingIdentifier, ESBindingProperty, ESImport, ESImportSpecifier, ESVariable, ESExport, ESExportSpecifier, ESExpression, type ESBindingElement, type ESBindingPattern, type ESObjectBindingPattern } from '@jitar/analysis';
 import { VersionParser } from '@jitar/execution';
 
 import type { Segment, SegmentMember } from '../../source';

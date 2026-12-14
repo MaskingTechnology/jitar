@@ -1,5 +1,5 @@
 
-import ImportProperties from './ImportProperties';
+import type ImportProperties from './ImportProperties';
 
 type Imports = Record<string, ImportProperties>;
 

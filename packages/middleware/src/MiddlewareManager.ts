@@ -1,5 +1,5 @@
 
-import { Request, Response, StatusCodes } from '@jitar/execution';
+import { type Request, Response, StatusCodes } from '@jitar/execution';
 import type { ModuleImporter } from '@jitar/sourcing';
 
 import States from './definitions/States';

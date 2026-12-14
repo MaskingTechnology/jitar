@@ -18,7 +18,7 @@ const runtimeOutput: RuntimeConfiguration =
     meta: { root, configFile: FILENAMES.RUNTIME }
 };
 
-const serviceInput = { url: 'http://localhost:3000', worker: { segments: ['default'] } };
+const serviceInput = { http: { host: 'localhost', port: 3000 }, worker: { segments: ['default'] } };
 
 const serviceOutput: ServiceConfiguration =
 {

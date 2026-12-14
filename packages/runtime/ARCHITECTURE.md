@@ -43,7 +43,7 @@ flowchart LR
     RUNTIME --> SV & EX & MW & SO & OT
 ```
 
-- **`@jitar/cli`** builds a `Server` with `ServerBuilder` (local sourcing + `HttpRemoteBuilder`) and hands it to `HttpServer`.
+- **`@jitar/cli`** builds a `Server` with `ServerBuilder` (an `HttpRemoteBuilder` in the constructor, a local sourcing manager for the runtime target in `build`) and hands it to `HttpServer`. It also builds the service URL from the `http` host and port and passes it to `build`, because the address of a service is transport knowledge.
 - **`@jitar/http`** calls the `Server` operations and turns `ServerResponse` objects into HTTP responses.
 - **Browser applications** build a `Client` with `ClientBuilder` (via the `jitar` package) and an `HttpRemoteBuilder`.
 - The runtime is **composition glue**: the actual work (running, providing, health, scheduling) happens in the services and managers of the dependencies.
@@ -154,7 +154,7 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    A["build(ServiceConfiguration, logLevel?)"] --> B{more than one<br/>service type?}
+    A["build(ServiceConfiguration, url, sourcingManager, logLevel?)"] --> B{more than one<br/>service type?}
     B -- yes --> E1[throw MultipleServicesConfigured]
     B -- no --> C[Logger, HealthManager, ScheduleManager]
     C --> D{service type}
