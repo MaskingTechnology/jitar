@@ -8,6 +8,7 @@ import ShowVersion from '../../../src/commands/ShowVersion';
 import StartServer from '../../../src/commands/StartServer';
 
 import DummyCommand from './DummyCommand';
+import { initManager } from './initManagers.fixture';
 
 const simpleCommand = new DummyCommand('simple', 'Command without options.');
 
@@ -25,7 +26,7 @@ export const COMMANDS =
     SHOW_HELP: new ShowHelp(helpCommands),
     SHOW_ABOUT: new ShowAbout(),
     SHOW_VERSION: new ShowVersion(),
-    INIT_APP: new InitApp(),
+    INIT_APP: new InitApp(initManager),
     BUILD_APP: new BuildApp(),
     START_SERVER: new StartServer()
 };

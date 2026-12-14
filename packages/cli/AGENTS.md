@@ -108,6 +108,8 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 - **Info-only commands** (`ShowAbout`, `ShowVersion`): `options = []`, simply print to `console`.
 - **Help command** (`ShowHelp`): Receives the `Set<Command>` in its constructor so it can introspect all commands. Supports listing all commands or showing details for a specific one.
 - **Delegating commands** (`BuildApp`, `InitApp`, `StartServer`): Extract arguments via `ArgumentProcessor`, construct the delegated package's objects, and call their methods.
+- **Injected collaborator** (`InitApp`): the constructor takes an `InitManager` (defaulting to a new one), and passes the `--location` to `init(projectName, templateName, rootPath)`. Tests pass a `MemoryInitManager` (`test/commands/fixtures/initManagers.fixture.ts`) that records the last project instead of copying a template. `BuildApp` and `StartServer` still create their collaborators themselves (ARC-01 in `REVIEW_RESULTS.md`).
+- **Init next steps**: `InitApp` prints `cd <location>/<name>` (`path.join`), because the project is created inside the `--location`, not in the current folder.
 
 ### Error Handling
 

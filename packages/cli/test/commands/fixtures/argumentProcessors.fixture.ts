@@ -14,6 +14,8 @@ export const ARGUMENT_PROCESSORS =
     HELP_COMPLEX: new ArgumentProcessor(['node', 'script', 'help', 'complex']),
     HELP_UNKNOWN: new ArgumentProcessor(['node', 'script', 'help', 'unknown']),
 
+    INIT: new ArgumentProcessor(['node', 'script', 'init', `--name=${VALUES.PROJECT_NAME}`, `--template=${VALUES.TEMPLATE_NAME}`]),
+    INIT_WITH_LOCATION: new ArgumentProcessor(['node', 'script', 'init', `--name=${VALUES.PROJECT_NAME}`, `--template=${VALUES.TEMPLATE_NAME}`, `--location=${VALUES.LOCATION}`]),
     INIT_WITHOUT_NAME: new ArgumentProcessor(['node', 'script', 'init', '--template=react']),
     INIT_WITHOUT_TEMPLATE: new ArgumentProcessor(['node', 'script', 'init', '--name=app']),
 

@@ -14,15 +14,13 @@ const NAME_REGEX = /^[a-zA-Z.\-_]+$/;
 export default class InitManager
 {
     readonly #templateRootPath: string;
-    readonly #projectRootPath: string;
 
-    constructor(rootPath: string = DEFAULT_PROJECT_ROOT_PATH)
+    constructor()
     {
         this.#templateRootPath = this.#createTemplateRootPath();
-        this.#projectRootPath = this.#createProjectRootPath(rootPath);
     }
 
-    async init(projectName: string, templateName: string): Promise<void>
+    async init(projectName: string, templateName: string, rootPath: string = DEFAULT_PROJECT_ROOT_PATH): Promise<void>
     {
         this.#validateName(projectName, 'project');
         this.#validateName(templateName, 'template');
@@ -34,7 +32,7 @@ export default class InitManager
             throw new UnknownTemplate(templateName);
         }
 
-        await this.#copyTemplate(projectName, templateName);
+        await this.#copyTemplate(projectName, templateName, rootPath);
     }
 
     #createTemplateRootPath(): string
@@ -42,11 +40,6 @@ export default class InitManager
         const runtimePath = path.dirname(fileURLToPath(import.meta.url));
 
         return path.join(runtimePath, TEMPLATES_LOCATION);
-    }
-
-    #createProjectRootPath(rootPath: string): string
-    {
-        return path.resolve(rootPath);
     }
 
     #validateName(name: string, type: string): void
@@ -73,10 +66,10 @@ export default class InitManager
         }
     }
 
-    #copyTemplate(projectName: string, templateName: string): Promise<void>
+    #copyTemplate(projectName: string, templateName: string, rootPath: string): Promise<void>
     {
         const templateLocation = path.join(this.#templateRootPath, templateName);
-        const projectLocation = path.join(this.#projectRootPath, projectName);
+        const projectLocation = path.join(path.resolve(rootPath), projectName);
 
         return fsp.cp(templateLocation, projectLocation, { recursive: true, force: true });
     }
