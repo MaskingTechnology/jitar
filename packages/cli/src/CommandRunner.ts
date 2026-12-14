@@ -26,7 +26,7 @@ export default class CommandRunner
         this.#commands.add(new StartServer());
     }
 
-    run(name: string, args: ArgumentManager): Promise<void>
+    async run(name: string, args: ArgumentManager): Promise<void>
     {
         for (const command of this.#commands)
         {

@@ -13,7 +13,7 @@ export default class Cli
         this.#commandRunner = new CommandRunner();
     }
 
-    start(): Promise<void>
+    async start(): Promise<void>
     {
         const commandName = this.#argumentProcessor.getCommand() ?? 'help';
 

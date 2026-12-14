@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Cli from '../src/Cli';
+import CommandNotFound from '../src/errors/CommandNotFound';
 
 import { ARGUMENTS, memoryConsole, OUTPUTS } from './fixtures';
 
@@ -45,6 +46,16 @@ describe('Cli', () =>
             await cli.start();
 
             expect(memoryConsole.messages).toEqual(OUTPUTS.COMMAND_LIST);
+        });
+
+        it('should reject when the command does not exist', async () =>
+        {
+            process.argv = ARGUMENTS.UNKNOWN;
+            const cli = new Cli();
+
+            const promise = cli.start();
+
+            await expect(promise).rejects.toEqual(new CommandNotFound('unknown'));
         });
     });
 });

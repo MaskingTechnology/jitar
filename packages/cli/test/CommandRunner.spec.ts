@@ -42,11 +42,11 @@ describe('CommandRunner', () =>
             expect(memoryConsole.messages).toEqual(OUTPUTS.BUILD_DETAILS);
         });
 
-        it('should throw when the command does not exist', () =>
+        it('should reject when the command does not exist', async () =>
         {
-            const run = () => commandRunner.run('unknown', ARGUMENT_PROCESSORS.NO_COMMAND);
+            const promise = commandRunner.run('unknown', ARGUMENT_PROCESSORS.NO_COMMAND);
 
-            expect(run).toThrow(new CommandNotFound('unknown'));
+            await expect(promise).rejects.toEqual(new CommandNotFound('unknown'));
         });
     });
 });
