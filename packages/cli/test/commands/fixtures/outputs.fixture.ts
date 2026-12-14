@@ -26,6 +26,7 @@ const complexDetails =
     '  --required    Required option (required)',
     '  --optional    Optional option (optional - no default value)',
     '  --default     Option with default (optional - default: value)',
+    '  --falsy       Option with falsy default (optional - default: 0)',
     ''
 ];
 

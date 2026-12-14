@@ -42,7 +42,7 @@ describe('commands/ShowHelp', () =>
             expect(memoryConsole.messages).toEqual(OUTPUTS.SIMPLE_DETAILS);
         });
 
-        it('should show the details of a command with required, optional and default options', async () =>
+        it('should show the details of a command with required, optional, default and falsy default options', async () =>
         {
             await showHelp.execute(ARGUMENT_PROCESSORS.HELP_COMPLEX);
 
