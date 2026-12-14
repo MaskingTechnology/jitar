@@ -61,18 +61,18 @@ export default class ServerBuilder
         }
     }
 
-    #buildLocalProxy(configuration: ServiceConfiguration, url: string, sourcingManager: SourcingManager, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    async #buildLocalProxy(configuration: ServiceConfiguration, url: string, sourcingManager: SourcingManager, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
     {
         if (configuration.gateway !== undefined) return this.#buildGatewayProxy(url, configuration.gateway, healthManager, scheduleManager);
         if (configuration.worker !== undefined) return this.#buildWorkerProxy(url, configuration.worker, sourcingManager, healthManager, scheduleManager);
-        if (configuration.repository !== undefined) return this.#buildRepositoryProxy(url, configuration.repository, sourcingManager, healthManager);
+        if (configuration.repository !== undefined) return await this.#buildRepositoryProxy(url, configuration.repository, sourcingManager, healthManager);
         if (configuration.proxy !== undefined) return this.#buildRemoteProxy(url, configuration.proxy);
-        if (configuration.standalone !== undefined) return this.#buildStandaloneProxy(url, configuration.standalone, sourcingManager, healthManager, scheduleManager);
+        if (configuration.standalone !== undefined) return await this.#buildStandaloneProxy(url, configuration.standalone, sourcingManager, healthManager, scheduleManager);
 
         throw new NoServiceConfigured();
     }
 
-    async #buildGatewayProxy(url: string, configuration: GatewayConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    #buildGatewayProxy(url: string, configuration: GatewayConfiguration, healthManager: HealthManager, scheduleManager: ScheduleManager): LocalProxy
     {
         const provider = new DummyProvider();
         const runner = this.#buildLocalGateway(url, configuration, healthManager, scheduleManager);
@@ -80,7 +80,7 @@ export default class ServerBuilder
         return new LocalProxy({ url, provider, runner });
     }
 
-    async #buildWorkerProxy(url: string, configuration: WorkerConfiguration, sourcingManager: SourcingManager, healthManager: HealthManager, scheduleManager: ScheduleManager): Promise<LocalProxy>
+    #buildWorkerProxy(url: string, configuration: WorkerConfiguration, sourcingManager: SourcingManager, healthManager: HealthManager, scheduleManager: ScheduleManager): LocalProxy
     {
         const provider = new DummyProvider();
         const runner = this.#buildLocalWorker(url, configuration, sourcingManager, healthManager, scheduleManager);
@@ -144,7 +144,7 @@ export default class ServerBuilder
         return new RemoteRepository({ url, remote });
     }
 
-    async #buildRemoteProxy(url: string, configuration: ProxyConfiguration): Promise<LocalProxy>
+    #buildRemoteProxy(url: string, configuration: ProxyConfiguration): LocalProxy
     {
         const provider = this.#buildRemoteRepository(configuration.repository);
         const runner = this.#buildRemoteGateway(configuration.gateway);

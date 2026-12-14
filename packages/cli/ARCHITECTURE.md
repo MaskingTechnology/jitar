@@ -110,7 +110,7 @@ classDiagram
         <<type>>
         key: string
         required: boolean
-        defaultValue?: unknown
+        defaultValue?: string
         description: string
     }
     class ArgumentProcessor {

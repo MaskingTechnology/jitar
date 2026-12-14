@@ -10,11 +10,11 @@ export default class OptionValidator
 {
     validate(command: Command, args: ArgumentProcessor): void
     {
-        const declaredKeys = command.options.map(option => option.key);
+        const declaredKeys = new Set(command.options.map(option => option.key));
 
         for (const key of args.getOptionKeys())
         {
-            if (declaredKeys.includes(key) === false)
+            if (declaredKeys.has(key) === false)
             {
                 throw new UnknownOption(command.name, key);
             }
