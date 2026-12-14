@@ -22,7 +22,7 @@ The single exported entry point is `Cli`, which takes the Jitar version number a
 | `@jitar/configuration` | `LocalConfigurationManager`, `RuntimeConfiguration`, `ServiceConfiguration` — loaded by `build` and `start` commands |
 | `@jitar/http` | `HttpServerBuilder`, `HttpServer`, `HttpRemoteBuilder`, `HttpConfiguration` — used by the `start` command |
 | `@jitar/init` | `InitManager` — invoked by the `init` command |
-| `@jitar/logging` | `LogLevel`, `LogLevelParser` — parsed by `build` and `start` commands |
+| `@jitar/logging` | `LogLevel`, `LogLevelParser` — parsed by `build` and `start` commands; `Logger` — reports a failing stop in the `start` command |
 | `@jitar/runtime` | `ServerBuilder` — used by the `start` command |
 | `@jitar/sourcing` | `LocalSourcingManager` — used by the `start` command |
 
@@ -117,12 +117,12 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
   | `CommandRunner` | `versionNumber`, passed to `ShowVersion` (the commands themselves are created here, see Command routing) | — |
   | `InitApp` | `initManager` | `init(projectName, templateName, rootPath)` |
   | `BuildApp` | `configurationManager`, `buildManager` | `build(configuration, logLevel)` |
-  | `StartServer` | `configurationManager`, `serverBuilder` (with an `HttpRemoteBuilder`), `httpServerBuilder` | `serverBuilder.build(configuration, url, sourcingManager, logLevel)`, `httpServerBuilder.build(server, configuration)` |
+  | `StartServer` | `configurationManager`, `serverBuilder` (with an `HttpRemoteBuilder`), `httpServerBuilder`, `logger` (reports a failing stop) | `serverBuilder.build(configuration, url, sourcingManager, logLevel)`, `httpServerBuilder.build(server, configuration)` |
 
   - A collaborator is created once, before the configuration is read, so whatever depends on the configuration is a method argument, not a constructor argument (`BuildManager`, `ServerBuilder`). Keep it that way when adding a collaborator.
   - `StartServer` still creates the `LocalSourcingManager` itself, because it needs the runtime `target`; it is a plain value passed to the server builder.
   - The configuration manager is typed as `LocalConfigurationManager`, because `@jitar/configuration` does not export its `ConfigurationManager` base.
-  - Test doubles live in `test/commands/fixtures/`: `MemoryInitManager`, `MemoryConfigurationManager` (returns fixed configurations, by service file name), `MemoryBuildManager`, `MemoryServerBuilder` and `MemoryHttpServerBuilder` (creates a `MemoryHttpServer` that never listens). Each records what it got.
+  - Test doubles live in `test/commands/fixtures/`: `MemoryInitManager`, `MemoryConfigurationManager` (returns fixed configurations, by service file name), `MemoryBuildManager`, `MemoryServerBuilder` and `MemoryHttpServerBuilder` (creates a `MemoryHttpServer` that never listens, and fails to stop when the builder got a stop error). Each records what it got. A `Logger` with a `MemoryWriter` from `@jitar/logging` (`loggers.fixture.ts`) keeps what a command logs.
 - **Init next steps**: `InitApp` prints `cd <location>/<name>` (`path.join`), because the project is created inside the `--location`, not in the current folder.
 
 ### Error Handling
@@ -148,12 +148,12 @@ Follow the repository-wide [CODING_STANDARDS.md](../../CODING_STANDARDS.md). Add
 
 ## Testing
 
-- Tests use **Vitest** (configured in `vitest.config.ts` with `v8` coverage provider).
+- Tests use **Vitest** (configured in `vitest.config.ts` with the `v8` coverage provider; coverage includes only `src/**/*.ts`, so fixtures are not counted).
 - Run tests: `npm run test`
 - Run with coverage: `npm run test-coverage`
 - Test file convention: `<name>.spec.ts` placed in `test/` directory.
 - Fixtures live in `test/fixtures/` and are re-exported via `test/fixtures/index.ts`.
-- `StartServer` tests take a `signalListeners` snapshot before each test and restore it after, so the shutdown listeners the command adds are called directly and never handle a real signal of the test process. A second shutdown signal exits the process, so it is not tested.
+- `StartServer` tests take a `signalListeners` snapshot before each test and restore it after, so the shutdown listeners the command adds are called directly and never handle a real signal of the test process. They also restore `process.exitCode`, which a failing stop sets to 1. A second shutdown signal exits the process, so it is not tested.
 
 ## Build
 

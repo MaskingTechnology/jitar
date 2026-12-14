@@ -7,6 +7,7 @@ export * from './configurations.fixture';
 export * from './console.fixture';
 export * from './httpServerBuilders.fixture';
 export * from './initManagers.fixture';
+export * from './loggers.fixture';
 export * from './outputs.fixture';
 export * from './serverBuilders.fixture';
 export * from './signalListeners.fixture';

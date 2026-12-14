@@ -10,8 +10,9 @@ import StartServer from '../../../src/commands/StartServer';
 import { buildManager } from './buildManagers.fixture';
 import { configurationManager } from './configurationManagers.fixture';
 import DummyCommand from './DummyCommand';
-import { httpServerBuilder } from './httpServerBuilders.fixture';
+import { failingStopHttpServerBuilder, httpServerBuilder } from './httpServerBuilders.fixture';
 import { initManager } from './initManagers.fixture';
+import { logger } from './loggers.fixture';
 import { serverBuilder } from './serverBuilders.fixture';
 import { VALUES } from './values.fixture';
 
@@ -35,6 +36,7 @@ export const COMMANDS =
     INIT_APP: new InitApp(initManager),
     BUILD_APP: new BuildApp(configurationManager, buildManager),
     START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder),
-    // Remembers that it is shutting down, so the shutdown is tested on its own instance
-    STOPPABLE_START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder)
+    // A command remembers that it is shutting down, so every shutdown test has its own instance
+    STOPPABLE_START_SERVER: new StartServer(configurationManager, serverBuilder, httpServerBuilder),
+    FAILING_STOP_START_SERVER: new StartServer(configurationManager, serverBuilder, failingStopHttpServerBuilder, logger)
 };

@@ -15,5 +15,6 @@ export const VALUES =
     DEFAULT_SERVICE_URL: 'http://localhost:3000',
     TARGET_PATH: './dist',
     VERSION_NUMBER: '1.2.3',
-    VERSION_OUTPUT: 'v1.2.3'
+    VERSION_OUTPUT: 'v1.2.3',
+    STOP_FAILED: 'Stopping failed'
 };

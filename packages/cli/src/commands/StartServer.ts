@@ -40,19 +40,20 @@ export default class StartServer implements Command
     readonly #configurationManager: LocalConfigurationManager;
     readonly #serverBuilder: ServerBuilder;
     readonly #httpServerBuilder: HttpServerBuilder;
+    readonly #logger: Logger;
 
     #isShuttingDown = false;
-
-    readonly #logger = new Logger();
 
     constructor(
         configurationManager: LocalConfigurationManager = new LocalConfigurationManager(),
         serverBuilder: ServerBuilder = new ServerBuilder(new HttpRemoteBuilder()),
-        httpServerBuilder: HttpServerBuilder = new HttpServerBuilder())
+        httpServerBuilder: HttpServerBuilder = new HttpServerBuilder(),
+        logger: Logger = new Logger())
     {
         this.#configurationManager = configurationManager;
         this.#serverBuilder = serverBuilder;
         this.#httpServerBuilder = httpServerBuilder;
+        this.#logger = logger;
     }
 
     async execute(args: ArgumentProcessor): Promise<void>

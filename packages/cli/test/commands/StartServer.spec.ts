@@ -8,13 +8,16 @@ import { LocalSourcingManager } from '@jitar/sourcing';
 
 import MissingArgument from '../../src/errors/MissingArgument';
 
-import { ARGUMENT_PROCESSORS, COMMANDS, CONFIGURATIONS, configurationManager, httpServerBuilder, memoryConsole, serverBuilder, signalListeners, VALUES } from './fixtures';
+import { ARGUMENT_PROCESSORS, COMMANDS, CONFIGURATIONS, configurationManager, httpServerBuilder, logWriter, memoryConsole, serverBuilder, signalListeners, VALUES } from './fixtures';
 
 const startServer = COMMANDS.START_SERVER;
+
+const originalExitCode = process.exitCode;
 
 beforeEach(() =>
 {
     memoryConsole.clear();
+    logWriter.clear();
     signalListeners.snapshot();
 
     vi.stubGlobal('console', memoryConsole);
@@ -26,6 +29,9 @@ afterEach(() =>
 
     // The command listens for shutdown signals, which must not handle the signals of the test process
     signalListeners.restore();
+
+    // A failing stop sets the exit code, which must not fail the test process
+    process.exitCode = originalExitCode;
 });
 
 describe('commands/StartServer', () =>
@@ -104,6 +110,19 @@ describe('commands/StartServer', () =>
 
             expect(signalListeners.getAdded('SIGINT')).toHaveLength(1);
             expect(httpServerBuilder.httpServer?.stopped).toBe(true);
+        });
+
+        it('should log the error and set a failing exit code when stopping fails', async () =>
+        {
+            await COMMANDS.FAILING_STOP_START_SERVER.execute(ARGUMENT_PROCESSORS.START_HTTP_SERVICE);
+
+            const [listener] = signalListeners.getAdded('SIGTERM');
+            await listener('SIGTERM');
+
+            expect(logWriter.lastMethod).toBe('error');
+            expect(logWriter.lastMessage).toContain('[FATAL]');
+            expect(logWriter.lastMessage).toContain(VALUES.STOP_FAILED);
+            expect(process.exitCode).toBe(1);
         });
 
         it('should throw when the service argument is missing', async () =>
