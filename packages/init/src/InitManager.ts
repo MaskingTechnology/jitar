@@ -9,6 +9,12 @@ import UnknownTemplate from './errors/UnknownTemplate';
 const TEMPLATES_LOCATION = 'templates';
 const DEFAULT_PROJECT_ROOT_PATH = './';
 
+// npm leaves some files out of a package, so the templates store them under another name
+const FILE_RENAMES =
+[
+    { from: 'gitignore', to: '.gitignore' }
+];
+
 const NAME_REGEX = /^[a-zA-Z0-9.\-_]+$/;
 
 export default class InitManager
@@ -66,11 +72,26 @@ export default class InitManager
         }
     }
 
-    #copyTemplate(projectName: string, templateName: string, rootPath: string): Promise<void>
+    async #copyTemplate(projectName: string, templateName: string, rootPath: string): Promise<void>
     {
         const templateLocation = path.join(this.#templateRootPath, templateName);
         const projectLocation = path.join(path.resolve(rootPath), projectName);
 
-        return fsp.cp(templateLocation, projectLocation, { recursive: true, force: true });
+        await fsp.cp(templateLocation, projectLocation, { recursive: true, force: true });
+
+        await this.#renameFiles(templateLocation, projectLocation);
+    }
+
+    async #renameFiles(templateLocation: string, projectLocation: string): Promise<void>
+    {
+        const templateFilenames = await fsp.readdir(templateLocation);
+        const fileRenames = FILE_RENAMES.filter(({ from }) => templateFilenames.includes(from));
+
+        await Promise.all(fileRenames.map(({ from, to }) => this.#renameFile(projectLocation, from, to)));
+    }
+
+    #renameFile(location: string, from: string, to: string): Promise<void>
+    {
+        return fsp.rename(path.join(location, from), path.join(location, to));
     }
 }

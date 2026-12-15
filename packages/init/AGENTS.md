@@ -61,7 +61,8 @@ Both extend `Error` directly. They follow the standard error class pattern: Pasc
 - **Name validation**: Both project and template names are validated against `/^[a-zA-Z0-9.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
 - **Template verification**: The template name is verified by checking if a directory exists at `templates/<templateName>`. If not, `UnknownTemplate` is thrown.
 - **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true, force: true }` to copy the template directory, overwriting existing files.
-- **No templating engine**: Templates are copied as-is. No variable substitution or file processing is performed.
+- **Renamed files**: npm leaves some files, such as `.gitignore`, out of a package. Templates therefore store them under another name (`gitignore`), and `init` renames them after copying. The names are listed in `FILE_RENAMES` in `InitManager.ts`. Only files in the root of a template are renamed, and files that a template doesn't have are skipped.
+- **No templating engine**: Apart from the renamed files, templates are copied as-is. No variable substitution or file processing is performed.
 
 ## Coding Conventions
 
