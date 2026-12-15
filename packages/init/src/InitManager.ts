@@ -9,7 +9,7 @@ import UnknownTemplate from './errors/UnknownTemplate';
 const TEMPLATES_LOCATION = 'templates';
 const DEFAULT_PROJECT_ROOT_PATH = './';
 
-const NAME_REGEX = /^[a-zA-Z.\-_]+$/;
+const NAME_REGEX = /^[a-zA-Z0-9.\-_]+$/;
 
 export default class InitManager
 {

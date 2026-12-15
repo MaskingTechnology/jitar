@@ -58,7 +58,7 @@ Both extend `Error` directly. They follow the standard error class pattern: Pasc
 ### Decisions
 
 - **Template resolution**: Templates are resolved relative to the module's location at runtime using `fileURLToPath(import.meta.url)`. This ensures templates are found regardless of the working directory.
-- **Name validation**: Both project and template names are validated against `/^[a-zA-Z.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
+- **Name validation**: Both project and template names are validated against `/^[a-zA-Z0-9.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
 - **Template verification**: The template name is verified by checking if a directory exists at `templates/<templateName>`. If not, `UnknownTemplate` is thrown.
 - **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true, force: true }` to copy the template directory, overwriting existing files.
 - **No templating engine**: Templates are copied as-is. No variable substitution or file processing is performed.
@@ -82,7 +82,7 @@ Three templates are bundled under `templates/`:
 | `react` | A Jitar project with a React frontend (Vite + React). |
 | `vue` | A Jitar project with a Vue frontend (Vite + Vue). |
 
-Templates are validated by checking if the requested template name corresponds to an existing directory under `templates/`. The name validation regex is `/^[a-zA-Z.\-_]+$/`. The `jitar` package copies these templates into its `dist/templates` during its build.
+Templates are validated by checking if the requested template name corresponds to an existing directory under `templates/`. The name validation regex is `/^[a-zA-Z0-9.\-_]+$/`. The `jitar` package copies these templates into its `dist/templates` during its build.
 
 ## Consumed By
 
@@ -111,11 +111,13 @@ The CLI `InitApp` command passes three CLI arguments:
 
 | Command | Script | Description |
 |---------|--------|-------------|
+| `npm run test` | `vitest run` | Run the tests |
+| `npm run test-coverage` | `vitest run --coverage` | Run the tests with a coverage report |
 | `npm run build` | `tsc -p tsconfig.json` | Compile to `./dist` |
 | `npm run lint` | `eslint` | Lint source files |
 | `npm run clean` | `shx rm -rf dist` | Remove build artifacts |
 
-The package has no `test` script (a `vitest.config.ts` exists, but there is no `test/` folder).
+The tests only cover the name and template validation. Copying a template is not tested, because the templates are not next to the module in `src/`.
 
 ## MCP Usage
 
