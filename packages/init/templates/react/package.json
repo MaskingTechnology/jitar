@@ -7,7 +7,7 @@
     "dev": "vite --config src/app/vite.config.ts",
     "build": "npm run build-domain && npm run build-app",
     "build-domain": "rimraf build dist && tsc -p src/tsconfig.json && jitar build",
-    "build-app": "vite build --config src/app/vite.config.ts",
+    "build-app": "vite build --config src/app/vite.config.ts && tsc -p src/app/tsconfig.json",
     "standalone": "jitar start --service=services/standalone.json"
   },
   "dependencies": {
