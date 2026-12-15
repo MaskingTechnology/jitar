@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import InvalidName from './errors/InvalidName';
 import UnknownTemplate from './errors/UnknownTemplate';
 
-const TEMPLATES_LOCATION = 'templates';
+// The jitar package places the templates next to its bundle, so this only exists there
+const DEFAULT_TEMPLATE_ROOT_PATH = fileURLToPath(new URL('./templates', import.meta.url));
 const DEFAULT_PROJECT_ROOT_PATH = './';
 
 // npm leaves some files out of a package, so the templates store them under another name
@@ -21,9 +22,9 @@ export default class InitManager
 {
     readonly #templateRootPath: string;
 
-    constructor()
+    constructor(templateRootPath: string = DEFAULT_TEMPLATE_ROOT_PATH)
     {
-        this.#templateRootPath = this.#createTemplateRootPath();
+        this.#templateRootPath = templateRootPath;
     }
 
     async init(projectName: string, templateName: string, rootPath: string = DEFAULT_PROJECT_ROOT_PATH): Promise<void>
@@ -39,13 +40,6 @@ export default class InitManager
         }
 
         await this.#copyTemplate(projectName, templateName, rootPath);
-    }
-
-    #createTemplateRootPath(): string
-    {
-        const runtimePath = path.dirname(fileURLToPath(import.meta.url));
-
-        return path.join(runtimePath, TEMPLATES_LOCATION);
     }
 
     #validateName(name: string, type: string): void

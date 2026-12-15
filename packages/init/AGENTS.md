@@ -40,9 +40,9 @@ The `InitManager` class has one private field:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `#templateRootPath` | `string` | Resolved path to the `templates/` directory relative to the module. |
+| `#templateRootPath` | `string` | Path to the directory that contains the templates. |
 
-**Constructor**: Takes no arguments. Resolves the template root path.
+**`constructor(templateRootPath?: string)`**: Takes the directory that contains the templates. Defaults to the `templates/` directory next to the running module.
 
 **`init(projectName: string, templateName: string, rootPath = './'): Promise<void>`**: The single public method. Validates both names, verifies the template exists as a directory, then copies the template folder to `<rootPath>/<projectName>` (`rootPath` resolved against the working directory).
 
@@ -57,7 +57,7 @@ Both extend `Error` directly. They follow the standard error class pattern: Pasc
 
 ### Decisions
 
-- **Template resolution**: Templates are resolved relative to the module's location at runtime using `fileURLToPath(import.meta.url)`. This ensures templates are found regardless of the working directory.
+- **Template resolution**: By default, templates are resolved relative to the module's location at runtime using `import.meta.url`. This ensures templates are found regardless of the working directory. The default only works in the `jitar` bundle, because the `jitar` package copies the templates next to it. Elsewhere, such as in the tests, pass the template location to the constructor.
 - **Name validation**: Both project and template names are validated against `/^[a-zA-Z0-9.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
 - **Template verification**: The template name is verified by checking if a directory exists at `templates/<templateName>`. If not, `UnknownTemplate` is thrown.
 - **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true, force: true }` to copy the template directory, overwriting existing files.
@@ -118,7 +118,7 @@ The CLI `InitApp` command passes three CLI arguments:
 | `npm run lint` | `eslint` | Lint source files |
 | `npm run clean` | `shx rm -rf dist` | Remove build artifacts |
 
-The tests only cover the name and template validation. Copying a template is not tested, because the templates are not next to the module in `src/`.
+The tests create projects from the real templates in a temporary directory, which is removed after each test.
 
 ## MCP Usage
 

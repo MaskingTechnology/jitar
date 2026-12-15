@@ -7,6 +7,8 @@ export const VALUES =
     PROJECT_NAME_WITH_SLASH: 'my/app',
     EMPTY_PROJECT_NAME: '',
 
+    TEMPLATES: ['backend', 'react', 'vue'],
+    TEMPLATE: 'backend',
     UNKNOWN_TEMPLATE: 'unknown',
     INVALID_TEMPLATE: '../unknown'
 };
