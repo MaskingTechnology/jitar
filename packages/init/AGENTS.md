@@ -51,17 +51,17 @@ The `InitManager` class has one private field:
 
 | Error Class | Constructor | Message |
 |-------------|-------------|---------|
-| `InvalidName` | `(name: string, type: string)` | `Invalid ${type} name: ${name}` |
+| `InvalidName` | `(name: string, type: string)` | `Invalid ${type} name '${name}'` |
 | `ProjectAlreadyExists` | `(location: string)` | `Project folder '${location}' already exists and is not empty` |
-| `UnknownTemplate` | `(templateName: string)` | `Unknown template: ${templateName}` |
+| `UnknownTemplate` | `(templateName: string, availableNames: string[])` | `Unknown template '${templateName}', available templates: ${availableNames.join(', ')}` |
 
 All extend `Error` directly. They follow the standard error class pattern: PascalCase class name, `export default class`, constructor calling `super(message)` with a message built from the constructor arguments.
 
 ### Decisions
 
 - **Template resolution**: By default, templates are resolved relative to the module's location at runtime using `import.meta.url`. This ensures templates are found regardless of the working directory. The default only works in the `jitar` bundle, because the `jitar` package copies the templates next to it. Elsewhere, such as in the tests, pass the template location to the constructor.
-- **Name validation**: Both project and template names are validated against `/^[a-zA-Z0-9.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
-- **Template verification**: The template name is verified by checking if a directory exists at `templates/<templateName>`. If not, `UnknownTemplate` is thrown.
+- **Name validation**: Both project and template names are validated against `/^(?!\.+$)[a-zA-Z0-9.\-_]+$/` before any file operations. Names with only dots are refused, because they point to another folder. The project name `.` is the exception: it creates the project in the root location itself. Invalid names throw `InvalidName`.
+- **Template verification**: The template name must equal the name of a directory in `templates/`. If not, `UnknownTemplate` is thrown, which lists the available templates. A missing `templates/` directory gives the original file system error, so it doesn't look like a typing mistake.
 - **Existing projects**: `init` never overwrites files. If the project folder exists and is not empty (hidden files count), `ProjectAlreadyExists` is thrown before anything is copied. A new or empty folder is accepted.
 - **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true }` to copy the template directory.
 - **Renamed files**: npm leaves some files, such as `.gitignore`, out of a package. Templates therefore store them under another name (`gitignore`), and `init` renames them after copying. The names are listed in `FILE_RENAMES` in `InitManager.ts`. Only files in the root of a template are renamed, and files that a template doesn't have are skipped.
@@ -87,7 +87,7 @@ Three templates are bundled under `templates/`:
 | `react` | A Jitar project with a React frontend (Vite + React). |
 | `vue` | A Jitar project with a Vue frontend (Vite + Vue). |
 
-Templates are validated by checking if the requested template name corresponds to an existing directory under `templates/`. The name validation regex is `/^[a-zA-Z0-9.\-_]+$/`. The `jitar` package copies these templates into its `dist/templates` during its build.
+Templates are validated by checking if the requested template name corresponds to an existing directory under `templates/`. The name validation regex is `/^(?!\.+$)[a-zA-Z0-9.\-_]+$/`. The `jitar` package copies these templates into its `dist/templates` during its build.
 
 ## Consumed By
 

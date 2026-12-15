@@ -10,6 +10,7 @@ import UnknownTemplate from '../src/errors/UnknownTemplate';
 import { INIT_MANAGERS, testDirectory, VALUES } from './fixtures';
 
 const initManager = INIT_MANAGERS.GENERAL;
+const missingTemplatesManager = INIT_MANAGERS.MISSING_TEMPLATES;
 
 beforeEach(() =>
 {
@@ -58,6 +59,20 @@ describe('InitManager', () =>
             expect(testDirectory.has('2nd-app2/package.json')).toBeTruthy();
         });
 
+        it('should accept a project name that starts with a dot', async () =>
+        {
+            await initManager.init(VALUES.HIDDEN_PROJECT_NAME, VALUES.TEMPLATE, testDirectory.path);
+
+            expect(testDirectory.has('.demo/package.json')).toBeTruthy();
+        });
+
+        it('should create a project in the root location when the project name is the current folder', async () =>
+        {
+            await initManager.init(VALUES.CURRENT_FOLDER, VALUES.TEMPLATE, testDirectory.path);
+
+            expect(testDirectory.has('package.json')).toBeTruthy();
+        });
+
         it('should create a project in an existing empty folder', async () =>
         {
             testDirectory.addFolder(VALUES.PROJECT_NAME);
@@ -102,6 +117,20 @@ describe('InitManager', () =>
             await expect(promise).rejects.toStrictEqual(new InvalidName(VALUES.EMPTY_PROJECT_NAME, 'project'));
         });
 
+        it('should throw an error when the project name is the parent folder', async () =>
+        {
+            const promise = initManager.init(VALUES.PARENT_FOLDER, VALUES.TEMPLATE, testDirectory.path);
+
+            await expect(promise).rejects.toStrictEqual(new InvalidName(VALUES.PARENT_FOLDER, 'project'));
+        });
+
+        it.each([VALUES.CURRENT_FOLDER, VALUES.PARENT_FOLDER])('should throw an error when the template name is %s', async templateName =>
+        {
+            const promise = initManager.init(VALUES.PROJECT_NAME, templateName, testDirectory.path);
+
+            await expect(promise).rejects.toStrictEqual(new InvalidName(templateName, 'template'));
+        });
+
         it('should throw an error when the template name is invalid', async () =>
         {
             const promise = initManager.init(VALUES.PROJECT_NAME, VALUES.INVALID_TEMPLATE, testDirectory.path);
@@ -109,11 +138,18 @@ describe('InitManager', () =>
             await expect(promise).rejects.toStrictEqual(new InvalidName(VALUES.INVALID_TEMPLATE, 'template'));
         });
 
-        it('should throw an error when the template does not exist', async () =>
+        it('should throw the file system error when the template folder is missing', async () =>
+        {
+            const promise = missingTemplatesManager.init(VALUES.PROJECT_NAME, VALUES.TEMPLATE, testDirectory.path);
+
+            await expect(promise).rejects.toMatchObject({ code: 'ENOENT' });
+        });
+
+        it('should throw an error with the available templates when the template does not exist', async () =>
         {
             const promise = initManager.init(VALUES.PROJECT_NAME, VALUES.UNKNOWN_TEMPLATE, testDirectory.path);
 
-            await expect(promise).rejects.toStrictEqual(new UnknownTemplate(VALUES.UNKNOWN_TEMPLATE));
+            await expect(promise).rejects.toStrictEqual(new UnknownTemplate(VALUES.UNKNOWN_TEMPLATE, VALUES.TEMPLATES));
         });
     });
 });

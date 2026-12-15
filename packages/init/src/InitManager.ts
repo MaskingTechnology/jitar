@@ -17,7 +17,10 @@ const FILE_RENAMES =
     { from: 'gitignore', to: '.gitignore' }
 ];
 
-const NAME_REGEX = /^[a-zA-Z0-9.\-_]+$/;
+const CURRENT_FOLDER = '.';
+
+// Names with only dots are refused, because they point to another folder
+const NAME_REGEX = /^(?!\.+$)[a-zA-Z0-9.\-_]+$/;
 
 export default class InitManager
 {
@@ -30,14 +33,19 @@ export default class InitManager
 
     async init(projectName: string, templateName: string, rootPath: string = DEFAULT_PROJECT_ROOT_PATH): Promise<void>
     {
-        this.#validateName(projectName, 'project');
+        // Allows creating a project in the root location itself
+        if (projectName !== CURRENT_FOLDER)
+        {
+            this.#validateName(projectName, 'project');
+        }
+
         this.#validateName(templateName, 'template');
 
-        const templateVerified = await this.#verifyTemplateName(templateName);
+        const templateNames = await this.#getTemplateNames();
 
-        if (templateVerified === false)
+        if (templateNames.includes(templateName) === false)
         {
-            throw new UnknownTemplate(templateName);
+            throw new UnknownTemplate(templateName, templateNames);
         }
 
         const projectLocation = path.join(path.resolve(rootPath), projectName);
@@ -59,20 +67,14 @@ export default class InitManager
         }
     }
 
-    async #verifyTemplateName(templateName: string): Promise<boolean>
+    async #getTemplateNames(): Promise<string[]>
     {
-        try
-        {
-            const location = path.join(this.#templateRootPath, templateName);
+        const entries = await fsp.readdir(this.#templateRootPath, { withFileTypes: true });
 
-            const stat = await fsp.stat(location);
-
-            return stat.isDirectory();
-        }
-        catch
-        {
-            return false;
-        }
+        return entries
+            .filter(entry => entry.isDirectory())
+            .map(entry => entry.name)
+            .sort();
     }
 
     async #hasFiles(location: string): Promise<boolean>
