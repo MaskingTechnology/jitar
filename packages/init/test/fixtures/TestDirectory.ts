@@ -1,5 +1,5 @@
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -30,6 +30,21 @@ export class TestDirectory
         process.chdir(this.#originalPath);
 
         rmSync(this.#path, { recursive: true });
+    }
+
+    addFolder(name: string): void
+    {
+        mkdirSync(path.join(this.#path, name));
+    }
+
+    addFile(filename: string, content: string): void
+    {
+        writeFileSync(path.join(this.#path, filename), content);
+    }
+
+    list(name: string): string[]
+    {
+        return readdirSync(path.join(this.#path, name));
     }
 
     has(filename: string): boolean

@@ -1,7 +1,10 @@
 
+import path from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import InvalidName from '../src/errors/InvalidName';
+import ProjectAlreadyExists from '../src/errors/ProjectAlreadyExists';
 import UnknownTemplate from '../src/errors/UnknownTemplate';
 
 import { INIT_MANAGERS, testDirectory, VALUES } from './fixtures';
@@ -53,6 +56,29 @@ describe('InitManager', () =>
             await initManager.init(VALUES.PROJECT_NAME_WITH_DIGITS, VALUES.TEMPLATE, testDirectory.path);
 
             expect(testDirectory.has('2nd-app2/package.json')).toBeTruthy();
+        });
+
+        it('should create a project in an existing empty folder', async () =>
+        {
+            testDirectory.addFolder(VALUES.PROJECT_NAME);
+
+            await initManager.init(VALUES.PROJECT_NAME, VALUES.TEMPLATE, testDirectory.path);
+
+            expect(testDirectory.has('my-app/package.json')).toBeTruthy();
+        });
+
+        it('should throw an error and keep the files when the project folder is not empty', async () =>
+        {
+            testDirectory.addFolder(VALUES.PROJECT_NAME);
+            testDirectory.addFile('my-app/package.json', VALUES.FILE_CONTENT);
+
+            const promise = initManager.init(VALUES.PROJECT_NAME, VALUES.TEMPLATE, testDirectory.path);
+
+            const projectLocation = path.join(testDirectory.path, VALUES.PROJECT_NAME);
+
+            await expect(promise).rejects.toStrictEqual(new ProjectAlreadyExists(projectLocation));
+            expect(testDirectory.list('my-app')).toEqual(['package.json']);
+            expect(testDirectory.read('my-app/package.json')).toBe(VALUES.FILE_CONTENT);
         });
 
         it('should throw an error when the project name contains a space', async () =>

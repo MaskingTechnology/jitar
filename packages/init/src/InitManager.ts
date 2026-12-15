@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import InvalidName from './errors/InvalidName';
+import ProjectAlreadyExists from './errors/ProjectAlreadyExists';
 import UnknownTemplate from './errors/UnknownTemplate';
 
 // The jitar package places the templates next to its bundle, so this only exists there
@@ -39,7 +40,15 @@ export default class InitManager
             throw new UnknownTemplate(templateName);
         }
 
-        await this.#copyTemplate(projectName, templateName, rootPath);
+        const projectLocation = path.join(path.resolve(rootPath), projectName);
+        const projectExists = await this.#hasFiles(projectLocation);
+
+        if (projectExists === true)
+        {
+            throw new ProjectAlreadyExists(projectLocation);
+        }
+
+        await this.#copyTemplate(templateName, projectLocation);
     }
 
     #validateName(name: string, type: string): void
@@ -66,12 +75,30 @@ export default class InitManager
         }
     }
 
-    async #copyTemplate(projectName: string, templateName: string, rootPath: string): Promise<void>
+    async #hasFiles(location: string): Promise<boolean>
+    {
+        try
+        {
+            const filenames = await fsp.readdir(location);
+
+            return filenames.length > 0;
+        }
+        catch (error: unknown)
+        {
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+            {
+                return false;
+            }
+
+            throw error;
+        }
+    }
+
+    async #copyTemplate(templateName: string, projectLocation: string): Promise<void>
     {
         const templateLocation = path.join(this.#templateRootPath, templateName);
-        const projectLocation = path.join(path.resolve(rootPath), projectName);
 
-        await fsp.cp(templateLocation, projectLocation, { recursive: true, force: true });
+        await fsp.cp(templateLocation, projectLocation, { recursive: true });
 
         await this.#renameFiles(templateLocation, projectLocation);
     }

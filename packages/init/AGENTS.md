@@ -26,6 +26,7 @@ src/
 ├── index.ts              ← Re-exports InitManager
 └── errors/
     ├── InvalidName.ts    ← Thrown when a project or template name fails validation
+    ├── ProjectAlreadyExists.ts ← Thrown when the project folder exists and is not empty
     └── UnknownTemplate.ts ← Thrown when the requested template does not exist
 templates/                ← Bundled project templates (backend, react, vue)
 ```
@@ -44,23 +45,25 @@ The `InitManager` class has one private field:
 
 **`constructor(templateRootPath?: string)`**: Takes the directory that contains the templates. Defaults to the `templates/` directory next to the running module.
 
-**`init(projectName: string, templateName: string, rootPath = './'): Promise<void>`**: The single public method. Validates both names, verifies the template exists as a directory, then copies the template folder to `<rootPath>/<projectName>` (`rootPath` resolved against the working directory).
+**`init(projectName: string, templateName: string, rootPath = './'): Promise<void>`**: The single public method. Validates both names, verifies the template exists as a directory and the project folder has no files, then copies the template folder to `<rootPath>/<projectName>` (`rootPath` resolved against the working directory).
 
 #### Error Classes
 
 | Error Class | Constructor | Message |
 |-------------|-------------|---------|
 | `InvalidName` | `(name: string, type: string)` | `Invalid ${type} name: ${name}` |
+| `ProjectAlreadyExists` | `(location: string)` | `Project folder '${location}' already exists and is not empty` |
 | `UnknownTemplate` | `(templateName: string)` | `Unknown template: ${templateName}` |
 
-Both extend `Error` directly. They follow the standard error class pattern: PascalCase class name, `export default class`, constructor calling `super(message)` with a message built from the constructor arguments.
+All extend `Error` directly. They follow the standard error class pattern: PascalCase class name, `export default class`, constructor calling `super(message)` with a message built from the constructor arguments.
 
 ### Decisions
 
 - **Template resolution**: By default, templates are resolved relative to the module's location at runtime using `import.meta.url`. This ensures templates are found regardless of the working directory. The default only works in the `jitar` bundle, because the `jitar` package copies the templates next to it. Elsewhere, such as in the tests, pass the template location to the constructor.
 - **Name validation**: Both project and template names are validated against `/^[a-zA-Z0-9.\-_]+$/` before any file operations. Invalid names throw `InvalidName`.
 - **Template verification**: The template name is verified by checking if a directory exists at `templates/<templateName>`. If not, `UnknownTemplate` is thrown.
-- **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true, force: true }` to copy the template directory, overwriting existing files.
+- **Existing projects**: `init` never overwrites files. If the project folder exists and is not empty (hidden files count), `ProjectAlreadyExists` is thrown before anything is copied. A new or empty folder is accepted.
+- **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true }` to copy the template directory.
 - **Renamed files**: npm leaves some files, such as `.gitignore`, out of a package. Templates therefore store them under another name (`gitignore`), and `init` renames them after copying. The names are listed in `FILE_RENAMES` in `InitManager.ts`. Only files in the root of a template are renamed, and files that a template doesn't have are skipped.
 - **No templating engine**: Apart from the renamed files, templates are copied as-is. No variable substitution or file processing is performed.
 

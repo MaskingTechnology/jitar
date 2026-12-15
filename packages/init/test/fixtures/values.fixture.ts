@@ -10,5 +10,7 @@ export const VALUES =
     TEMPLATES: ['backend', 'react', 'vue'],
     TEMPLATE: 'backend',
     UNKNOWN_TEMPLATE: 'unknown',
-    INVALID_TEMPLATE: '../unknown'
+    INVALID_TEMPLATE: '../unknown',
+
+    FILE_CONTENT: '{ "name": "existing" }'
 };
