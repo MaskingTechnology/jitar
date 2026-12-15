@@ -65,6 +65,7 @@ All extend `Error` directly. They follow the standard error class pattern: Pasca
 - **Existing projects**: `init` never overwrites files. If the project folder exists and is not empty (hidden files count), `ProjectAlreadyExists` is thrown before anything is copied. A new or empty folder is accepted.
 - **Copy behavior**: Uses `fsp.cp()` with `{ recursive: true }` to copy the template directory.
 - **Renamed files**: npm leaves some files, such as `.gitignore`, out of a package. Templates therefore store them under another name (`gitignore`), and `init` renames them after copying. The names are listed in `FILE_RENAMES` in `InitManager.ts`. Only files in the root of a template are renamed, and files that a template doesn't have are skipped.
+- **Template versions**: The root `version` script doesn't update the templates, so change `jitar` and `@jitar/plugin-vite` in every template by hand when the major or minor version changes. `test/templates.spec.ts` fails when a template is behind the version of this package, or when the two ranges differ. Templates may be ahead, because they can depend on features of the next release.
 - **No templating engine**: Apart from the renamed files, templates are copied as-is. No variable substitution or file processing is performed.
 
 ## Coding Conventions
