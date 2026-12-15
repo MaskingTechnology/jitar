@@ -9,6 +9,8 @@
   "exports": "./dist/index.js",
   "private": true,
   "scripts": {
+    "test": "vitest run",
+    "test-coverage": "vitest run --coverage",
     "lint": "eslint",
     "build": "tsc -p tsconfig.json",
     "clean": "shx rm -rf dist"
