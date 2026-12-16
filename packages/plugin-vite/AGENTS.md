@@ -12,7 +12,7 @@ Single entry point (`.` → `./dist/index.js`, types `./dist/index.d.ts`), re-ex
 
 | Exported Symbol | Type | Description |
 |---|---|---|
-| `default` (`viteJitar`) | function | `viteJitar(pluginConfig: PluginConfig): PluginOption` — creates the Vite plugin |
+| `default` (`viteJitar`) | function | `viteJitar(pluginConfig: PluginConfig): Plugin` — creates the Vite plugin |
 | `JitarConfig` | type | Public alias for the internal `PluginConfig` type |
 
 ### `JitarConfig` (type alias for `PluginConfig`)
@@ -43,7 +43,7 @@ No regular dependencies.
 | Package | Kind | Usage |
 | --- | --- | --- |
 | `jitar` | peer (`>0.12`) | Provides `ConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
-| `vite` | peer (`>=7`), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`PluginOption`, `ResolvedConfig`, `normalizePath`) |
+| `vite` | peer (`>=7`), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`Plugin`, `ResolvedConfig`, `normalizePath`) |
 | `node:path` | built-in | Path resolving and joining |
 
 ## Package structure
@@ -165,16 +165,16 @@ Adds `<script type="module">import 'jitar-bundle';</script>` at the start of the
 
 ### `PluginPaths`
 
-Tracks resolved paths of Vite and the project:
+The resolved paths of Vite and the project, set in `configResolved`:
 
 ```ts
 type PluginPaths = {
-    vite: {
-        input?: string;       // Vite root (project root)
+    readonly vite: {
+        readonly input: string;       // Vite root (e.g., src/app)
     };
-    project: {
-        root?: string;        // Project root (e.g., src)
-        source?: string;      // Source root (e.g., src)
+    readonly project: {
+        readonly root: string;        // Project root (the folder of jitar.json)
+        readonly source: string;      // Source root (e.g., src)
     };
 };
 ```

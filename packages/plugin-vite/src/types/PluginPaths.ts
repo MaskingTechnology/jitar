@@ -1,12 +1,12 @@
 
 type PluginPaths =
 {
-    vite: {
-        input?: string;
+    readonly vite: {
+        readonly input: string;
     };
-    project: {
-        root?: string;
-        source?: string;
+    readonly project: {
+        readonly root: string;
+        readonly source: string;
     };
 };
 

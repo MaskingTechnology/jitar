@@ -1,7 +1,7 @@
 
 import path from 'node:path';
 
-import { type HtmlTagDescriptor, normalizePath, type PluginOption, type ResolvedConfig, type Rollup, type UserConfig } from 'vite';
+import { type HtmlTagDescriptor, normalizePath, type Plugin, type ResolvedConfig, type Rollup, type UserConfig } from 'vite';
 
 import { BuildHelper, LocalConfigurationManager } from 'jitar';
 
@@ -20,18 +20,13 @@ const RPC_PATH = '/rpc';
 
 const pathHelper = new PathHelper();
 
-export default function viteJitar(pluginConfig: PluginConfig): PluginOption
+export default function viteJitar(pluginConfig: PluginConfig): Plugin
 {
     const jitarUrl = pluginConfig.jitarUrl;
     const segments = pluginConfig.segments ?? [];
     const middlewares = pluginConfig.middleware ?? [];
 
-    const paths: PluginPaths =
-    {
-        vite: { input: undefined },
-        project: { root: undefined, source: undefined }
-    };
-
+    let paths: PluginPaths;
     let buildHelper: BuildHelper;
     let isBuild = false;
 
@@ -58,18 +53,19 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         {
             isBuild = resolvedConfig.command === 'build';
 
-            paths.vite.input = normalizePath(path.resolve(resolvedConfig.root));
-
-            paths.project.root = normalizePath(path.resolve(paths.vite.input, pluginConfig.projectRoot));
-            paths.project.source = normalizePath(path.resolve(paths.vite.input, pluginConfig.sourceRoot));
+            const input = normalizePath(path.resolve(resolvedConfig.root));
+            const root = normalizePath(path.resolve(input, pluginConfig.projectRoot));
+            const source = normalizePath(path.resolve(input, pluginConfig.sourceRoot));
 
             // Files inside the Vite root are passed through as client code,
             // so server code in there would end up in the client.
 
-            if (pathHelper.containsFolder(paths.vite.input, paths.project.source))
+            if (pathHelper.containsFolder(input, source))
             {
-                throw new SourceInsideViteRoot(paths.project.source, paths.vite.input);
+                throw new SourceInsideViteRoot(source, input);
             }
+
+            paths = { vite: { input }, project: { root, source } };
         },
 
         async buildStart(): Promise<void>
@@ -100,7 +96,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             {
                 // Segments are virtual, so their imports are relative to the source folder
 
-                return this.resolve(path.posix.join(paths.project.source!, id), importer);
+                return this.resolve(path.posix.join(paths.project.source, id), importer);
             }
 
             return null;
@@ -112,7 +108,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             {
                 // The compiled files are a separate copy, which wouldn't share its state with the app
 
-                const middlewareFiles = middlewares.map(name => path.posix.join(paths.project.source!, name));
+                const middlewareFiles = middlewares.map(name => path.posix.join(paths.project.source, name));
                 const generator = new BundleGenerator(segments, middlewareFiles);
 
                 return generator.generate();
@@ -130,7 +126,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
                 return null;
             }
 
-            const sourceFilename = path.posix.relative(paths.project.source!, id);
+            const sourceFilename = path.posix.relative(paths.project.source, id);
             const moduleFilename = pathHelper.toCompiledFilename(sourceFilename);
 
             if (buildHelper.includesModule(moduleFilename))
@@ -158,7 +154,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
             const isScriptEntry = isBuild
                                && pathHelper.isScript(id)
-                               && pathHelper.isInsideFolder(id, paths.project.source!)
+                               && pathHelper.isInsideFolder(id, paths.project.source)
                                && this.getModuleInfo(id)?.isEntry === true;
 
             if (isScriptEntry === false)
@@ -190,13 +186,13 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             }
         }
 
-    } as PluginOption;
+    };
 }
 
 function isApplicationScript(id: string, paths: PluginPaths): boolean
 {
     return pathHelper.isScript(id)
-        && pathHelper.isInsideFolder(id, paths.project.source!)
-        && pathHelper.isInsideFolder(id, paths.vite.input!) === false
+        && pathHelper.isInsideFolder(id, paths.project.source)
+        && pathHelper.isInsideFolder(id, paths.vite.input) === false
         && pathHelper.isPackageFile(id) === false;
 }
