@@ -17,24 +17,17 @@ Single entry point (`.` → `./dist/index.js`, types `./dist/index.d.ts`), re-ex
 
 ### `JitarConfig` (type alias for `PluginConfig`)
 
-The public configuration type. When used in `vite.config.ts`, the property names map as follows:
+The public configuration type. The README describes the same options for users.
 
-| Public (README) | Internal (`PluginConfig`) | Required | Description |
-|---|---|---|---|
-| `sourceDir` | `sourceRoot` | Yes | The folder containing the app's source files (e.g., `src`). |
-| `targetDir` | (resolved from Vite `build.outDir`) | — | The folder where distribution files are output (e.g., `dist`). |
-| `jitarDir` | (resolved from runtime config) | — | The folder containing Jitar source files, relative to the project root. |
-| `jitarUrl` | `jitarUrl` | Yes | The URL of the Jitar server instance (used for RPC proxy). |
-| `segments` | `segments` | No | Array of segment names for the client app (default: `[]`). |
-| `middleware` | `middleware` | No | Array of middleware filenames for the client app, relative to the source root (default: `[]`). |
-
-Additional internal properties not exposed in the README:
-
-| Property | Required | Description |
+| Option | Required | Description |
 |---|---|---|
-| `projectRoot` | Yes | The project root directory path. |
-| `configurationFile` | No | Path to the Jitar runtime configuration file. |
-| `environmentFile` | No | Path to an environment file for `ConfigurationManager`. |
+| `projectRoot` | Yes | The folder with the Jitar configuration. Absolute, or relative to the Vite root. |
+| `sourceRoot` | Yes | The folder with the source files of the application (e.g., `src`). Absolute, or relative to the Vite root. |
+| `jitarUrl` | Yes | The URL of the Jitar server. Only used for the RPC proxy of the dev server. |
+| `segments` | No | Array of segment names for the client app (default: `[]`). |
+| `middleware` | No | Array of middleware filenames for the client app, relative to the source root (default: `[]`). |
+| `configurationFile` | No | Filename of the Jitar runtime configuration, relative to the project root (default: `jitar.json`). |
+| `environmentFile` | No | Filename of an environment file, relative to the project root. |
 
 ## Dependencies
 
@@ -42,7 +35,7 @@ No regular dependencies.
 
 | Package | Kind | Usage |
 | --- | --- | --- |
-| `jitar` | peer (`>0.12`) | Provides `ConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
+| `jitar` | peer (`>0.12`) | Provides `LocalConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
 | `vite` | peer (`>=7`), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`Plugin`, `ResolvedConfig`, `normalizePath`) |
 | `node:path` | built-in | Path resolving and joining |
 
@@ -68,10 +61,10 @@ src/
 | Hook | Description |
 |---|---|
 | `config(userConfig)` | Sets defaults for the build target (ESNext) and the `/rpc` server proxy (the Jitar URL). |
-| `configResolved(resolvedConfig)` | Resolves Vite, project, and Jitar paths based on the resolved config and plugin config. |
-| `buildStart()` | Loads the Jitar runtime configuration via `ConfigurationManager`, initializes `BuildHelper`, and reads the application. |
-| `resolveId(id)` | Resolves special IDs: `jitar-bundle`, `jitar`, and `segment:<name>` to their internal resolved IDs. |
-| `load(id)` | Loads the generated Jitar bundle code or segment/module code via `BuildHelper`. |
+| `configResolved(resolvedConfig)` | Resolves the Vite root, project root and source root, and checks that the Vite root doesn't contain the source root. |
+| `buildStart()` | Loads the Jitar runtime configuration via `LocalConfigurationManager`, initializes `BuildHelper`, and reads the application. |
+| `resolveId(id, importer)` | Resolves `jitar-bundle`, `jitar` and `segment:<name>` to their internal ids, and the imports of a segment to the source folder. |
+| `load(id)` | Generates the code of the Jitar bundle, segments and remote modules. |
 | `transform(code, id)` | Adds an import of the Jitar bundle to a script that is the entry of a build. |
 | `transformIndexHtml()` | Adds a script that imports the Jitar bundle to every HTML page. |
 
@@ -80,13 +73,13 @@ src/
 #### `config(userConfig)`
 
 Returns defaults for the values that are missing in the user configuration. Vite merges the result over the user configuration, so returning a value that the user has set would replace it:
-- `build.target: 'esnext'` — ensures modern JS output.
+- `build.target: 'esnext'` — a default, not a requirement. The generated client also works with lower targets.
 - `server.proxy['/rpc']` — proxies RPC calls to the configured Jitar URL.
 
 #### `configResolved(resolvedConfig)`
 
 Computes all path references:
-1. `paths.vite.input` — Vite root (project root).
+1. `paths.vite.input` — Vite root (the folder of the client app).
 2. `paths.project.root` — Project root (resolved from `projectRoot` config).
 3. `paths.project.source` — Source root (resolved from `sourceRoot` config).
 
@@ -96,12 +89,12 @@ Throws `SourceInsideViteRoot` when the source root is the same as, or inside, th
 
 #### `buildStart()`
 
-1. Creates a `ConfigurationManager` from `paths.project.root`.
+1. Creates a `LocalConfigurationManager` from `paths.project.root`.
 2. Optionally loads an environment file if `environmentFile` is specified.
 3. Loads the runtime configuration via `getRuntimeConfiguration(configurationFile)`.
 4. Initializes `BuildHelper` and reads the application model.
 
-#### `resolveId(id)`
+#### `resolveId(id, importer)`
 
 Handles five ID resolution cases:
 1. `'jitar-bundle'` → `'\0jitar-bundle'` (virtual bundle).
@@ -144,7 +137,7 @@ Adds `<script type="module">import 'jitar-bundle';</script>` at the start of the
 - **The Vite root can't contain the source root**: Files inside the Vite root are passed through as client code, so server code in there would reach the client. Replacing them instead isn't an option, because app files are often compiled too and would be swapped for their compiled version. The Vite root must be the app folder inside the source root (e.g. `src/app`), not the project folder that Vite uses by default.
 - **Middleware from the source root**: Middleware is loaded like any other source file. The compiled files in the Jitar target folder are a separate copy of the application, so a middleware from there wouldn't share its state with the app.
 - **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
-- **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
+- **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client always exists before it's used. The bundle doesn't wait for `client.start()`; remote calls made during the start wait in the request pool of the client.
 - **Auto-injected bundle import**: The bundle import is injected into the HTML pages, so apps need no manual bootstrap code. It doesn't depend on the order in which modules are transformed, because the dev server transforms modules again after a change and serves multiple pages.
 - **Not in every app script**: Scripts are also used in web workers, where the bundle can't run because it needs `document`.
 - **RPC via dev-server proxy**: `/rpc` is proxied to `jitarUrl`, unless the user configures a proxy for `/rpc`; the generated client uses `document.location.origin` as remote URL.
@@ -218,7 +211,7 @@ Generates the complete Jitar client bundle source code as a string. The generate
 | Command | Script | Description |
 |---|---|---|
 | `npm run build` | `tsc -p tsconfig.json` | Build with TypeScript |
-| `npm run test` | `vitest run` | Run the tests, which build a fixture application with Vite |
+| `npm run test` | `vitest run` | Run the tests. `viteJitar.spec.ts` builds and serves a fixture application with Vite |
 | `npm run test-coverage` | `vitest run --coverage` | Run the tests with coverage |
 | `npm run lint` | `eslint` | Lint with ESLint |
 | `npm run clean` | `shx rm -rf dist` | Remove `dist/` directory |
