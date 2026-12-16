@@ -11,6 +11,7 @@ export const ENTRIES =
     CLIENT_PROCEDURE: 'order.ts', // Calls a client and a server procedure
     MIXED: 'stock.ts', // Calls a server procedure of a module that also has a procedure in the warehouse segment
     SHARED_MODULE: 'session.ts', // Uses a module that is also used by the middleware
+    RUNTIME: 'runtime.ts', // Imports jitar itself
     NOT_COMPILED: 'forgotten.ts',
     IGNORED: 'format.ts' // Not compiled either
 };
@@ -18,13 +19,29 @@ export const ENTRIES =
 export const SEGMENTS =
 {
     CLIENT: 'client',
-    WAREHOUSE: 'warehouse'
+    WAREHOUSE: 'warehouse',
+    UNKNOWN: 'unknown'
 };
 
 export const MIDDLEWARE =
 {
     REQUESTER: './requesterMiddleware',
-    REQUESTER_WITH_EXTENSION: './requesterMiddleware.js'
+    REQUESTER_WITH_EXTENSION: './requesterMiddleware.js',
+    UNKNOWN: './unknownMiddleware'
+};
+
+export const CONFIGURATIONS =
+{
+    STRICT: './jitar.strict.json', // Ignores no modules
+    ENVIRONMENT: './jitar.environment.json', // Gets the source folder from the environment
+    UNKNOWN: './unknown.json'
+};
+
+export const ENVIRONMENT =
+{
+    FILE: './fixture.env',
+    UNKNOWN_FILE: './unknown.env',
+    VARIABLE: 'JITAR_FIXTURE_SOURCE'
 };
 
 export const PAGES =

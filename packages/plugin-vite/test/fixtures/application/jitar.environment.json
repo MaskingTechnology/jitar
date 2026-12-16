@@ -1,0 +1,5 @@
+{
+    "source": "${JITAR_FIXTURE_SOURCE}",
+    "target": "./target",
+    "segments": "./segments"
+}

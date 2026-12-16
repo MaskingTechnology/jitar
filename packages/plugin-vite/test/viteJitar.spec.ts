@@ -1,10 +1,10 @@
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, JITAR_URL, MIDDLEWARE, openPage, PAGES, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, CONFIGURATIONS, ENTRIES, ENVIRONMENT, JITAR_URL, MIDDLEWARE, openPage, PAGES, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
@@ -85,8 +85,82 @@ describe('viteJitar', () =>
         });
     });
 
+    describe('.buildStart()', () =>
+    {
+        // The environment file sets the variable in the process, so it must be restored
+
+        beforeEach(() =>
+        {
+            vi.stubEnv(ENVIRONMENT.VARIABLE, undefined);
+        });
+
+        afterEach(() =>
+        {
+            vi.unstubAllEnvs();
+        });
+
+        it('should use the given configuration file', async () =>
+        {
+            const promise = buildClient(ENTRIES.IGNORED, { configurationFile: CONFIGURATIONS.STRICT });
+
+            await expect(promise).rejects.toThrow(new UnknownSourceModule('domain/format.shared.ts').message);
+        });
+
+        it('should use the given environment file', async () =>
+        {
+            const code = await buildClient(ENTRIES.PROCEDURE, { configurationFile: CONFIGURATIONS.ENVIRONMENT, environmentFile: ENVIRONMENT.FILE });
+
+            expect(code).toContain(CODE.REMOTE_CALL);
+            expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should throw an error when an environment variable is missing', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { configurationFile: CONFIGURATIONS.ENVIRONMENT });
+
+            await expect(promise).rejects.toThrow(ENVIRONMENT.VARIABLE);
+        });
+
+        it('should throw an error when the configuration file does not exist', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { configurationFile: CONFIGURATIONS.UNKNOWN });
+
+            await expect(promise).rejects.toThrow(CONFIGURATIONS.UNKNOWN);
+        });
+
+        it('should throw an error when the environment file does not exist', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { environmentFile: ENVIRONMENT.UNKNOWN_FILE });
+
+            await expect(promise).rejects.toThrow(ENVIRONMENT.UNKNOWN_FILE);
+        });
+    });
+
     describe('.resolveId(id, importer)', () =>
     {
+        it('should replace an import of jitar with the client', async () =>
+        {
+            const server = await startServer();
+
+            try
+            {
+                const result = await server.transformRequest(`/${ENTRIES.RUNTIME}`);
+
+                expect(result?.code).toContain(CODE.CLIENT_IMPORT);
+            }
+            finally
+            {
+                await server.close();
+            }
+        });
+
+        it('should throw an error when a middleware does not exist', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { middleware: [MIDDLEWARE.UNKNOWN] });
+
+            await expect(promise).rejects.toThrow('unknownMiddleware');
+        });
+
         it('should include a remote call of an unsegmented module', async () =>
         {
             const code = await buildClient(ENTRIES.UNSEGMENTED);
@@ -175,6 +249,30 @@ describe('viteJitar', () =>
             expect(sources).toContain('../../../domain/product.ts');
         });
 
+        it('should throw an error when a segment does not exist', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { segments: [SEGMENTS.UNKNOWN] });
+
+            await expect(promise).rejects.toThrow(`Application segment not found '${SEGMENTS.UNKNOWN}'`);
+        });
+
+        it('should replace a server procedure in the dev server', async () =>
+        {
+            const server = await startServer();
+
+            try
+            {
+                const result = await server.transformRequest(`/@fs${APPLICATION_ROOT}/src/domain/greet.ts`);
+
+                expect(result?.code).toContain(CODE.REMOTE_CALL);
+                expect(result?.code).not.toContain(CODE.SERVER);
+            }
+            finally
+            {
+                await server.close();
+            }
+        });
+
         it('should throw an error when a module has both client and server procedures', async () =>
         {
             const promise = buildClient(ENTRIES.MIXED, { segments: [SEGMENTS.WAREHOUSE] });
@@ -235,6 +333,23 @@ describe('viteJitar', () =>
             const code = await buildClient(ENTRIES.PROCEDURE);
 
             expect(code).toContain(CODE.CLIENT_START);
+        });
+
+        it('should not start the client from a script in the dev server', async () =>
+        {
+            const server = await startServer();
+
+            try
+            {
+                const result = await server.transformRequest(`/${ENTRIES.PROCEDURE}`);
+
+                expect(result?.code).toContain('greet()');
+                expect(result?.code).not.toContain(CODE.CLIENT_IMPORT);
+            }
+            finally
+            {
+                await server.close();
+            }
         });
 
         it('should keep the sourcemaps intact', async () =>
