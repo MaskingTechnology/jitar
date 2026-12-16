@@ -1,0 +1,6 @@
+{
+    "./domain/greet": { "greet": { "access": "public" } },
+    "./domain/render": { "render": { "access": "public" } },
+    "./application/report": { "report": { "access": "public" } },
+    "./tools.ts-utils/convert": { "convert": { "access": "public" } }
+}

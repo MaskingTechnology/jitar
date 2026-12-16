@@ -4,6 +4,8 @@ import path from 'node:path';
 import { LocalConfigurationManager, BuildHelper } from 'jitar';
 import { normalizePath, type PluginOption, type ResolvedConfig } from 'vite';
 
+import UnknownSourceModule from './errors/UnknownSourceModule.js';
+
 const JITAR_SOURCE_ID = 'jitar';
 const JITAR_CLIENT_ID = 'jitar/client';
 const JITAR_BUNDLE_ID = 'jitar-bundle';
@@ -11,6 +13,9 @@ const JITAR_BUNDLE_RESOLVE_ID = `\0${JITAR_BUNDLE_ID}`;
 
 const APP_SEGMENT_ID = 'segment:';
 const APP_SEGMENT_RESOLVE_ID = `\0${APP_SEGMENT_ID}`;
+
+const PACKAGES_PATH = '/node_modules/';
+const SCRIPT_EXTENSION_PATTERN = /\.([cm]?)[jt]sx?$/;
 
 type PluginConfig = {
     projectRoot: string;
@@ -136,28 +141,25 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
                 return code;
             }
 
-            if (id.startsWith(paths.project.source!))
+            if (isApplicationScript(id, paths) === false)
             {
-                if (id.startsWith(paths.vite.input!))
-                {
-                    return null;
-                }
+                return null;
+            }
 
-                const relativeId = id
-                    .replace(paths.project.source!, '')
-                    .replace('.ts', '.js');
-                
-                if (relativeId.endsWith('.js') === false)
-                {
-                    return null;
-                }
+            const sourceFilename = path.posix.relative(paths.project.source!, id);
+            const moduleFilename = sourceFilename.replace(SCRIPT_EXTENSION_PATTERN, '.$1js');
 
-                if (buildHelper.includesModule(relativeId) === false)
-                {
-                    return null;
-                }
-                
-                return buildHelper.generateModuleCode(relativeId, segments);
+            if (buildHelper.includesModule(moduleFilename))
+            {
+                return buildHelper.generateModuleCode(moduleFilename, segments);
+            }
+
+            // The original source can contain server code, so it may only
+            // reach the client when the module is explicitly ignored.
+
+            if (buildHelper.ignoresModule(moduleFilename) === false)
+            {
+                throw new UnknownSourceModule(sourceFilename);
             }
 
             return null;
@@ -168,7 +170,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             // Import the Jitar bundle from the first application component
 
             const isFirstAppComponent = jitarImported === false
-                                     && id.startsWith(paths.project.source!)
+                                     && isInsideFolder(id, paths.project.source!)
                                      && (id.endsWith('.js') || id.endsWith('.ts') || id.endsWith('.jsx') || id.endsWith('.tsx'));
             
             if (isFirstAppComponent)
@@ -180,6 +182,21 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         }
 
     } as PluginOption;
+}
+
+function isInsideFolder(filename: string, folder: string): boolean
+{
+    const prefix = folder.endsWith('/') ? folder : `${folder}/`;
+
+    return filename.startsWith(prefix);
+}
+
+function isApplicationScript(id: string, paths: PluginPaths): boolean
+{
+    return SCRIPT_EXTENSION_PATTERN.test(id)
+        && isInsideFolder(id, paths.project.source!)
+        && isInsideFolder(id, paths.vite.input!) === false
+        && id.includes(PACKAGES_PATH) === false;
 }
 
 function assureExtension(filename: string)

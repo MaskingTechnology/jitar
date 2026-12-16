@@ -58,6 +58,30 @@ describe('BuildHelper', () =>
         });
     });
 
+    describe('.ignoresModule(filename)', () =>
+    {
+        it('should ignore a module that matches an ignore pattern', () =>
+        {
+            const ignoresModule = generalHelper.ignoresModule(FILENAMES.IGNORED);
+
+            expect(ignoresModule).toBeTruthy();
+        });
+
+        it('should ignore a matching module that does not exist', () =>
+        {
+            const ignoresModule = generalHelper.ignoresModule(FILENAMES.MISSING_IGNORED);
+
+            expect(ignoresModule).toBeTruthy();
+        });
+
+        it('should not ignore other modules', () =>
+        {
+            const ignoresModule = generalHelper.ignoresModule(FILENAMES.MISSING);
+
+            expect(ignoresModule).toBeFalsy();
+        });
+    });
+
     describe('.generateModuleCode(filename, segmentNames)', () =>
     {
         it('should generate common code for an unsegmented module', () =>

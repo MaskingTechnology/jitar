@@ -24,6 +24,12 @@
           "jitar#build"
         ],
         "outputs": ["dist/**"]
+      },
+      "@jitar/plugin-vite#test": {
+        "dependsOn": [
+          "^build",
+          "jitar#build"
+        ]
       }
     }
   }

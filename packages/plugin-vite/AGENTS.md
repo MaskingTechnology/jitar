@@ -48,10 +48,9 @@ No regular dependencies.
 
 ## Package structure
 
-Single-file package:
-
 ```
 src/
+├── errors/     ← UnknownSourceModule
 └── index.ts    ← Plugin function (viteJitar), JitarConfig type, internal types, constants and helpers
 ```
 
@@ -109,7 +108,10 @@ Handles four ID resolution cases:
 Handles four load cases:
 1. `'\0jitar-bundle'` — Sets `jitarImported` and generates the full Jitar client bundle via `createJitarBundle()`.
 2. `'\0segment:<name>'` — Generates segment code via `BuildHelper.generateSegmentCode()`, rewriting `from './` imports to the project source path and stripping the `.<segmentName>.js` suffix to `.js`.
-3. Source files under `paths.project.source` — Generates module code via `BuildHelper.generateModuleCode()` if the module is part of the application (`BuildHelper.includesModule()`). Ids that also start with `paths.vite.input`, or that do not end in `.js` after replacing `.ts`, return `null`.
+3. Scripts (`.js`, `.ts`, `.jsx`, `.tsx` and their `.c*` / `.m*` variants) inside `paths.project.source`, but not inside `paths.vite.input` or a `node_modules` folder:
+   - part of the application (`BuildHelper.includesModule()`) → module code via `BuildHelper.generateModuleCode()`;
+   - matches `build.ignore` (`BuildHelper.ignoresModule()`) → `null`, so the original code is included;
+   - otherwise → throws `UnknownSourceModule`.
 4. Everything else → `null` (pass through).
 
 #### `transform(code, id)`
@@ -118,6 +120,7 @@ Injects `import 'jitar-bundle';` into the first application component file (`.js
 
 ### Decisions
 
+- **Unknown source modules fail the build**: The original source can contain server code, so the plugin never passes it through silently. Only modules that match `build.ignore` are included as they are. This also applies to the dev server.
 - **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
 - **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
 - **Auto-injected bundle import**: The bundle import is injected into the first application component, so apps need no manual bootstrap code.
@@ -133,6 +136,7 @@ Injects `import 'jitar-bundle';` into the first application component file (`.js
 - **Private members** use `#` prefix (from `CODING_STANDARDS.md`).
 - **Path normalization** via Vite's `normalizePath()` for cross-platform compatibility.
 - **Vite virtual modules** use the `\0` prefix convention.
+- **Relative imports need the `.js` extension** (`'./errors/UnknownSourceModule.js'`). This package is not bundled, so Node.js loads the compiled files directly. The tests run on `src/` and don't detect a missing extension.
 
 ## Internal Types
 
@@ -171,6 +175,14 @@ type PluginPaths = {
 
 ## Helper Functions
 
+### `isInsideFolder(filename: string, folder: string): boolean`
+
+Tells whether a file is inside a folder. Compares whole folder names, so `src/application` is not inside `src/app`.
+
+### `isApplicationScript(id: string, paths: PluginPaths): boolean`
+
+Tells whether an id is a script that must be part of the Jitar application (or ignored).
+
 ### `assureExtension(filename: string): string`
 
 Appends `.js` extension if the filename does not already end with `.js`.
@@ -191,6 +203,8 @@ Generates the complete Jitar client bundle source code as a string. The generate
 | Command | Script | Description |
 |---|---|---|
 | `npm run build` | `tsc -p tsconfig.json` | Build with TypeScript |
+| `npm run test` | `vitest run` | Run the tests, which build a fixture application with Vite |
+| `npm run test-coverage` | `vitest run --coverage` | Run the tests with coverage |
 | `npm run lint` | `eslint` | Lint with ESLint |
 | `npm run clean` | `shx rm -rf dist` | Remove `dist/` directory |
 | `npm run prepublishOnly` | `npm run clean && npm run build` | Runs `clean` then `build` automatically before publishing |

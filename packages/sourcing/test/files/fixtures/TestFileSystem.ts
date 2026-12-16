@@ -59,6 +59,13 @@ export default class TestFileSystem implements FileSystem
         return paths.map(path => this.join(rootPath, path));
     }
 
+    matchesGlob(path: string, pattern: string): boolean
+    {
+        const paths = this.#configuration.patterns[pattern] ?? [];
+
+        return paths.includes(path);
+    }
+
     isAbsolute(path: string): boolean
     {
         if (path.charAt(0) === '/') return true; // POSIX root on POSIX machines

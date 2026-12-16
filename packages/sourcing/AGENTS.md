@@ -97,7 +97,7 @@ src/
 
 1. **SourcingManager (Facade)** — Abstract base class that coordinates file and module operations. Implements both `FileReader` and `ModuleImporter` interfaces. Provides `glob()`, `exists()`, `read()`, and `import()` methods, exposes `fileManager` and `importManager` getters, and declares an abstract `fork(path)` that creates a new sourcing manager rooted at a (validated) sub-path. `glob()` accepts multiple patterns and returns paths relative to the root, each path once, even when it matches more than one pattern.
 
-2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading and writing (`read`, `write`, `exists`, `isDirectory`, `glob`, `globWithIgnores`, `toPosixPath`, `getAbsolutePath`, `getRelativePath`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
+2. **FileManager (Sub-manager)** — Handles all file system operations including path resolution, MIME type detection, content reading and writing (`read`, `write`, `exists`, `isDirectory`, `glob`, `globWithIgnores`, `matchesGlob`, `toPosixPath`, `getAbsolutePath`, `getRelativePath`, `getType`, `getContent`). Validates all paths to prevent directory traversal attacks. Delegates the actual I/O to a `FileSystem` implementation.
 
 3. **ImportManager (Sub-manager)** — Handles module loading via dynamic `import()`. Delegates specifier resolution to a `ModuleResolver`.
 

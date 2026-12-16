@@ -67,3 +67,7 @@ Additionally, the configuration supports specific build options.
 ```
 
 * `build.ignore` - list of glob patterns, relative to the source folder, specifying files that should be ignored during the build (default `[]`).
+
+::: warning IMPORTANT
+The [Vite plugin](../integrate/vite-plugin) includes the original code of ignored files in the client, so never ignore files that contain server code. A source file that is neither compiled to the `source` folder nor ignored makes the client build fail. The patterns are matched with the compiled name, so use `.js` for a `.ts` or `.tsx` file.
+:::

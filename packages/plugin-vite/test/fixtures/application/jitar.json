@@ -1,0 +1,6 @@
+{
+    "source": "./compiled",
+    "target": "./target",
+    "segments": "./segments",
+    "build": { "ignore": ["**/*.shared.js"] }
+}

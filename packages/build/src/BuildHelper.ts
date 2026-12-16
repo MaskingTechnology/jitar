@@ -12,15 +12,15 @@ import ProjectFileManager from './ProjectFileManager';
 
 export default class BuildHelper
 {
+    readonly #fileManager: ProjectFileManager;
     readonly #applicationReader: ApplicationReader;
 
     #application?: Application;
 
     constructor(configuration: RuntimeConfiguration)
     {
-        const fileManager = ProjectFileManager.fromConfiguration(configuration);
-
-        this.#applicationReader = new ApplicationReader(fileManager);
+        this.#fileManager = ProjectFileManager.fromConfiguration(configuration);
+        this.#applicationReader = new ApplicationReader(this.#fileManager);
     }
 
     async readApplication(): Promise<void>
@@ -36,6 +36,11 @@ export default class BuildHelper
         const module = repository.get(filename);
 
         return module !== undefined;
+    }
+
+    ignoresModule(filename: string): boolean
+    {
+        return this.#fileManager.source.matchesGlob(filename, this.#fileManager.sourceIgnores);
     }
 
     generateModuleCode(filename: string, segmentNames: string[] = []): string

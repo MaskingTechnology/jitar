@@ -5,6 +5,8 @@ interface FileSystem
 
     glob(rootPath: string, pattern: string): Promise<string[]>;
 
+    matchesGlob(path: string, pattern: string): boolean;
+
     isAbsolute(path: string): boolean;
 
     isDirectory(path: string): boolean;
