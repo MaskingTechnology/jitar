@@ -15,4 +15,4 @@ next:
 
 For easy integration with popular frontend frameworks like React, Angular, Vue, etc. we provide a plugin for [Vite](https://vitejs.dev/){target="_blank"}.
 
-Documentation can be found on the [Jitar docs](https://docs.jitar.dev/integrate/vite-plugin.html).
+Documentation can be found in the [README of the plugin](https://www.npmjs.com/package/@jitar/plugin-vite){target="_blank"}.
