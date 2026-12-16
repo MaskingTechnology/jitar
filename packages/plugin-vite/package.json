@@ -36,11 +36,6 @@
     "jitar": ">0.12",
     "vite": ">=7"
   },
-  "peerDependenciesMeta": {
-    "vite": {
-      "optional": true
-    }
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MaskingTechnology/jitar.git"

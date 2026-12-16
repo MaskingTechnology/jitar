@@ -43,7 +43,7 @@ No regular dependencies.
 | Package | Kind | Usage |
 | --- | --- | --- |
 | `jitar` | peer (`>0.12`) | Provides `ConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
-| `vite` | peer (`>=7`, optional), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`PluginOption`, `ResolvedConfig`, `normalizePath`) |
+| `vite` | peer (`>=7`), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`PluginOption`, `ResolvedConfig`, `normalizePath`) |
 | `node:path` | built-in | Path resolving and joining |
 
 ## Package structure
