@@ -44,7 +44,7 @@ No regular dependencies.
 | --- | --- | --- |
 | `jitar` | peer (`>0.12`) | Provides `ConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
 | `vite` | peer (`>=7`, optional), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`PluginOption`, `ResolvedConfig`, `normalizePath`) |
-| `node:path` | built-in | Path joining |
+| `node:path` | built-in | Path resolving and joining |
 
 ## Package structure
 
@@ -89,6 +89,8 @@ Computes all path references:
 1. `paths.vite.input` — Vite root (project root).
 2. `paths.project.root` — Project root (resolved from `projectRoot` config).
 3. `paths.project.source` — Source root (resolved from `sourceRoot` config).
+
+`projectRoot` and `sourceRoot` can be absolute, or relative to the Vite root.
 
 Throws `SourceInsideViteRoot` when the source root is the same as, or inside, the Vite root.
 

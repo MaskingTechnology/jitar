@@ -25,6 +25,30 @@ describe('viteJitar', () =>
             const error = new SourceInsideViteRoot(`${APPLICATION_ROOT}/src`, `${APPLICATION_ROOT}/src`);
             await expect(promise).rejects.toThrow(error.message);
         });
+
+        it('should accept an absolute project root', async () =>
+        {
+            const code = await buildClient(ENTRIES.PROCEDURE, { projectRoot: APPLICATION_ROOT });
+
+            expect(code).toContain(CODE.REMOTE_CALL);
+            expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should accept an absolute source root', async () =>
+        {
+            const code = await buildClient(ENTRIES.PROCEDURE, { sourceRoot: `${APPLICATION_ROOT}/src` });
+
+            expect(code).toContain(CODE.REMOTE_CALL);
+            expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should throw an error when an absolute source root is inside the Vite root', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { viteRoot: '../../', projectRoot: './', sourceRoot: `${APPLICATION_ROOT}/src` });
+
+            const error = new SourceInsideViteRoot(`${APPLICATION_ROOT}/src`, APPLICATION_ROOT);
+            await expect(promise).rejects.toThrow(error.message);
+        });
     });
 
     describe('.resolveId(id, importer)', () =>

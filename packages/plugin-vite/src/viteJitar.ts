@@ -50,10 +50,10 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         {
             isBuild = resolvedConfig.command === 'build';
 
-            paths.vite.input = normalizePath(path.join(resolvedConfig.root));
+            paths.vite.input = normalizePath(path.resolve(resolvedConfig.root));
 
-            paths.project.root = normalizePath(path.join(paths.vite.input, pluginConfig.projectRoot));
-            paths.project.source = normalizePath(path.join(paths.vite.input, pluginConfig.sourceRoot));
+            paths.project.root = normalizePath(path.resolve(paths.vite.input, pluginConfig.projectRoot));
+            paths.project.source = normalizePath(path.resolve(paths.vite.input, pluginConfig.sourceRoot));
 
             // Files inside the Vite root are passed through as client code,
             // so server code in there would end up in the client.
