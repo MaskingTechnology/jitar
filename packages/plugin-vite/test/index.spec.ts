@@ -4,12 +4,10 @@ import { describe, expect, it } from 'vitest';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, openPage, PAGES, SEGMENTS, startServer } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, MIDDLEWARE, openPage, PAGES, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
-    // TODO: Add tests for middleware
-
     describe('.configResolved(resolvedConfig)', () =>
     {
         it('should throw an error when the source root is inside the Vite root', async () =>
@@ -124,6 +122,28 @@ describe('viteJitar', () =>
             const promise = buildClient(ENTRIES.MIXED, { segments: [SEGMENTS.WAREHOUSE] });
 
             await expect(promise).rejects.toThrow('domain/stock.js');
+        });
+
+        it('should include the original source of a middleware', async () =>
+        {
+            const sources = await buildSources(ENTRIES.PROCEDURE, [], { middleware: [MIDDLEWARE.REQUESTER] });
+
+            expect(sources).toContain('../../../requesterMiddleware.ts');
+        });
+
+        it('should accept a middleware with an extension', async () =>
+        {
+            const code = await buildClient(ENTRIES.PROCEDURE, { middleware: [MIDDLEWARE.REQUESTER_WITH_EXTENSION] });
+
+            expect(code).toContain(CODE.MIDDLEWARE);
+        });
+
+        it('should share modules between the middleware and the app', async () =>
+        {
+            const code = await buildClient(ENTRIES.SHARED_MODULE, { middleware: [MIDDLEWARE.REQUESTER] });
+
+            expect(code).toContain(CODE.MIDDLEWARE);
+            expect(code.split(CODE.SESSION)).toHaveLength(2);
         });
 
         it('should include the original code of an ignored module', async () =>

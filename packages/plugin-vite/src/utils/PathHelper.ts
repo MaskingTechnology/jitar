@@ -35,9 +35,4 @@ export default class PathHelper
     {
         return filename.replace(SCRIPT_EXTENSION_PATTERN, '.$1js');
     }
-
-    assureExtension(filename: string): string
-    {
-        return filename.endsWith('.js') ? filename : `${filename}.js`;
-    }
 }

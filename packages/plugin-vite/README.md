@@ -44,7 +44,7 @@ The plugin accepts a configuration object with the following properties:
 * **jitarDir** - The folder containing the source files used by Jitar, relative to the source root. We typically use `domain` (which refers to `src/domain`), but feel free to use a different path.
 * **jitarUrl** - The URL of the Jitar instance. By default, Jitar uses `http://localhost:3000`, but this can be changed in the Jitar configuration.
 * **segments** - The segments to use for the client app. This should be an array of strings. The default value is an empty array.
-* **middleware** - The middleware to use for the client app. This should be an array of strings. The default value is an empty array.
+* **middleware** - The middleware to use for the client app. This should be an array of filenames relative to the source folder, like `./requesterMiddleware` for `src/requesterMiddleware.ts`. The default value is an empty array.
 
 ## Local and remote modules
 

@@ -10,7 +10,7 @@ import jitar from '../../src';
 export const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
 const VITE_ROOT = nodePath.join(APPLICATION_ROOT, 'src/app');
 
-type Options = { viteRoot?: string; projectRoot?: string; sourceRoot?: string; segments?: string[]; };
+type Options = { viteRoot?: string; projectRoot?: string; sourceRoot?: string; segments?: string[]; middleware?: string[]; };
 type Chunk = Rollup.OutputChunk;
 
 // Builds the client for real, because what ends up in the bundle is what matters
@@ -87,6 +87,7 @@ function createPlugin(options: Options = {})
         projectRoot: options.projectRoot ?? '../../',
         sourceRoot: options.sourceRoot ?? '../',
         jitarUrl: 'http://localhost:3000',
-        segments: options.segments
+        segments: options.segments,
+        middleware: options.middleware
     });
 }

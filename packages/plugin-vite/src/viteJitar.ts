@@ -26,9 +26,8 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
     const paths: PluginPaths =
     {
-        vite: { input: undefined, output: undefined, assetOutput: undefined },
-        project: { root: undefined, source: undefined },
-        jitar: { input: undefined, output: undefined }
+        vite: { input: undefined },
+        project: { root: undefined, source: undefined }
     };
 
     let buildHelper: BuildHelper;
@@ -52,8 +51,6 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             isBuild = resolvedConfig.command === 'build';
 
             paths.vite.input = normalizePath(path.join(resolvedConfig.root));
-            paths.vite.output = normalizePath(path.join(paths.vite.input, resolvedConfig.build.outDir));
-            paths.vite.assetOutput = normalizePath(path.join(paths.vite.output, resolvedConfig.build.assetsDir));
 
             paths.project.root = normalizePath(path.join(paths.vite.input, pluginConfig.projectRoot));
             paths.project.source = normalizePath(path.join(paths.vite.input, pluginConfig.sourceRoot));
@@ -74,8 +71,6 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
             await configurationManager.configureEnvironment(pluginConfig.environmentFile);
 
             const configuration = await configurationManager.getRuntimeConfiguration(pluginConfig.configurationFile);
-            paths.jitar.input = normalizePath(path.join(paths.project.root!, configuration.source));
-            paths.jitar.output = normalizePath(path.join(paths.project.root!, configuration.target));
 
             buildHelper = new BuildHelper(configuration);
             await buildHelper.readApplication();
@@ -107,7 +102,9 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         {
             if (id === ModuleIds.RESOLVED_BUNDLE)
             {
-                const middlewareFiles = middlewares.map(name => normalizePath(pathHelper.assureExtension(path.join(paths.vite.output!, name))));
+                // The compiled files are a separate copy, which wouldn't share its state with the app
+
+                const middlewareFiles = middlewares.map(name => path.posix.join(paths.project.source!, name));
                 const generator = new BundleGenerator(segments, middlewareFiles);
 
                 return generator.generate();
