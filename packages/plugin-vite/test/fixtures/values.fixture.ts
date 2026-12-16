@@ -9,9 +9,17 @@ export const ENTRIES =
     IGNORED: 'format.ts' // Not compiled either
 };
 
+export const PAGES =
+{
+    GREET: 'index.html',
+    CONVERT: 'convert.html'
+};
+
 export const CODE =
 {
     SERVER: 'SERVER_CODE',
     SHARED: 'SHARED_CODE',
-    REMOTE_CALL: '__run('
+    REMOTE_CALL: '__run(',
+    CLIENT_IMPORT: 'jitar-bundle',
+    CLIENT_START: '}).start()'
 };

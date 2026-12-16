@@ -67,7 +67,8 @@ src/
 | `buildStart()` | Loads the Jitar runtime configuration via `ConfigurationManager`, initializes `BuildHelper`, and reads the application. |
 | `resolveId(id)` | Resolves special IDs: `jitar-bundle`, `jitar`, and `segment:<name>` to their internal resolved IDs. |
 | `load(id)` | Loads the generated Jitar bundle code or segment/module code via `BuildHelper`. |
-| `transform(code, id)` | Injects an import of the Jitar bundle into the first application component file. |
+| `transform(code, id)` | Adds an import of the Jitar bundle to a script that is the entry of a build. |
+| `transformIndexHtml()` | Adds a script that imports the Jitar bundle to every HTML page. |
 
 ### Plugin Lifecycle Details
 
@@ -90,12 +91,11 @@ Throws `SourceInsideViteRoot` when the source root is the same as, or inside, th
 
 #### `buildStart()`
 
-1. Resets `jitarImported` flag.
-2. Creates a `ConfigurationManager` from `paths.project.root`.
-3. Optionally loads an environment file if `environmentFile` is specified.
-4. Loads the runtime configuration via `getRuntimeConfiguration(configurationFile)`.
-5. Resolves Jitar input/output paths from the configuration.
-6. Initializes `BuildHelper` and reads the application model.
+1. Creates a `ConfigurationManager` from `paths.project.root`.
+2. Optionally loads an environment file if `environmentFile` is specified.
+3. Loads the runtime configuration via `getRuntimeConfiguration(configurationFile)`.
+4. Resolves Jitar input/output paths from the configuration.
+5. Initializes `BuildHelper` and reads the application model.
 
 #### `resolveId(id)`
 
@@ -108,7 +108,7 @@ Handles four ID resolution cases:
 #### `load(id)`
 
 Handles four load cases:
-1. `'\0jitar-bundle'` — Sets `jitarImported` and generates the full Jitar client bundle via `createJitarBundle()`.
+1. `'\0jitar-bundle'` — Generates the full Jitar client bundle via `createJitarBundle()`.
 2. `'\0segment:<name>'` — Generates segment code via `BuildHelper.generateSegmentCode()`, rewriting `from './` imports to the project source path and stripping the `.<segmentName>.js` suffix to `.js`.
 3. Scripts (`.js`, `.ts`, `.jsx`, `.tsx` and their `.c*` / `.m*` variants) inside `paths.project.source`, but not inside `paths.vite.input` or a `node_modules` folder:
    - part of the application (`BuildHelper.includesModule()`) → module code via `BuildHelper.generateModuleCode()`;
@@ -118,7 +118,13 @@ Handles four load cases:
 
 #### `transform(code, id)`
 
-Injects `import 'jitar-bundle';` into the first application component file (`.js`, `.ts`, `.jsx`, `.tsx`) that starts from the project source. Subsequent files are left unchanged.
+Adds `import 'jitar-bundle';` to a script inside the project source that is the entry of a build (for builds that don't start from an HTML page). The import is put on the first line, so the sourcemaps stay usable. Returns `null` for everything else.
+
+The dev server doesn't know which scripts are entries. An app that is served without an HTML page from Vite must import `jitar` itself during development.
+
+#### `transformIndexHtml()`
+
+Adds `<script type="module">import 'jitar-bundle';</script>` at the start of the `head` of every page. The order is `pre`, so Vite resolves and bundles the import.
 
 ### Decisions
 
@@ -126,7 +132,8 @@ Injects `import 'jitar-bundle';` into the first application component file (`.js
 - **The Vite root can't contain the source root**: Files inside the Vite root are passed through as client code, so server code in there would reach the client. Replacing them instead isn't an option, because app files are often compiled too and would be swapped for their compiled version. The Vite root must be the app folder inside the source root (e.g. `src/app`), not the project folder that Vite uses by default.
 - **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
 - **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
-- **Auto-injected bundle import**: The bundle import is injected into the first application component, so apps need no manual bootstrap code.
+- **Auto-injected bundle import**: The bundle import is injected into the HTML pages, so apps need no manual bootstrap code. It doesn't depend on the order in which modules are transformed, because the dev server transforms modules again after a change and serves multiple pages.
+- **Not in every app script**: Scripts are also used in web workers, where the bundle can't run because it needs `document`.
 - **RPC via dev-server proxy**: `/rpc` is proxied to `jitarUrl`; the generated client uses `document.location.origin` as remote URL.
 
 ## Coding Conventions
@@ -172,6 +179,7 @@ type PluginPaths = {
 | `JITAR_SOURCE_ID` | `'jitar'` | Virtual module ID for the Jitar source. |
 | `JITAR_CLIENT_ID` | `'jitar/client'` | The Jitar client package identifier. |
 | `JITAR_BUNDLE_ID` | `'jitar-bundle'` | Virtual bundle module ID. |
+| `JITAR_BUNDLE_IMPORT` | `"import 'jitar-bundle';"` | Statement that loads and starts the Jitar client. |
 | `JITAR_BUNDLE_RESOLVE_ID` | `'\0jitar-bundle'` | NUL-prefixed resolved bundle ID (Vite virtual module convention). |
 | `APP_SEGMENT_ID` | `'segment:'` | Segment identifier prefix. |
 | `APP_SEGMENT_RESOLVE_ID` | `'\0segment:'` | NUL-prefixed resolved segment ID. |

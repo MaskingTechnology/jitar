@@ -11,6 +11,7 @@ const JITAR_SOURCE_ID = 'jitar';
 const JITAR_CLIENT_ID = 'jitar/client';
 const JITAR_BUNDLE_ID = 'jitar-bundle';
 const JITAR_BUNDLE_RESOLVE_ID = `\0${JITAR_BUNDLE_ID}`;
+const JITAR_BUNDLE_IMPORT = `import '${JITAR_BUNDLE_ID}';`;
 
 const APP_SEGMENT_ID = 'segment:';
 const APP_SEGMENT_RESOLVE_ID = `\0${APP_SEGMENT_ID}`;
@@ -60,7 +61,7 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
     };
 
     let buildHelper: BuildHelper;
-    let jitarImported = false;
+    let isBuild = false;
 
     return {
 
@@ -77,6 +78,8 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
         configResolved(resolvedConfig: ResolvedConfig)
         {
+            isBuild = resolvedConfig.command === 'build';
+
             paths.vite.input = normalizePath(path.join(resolvedConfig.root));
             paths.vite.output = normalizePath(path.join(paths.vite.input, resolvedConfig.build.outDir));
             paths.vite.assetOutput = normalizePath(path.join(paths.vite.output, resolvedConfig.build.assetsDir));
@@ -95,8 +98,6 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
         async buildStart()
         {
-            jitarImported = false;
-
             const configurationManager = new LocalConfigurationManager(paths.project.root);
 
             await configurationManager.configureEnvironment(pluginConfig.environmentFile);
@@ -133,8 +134,6 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         {
             if (id === JITAR_BUNDLE_RESOLVE_ID)
             {
-                jitarImported = true;
-
                 return createJitarBundle(segments, middlewares, paths.vite.output!);
             }
 
@@ -176,18 +175,41 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
         transform(code, id)
         {
-            // Import the Jitar bundle from the first application component
+            // A build can start from a script instead of an HTML page. The dev
+            // server doesn't know its entries, so it only supports pages.
 
-            const isFirstAppComponent = jitarImported === false
-                                     && isInsideFolder(id, paths.project.source!)
-                                     && (id.endsWith('.js') || id.endsWith('.ts') || id.endsWith('.jsx') || id.endsWith('.tsx'));
-            
-            if (isFirstAppComponent)
+            const isScriptEntry = isBuild
+                               && SCRIPT_EXTENSION_PATTERN.test(id)
+                               && isInsideFolder(id, paths.project.source!)
+                               && this.getModuleInfo(id)?.isEntry === true;
+
+            if (isScriptEntry === false)
             {
-                return `import '${JITAR_BUNDLE_ID}';\n${code}`;
+                return null;
             }
 
-            return code;
+            // Adding the import to the first line keeps the line numbers intact,
+            // so the existing sourcemap stays usable.
+
+            return { code: `${JITAR_BUNDLE_IMPORT} ${code}`, map: null };
+        },
+
+        transformIndexHtml:
+        {
+            order: 'pre',
+
+            handler()
+            {
+                // Must run before the scripts of the page, because
+                // these can call remote procedures immediately.
+
+                return [{
+                    tag: 'script',
+                    attrs: { type: 'module' },
+                    children: JITAR_BUNDLE_IMPORT,
+                    injectTo: 'head-prepend'
+                }];
+            }
         }
 
     } as PluginOption;

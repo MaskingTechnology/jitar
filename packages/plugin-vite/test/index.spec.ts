@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, CODE, ENTRIES } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, openPage, PAGES, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
-    // TODO: Add tests for segments, middleware and the dev server
+    // TODO: Add tests for segments and middleware
 
     describe('.configResolved(resolvedConfig)', () =>
     {
@@ -92,6 +92,79 @@ describe('viteJitar', () =>
             const promise = buildClient(ENTRIES.PROCEDURE, { projectRoot: '../' });
 
             await expect(promise).rejects.toThrow(new UnknownSourceModule('domain/greet.ts').message);
+        });
+    });
+
+    describe('.transform(code, id)', () =>
+    {
+        it('should start the client when the build starts from a script', async () =>
+        {
+            const code = await buildClient(ENTRIES.PROCEDURE);
+
+            expect(code).toContain(CODE.CLIENT_START);
+        });
+
+        it('should keep the sourcemaps intact', async () =>
+        {
+            const warnings: string[] = [];
+
+            const sources = await buildSources(ENTRIES.PROCEDURE, warnings);
+
+            expect(sources).toContain(`../../${ENTRIES.PROCEDURE}`);
+            expect(warnings).toEqual([]);
+        });
+    });
+
+    describe('.transformIndexHtml()', () =>
+    {
+        it('should start the client before the scripts of a page', async () =>
+        {
+            const code = await buildClient(PAGES.GREET);
+
+            const startPosition = code.indexOf(CODE.CLIENT_START);
+            const callPosition = code.indexOf(CODE.REMOTE_CALL);
+
+            expect(startPosition).toBeGreaterThan(-1);
+            expect(callPosition).toBeGreaterThan(startPosition);
+        });
+
+        it('should load the client again after a script has changed', async () =>
+        {
+            const server = await startServer();
+
+            try
+            {
+                await openPage(server, PAGES.GREET);
+                await server.transformRequest(CODE.CLIENT_IMPORT);
+                server.moduleGraph.invalidateAll();
+
+                const code = await openPage(server, PAGES.GREET);
+
+                expect(code).toContain(CODE.CLIENT_IMPORT);
+            }
+            finally
+            {
+                await server.close();
+            }
+        });
+
+        it('should load the client in every page', async () =>
+        {
+            const server = await startServer();
+
+            try
+            {
+                await openPage(server, PAGES.GREET);
+                await server.transformRequest(CODE.CLIENT_IMPORT);
+
+                const code = await openPage(server, PAGES.CONVERT);
+
+                expect(code).toContain(CODE.CLIENT_IMPORT);
+            }
+            finally
+            {
+                await server.close();
+            }
         });
     });
 });
