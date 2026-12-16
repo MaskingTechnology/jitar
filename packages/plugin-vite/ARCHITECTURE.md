@@ -1,7 +1,7 @@
 
 # @jitar/plugin-vite — Architecture
 
-High-level architecture of the Vite plugin package. For the options, hook details, conventions and commands, see [`AGENTS.md`](./AGENTS.md).
+High-level architecture of the Vite plugin package. For the exports, dependencies, constraints, conventions and testing rules, see [`AGENTS.md`](./AGENTS.md). For the options, see [`README.md`](./README.md#options).
 
 ## Purpose
 
