@@ -1,6 +1,6 @@
 # @jitar/plugin-vite
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information.
+This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information. Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a Vite hook, the module resolving or loading, or the generated bundle: it holds the context, module model, pipelines, key patterns and design decisions.
 
 ## Purpose
 
