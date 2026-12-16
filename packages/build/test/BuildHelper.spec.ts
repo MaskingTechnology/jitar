@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import ApplicationModuleNotFound from '../src/errors/ApplicationModuleNotFound';
 import ApplicationNotRead from '../src/errors/ApplicationNotRead';
 import ApplicationSegmentNotFound from '../src/errors/ApplicationSegmentNotFound';
+import MixedModule from '../src/errors/MixedModule';
 import ReadingSegmentFailed from '../src/source/segment/errors/ReadingSegmentFailed';
 
 import { BUILD_HELPERS, FILENAMES, OUTPUTS, SEGMENT_NAMES } from './fixtures';
@@ -84,32 +85,46 @@ describe('BuildHelper', () =>
 
     describe('.generateModuleCode(filename, segmentNames)', () =>
     {
-        it('should generate common code for an unsegmented module', () =>
-        {
-            const code = generalHelper.generateModuleCode(FILENAMES.TRANSFER);
-
-            expect(code).toBe(OUTPUTS.TRANSFER_LOCAL);
-        });
-
-        it('should generate common code for a segmented module without implementations', () =>
-        {
-            const code = generalHelper.generateModuleCode(FILENAMES.STATEMENT);
-
-            expect(code).toBe(OUTPUTS.STATEMENT_LOCAL);
-        });
-
-        it('should generate segment code for a segmented module when one of its segments is given', () =>
-        {
-            const code = generalHelper.generateModuleCode(FILENAMES.PAYMENT, [SEGMENT_NAMES.OTHER, SEGMENT_NAMES.BANK]);
-
-            expect(code).toBe(OUTPUTS.PAYMENT_BANK);
-        });
-
-        it('should generate remote code for a segmented module when none of its segments are given', () =>
+        it('should generate remote code when none of the segments of the module are given', () =>
         {
             const code = generalHelper.generateModuleCode(FILENAMES.PAYMENT, [SEGMENT_NAMES.OTHER]);
 
             expect(code).toBe(OUTPUTS.PAYMENT_REMOTE);
+        });
+
+        it('should not generate code when one of the segments of the module is given', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.PAYMENT, [SEGMENT_NAMES.OTHER, SEGMENT_NAMES.BANK]);
+
+            expect(code).toBeUndefined();
+        });
+
+        it('should not generate code when the given segments contain all procedures together', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.ARCHIVE, [SEGMENT_NAMES.ARCHIVING, SEGMENT_NAMES.REPORTING]);
+
+            expect(code).toBeUndefined();
+        });
+
+        it('should not generate code for an unsegmented module', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.TRANSFER);
+
+            expect(code).toBeUndefined();
+        });
+
+        it('should not generate code for a segmented module without implementations', () =>
+        {
+            const code = generalHelper.generateModuleCode(FILENAMES.STATEMENT);
+
+            expect(code).toBeUndefined();
+        });
+
+        it('should throw a mixed module error when the given segments only contain some procedures', () =>
+        {
+            const run = () => generalHelper.generateModuleCode(FILENAMES.ARCHIVE, [SEGMENT_NAMES.ARCHIVING]);
+
+            expect(run).toThrow(new MixedModule(FILENAMES.ARCHIVE));
         });
 
         it('should throw an application module not found error when the module is not part of the application', () =>

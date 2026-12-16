@@ -10,7 +10,7 @@ import jitar from '../../src';
 export const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
 const VITE_ROOT = nodePath.join(APPLICATION_ROOT, 'src/app');
 
-type Options = { viteRoot?: string; projectRoot?: string; sourceRoot?: string; };
+type Options = { viteRoot?: string; projectRoot?: string; sourceRoot?: string; segments?: string[]; };
 type Chunk = Rollup.OutputChunk;
 
 // Builds the client for real, because what ends up in the bundle is what matters
@@ -22,9 +22,9 @@ export async function buildClient(entry: string, options: Options = {}): Promise
     return chunks.map(chunk => chunk.code).join('\n');
 }
 
-export async function buildSources(entry: string, warnings: string[]): Promise<string[]>
+export async function buildSources(entry: string, warnings: string[], options: Options = {}): Promise<string[]>
 {
-    const chunks = await buildChunks(entry, {}, warnings);
+    const chunks = await buildChunks(entry, options, warnings);
 
     return chunks.flatMap(chunk => chunk.map?.sources ?? []);
 }
@@ -86,6 +86,7 @@ function createPlugin(options: Options = {})
     return jitar({
         projectRoot: options.projectRoot ?? '../../',
         sourceRoot: options.sourceRoot ?? '../',
-        jitarUrl: 'http://localhost:3000'
+        jitarUrl: 'http://localhost:3000',
+        segments: options.segments
     });
 }

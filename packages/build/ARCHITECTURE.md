@@ -38,7 +38,7 @@ flowchart LR
 ```
 
 - **BuildManager** — full build: reads the whole application and writes everything to the target folder (used by the CLI).
-- **BuildHelper** — on-demand build: reads the application once, then generates code for a single module or segment when asked (used by the Vite plugin during dev/bundling). Writes nothing.
+- **BuildHelper** — on-demand build: reads the application once, then generates the code of a single remote module or segment when asked (used by the Vite plugin during dev/bundling). Writes nothing.
 
 ## Layered structure
 
@@ -79,7 +79,7 @@ flowchart TB
     BM --> AR
     BM --> AB
     BH --> AR
-    BH --> LG & RG & SG
+    BH --> RG & SG
 
     AR --> MR --> LR
     AR --> RR
@@ -249,19 +249,20 @@ sequenceDiagram
 flowchart TD
     A["generateModuleCode(filename, segmentNames)"] --> B{module in repository?}
     B -- no --> E1[throw ApplicationModuleNotFound]
-    B -- yes --> C{"has implementation segments?"}
-    C -- no --> L1["LocalGenerator (common)"]
-    C -- yes --> D{"one of segmentNames<br/>implements it?"}
-    D -- yes --> L2["LocalGenerator (segment)"]
-    D -- no --> R[RemoteGenerator]
+    B -- yes --> C{"which of its procedures<br/>are in segmentNames?"}
+    C -- "all, or it has none" --> O["undefined: use the original module"]
+    C -- none --> R[RemoteGenerator]
+    C -- some --> E3[throw MixedModule]
 
     S["generateSegmentCode(name)"] --> S1{segment exists?}
     S1 -- no --> E2[throw ApplicationSegmentNotFound]
     S1 -- yes --> SG[SegmentGenerator]
 ```
 
+A full build writes a file per variant, because servers with different segments share the target folder. A client has a fixed set of segments, so it uses either the original module or the remote code. Imports keep referring to the original module, also in the segment code.
+
 - `readApplication()` must be called first; otherwise `ApplicationNotRead` is thrown.
-- Same generators as the full build, but the result is returned as a string instead of written.
+- The result is returned as a string instead of written.
 
 ## Key patterns
 
@@ -274,7 +275,7 @@ flowchart LR
 
 - **Readers** (`source/*/Reader.ts`): async, I/O-bound, produce models, wrap errors per file.
 - **Models** (`*/models/`): data holders with `#private` fields and getters; lookups as methods (`get…`, `has…`, `is…`).
-- **Generators** (`target/*/…Generator.ts`): pure and synchronous; take models in the constructor and return code from `generate()`. Reused by `BuildHelper` and the builders.
+- **Generators** (`target/*/…Generator.ts`): pure and synchronous; take models in the constructor and return code from `generate()`. Used by `BuildHelper` and the builders.
 - **Builders** (`target/*/Builder.ts`): orchestrate generators per item, decide output filenames, write through the target `FileManager`.
 
 ### Module output fan-out

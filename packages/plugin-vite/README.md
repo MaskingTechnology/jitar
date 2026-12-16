@@ -45,3 +45,11 @@ The plugin accepts a configuration object with the following properties:
 * **jitarUrl** - The URL of the Jitar instance. By default, Jitar uses `http://localhost:3000`, but this can be changed in the Jitar configuration.
 * **segments** - The segments to use for the client app. This should be an array of strings. The default value is an empty array.
 * **middleware** - The middleware to use for the client app. This should be an array of strings. The default value is an empty array.
+
+## Local and remote modules
+
+Modules with procedures in the configured `segments` run in the client. Procedures in all other segments are replaced by remote calls. Keep the following in mind:
+
+* A module can't have both. The build fails when only some of its procedures are in the configured segments.
+* A remote module only has its procedures. Place other code that the client needs, like constants and classes, in a separate module. Types are always available.
+* Only modules in a segment file are replaced. When a segment refers to a module that re-exports a procedure (like an `index` file), import the procedure from that module. The module that contains its code is treated as shared, so importing it directly includes the code in the client.

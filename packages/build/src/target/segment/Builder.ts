@@ -35,7 +35,7 @@ export default class Builder
         {
             const filename = `${segment.name}.segment.js`;
 
-            const generator = new Generator(segment);
+            const generator = new Generator(segment, segment.name);
             const code = generator.generate();
 
             await this.#targetFileManager.write(filename, code);

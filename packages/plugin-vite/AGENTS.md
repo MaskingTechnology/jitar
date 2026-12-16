@@ -8,7 +8,7 @@ This package provides a Vite plugin for building Jitar applications. It integrat
 
 ## Exports
 
-Single entry point (`.` → `./dist/index.js`, types `./dist/index.d.ts`), exported from `src/index.ts`:
+Single entry point (`.` → `./dist/index.js`, types `./dist/index.d.ts`), re-exported by `src/index.ts`:
 
 | Exported Symbol | Type | Description |
 |---|---|---|
@@ -50,8 +50,13 @@ No regular dependencies.
 
 ```
 src/
-├── errors/     ← SourceInsideViteRoot, UnknownSourceModule
-└── index.ts    ← Plugin function (viteJitar), JitarConfig type, internal types, constants and helpers
+├── definitions/        ← ModuleIds (virtual module ids)
+├── errors/             ← SourceInsideViteRoot, UnknownSourceModule
+├── types/              ← PluginConfig, PluginPaths
+├── utils/              ← PathHelper
+├── BundleGenerator.ts  ← Generates the client bundle
+├── viteJitar.ts        ← Plugin function with the Vite hooks
+└── index.ts            ← Re-exports viteJitar and the JitarConfig type
 ```
 
 ## Architecture
@@ -99,19 +104,24 @@ Throws `SourceInsideViteRoot` when the source root is the same as, or inside, th
 
 #### `resolveId(id)`
 
-Handles four ID resolution cases:
+Handles five ID resolution cases:
 1. `'jitar-bundle'` → `'\0jitar-bundle'` (virtual bundle).
 2. `'jitar'` → `'\0jitar-bundle'` (redirects to the bundle).
 3. `'segment:<name>'` → `'\0segment:<name>'` (virtual segment).
-4. Everything else → `null` (pass through).
+4. Relative imports of a segment → the file in the source folder, because a segment is virtual and has no folder of its own.
+5. Everything else → `null` (pass through).
+
+##### Original or remote code
+
+`jitar build` writes multiple variants of a module (common, remote and one per segment). The client doesn't need these, because it has a fixed set of segments. `BuildHelper.generateModuleCode()` gives the code of a remote module. For all other modules it gives nothing, so Vite loads the original source file. Imports are never rewritten, so Vite resolves them.
 
 #### `load(id)`
 
 Handles four load cases:
-1. `'\0jitar-bundle'` — Generates the full Jitar client bundle via `createJitarBundle()`.
-2. `'\0segment:<name>'` — Generates segment code via `BuildHelper.generateSegmentCode()`, rewriting `from './` imports to the project source path and stripping the `.<segmentName>.js` suffix to `.js`.
+1. `'\0jitar-bundle'` — Generates the full Jitar client bundle via `BundleGenerator`.
+2. `'\0segment:<name>'` — Generates segment code via `BuildHelper.generateSegmentCode()`. Its imports are resolved by `resolveId`.
 3. Scripts (`.js`, `.ts`, `.jsx`, `.tsx` and their `.c*` / `.m*` variants) inside `paths.project.source`, but not inside `paths.vite.input` or a `node_modules` folder:
-   - part of the application (`BuildHelper.includesModule()`) → module code via `BuildHelper.generateModuleCode()`;
+   - part of the application (`BuildHelper.includesModule()`) → the remote code via `BuildHelper.generateModuleCode()`, or the original code when it's not remote;
    - matches `build.ignore` (`BuildHelper.ignoresModule()`) → `null`, so the original code is included;
    - otherwise → throws `UnknownSourceModule`.
 4. Everything else → `null` (pass through).
@@ -128,6 +138,8 @@ Adds `<script type="module">import 'jitar-bundle';</script>` at the start of the
 
 ### Decisions
 
+- **A remote module only has its procedures**: Other exports of the module, like constants and classes, aren't available in the client. Importing one gives a "not exported" error. Types can be used, because they don't exist at runtime.
+- **No mixed modules**: A module with procedures both inside and outside the configured segments fails the build (`MixedModule` in `@jitar/build`). Its original code would expose the server procedures.
 - **Unknown source modules fail the build**: The original source can contain server code, so the plugin never passes it through silently. Only modules that match `build.ignore` are included as they are. This also applies to the dev server.
 - **The Vite root can't contain the source root**: Files inside the Vite root are passed through as client code, so server code in there would reach the client. Replacing them instead isn't an option, because app files are often compiled too and would be swapped for their compiled version. The Vite root must be the app folder inside the source root (e.g. `src/app`), not the project folder that Vite uses by default.
 - **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
@@ -172,43 +184,36 @@ type PluginPaths = {
 };
 ```
 
-## Internal Constants
+## Definitions
 
-| Constant | Value | Purpose |
+### `ModuleIds`
+
+| Key | Value | Purpose |
 |---|---|---|
-| `JITAR_SOURCE_ID` | `'jitar'` | Virtual module ID for the Jitar source. |
-| `JITAR_CLIENT_ID` | `'jitar/client'` | The Jitar client package identifier. |
-| `JITAR_BUNDLE_ID` | `'jitar-bundle'` | Virtual bundle module ID. |
-| `JITAR_BUNDLE_IMPORT` | `"import 'jitar-bundle';"` | Statement that loads and starts the Jitar client. |
-| `JITAR_BUNDLE_RESOLVE_ID` | `'\0jitar-bundle'` | NUL-prefixed resolved bundle ID (Vite virtual module convention). |
-| `APP_SEGMENT_ID` | `'segment:'` | Segment identifier prefix. |
-| `APP_SEGMENT_RESOLVE_ID` | `'\0segment:'` | NUL-prefixed resolved segment ID. |
+| `JITAR` | `'jitar'` | Import of Jitar in the app, resolves to the bundle. |
+| `CLIENT` | `'jitar/client'` | The Jitar client package. |
+| `BUNDLE` | `'jitar-bundle'` | Virtual client bundle. |
+| `RESOLVED_BUNDLE` | `'\0jitar-bundle'` | Resolved id of the bundle. |
+| `SEGMENT_PREFIX` | `'segment:'` | Prefix of a virtual segment. |
+| `RESOLVED_SEGMENT_PREFIX` | `'\0segment:'` | Prefix of the resolved id of a segment. |
 
-## Helper Functions
+## Helpers
 
-### `isInsideFolder(filename: string, folder: string): boolean`
+### `PathHelper`
 
-Tells whether a file is inside a folder. Compares whole folder names, so `src/application` is not inside `src/app`.
+Checks and translates file paths. `isInsideFolder()` compares whole folder names, so `src/application` is not inside `src/app`. `toCompiledFilename()` gives the name of a source file in the Jitar application (`.tsx` → `.js`, `.mts` → `.mjs`).
 
-### `containsFolder(parent: string, folder: string): boolean`
-
-Tells whether a folder is the same as, or inside, the parent folder.
-
-### `isApplicationScript(id: string, paths: PluginPaths): boolean`
+### `isApplicationScript(id, paths)` (in `viteJitar.ts`)
 
 Tells whether an id is a script that must be part of the Jitar application (or ignored).
 
-### `assureExtension(filename: string): string`
-
-Appends `.js` extension if the filename does not already end with `.js`.
-
-### `createJitarBundle(segments: string[], middlewares: string[], targetPath: string): string`
+### `BundleGenerator`
 
 Generates the complete Jitar client bundle source code as a string. The generated code:
 
 1. **Imports** `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client`.
 2. **Imports** each segment as `$S<n>` from `segment:<name>`.
-3. **Imports** each middleware as `$M<n>` from its normalized file path (joined with `targetPath`, the Vite output directory).
+3. **Imports** each middleware as `$M<n>` from its file path (the plugin joins the name with the Vite output directory).
 4. **Declares** `remoteUrl` (from `document.location.origin`), `segments` array, and `middleware` array.
 5. **Creates** `HttpRemoteBuilder` and `ClientBuilder`, builds the client, and calls `client.start()`.
 6. **Re-exports** everything from `jitar/client`.

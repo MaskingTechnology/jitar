@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, openPage, PAGES, startServer } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, openPage, PAGES, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
-    // TODO: Add tests for segments and middleware
+    // TODO: Add tests for middleware
 
     describe('.configResolved(resolvedConfig)', () =>
     {
@@ -26,6 +26,47 @@ describe('viteJitar', () =>
 
             const error = new SourceInsideViteRoot(`${APPLICATION_ROOT}/src`, `${APPLICATION_ROOT}/src`);
             await expect(promise).rejects.toThrow(error.message);
+        });
+    });
+
+    describe('.resolveId(id, importer)', () =>
+    {
+        it('should include a remote call of an unsegmented module', async () =>
+        {
+            const code = await buildClient(ENTRIES.UNSEGMENTED);
+
+            expect(code).toContain(`${CODE.REMOTE_CALL}"domain/greet"`);
+            expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should include a local call between procedures of a client segment', async () =>
+        {
+            const code = await buildClient(ENTRIES.CLIENT_PROCEDURE, { segments: [SEGMENTS.CLIENT] });
+
+            expect(code).toContain(CODE.CLIENT);
+            expect(code).not.toContain(`${CODE.REMOTE_CALL}"domain/product/price"`);
+        });
+
+        it('should include a client procedure only once', async () =>
+        {
+            const code = await buildClient(ENTRIES.CLIENT_PROCEDURE, { segments: [SEGMENTS.CLIENT] });
+
+            expect(code.split(CODE.CLIENT)).toHaveLength(2);
+        });
+
+        it('should include a remote call from a client procedure to a server procedure', async () =>
+        {
+            const code = await buildClient(ENTRIES.CLIENT_PROCEDURE, { segments: [SEGMENTS.CLIENT] });
+
+            expect(code).toContain(`${CODE.REMOTE_CALL}"domain/audit"`);
+            expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should include a segment module without members', async () =>
+        {
+            const code = await buildClient(ENTRIES.CLIENT_PROCEDURE, { segments: [SEGMENTS.CLIENT] });
+
+            expect(code).toContain(CODE.SETUP);
         });
     });
 
@@ -69,6 +110,20 @@ describe('viteJitar', () =>
 
             expect(code).toContain(CODE.REMOTE_CALL);
             expect(code).not.toContain(CODE.SERVER);
+        });
+
+        it('should include the original source of a client procedure', async () =>
+        {
+            const sources = await buildSources(ENTRIES.CLIENT_PROCEDURE, [], { segments: [SEGMENTS.CLIENT] });
+
+            expect(sources).toContain('../../../domain/product.ts');
+        });
+
+        it('should throw an error when a module has both client and server procedures', async () =>
+        {
+            const promise = buildClient(ENTRIES.MIXED, { segments: [SEGMENTS.WAREHOUSE] });
+
+            await expect(promise).rejects.toThrow('domain/stock.js');
         });
 
         it('should include the original code of an ignored module', async () =>

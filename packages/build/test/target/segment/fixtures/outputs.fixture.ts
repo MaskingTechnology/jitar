@@ -19,6 +19,8 @@ const orderSegment = [
     '\t);'
 ].join('\n');
 
+const unscopedSegment = orderSegment.replace('order.order.js', 'order.js');
+
 // The unsegmented format module is not imported
 const unsegmentedModuleSegment = [
     runtimeImport,
@@ -89,6 +91,7 @@ const emptySegment = [
 export const OUTPUTS =
 {
     ORDER_SEGMENT: orderSegment,
+    UNSCOPED_SEGMENT: unscopedSegment,
     UNSEGMENTED_MODULE_SEGMENT: unsegmentedModuleSegment,
     CLASS_ONLY_SEGMENT: classOnlySegment,
     NO_MEMBERS_SEGMENT: noMembersSegment,

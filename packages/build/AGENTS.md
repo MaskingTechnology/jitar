@@ -15,7 +15,7 @@ Two main entry points are exposed:
 
 | Exported Symbol | Type | Description |
 | --- | --- | --- |
-| `BuildHelper` | class | On-demand code generation. Constructed with a `RuntimeConfiguration`; exposes `readApplication()`, `includesModule(filename)`, `ignoresModule(filename)` (matches `build.ignore`, also for files that don't exist), `generateModuleCode(filename, segmentNames?)` and `generateSegmentCode(segmentName)` |
+| `BuildHelper` | class | On-demand code generation. Constructed with a `RuntimeConfiguration`; exposes `readApplication()`, `includesModule(filename)`, `ignoresModule(filename)` (matches `build.ignore`, also for files that don't exist), `generateModuleCode(filename, segmentNames?)` (gives the remote code of a module for a client with the given segments, or `undefined` when the client must use the original module) and `generateSegmentCode(segmentName)` |
 | `BuildManager` | class | Full application build. Constructed without arguments; exposes `build(configuration, logLevel?)` with a `RuntimeConfiguration` and optional `LogLevel`, so the CLI can receive the manager in its constructor before the configuration is read |
 
 ## Dependencies
@@ -37,7 +37,7 @@ src/
 ├── ProjectFileManager.ts       ← Aggregates 4 FileManagers + ignore patterns
 ├── index.ts                    ← Re-exports BuildHelper, BuildManager
 ├── definitions/                ← Shared constants (Defaults, Files, Keywords)
-├── errors/                     ← Package-level error classes (ApplicationModuleNotFound, ApplicationNotRead, ApplicationSegmentNotFound, BuildFailed)
+├── errors/                     ← Package-level error classes (ApplicationModuleNotFound, ApplicationNotRead, ApplicationSegmentNotFound, BuildFailed, MixedModule)
 ├── source/                     ← Source reading / parsing layer
 │   ├── application/            ← ApplicationReader, Application model
 │   ├── module/                 ← ModuleReader, LocationRewriter, Module, Repository
@@ -89,7 +89,7 @@ Generates rewritten JavaScript code for the target folder.
 | `LocalGenerator` | Generates local module code with rewritten imports/exports (handles segmentation, resources) |
 | `RemoteGenerator` | Generates remote module code that calls `__run` for cross-segment procedure invocation |
 | `SegmentBuilder` | Builds `.segment.js` files for each segment |
-| `Generator` | Generates the segment definition file with runtime imports (`Segment`, `Class`, `Procedure`, `Implementation`, `Version`, etc.) |
+| `Generator` | Generates the segment definition file, with a scope to import implementations from the scoped modules (`file.<scope>.js`), and with runtime imports (`Segment`, `Class`, `Procedure`, `Implementation`, `Version`, etc.) |
 
 #### Supporting Components
 
@@ -111,6 +111,8 @@ Generates rewritten JavaScript code for the target folder.
 
 - **Two-layer design**: Reading/parsing (`source/`) is separated from code generation (`target/`); the source layer produces intermediate models that the target layer consumes.
 - **Two entry points**: `BuildHelper` serves on-demand (lazy) generation, `BuildManager` performs a full rewrite to the target folder.
+- **Original or remote code for a client**: A full build writes a file per variant (common, segment, remote), because servers with different segments share the target folder. A client has a fixed set of segments, so it needs no variants: `BuildHelper.generateModuleCode()` only generates remote code, and otherwise the original module is used. Imports are not rewritten.
+- **No mixed modules in a client**: `generateModuleCode()` throws `MixedModule` when only some procedures of a module are in the given segments, because the original module would expose the others. A module can't be divided over segments (see `documentation/docs/deploy/segmentation.md`).
 - **Segment files are JSON**: The `SegmentReader` reads JSON definition files that describe which modules export which classes/functions. It uses `MemberLocator` to trace re-exports back to their original declarations.
 - **Functions must be async**: Implementation functions declared in segment files must be `async`. A `FunctionNotAsync` error is thrown otherwise.
 - **Access levels**: Default access is `'private'`. Private procedures throw a `ProcedureNotAccessible` error when called from the remote module.
