@@ -3,9 +3,11 @@ import { readFile } from 'node:fs/promises';
 import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build, createServer, type Rollup, type ViteDevServer } from 'vite';
+import { build, createServer, type ResolvedConfig, resolveConfig, type Rollup, type UserConfig, type ViteDevServer } from 'vite';
 
 import jitar from '../../src';
+
+import { JITAR_URL } from './values.fixture';
 
 export const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
 const VITE_ROOT = nodePath.join(APPLICATION_ROOT, 'src/app');
@@ -27,6 +29,11 @@ export async function buildSources(entry: string, warnings: string[], options: O
     const chunks = await buildChunks(entry, options, warnings);
 
     return chunks.flatMap(chunk => chunk.map?.sources ?? []);
+}
+
+export async function resolveClientConfig(userConfig: UserConfig = {}): Promise<ResolvedConfig>
+{
+    return resolveConfig({ ...userConfig, configFile: false, root: VITE_ROOT, plugins: [createPlugin()] }, 'serve');
 }
 
 export async function startServer(): Promise<ViteDevServer>
@@ -86,7 +93,7 @@ function createPlugin(options: Options = {})
     return jitar({
         projectRoot: options.projectRoot ?? '../../',
         sourceRoot: options.sourceRoot ?? '../',
-        jitarUrl: 'http://localhost:3000',
+        jitarUrl: JITAR_URL,
         segments: options.segments,
         middleware: options.middleware
     });

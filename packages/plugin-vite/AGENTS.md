@@ -67,7 +67,7 @@ src/
 
 | Hook | Description |
 |---|---|
-| `config()` | Sets ESNext as the build target and configures a `/rpc` server proxy to the Jitar URL. |
+| `config(userConfig)` | Sets defaults for the build target (ESNext) and the `/rpc` server proxy (the Jitar URL). |
 | `configResolved(resolvedConfig)` | Resolves Vite, project, and Jitar paths based on the resolved config and plugin config. |
 | `buildStart()` | Loads the Jitar runtime configuration via `ConfigurationManager`, initializes `BuildHelper`, and reads the application. |
 | `resolveId(id)` | Resolves special IDs: `jitar-bundle`, `jitar`, and `segment:<name>` to their internal resolved IDs. |
@@ -77,9 +77,9 @@ src/
 
 ### Plugin Lifecycle Details
 
-#### `config()`
+#### `config(userConfig)`
 
-Returns Vite config overrides:
+Returns defaults for the values that are missing in the user configuration. Vite merges the result over the user configuration, so returning a value that the user has set would replace it:
 - `build.target: 'esnext'` — ensures modern JS output.
 - `server.proxy['/rpc']` — proxies RPC calls to the configured Jitar URL.
 
@@ -146,7 +146,7 @@ Adds `<script type="module">import 'jitar-bundle';</script>` at the start of the
 - **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
 - **Auto-injected bundle import**: The bundle import is injected into the HTML pages, so apps need no manual bootstrap code. It doesn't depend on the order in which modules are transformed, because the dev server transforms modules again after a change and serves multiple pages.
 - **Not in every app script**: Scripts are also used in web workers, where the bundle can't run because it needs `document`.
-- **RPC via dev-server proxy**: `/rpc` is proxied to `jitarUrl`; the generated client uses `document.location.origin` as remote URL.
+- **RPC via dev-server proxy**: `/rpc` is proxied to `jitarUrl`, unless the user configures a proxy for `/rpc`; the generated client uses `document.location.origin` as remote URL.
 
 ## Coding Conventions
 

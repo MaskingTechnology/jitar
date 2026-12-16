@@ -46,6 +46,13 @@ The plugin accepts a configuration object with the following properties:
 * **segments** - The segments to use for the client app. This should be an array of strings. The default value is an empty array.
 * **middleware** - The middleware to use for the client app. This should be an array of filenames relative to the source folder, like `./requesterMiddleware` for `src/requesterMiddleware.ts`. The default value is an empty array.
 
+## Vite options
+
+The plugin sets two Vite options when they are missing in your configuration:
+
+* **build.target** - `esnext`. Set a lower target to support older browsers.
+* **server.proxy** - Forwards `/rpc` to the `jitarUrl`. Configure `/rpc` yourself if you need more options, like `changeOrigin`. The `jitarUrl` isn't used in that case.
+
 ## Local and remote modules
 
 Modules with procedures in the configured `segments` run in the client. Procedures in all other segments are replaced by remote calls. Keep the following in mind:

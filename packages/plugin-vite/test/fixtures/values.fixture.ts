@@ -1,4 +1,6 @@
 
+export const JITAR_URL = 'http://localhost:3000';
+
 export const ENTRIES =
 {
     PROCEDURE: 'greet.ts',

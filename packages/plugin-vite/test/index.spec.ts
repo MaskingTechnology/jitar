@@ -4,10 +4,44 @@ import { describe, expect, it } from 'vitest';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, MIDDLEWARE, openPage, PAGES, SEGMENTS, startServer } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, ENTRIES, JITAR_URL, MIDDLEWARE, openPage, PAGES, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
+    describe('.config(userConfig)', () =>
+    {
+        it('should set the build target and the proxy by default', async () =>
+        {
+            const config = await resolveClientConfig();
+
+            expect(config.build.target).toBe('esnext');
+            expect(config.server.proxy).toEqual({ '/rpc': JITAR_URL });
+        });
+
+        it('should keep the build target of the user', async () =>
+        {
+            const config = await resolveClientConfig({ build: { target: ['chrome111', 'safari16.4'] } });
+
+            expect(config.build.target).toEqual(['chrome111', 'safari16.4']);
+        });
+
+        it('should keep the RPC proxy of the user', async () =>
+        {
+            const proxy = { '/rpc': { target: 'https://example.com', changeOrigin: true } };
+
+            const config = await resolveClientConfig({ server: { proxy } });
+
+            expect(config.server.proxy).toEqual(proxy);
+        });
+
+        it('should add the RPC proxy to the other proxies of the user', async () =>
+        {
+            const config = await resolveClientConfig({ server: { proxy: { '/images': 'https://example.com' } } });
+
+            expect(config.server.proxy).toEqual({ '/images': 'https://example.com', '/rpc': JITAR_URL });
+        });
+    });
+
     describe('.configResolved(resolvedConfig)', () =>
     {
         it('should throw an error when the source root is inside the Vite root', async () =>

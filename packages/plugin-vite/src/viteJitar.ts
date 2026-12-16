@@ -15,6 +15,8 @@ import type PluginConfig from './types/PluginConfig.js';
 import type PluginPaths from './types/PluginPaths.js';
 
 const BUNDLE_IMPORT = `import '${ModuleIds.BUNDLE}';`;
+const DEFAULT_BUILD_TARGET = 'esnext';
+const RPC_PATH = '/rpc';
 
 const pathHelper = new PathHelper();
 
@@ -38,11 +40,17 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
         name: 'jitar-plugin-vite',
         enforce: 'pre',
 
-        config(): UserConfig
+        config(userConfig: UserConfig): UserConfig
         {
+            // Vite merges the result over the user configuration,
+            // so only the missing values are returned.
+
+            const hasTarget = userConfig.build?.target !== undefined;
+            const hasProxy = userConfig.server?.proxy?.[RPC_PATH] !== undefined;
+
             return {
-                build: { target: 'esnext' },
-                server: { proxy: { '/rpc': jitarUrl } }
+                build: hasTarget ? {} : { target: DEFAULT_BUILD_TARGET },
+                server: hasProxy ? {} : { proxy: { [RPC_PATH]: jitarUrl } }
             };
         },
 
