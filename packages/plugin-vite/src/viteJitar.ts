@@ -7,6 +7,7 @@ import { BuildHelper, LocalConfigurationManager } from 'jitar';
 
 import BundleGenerator from './BundleGenerator.js';
 import ModuleIds from './definitions/ModuleIds.js';
+import MissingOption from './errors/MissingOption.js';
 import SourceInsideViteRoot from './errors/SourceInsideViteRoot.js';
 import UnknownSourceModule from './errors/UnknownSourceModule.js';
 import PathHelper from './utils/PathHelper.js';
@@ -17,11 +18,14 @@ import type PluginPaths from './types/PluginPaths.js';
 const BUNDLE_IMPORT = `import '${ModuleIds.BUNDLE}';`;
 const DEFAULT_BUILD_TARGET = 'esnext';
 const RPC_PATH = '/rpc';
+const REQUIRED_OPTIONS = ['projectRoot', 'sourceRoot', 'jitarUrl'] as const;
 
 const pathHelper = new PathHelper();
 
 export default function viteJitar(pluginConfig: PluginConfig): Plugin
 {
+    assertRequiredOptions(pluginConfig);
+
     const jitarUrl = pluginConfig.jitarUrl;
     const segments = pluginConfig.segments ?? [];
     const middlewares = pluginConfig.middleware ?? [];
@@ -187,6 +191,18 @@ export default function viteJitar(pluginConfig: PluginConfig): Plugin
         }
 
     };
+}
+
+function assertRequiredOptions(pluginConfig: PluginConfig): void
+{
+    // JavaScript configurations aren't checked by the compiler
+
+    const missingOption = REQUIRED_OPTIONS.find(name => pluginConfig[name] === undefined);
+
+    if (missingOption !== undefined)
+    {
+        throw new MissingOption(missingOption);
+    }
 }
 
 function isApplicationScript(id: string, paths: PluginPaths): boolean

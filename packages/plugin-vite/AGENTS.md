@@ -44,7 +44,7 @@ No regular dependencies.
 ```
 src/
 ├── definitions/        ← ModuleIds (virtual module ids)
-├── errors/             ← SourceInsideViteRoot, UnknownSourceModule
+├── errors/             ← MissingOption, SourceInsideViteRoot, UnknownSourceModule
 ├── types/              ← PluginConfig, PluginPaths
 ├── utils/              ← PathHelper
 ├── BundleGenerator.ts  ← Generates the client bundle
@@ -56,7 +56,7 @@ src/
 
 ### Overview
 
-`viteJitar(pluginConfig)` returns a Vite plugin object (name `jitar-plugin-vite`, `enforce: 'pre'`) implementing the following lifecycle hooks:
+`viteJitar(pluginConfig)` returns a Vite plugin object (name `jitar-plugin-vite`, `enforce: 'pre'`) implementing the lifecycle hooks below. It throws `MissingOption` when a required option is missing, because JavaScript configurations aren't checked by the compiler.
 
 | Hook | Description |
 |---|---|

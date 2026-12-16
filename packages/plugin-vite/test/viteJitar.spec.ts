@@ -1,13 +1,46 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import viteJitar from '../src';
+import MissingOption from '../src/errors/MissingOption';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, CONFIGURATIONS, ENTRIES, ENVIRONMENT, JITAR_URL, MIDDLEWARE, openPage, PAGES, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
+import { APPLICATION_ROOT, buildClient, buildSources, CODE, CONFIGURATIONS, ENTRIES, ENVIRONMENT, JITAR_URL, MIDDLEWARE, openPage, PAGES, PLUGIN_CONFIGS, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
+    describe('viteJitar(pluginConfig)', () =>
+    {
+        it('should create a plugin with only the required options', () =>
+        {
+            const plugin = viteJitar(PLUGIN_CONFIGS.VALID);
+
+            expect(plugin.name).toBe('jitar-plugin-vite');
+        });
+
+        it('should throw an error when the project root is missing', () =>
+        {
+            const run = () => viteJitar(PLUGIN_CONFIGS.NO_PROJECT_ROOT);
+
+            expect(run).toThrow(new MissingOption('projectRoot'));
+        });
+
+        it('should throw an error when the source root is missing', () =>
+        {
+            const run = () => viteJitar(PLUGIN_CONFIGS.NO_SOURCE_ROOT);
+
+            expect(run).toThrow(new MissingOption('sourceRoot'));
+        });
+
+        it('should throw an error when the Jitar URL is missing', () =>
+        {
+            const run = () => viteJitar(PLUGIN_CONFIGS.NO_JITAR_URL);
+
+            expect(run).toThrow(new MissingOption('jitarUrl'));
+        });
+    });
+
     describe('.config(userConfig)', () =>
     {
         it('should set the build target and the proxy by default', async () =>
