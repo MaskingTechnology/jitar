@@ -50,7 +50,7 @@ No regular dependencies.
 
 ```
 src/
-├── errors/     ← UnknownSourceModule
+├── errors/     ← SourceInsideViteRoot, UnknownSourceModule
 └── index.ts    ← Plugin function (viteJitar), JitarConfig type, internal types, constants and helpers
 ```
 
@@ -85,6 +85,8 @@ Computes all path references:
 3. `paths.vite.assetOutput` — Vite assets subdirectory.
 4. `paths.project.root` — Project root (resolved from `projectRoot` config).
 5. `paths.project.source` — Source root (resolved from `sourceRoot` config).
+
+Throws `SourceInsideViteRoot` when the source root is the same as, or inside, the Vite root.
 
 #### `buildStart()`
 
@@ -121,6 +123,7 @@ Injects `import 'jitar-bundle';` into the first application component file (`.js
 ### Decisions
 
 - **Unknown source modules fail the build**: The original source can contain server code, so the plugin never passes it through silently. Only modules that match `build.ignore` are included as they are. This also applies to the dev server.
+- **The Vite root can't contain the source root**: Files inside the Vite root are passed through as client code, so server code in there would reach the client. Replacing them instead isn't an option, because app files are often compiled too and would be swapped for their compiled version. The Vite root must be the app folder inside the source root (e.g. `src/app`), not the project folder that Vite uses by default.
 - **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
 - **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
 - **Auto-injected bundle import**: The bundle import is injected into the first application component, so apps need no manual bootstrap code.
@@ -178,6 +181,10 @@ type PluginPaths = {
 ### `isInsideFolder(filename: string, folder: string): boolean`
 
 Tells whether a file is inside a folder. Compares whole folder names, so `src/application` is not inside `src/app`.
+
+### `containsFolder(parent: string, folder: string): boolean`
+
+Tells whether a folder is the same as, or inside, the parent folder.
 
 ### `isApplicationScript(id: string, paths: PluginPaths): boolean`
 

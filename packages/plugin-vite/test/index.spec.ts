@@ -1,13 +1,33 @@
 
 import { describe, expect, it } from 'vitest';
 
+import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { buildClient, CODE, ENTRIES } from './fixtures';
+import { APPLICATION_ROOT, buildClient, CODE, ENTRIES } from './fixtures';
 
 describe('viteJitar', () =>
 {
     // TODO: Add tests for segments, middleware and the dev server
+
+    describe('.configResolved(resolvedConfig)', () =>
+    {
+        it('should throw an error when the source root is inside the Vite root', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { viteRoot: '../../', projectRoot: './', sourceRoot: 'src' });
+
+            const error = new SourceInsideViteRoot(`${APPLICATION_ROOT}/src`, APPLICATION_ROOT);
+            await expect(promise).rejects.toThrow(error.message);
+        });
+
+        it('should throw an error when the source root is the Vite root', async () =>
+        {
+            const promise = buildClient(ENTRIES.PROCEDURE, { viteRoot: '../', projectRoot: '../', sourceRoot: '.' });
+
+            const error = new SourceInsideViteRoot(`${APPLICATION_ROOT}/src`, `${APPLICATION_ROOT}/src`);
+            await expect(promise).rejects.toThrow(error.message);
+        });
+    });
 
     describe('.load(id)', () =>
     {

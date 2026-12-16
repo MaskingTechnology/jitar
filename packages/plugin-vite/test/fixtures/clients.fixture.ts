@@ -6,15 +6,17 @@ import { build, type Rollup } from 'vite';
 
 import jitar from '../../src';
 
-const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
+export const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
 const VITE_ROOT = nodePath.join(APPLICATION_ROOT, 'src/app');
 
-type Options = { projectRoot?: string; sourceRoot?: string; };
+type Options = { viteRoot?: string; projectRoot?: string; sourceRoot?: string; };
 
 // Builds the client for real, because what ends up in the bundle is what matters
 
 export async function buildClient(entry: string, options: Options = {}): Promise<string>
 {
+    const viteRoot = nodePath.resolve(VITE_ROOT, options.viteRoot ?? '.');
+
     const plugin = jitar({
         projectRoot: options.projectRoot ?? '../../',
         sourceRoot: options.sourceRoot ?? '../',
@@ -23,7 +25,7 @@ export async function buildClient(entry: string, options: Options = {}): Promise
 
     const result = await build({
         configFile: false,
-        root: VITE_ROOT,
+        root: viteRoot,
         logLevel: 'silent',
         build: { write: false, minify: false, rollupOptions: { input: nodePath.join(VITE_ROOT, entry) } },
         plugins: [plugin]

@@ -28,11 +28,14 @@ const jitarConfig: JitarConfig = {
 }
 
 export default defineConfig({
+  root: './src/app',
   plugins: [
     jitar(jitarConfig)
   ]
 })
 ```
+
+The Vite `root` must be the folder of the client app inside the source folder, like `src/app`. Files in the Vite root are included in the client as they are, so the build fails when the Vite root contains the source folder. Note that Vite uses the project folder when no root is set.
 
 The plugin accepts a configuration object with the following properties:
 

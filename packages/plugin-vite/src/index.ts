@@ -4,6 +4,7 @@ import path from 'node:path';
 import { LocalConfigurationManager, BuildHelper } from 'jitar';
 import { normalizePath, type PluginOption, type ResolvedConfig } from 'vite';
 
+import SourceInsideViteRoot from './errors/SourceInsideViteRoot.js';
 import UnknownSourceModule from './errors/UnknownSourceModule.js';
 
 const JITAR_SOURCE_ID = 'jitar';
@@ -82,6 +83,14 @@ export default function viteJitar(pluginConfig: PluginConfig): PluginOption
 
             paths.project.root = normalizePath(path.join(paths.vite.input, pluginConfig.projectRoot));
             paths.project.source = normalizePath(path.join(paths.vite.input, pluginConfig.sourceRoot));
+
+            // Files inside the Vite root are passed through as client code,
+            // so server code in there would end up in the client.
+
+            if (containsFolder(paths.vite.input, paths.project.source))
+            {
+                throw new SourceInsideViteRoot(paths.project.source, paths.vite.input);
+            }
         },
 
         async buildStart()
@@ -189,6 +198,11 @@ function isInsideFolder(filename: string, folder: string): boolean
     const prefix = folder.endsWith('/') ? folder : `${folder}/`;
 
     return filename.startsWith(prefix);
+}
+
+function containsFolder(parent: string, folder: string): boolean
+{
+    return isInsideFolder(`${folder}/`, parent);
 }
 
 function isApplicationScript(id: string, paths: PluginPaths): boolean
