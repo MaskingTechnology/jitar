@@ -1,0 +1,8 @@
+{
+    "./domain/greet": { "greet": { "access": "public" } },
+    "./domain/audit": { "audit": { "access": "public" } },
+    "./domain/stock": { "countStock": { "access": "public" } },
+    "./domain/render": { "render": { "access": "public" } },
+    "./application/report": { "report": { "access": "public" } },
+    "./tools.ts-utils/convert": { "convert": { "access": "public" } }
+}

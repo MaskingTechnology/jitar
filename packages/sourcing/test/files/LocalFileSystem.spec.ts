@@ -72,6 +72,29 @@ describe('files/LocalFileSystem', () =>
         });
     });
 
+    describe('.matchesGlob(path, pattern)', () =>
+    {
+        it('should match a path that does not exist', () =>
+        {
+            const matchesFolder = fileSystem.matchesGlob('app/components/missing.js', 'app/**/*');
+            const matchesDotFolder = fileSystem.matchesGlob('app/components/missing.js', './app/**/*');
+            const matchesExtension = fileSystem.matchesGlob('domain/missing.mock.js', '**/*.mock.js');
+
+            expect(matchesFolder).toBeTruthy();
+            expect(matchesDotFolder).toBeTruthy();
+            expect(matchesExtension).toBeTruthy();
+        });
+
+        it('should not match a path that does not fit the pattern', () =>
+        {
+            const matchesPrefix = fileSystem.matchesGlob('application/missing.js', 'app/**/*');
+            const matchesExtension = fileSystem.matchesGlob('domain/missing.js', '**/*.mock.js');
+
+            expect(matchesPrefix).toBeFalsy();
+            expect(matchesExtension).toBeFalsy();
+        });
+    });
+
     describe('.toPosixPath(path)', () =>
     {
         it('should convert backslashes to forward slashes', () =>

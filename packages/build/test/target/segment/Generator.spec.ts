@@ -25,6 +25,13 @@ describe('target/segment/Generator', () =>
                 expect(code).toBe(OUTPUTS.ORDER_SEGMENT);
             });
 
+            it('should import implementations from the original module without a scope', () =>
+            {
+                const code = GENERATORS.UNSCOPED.generate();
+
+                expect(code).toBe(OUTPUTS.UNSCOPED_SEGMENT);
+            });
+
             it('should not import an unsegmented module', () =>
             {
                 const code = GENERATORS.UNSEGMENTED_MODULE.generate();

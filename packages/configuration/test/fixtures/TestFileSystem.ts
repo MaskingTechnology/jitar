@@ -27,6 +27,11 @@ export default class TestFileSystem implements FileSystem
         return [];
     }
 
+    matchesGlob(path: string, pattern: string): boolean
+    {
+        return false;
+    }
+
     isAbsolute(path: string): boolean
     {
         return path.startsWith(SEPARATOR);

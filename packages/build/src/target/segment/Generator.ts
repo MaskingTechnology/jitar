@@ -11,13 +11,18 @@ const JITAR_IMPORTS = ['Segment', 'Class', 'Procedure', 'Implementation', 'Versi
 export default class Generator
 {
     readonly #segment: Segment;
+    readonly #scope: string | undefined;
 
     readonly #fileHelper = new FileHelper();
     readonly #versionParser = new VersionParser();
 
-    constructor(segment: Segment)
+    constructor(segment: Segment, scope?: string)
     {
+        // With a scope the implementations are imported from the scoped modules (e.g. file.scope.js),
+        // without a scope everything is imported from the original module.
+
         this.#segment = segment;
+        this.#scope = scope;
     }
 
     generate(): string
@@ -48,16 +53,14 @@ export default class Generator
 
     #createModuleImports(): ESImport[]
     {
-        const segmentName = this.#segment.name;
         const modules = this.#segment.getSegmentedModules();
 
         const imports: ESImport[] = [];
 
         for (const module of modules)
         {
-            const segmentedFilename = this.#fileHelper.addSubExtension(module.filename, segmentName);
-            const segmentedFrom = `./${segmentedFilename}`;
-            
+            const segmentedFrom = this.#createSegmentedFrom(module.filename);
+
             if (module.members.length === 0)
             {
                 const model = new ESImport([], segmentedFrom);
@@ -88,6 +91,15 @@ export default class Generator
         }
 
         return imports;
+    }
+
+    #createSegmentedFrom(filename: string): string
+    {
+        const segmentedFilename = this.#scope !== undefined
+            ? this.#fileHelper.addSubExtension(filename, this.#scope)
+            : filename;
+
+        return `./${segmentedFilename}`;
     }
 
     #createModuleImport(segmentMembers: SegmentMember[], from: string): ESImport

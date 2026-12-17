@@ -294,6 +294,39 @@ describe('files/FileManager', () =>
                 expect(paths).toEqual(POSIX.OUTPUTS.TEXT_FILES);
             });
         });
+
+        describe('.matchesGlob(path, patterns)', () =>
+        {
+            it('should match a path with one of the patterns', () =>
+            {
+                const matches = posixFileManager.matchesGlob('aaa/file2.txt', [POSIX.INPUTS.UNKNOWN_PATTERN, POSIX.INPUTS.AAA_PATTERN]);
+
+                expect(matches).toBeTruthy();
+            });
+
+            it('should convert the pattern to POSIX before matching', () =>
+            {
+                const matches = posixFileManager.matchesGlob('aaa/file2.txt', [POSIX.INPUTS.BACKSLASH_PATTERN]);
+
+                expect(matches).toBeTruthy();
+            });
+
+            it('should not match a path that fits none of the patterns', () =>
+            {
+                const matches = posixFileManager.matchesGlob('bbb/file3.txt', [POSIX.INPUTS.AAA_PATTERN]);
+                const matchesNothing = posixFileManager.matchesGlob('bbb/file3.txt', []);
+
+                expect(matches).toBeFalsy();
+                expect(matchesNothing).toBeFalsy();
+            });
+
+            it('should throw an error when the path is outside the root', () =>
+            {
+                const run = () => posixFileManager.matchesGlob(POSIX.INPUTS.OUTSIDE_FILE, []);
+
+                expect(run).toThrow(new InvalidPath(POSIX.INPUTS.OUTSIDE_FILE));
+            });
+        });
     });
 
     describe('Windows', () =>

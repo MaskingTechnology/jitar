@@ -1,200 +1,45 @@
 # @jitar/plugin-vite
 
-This file extends the root [`AGENTS.md`](../../AGENTS.md) with package-specific information.
+Extends the root [`AGENTS.md`](../../AGENTS.md). A Vite plugin that builds and serves the client app of a Jitar application: it replaces server procedures with remote calls and generates the bundle that starts the Jitar client.
 
-## Purpose
-
-This package provides a Vite plugin for building Jitar applications. It integrates Jitar's client-side runtime with Vite's build pipeline, handling segment generation, bundle creation, and RPC proxy configuration.
+Read [`ARCHITECTURE.md`](./ARCHITECTURE.md) before changing a Vite hook, the module resolving or loading, or the generated bundle: it holds the context, structure, module model, pipelines, key patterns and design decisions. The options and their user-facing behavior are in [`README.md`](./README.md#options); keep them in step with `PluginConfig`.
 
 ## Exports
 
-Single entry point (`.` → `./dist/index.js`, types `./dist/index.d.ts`), exported from `src/index.ts`:
-
-| Exported Symbol | Type | Description |
-|---|---|---|
-| `default` (`viteJitar`) | function | `viteJitar(pluginConfig: PluginConfig): PluginOption` — creates the Vite plugin |
-| `JitarConfig` | type | Public alias for the internal `PluginConfig` type |
-
-### `JitarConfig` (type alias for `PluginConfig`)
-
-The public configuration type. When used in `vite.config.ts`, the property names map as follows:
-
-| Public (README) | Internal (`PluginConfig`) | Required | Description |
-|---|---|---|---|
-| `sourceDir` | `sourceRoot` | Yes | The folder containing the app's source files (e.g., `src`). |
-| `targetDir` | (resolved from Vite `build.outDir`) | — | The folder where distribution files are output (e.g., `dist`). |
-| `jitarDir` | (resolved from runtime config) | — | The folder containing Jitar source files, relative to the project root. |
-| `jitarUrl` | `jitarUrl` | Yes | The URL of the Jitar server instance (used for RPC proxy). |
-| `segments` | `segments` | No | Array of segment names for the client app (default: `[]`). |
-| `middleware` | `middleware` | No | Array of middleware names for the client app (default: `[]`). |
-
-Additional internal properties not exposed in the README:
-
-| Property | Required | Description |
-|---|---|---|
-| `projectRoot` | Yes | The project root directory path. |
-| `configurationFile` | No | Path to the Jitar runtime configuration file. |
-| `environmentFile` | No | Path to an environment file for `ConfigurationManager`. |
+`index.ts` exports only `viteJitar(pluginConfig: PluginConfig): Plugin` (default) and the type `JitarConfig` (public name of `PluginConfig`). Everything else is internal, including the error classes.
 
 ## Dependencies
 
-No regular dependencies.
+Peer dependencies only; `vite` is also a dev dependency.
 
-| Package | Kind | Usage |
-| --- | --- | --- |
-| `jitar` | peer (`>0.12`) | Provides `ConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
-| `vite` | peer (`>=7`, optional), dev (`^8.3.8`) | Provides Vite plugin infrastructure (`PluginOption`, `ResolvedConfig`, `normalizePath`) |
-| `node:path` | built-in | Path joining |
+| Package | Usage |
+| --- | --- |
+| `jitar` | `LocalConfigurationManager` and `BuildHelper`; the generated bundle imports `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client` |
+| `vite` | Plugin types and `normalizePath` |
 
-## Package structure
+## Constraints
 
-Single-file package:
+Keep these behaviors; they are deliberate. The reasons are in the [design decisions](./ARCHITECTURE.md#design-decisions).
 
-```
-src/
-└── index.ts    ← Plugin function (viteJitar), JitarConfig type, internal types, constants and helpers
-```
+- **Never leak server code**: `load` may only pass an application script through when `BuildHelper` includes it as local code, or when it matches `build.ignore`. Anything else throws `UnknownSourceModule`, also in the dev server. Don't add a silent fallback.
+- **No source root in the Vite root**: `configResolved` throws `SourceInsideViteRoot` when they are the same or nested that way, because files in the Vite root pass through unchecked.
+- **`config` returns only missing values**: Vite merges the result over the user configuration, so returning a value the user has set replaces it. The `esnext` build target is a default, not a requirement; the generated client also works with lower targets.
+- **Imports are never rewritten**: Vite resolves them. Only the relative imports of a (virtual) segment are redirected, to the source root.
+- **Middleware comes from the source root**, not from the compiled files, so it shares its state with the app.
+- **Bundle import only in HTML pages and build entry scripts**: not in every script, because web workers have no `document`. `transform` adds it to the first line, so the sourcemaps stay usable. The dev server doesn't know its entries, so an app without an HTML page must import `jitar` itself.
+- **`client.start()` is not awaited** in the bundle; early remote calls wait in the client's request pool.
+- **No watching of compiled files**: the application is read once, in `buildStart`. The README documents the restart.
 
-## Architecture
+## Coding conventions
 
-### Overview
+- **Relative imports need the `.js` extension** (`'./errors/UnknownSourceModule.js'`). This package is not bundled, so Node.js loads the compiled files directly. The tests run on `src/` and don't detect a missing extension.
+- **Normalize paths** with Vite's `normalizePath()` and join them with `path.posix`, because Vite ids use forward slashes on every platform.
+- **Compare folders** with `PathHelper.isInsideFolder()`, not a bare `startsWith`: `src/application` is not inside `src/app`.
+- **Virtual module ids** live in `ModuleIds`; resolved ids have the `\0` prefix.
+- **`MissingOption`** covers the required options at runtime, because JavaScript configurations aren't checked by the compiler. Add a new required option to `REQUIRED_OPTIONS`.
 
-`viteJitar(pluginConfig)` returns a Vite plugin object (name `jitar-plugin-vite`, `enforce: 'pre'`) implementing the following lifecycle hooks:
+## Testing
 
-| Hook | Description |
-|---|---|
-| `config()` | Sets ESNext as the build target and configures a `/rpc` server proxy to the Jitar URL. |
-| `configResolved(resolvedConfig)` | Resolves Vite, project, and Jitar paths based on the resolved config and plugin config. |
-| `buildStart()` | Loads the Jitar runtime configuration via `ConfigurationManager`, initializes `BuildHelper`, and reads the application. |
-| `resolveId(id)` | Resolves special IDs: `jitar-bundle`, `jitar`, and `segment:<name>` to their internal resolved IDs. |
-| `load(id)` | Loads the generated Jitar bundle code or segment/module code via `BuildHelper`. |
-| `transform(code, id)` | Injects an import of the Jitar bundle into the first application component file. |
-
-### Plugin Lifecycle Details
-
-#### `config()`
-
-Returns Vite config overrides:
-- `build.target: 'esnext'` — ensures modern JS output.
-- `server.proxy['/rpc']` — proxies RPC calls to the configured Jitar URL.
-
-#### `configResolved(resolvedConfig)`
-
-Computes all path references:
-1. `paths.vite.input` — Vite root (project root).
-2. `paths.vite.output` — Vite output directory.
-3. `paths.vite.assetOutput` — Vite assets subdirectory.
-4. `paths.project.root` — Project root (resolved from `projectRoot` config).
-5. `paths.project.source` — Source root (resolved from `sourceRoot` config).
-
-#### `buildStart()`
-
-1. Resets `jitarImported` flag.
-2. Creates a `ConfigurationManager` from `paths.project.root`.
-3. Optionally loads an environment file if `environmentFile` is specified.
-4. Loads the runtime configuration via `getRuntimeConfiguration(configurationFile)`.
-5. Resolves Jitar input/output paths from the configuration.
-6. Initializes `BuildHelper` and reads the application model.
-
-#### `resolveId(id)`
-
-Handles four ID resolution cases:
-1. `'jitar-bundle'` → `'\0jitar-bundle'` (virtual bundle).
-2. `'jitar'` → `'\0jitar-bundle'` (redirects to the bundle).
-3. `'segment:<name>'` → `'\0segment:<name>'` (virtual segment).
-4. Everything else → `null` (pass through).
-
-#### `load(id)`
-
-Handles four load cases:
-1. `'\0jitar-bundle'` — Sets `jitarImported` and generates the full Jitar client bundle via `createJitarBundle()`.
-2. `'\0segment:<name>'` — Generates segment code via `BuildHelper.generateSegmentCode()`, rewriting `from './` imports to the project source path and stripping the `.<segmentName>.js` suffix to `.js`.
-3. Source files under `paths.project.source` — Generates module code via `BuildHelper.generateModuleCode()` if the module is part of the application (`BuildHelper.includesModule()`). Ids that also start with `paths.vite.input`, or that do not end in `.js` after replacing `.ts`, return `null`.
-4. Everything else → `null` (pass through).
-
-#### `transform(code, id)`
-
-Injects `import 'jitar-bundle';` into the first application component file (`.js`, `.ts`, `.jsx`, `.tsx`) that starts from the project source. Subsequent files are left unchanged.
-
-### Decisions
-
-- **Virtual modules for the runtime**: The Jitar client bundle and segments are generated on the fly as Vite virtual modules instead of files on disk.
-- **`jitar` redirects to the bundle**: Importing `jitar` in the client app resolves to the generated bundle, which re-exports `jitar/client`, so the client is always started before use.
-- **Auto-injected bundle import**: The bundle import is injected into the first application component, so apps need no manual bootstrap code.
-- **RPC via dev-server proxy**: `/rpc` is proxied to `jitarUrl`; the generated client uses `document.location.origin` as remote URL.
-
-## Coding Conventions
-
-- **ES Module** (`"type": "module"` in `package.json`).
-- **Typescript** with `module: esnext` and `target: esnext` (inherited from root `tsconfig.json`).
-- **Allman brace style** with `allowSingleLine: true` (from root ESLint config).
-- **Single quotes** for strings (from `CODING_STANDARDS.md`).
-- **No comments** except to explain the "why" (from `CODING_STANDARDS.md`).
-- **Private members** use `#` prefix (from `CODING_STANDARDS.md`).
-- **Path normalization** via Vite's `normalizePath()` for cross-platform compatibility.
-- **Vite virtual modules** use the `\0` prefix convention.
-
-## Internal Types
-
-### `PluginPaths`
-
-Tracks resolved paths across the three layers of the build:
-
-```ts
-type PluginPaths = {
-    vite: {
-        input?: string;       // Vite root (project root)
-        output?: string;      // Vite output dir (e.g., dist)
-        assetOutput?: string; // Vite assets subdirectory (e.g., dist/assets)
-    };
-    project: {
-        root?: string;        // Project root (e.g., src)
-        source?: string;      // Source root (e.g., src)
-    };
-    jitar: {
-        input?: string;       // Jitar source dir (e.g., src/domain)
-        output?: string;      // Jitar target dir (e.g., dist/domain)
-    };
-};
-```
-
-## Internal Constants
-
-| Constant | Value | Purpose |
-|---|---|---|
-| `JITAR_SOURCE_ID` | `'jitar'` | Virtual module ID for the Jitar source. |
-| `JITAR_CLIENT_ID` | `'jitar/client'` | The Jitar client package identifier. |
-| `JITAR_BUNDLE_ID` | `'jitar-bundle'` | Virtual bundle module ID. |
-| `JITAR_BUNDLE_RESOLVE_ID` | `'\0jitar-bundle'` | NUL-prefixed resolved bundle ID (Vite virtual module convention). |
-| `APP_SEGMENT_ID` | `'segment:'` | Segment identifier prefix. |
-| `APP_SEGMENT_RESOLVE_ID` | `'\0segment:'` | NUL-prefixed resolved segment ID. |
-
-## Helper Functions
-
-### `assureExtension(filename: string): string`
-
-Appends `.js` extension if the filename does not already end with `.js`.
-
-### `createJitarBundle(segments: string[], middlewares: string[], targetPath: string): string`
-
-Generates the complete Jitar client bundle source code as a string. The generated code:
-
-1. **Imports** `ClientBuilder` and `HttpRemoteBuilder` from `jitar/client`.
-2. **Imports** each segment as `$S<n>` from `segment:<name>`.
-3. **Imports** each middleware as `$M<n>` from its normalized file path (joined with `targetPath`, the Vite output directory).
-4. **Declares** `remoteUrl` (from `document.location.origin`), `segments` array, and `middleware` array.
-5. **Creates** `HttpRemoteBuilder` and `ClientBuilder`, builds the client, and calls `client.start()`.
-6. **Re-exports** everything from `jitar/client`.
-
-## Commands
-
-| Command | Script | Description |
-|---|---|---|
-| `npm run build` | `tsc -p tsconfig.json` | Build with TypeScript |
-| `npm run lint` | `eslint` | Lint with ESLint |
-| `npm run clean` | `shx rm -rf dist` | Remove `dist/` directory |
-| `npm run prepublishOnly` | `npm run clean && npm run build` | Runs `clean` then `build` automatically before publishing |
-
-## MCP Usage
-
-Read the root [`AGENTS.md`](../../AGENTS.md) for more information.
+- `viteJitar.spec.ts` builds and serves `test/fixtures/application` with Vite; don't call the hooks directly. Use the helpers in `clients.fixture.ts` and assert on the `CODE` markers (like `SERVER_CODE`) in the output.
+- The fixture's `compiled/` files are maintained by hand: add a compiled version for each new application module in `src/`, unless the test is about a missing one.
+- The tests need a built `jitar` package. Turbo takes care of this; when running `npm run test` in this folder, build it first.

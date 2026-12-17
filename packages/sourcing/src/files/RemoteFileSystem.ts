@@ -23,6 +23,11 @@ export default class RemoteFileSystem implements FileSystem
         return [];
     }
 
+    matchesGlob(): boolean
+    {
+        return false;
+    }
+
     isAbsolute(path: string): boolean
     {
         return path.startsWith('/');    

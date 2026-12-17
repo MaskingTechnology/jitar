@@ -1,7 +1,7 @@
 
 import fs, { promises as fsp } from 'node:fs';
 import nodePath from 'node:path';
-import { glob } from 'glob';
+import { Glob, glob, Ignore } from 'glob';
 import mime from 'mime-types';
 
 import type FileSystem from './interfaces/FileSystem';
@@ -56,6 +56,16 @@ export default class LocalFileSystem implements FileSystem
         // The root path is passed as working directory, so its characters
         // are never interpreted as glob characters.
         return glob(pattern, { cwd: rootPath, absolute: true, nodir: true });
+    }
+
+    matchesGlob(path: string, pattern: string): boolean
+    {
+        // This is the matcher glob uses for its own ignore patterns,
+        // so a pattern matches the same files here as in the glob method.
+        const options = new Glob(pattern, {});
+        const matcher = new Ignore([pattern], options);
+
+        return matcher.ignored(options.scurry.cwd.resolve(path));
     }
 
     join(...paths: string[]): string

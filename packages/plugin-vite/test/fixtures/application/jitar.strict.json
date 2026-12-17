@@ -1,0 +1,5 @@
+{
+    "source": "./compiled",
+    "target": "./target",
+    "segments": "./segments"
+}

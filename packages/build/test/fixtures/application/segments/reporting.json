@@ -4,5 +4,8 @@
     },
     "./domain/reporting": {
         "createReport": { "access": "public" }
+    },
+    "./domain/archive": {
+        "restore": { "access": "public" }
     }
 }

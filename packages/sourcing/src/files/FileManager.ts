@@ -140,6 +140,13 @@ export default class FileManager implements FileReader
         return allPaths.filter(path => ignoredSet.has(path) === false);
     }
 
+    matchesGlob(path: string, patterns: string[]): boolean
+    {
+        const relativePath = this.getRelativePath(path);
+
+        return patterns.some(pattern => this.#fileSystem.matchesGlob(relativePath, this.toPosixPath(pattern)));
+    }
+
     #validatePath(absolutePath: string, path: string): void
     {
         // The original path is only needed for the error message. This

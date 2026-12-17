@@ -1,0 +1,5 @@
+{
+    "./domain/order": { "order": { "access": "public" } },
+    "./domain/product": { "price": { "access": "public" } },
+    "./domain/setup": {}
+}

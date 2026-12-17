@@ -11,34 +11,67 @@ npm install --save-dev @jitar/plugin-vite
 
 ## Usage
 
-The plugin needs to be added to the vite config file.
+The plugin needs to be added to the Vite config file. The following example is for a project with the client app in `src/app`.
 
 ```ts
-// vite.config.ts
-import { defineConfig } from 'vite'
-import jitar, { JitarConfig } from '@jitar/plugin-vite'
+// src/app/vite.config.ts
+import { defineConfig } from 'vite';
+import jitar, { type JitarConfig } from '@jitar/plugin-vite';
 
 const jitarConfig: JitarConfig = {
-  sourceDir: 'src',
-  targetDir: 'dist',
-  jitarDir: 'domain',
+  projectRoot: '../../',
+  sourceRoot: '../',
   jitarUrl: 'http://localhost:3000',
   segments: [],
   middleware: []
-}
+};
 
 export default defineConfig({
+  root: './src/app',
+  build: {
+    outDir: '../../dist/app',
+    emptyOutDir: true
+  },
   plugins: [
     jitar(jitarConfig)
   ]
-})
+});
 ```
 
-The plugin accepts a configuration object with the following properties:
+The Vite `root` must be the folder of the client app inside the source folder, like `src/app`. Files in the Vite root are included in the client as they are, so the build fails when the Vite root contains the source folder. Note that Vite uses the project folder when no root is set.
 
-* **sourceDir** - The folder containing the app’s source files. In most cases, this is the `src` folder.
-* **targetDir** - The folder where the app’s distribution files are output. In most cases, this is the `dist` folder.
-* **jitarDir** - The folder containing the source files used by Jitar, relative to the source root. We typically use `domain` (which refers to `src/domain`), but feel free to use a different path.
-* **jitarUrl** - The URL of the Jitar instance. By default, Jitar uses `http://localhost:3000`, but this can be changed in the Jitar configuration.
-* **segments** - The segments to use for the client app. This should be an array of strings. The default value is an empty array.
-* **middleware** - The middleware to use for the client app. This should be an array of strings. The default value is an empty array.
+Compile the source files before starting or building the client, because the plugin reads the compiled procedures. The folder with the compiled files is the `source` in the Jitar configuration (`jitar.json`).
+
+### Options
+
+| Option | Required | Description |
+|---|---|---|
+| `projectRoot` | Yes | The folder with the Jitar configuration. Absolute, or relative to the Vite root. |
+| `sourceRoot` | Yes | The folder with the source files of the application, like `src`. Absolute, or relative to the Vite root. |
+| `jitarUrl` | Yes | The URL of the Jitar server during development. By default, Jitar uses `http://localhost:3000`. |
+| `segments` | No | The names of the segments that run in the client. Empty by default, so all procedures run on the server. |
+| `middleware` | No | The middleware of the client, as filenames relative to the source root. For example `./requesterMiddleware` for `src/requesterMiddleware.ts`. Empty by default. |
+| `configurationFile` | No | The filename of the Jitar configuration, relative to the project root. The default is `jitar.json`. |
+| `environmentFile` | No | The filename of an environment file, relative to the project root. Use it when the Jitar configuration contains environment variables, like `${SOURCE_FOLDER}`. |
+
+## Vite options
+
+The plugin sets two Vite options when they are missing in your configuration:
+
+* **build.target** - `esnext`. Set a lower target to support older browsers.
+* **server.proxy** - Forwards `/rpc` to the `jitarUrl`. Configure `/rpc` yourself if you need more options, like `changeOrigin`. The `jitarUrl` isn't used in that case.
+
+## Local and remote modules
+
+Modules with procedures in the configured `segments` run in the client. Procedures in all other segments are replaced by remote calls. Keep the following in mind:
+
+* A module can't have both. The build fails when only some of its procedures are in the configured segments.
+* A remote module only has its procedures. Place other code that the client needs, like constants and classes, in a separate module. Types are always available.
+* Only modules in a segment file are replaced. When a segment refers to a module that re-exports a procedure (like an `index` file), import the procedure from that module. The module that contains its code is treated as shared, so importing it directly includes the code in the client.
+
+## Development
+
+The plugin reads the compiled procedures, the segment files and the Jitar configuration when the dev server starts. Changes to the client app and to modules that run in the client are picked up directly. After other changes, like adding a module, changing the parameters of a remote procedure or editing a segment file:
+
+1. Build the Jitar application again, and restart the Jitar server.
+2. Restart the Vite dev server by pressing `r` and `enter` in its terminal.

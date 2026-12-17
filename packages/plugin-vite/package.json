@@ -20,6 +20,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test-coverage": "vitest run --coverage",
     "lint": "eslint",
     "clean": "shx rm -rf dist",
     "prepublishOnly": "npm run clean && npm run build"
@@ -33,11 +35,6 @@
   "peerDependencies": {
     "jitar": ">0.12",
     "vite": ">=7"
-  },
-  "peerDependenciesMeta": {
-    "vite": {
-      "optional": true
-    }
   },
   "repository": {
     "type": "git",

@@ -1,26 +1,27 @@
 
 import type { RuntimeConfiguration } from '@jitar/configuration';
 
-import { type Application, ApplicationReader } from './source';
-import { LocalModuleGenerator, RemoteModuleGenerator, SegmentGenerator } from './target';
+import { type Application, ApplicationReader, type Segment } from './source';
+import { RemoteModuleGenerator, SegmentGenerator } from './target';
 
 import ApplicationNotRead from './errors/ApplicationNotRead';
 import ApplicationModuleNotFound from './errors/ApplicationModuleNotFound';
 import ApplicationSegmentNotFound from './errors/ApplicationSegmentNotFound';
+import MixedModule from './errors/MixedModule';
 
 import ProjectFileManager from './ProjectFileManager';
 
 export default class BuildHelper
 {
+    readonly #fileManager: ProjectFileManager;
     readonly #applicationReader: ApplicationReader;
 
     #application?: Application;
 
     constructor(configuration: RuntimeConfiguration)
     {
-        const fileManager = ProjectFileManager.fromConfiguration(configuration);
-
-        this.#applicationReader = new ApplicationReader(fileManager);
+        this.#fileManager = ProjectFileManager.fromConfiguration(configuration);
+        this.#applicationReader = new ApplicationReader(this.#fileManager);
     }
 
     async readApplication(): Promise<void>
@@ -38,42 +39,48 @@ export default class BuildHelper
         return module !== undefined;
     }
 
-    generateModuleCode(filename: string, segmentNames: string[] = []): string
+    ignoresModule(filename: string): boolean
     {
-        const application = this.#getApplication();
-        const repository = application.repository;
+        return this.#fileManager.source.matchesGlob(filename, this.#fileManager.sourceIgnores);
+    }
 
-        const module = repository.get(filename);
+    generateModuleCode(filename: string, segmentNames: string[] = []): string | undefined
+    {
+        // Only remote modules need generated code. In all other cases the original module must be used.
+
+        const application = this.#getApplication();
+        const module = application.repository.get(filename);
 
         if (module === undefined)
         {
             throw new ApplicationModuleNotFound(filename);
         }
 
-        const resources = application.resources;
-        const segmentation = application.segmentation;
-
-        const segments = segmentation.getImplementationSegments(filename);
+        const segments = application.segmentation.getImplementationSegments(filename);
+        const localSegments = segments.filter(segment => segmentNames.includes(segment.name));
 
         if (segments.length === 0)
         {
-            const generator = new LocalModuleGenerator(module, resources, segmentation);
-
-            return generator.generate();
+            return undefined;
         }
 
-        const segment = segments.find(segment => segmentNames.includes(segment.name));
-
-        if (segment === undefined)
+        if (localSegments.length === 0)
         {
             const generator = new RemoteModuleGenerator(module, segments);
-            
+
             return generator.generate();
         }
 
-        const generator = new LocalModuleGenerator(module, resources, segmentation, segment);
+        const procedures = this.#getProcedureNames(filename, segments);
+        const localProcedures = this.#getProcedureNames(filename, localSegments);
 
-        return generator.generate();
+        if (localProcedures.size < procedures.size)
+        {
+            // The original module would expose the code of the remote procedures
+            throw new MixedModule(filename);
+        }
+
+        return undefined;
     }
 
     generateSegmentCode(segmentName: string): string
@@ -90,6 +97,13 @@ export default class BuildHelper
         const generator = new SegmentGenerator(segment);
 
         return generator.generate();
+    }
+
+    #getProcedureNames(filename: string, segments: Segment[]): Set<string>
+    {
+        const implementations = segments.flatMap(segment => segment.getModule(filename)!.implementations);
+
+        return new Set(implementations.map(implementation => implementation.importKey));
     }
 
     #getApplication(): Application

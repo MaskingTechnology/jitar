@@ -144,12 +144,14 @@ classDiagram
         isDirectory(path)
         write(path, content)
         globWithIgnores(pattern, ignores)
+        matchesGlob(path, patterns)
     }
     class ImportManager
     class FileSystem {
         <<interface>>
         exists / isDirectory / read / write
         glob(rootPath, pattern)
+        matchesGlob(path, pattern)
         join / resolve / relative / isAbsolute
         toPosixPath / mimeType
     }
@@ -247,6 +249,7 @@ flowchart LR
 
 - `FileManager.glob` returns **absolute** paths; `SourcingManager.glob` returns **relative** paths.
 - `globWithIgnores` (used by `@jitar/build`) subtracts the results of the ignore patterns.
+- `matchesGlob` (used by `@jitar/build`) tells whether a path fits one of the patterns, also when the file doesn't exist.
 
 ## Key patterns
 
