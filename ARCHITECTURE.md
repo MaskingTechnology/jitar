@@ -293,7 +293,7 @@ The core never depends on the outside world; it defines interfaces that outer pa
 - **Roll back on failed start**: everything that started is stopped again (`Promise.allSettled`), the original error is rethrown, wrapped once by the runtime.
 - **All-or-nothing loading**: segments, middleware and health checks are imported and validated before any is added.
 - **Ordered start / stop**: the `ScheduleManager` starts last and stops first, so recurring tasks only run while everything else is up.
-- **Health drives availability**: a service's state (`available` / `unavailable`) follows its health checks; a failing or slow check counts as unhealthy, never as an error.
+- **Health drives availability**: a service's state (`available` / `unavailable`) follows its health checks; a failing check counts as unhealthy, never as an error, and so does a slow one when the check sets a `timeout` (without one, a check has no time limit).
 
 ### Configuration and validation at the edges
 
@@ -318,7 +318,7 @@ flowchart LR
     subgraph Jitar["Jitar's responsibility"]
         H["@jitar/http<br/>structural validation, body limits,<br/>path decoding, no leaked internals"]
         K["LocalGateway / LocalWorker<br/>trust key + access levels"]
-        S["@jitar/sourcing<br/>paths sandboxed to the root"]
+        S["@jitar/sourcing<br/>paths checked against the root"]
         Z["@jitar/serialization<br/>allow-lists, no prototype writes"]
     end
     subgraph App["Application's responsibility"]
@@ -332,7 +332,7 @@ flowchart LR
 
 - **Access levels**: `public` procedures can be called by anyone, `protected` ones need a valid trust key (`x-jitar-trust-key`), `private` ones are never exposed (reported as not found).
 - **Trust key**: the only gate Jitar has. It guards worker registration and protected procedures, is checked by the runtime (not the transport) and is never logged. Without a configured key, everything is trusted (open by default for local setups).
-- **Untrusted input everywhere at the edge**: HTTP input is parsed as untrusted; deserialization reconstructs types from allow-lists only; file paths can never escape the sandbox root and error messages never leak absolute paths.
+- **Untrusted input everywhere at the edge**: HTTP input is parsed as untrusted; deserialization reconstructs types from allow-lists only; file paths are checked lexically to stay inside the sandbox root (symlinks inside the root are followed, so they must not point outside it) and error messages never leak absolute paths.
 - **Known limit**: the trust key vouches for the sender, not the channel; full trust inside a cluster needs mTLS, which is not supported yet.
 
 ## Key design decisions
@@ -341,7 +341,7 @@ flowchart LR
 - **Build-time code generation over runtime proxies** — remote stubs are generated as real modules, so bundlers, tree shaking and the browser handle them like any other code.
 - **Transport-agnostic core** — execution, services and runtime work with plain request/response objects; HTTP is a plug-in at the outermost layer.
 - **Gateway with heartbeats** — workers are discovered by registration and kept alive by reports; no external service registry is needed, and a restarted gateway heals itself.
-- **Backward-compatible versioning** — procedures carry a semantic version and the closest lower implementation serves newer requests, so clients and workers can be upgraded independently.
+- **Backward-compatible versioning** — procedures carry a semantic version and the closest lower implementation serves newer requests, so clients and workers can be upgraded independently, as long as the workers keep an implementation at or below every version that clients still request.
 - **One published package, bundled internals** — users install one `jitar` version; internal packages are free to change. The bundle is minified without mangling, because serialization and errors rely on class names.
 - **One copy of every class** — library and CLI share one build, because the runtime uses `instanceof` for segments, parameters and errors.
 - **Self-describing serialization** — rich values (classes, errors, dates, maps, binary data) travel between runtimes; only the worker edge (de)serializes, and all runtimes must run the same wire format.

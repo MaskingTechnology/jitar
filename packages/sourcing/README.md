@@ -10,7 +10,7 @@ This is an internal package. It isn't published on its own, but is bundled into 
 - Gives the rest of Jitar **one controlled way** to access the files and modules of an application.
 - **File sourcing**: find (glob), check, read and write files below a root folder.
 - **Module sourcing**: load ES modules with a dynamic `import()`.
-- **Sandboxing**: every path is validated to stay inside the root folder, and error messages never show absolute paths.
+- **Sandboxing**: every path is validated lexically to stay inside the root folder, and error messages never show absolute paths. Symlinks are followed, so a symlink inside the root that points outside it is not stopped.
 
 Only local files and modules are supported. Remote sourcing is a placeholder that refuses every request.
 

@@ -43,8 +43,9 @@ const message = await sayHello('World');
 
 **3. Put it in a segment** to decide where it runs and who can call it.
 
+`segments/default.json`
+
 ```json
-// segments/default.json
 {
     "./domain/sayHello": { "sayHello": { "access": "public" } }
 }
@@ -52,8 +53,9 @@ const message = await sayHello('World');
 
 **4. Choose how to run it.** One process for development:
 
+`services/standalone.json`
+
 ```json
-// services/standalone.json
 {
     "http": { "host": "127.0.0.1", "port": 3000 },
     "standalone": { "segments": ["default"] }
@@ -62,21 +64,25 @@ const message = await sayHello('World');
 
 Or a gateway in front of several workers in production, each running its own segments, with no change to the application code:
 
+`services/gateway.json`
+
 ```json
-// services/gateway.json
 {
     "http": { "host": "127.0.0.1", "port": 3000 },
     "gateway": {}
 }
 ```
 
+`services/worker.json`
+
 ```json
-// services/worker.json
 {
     "http": { "host": "127.0.0.1", "port": 3001 },
     "worker": { "gateway": "http://127.0.0.1:3000", "segments": ["default"] }
 }
 ```
+
+These examples leave trust keys out. In production, set a `trustKey` on the gateway and its workers, so only trusted workers can register and protected functions are guarded, and keep the gateway and workers off untrusted networks: the HTTP server listens on all interfaces, whatever `host` it advertises.
 
 See [runtime services](https://docs.jitar.dev/fundamentals/runtime-services.html) for every service type (standalone, gateway, worker, repository and proxy) and its options.
 
@@ -126,7 +132,7 @@ Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/
 - **Routing.** Calls are routed to the worker that runs the function.
 - **Load balancing.** Calls are spread across workers that run the same segment.
 - **Health checks.** Worker health is monitored, and you can add your own checks (database, queue, etc.).
-- **Access control.** Each function is `private` (the default: callable only within its own segment), `protected` (callable only by clients holding the trust key) or `public` (callable by anyone). Files are served only when they are listed explicitly.
+- **Access control.** Each function is `private` (the default: callable only within its own segment), `protected` (callable only by clients holding the trust key, which requires a `trustKey` in the worker configuration; without one, protected functions are not guarded) or `public` (callable by anyone). Files are served only when they are listed explicitly.
 
 ## Security model
 
@@ -138,7 +144,7 @@ Your application stays responsible for authentication, authorization, CSRF prote
 
 Jitar supports two kinds of plugins:
 
-- **Middleware** adds logic to every request (authentication, logging, CORS, etc.).
+- **Middleware** adds logic to every incoming request (authentication, logging, CORS, etc.). Calls a server makes internally, to functions it runs itself, skip its middleware.
 - **Health checks** add health information (database connections, external services, etc.).
 
 Ready-made plugins for common concerns are in the [jitar-plugins repository](https://github.com/MaskingTechnology/jitar-plugins).

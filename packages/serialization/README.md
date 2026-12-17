@@ -8,7 +8,7 @@ This is an internal package. It isn't published on its own, but is bundled into 
 ## Purpose
 
 - Converts runtime values into a **JSON-safe, self-describing** representation, and back.
-- Enables **end-to-end transport** of rich values between Jitar runtimes (workers, gateways and clients), so a procedure receives and returns the same types as when it's called locally.
+- Enables **end-to-end transport** of rich values between Jitar runtimes (workers, gateways and clients), so a procedure receives and returns the same types as when it's called locally. The JSON transport sets a limit: values JSON can't represent, like `NaN` and `Infinity`, arrive as `null`.
 - Treats incoming data as **untrusted**: every type is rebuilt from allow-lists, never from globals, and error stacks are never sent.
 
 ## Supported data types

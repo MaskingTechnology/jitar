@@ -7,7 +7,7 @@ This is an internal package. It isn't published on its own, but is bundled into 
 
 ## Purpose
 
-- Runs every incoming **request** through an ordered **middleware chain** before it reaches the procedure, and returns the resulting **response**.
+- Runs every incoming (external) **request** through an ordered **middleware chain** before it reaches the procedure, and returns the resulting **response**. Internal calls, which a server makes to procedures it runs itself, skip the chain, so middleware authorization does not run on every call.
 - Defines the `Middleware` contract that applications implement: a `handle(request, next)` function. A middleware can change the request before calling `next()`, and the response after it.
 - Loads middleware from **middleware files**, whose default export is the middleware.
 
