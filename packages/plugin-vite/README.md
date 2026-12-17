@@ -75,3 +75,12 @@ The plugin reads the compiled procedures, the segment files and the Jitar config
 
 1. Build the Jitar application again, and restart the Jitar server.
 2. Restart the Vite dev server by pressing `r` and `enter` in its terminal.
+
+## Architecture
+
+The design of this plugin (context, structure, module model, pipelines and design decisions) is described in [ARCHITECTURE.md](https://github.com/MaskingTechnology/jitar/blob/main/packages/plugin-vite/ARCHITECTURE.md). For the runtime as a whole, see the [global architecture](https://github.com/MaskingTechnology/jitar/blob/main/ARCHITECTURE.md).
+
+For more information about Jitar:
+
+* [Visit our website](https://jitar.dev)
+* [Read the documentation](https://docs.jitar.dev)
