@@ -1,96 +1,169 @@
 
-# Jitar | Distributed Runtime for Scalable Full-Stack JavaScript and TypeScript Applications
+# Jitar
 
-[Jitar](https://jitar.dev) boosts and simplifies developing full-stack applications by letting you build your application as a (modular) monolith and scale it just-in-time by configuration.
+**A distributed runtime for full-stack JavaScript and TypeScript applications.**
 
-Under the hood, Jitar takes the application, splits it into smaller independent bundles as configured, and runs them across web browsers and servers.
+Build your application as a (modular) monolith. Decide by configuration where each part runs (browser, server, or several servers) and change that decision later without rewriting code.
 
-**🎥 Watch the** [introduction video](https://www.youtube.com/watch?v=BMgJ4wZbCWg) (recommended).
+[Website](https://jitar.dev) · [Documentation](https://docs.jitar.dev) · [Examples](examples/README.md) · [Discord](https://discord.gg/Bqwy8azp5R) · [Introduction video](https://www.youtube.com/watch?v=BMgJ4wZbCWg)
 
-**⭐ Give us a star** to show your support.
+> [!NOTE]
+> Jitar is pre-1.0. The API and configuration format may still change between minor versions. See the [roadmap](ROADMAP.md) for what's left before 1.0, and the [changelog](CHANGELOG.md) for what changed.
 
-**👋 Have questions?** Join our [discord community](https://discord.gg/Bqwy8azp5R).
+## Why Jitar?
 
-**IMPORTANT NOTE:** We’re still working hard toward version 1.0. Details can be found in the [roadmap](ROADMAP.md). We encourage you to try it out and provide us with feedback.
+In most full-stack projects, the line between client and server is built into the code: HTTP endpoints, API clients, DTOs and routing all have to be written and kept in sync. Moving a function from one side to the other, or splitting a backend into services, means refactoring.
 
-## Installation
+Jitar takes that line out of your code and puts it in configuration:
 
-Jitar requires Node version 22.9 or higher to be installed.
+- You write plain `async` functions and import them as usual.
+- You group modules into **segments** and choose which functions each segment exposes.
+- Jitar builds a bundle per segment and replaces imports of functions that aren't local with remote calls, so callers never need to know where a function runs.
+- You pick a deployment topology (one process, or a gateway with several workers) with **service** configuration files.
+
+## How it works
+
+**1. Write a function.**
+
+```ts
+// src/domain/sayHello.ts
+export async function sayHello(name: string): Promise<string>
+{
+    return `Hello, ${name}!`;
+}
+```
+
+**2. Call it like any other function**, from the browser or from another function.
+
+```ts
+import { sayHello } from './domain/sayHello';
+
+const message = await sayHello('World');
+```
+
+**3. Put it in a segment** to decide where it runs and who can call it.
+
+```json
+// segments/default.json
+{
+    "./domain/sayHello": { "sayHello": { "access": "public" } }
+}
+```
+
+**4. Choose how to run it.** One process for development:
+
+```json
+// services/standalone.json
+{
+    "http": { "host": "127.0.0.1", "port": 3000 },
+    "standalone": { "segments": ["default"] }
+}
+```
+
+Or a gateway in front of several workers in production, each running its own segments, with no change to the application code:
+
+```json
+// services/gateway.json
+{
+    "http": { "host": "127.0.0.1", "port": 3000 },
+    "gateway": {}
+}
+```
+
+```json
+// services/worker.json
+{
+    "http": { "host": "127.0.0.1", "port": 3001 },
+    "worker": { "gateway": "http://127.0.0.1:3000", "segments": ["default"] }
+}
+```
+
+See [runtime services](https://docs.jitar.dev/fundamentals/runtime-services.html) for every service type (standalone, gateway, worker, repository and proxy) and its options.
+
+## Getting started
+
+Jitar requires **Node.js 22 or higher**.
+
+### New project
 
 ```bash
 npm install -g jitar
+jitar init --name=my-app --template=react
+cd my-app
+npm install
+npm run build
+npm run standalone
 ```
 
-A global installation is recommended to make Jitar available as CLI tool.
+The application is now available at <http://localhost:3000>. The available templates are `react`, `vue` and `backend`.
 
-## Quick Start
+### Existing project
 
-Watch our Getting Started video series:
+```bash
+npm install jitar
+```
 
-1. [Create a Full-Stack App with Jitar](https://www.youtube.com/watch?v=PLfcR7nb9ac)
-1. [Scale a Full-Stack App with Jitar](https://www.youtube.com/watch?v=iM7XYSDIfFI)
-1. [Secure a Full-Stack App Running on Jitar](https://www.youtube.com/watch?v=m6vxhw0S7LA)
+Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/guides/add-jitar-to-an-existing-project.html). For Vite-based frontends, there is a [Vite plugin](https://docs.jitar.dev/integrate/vite-plugin.html).
 
-Or read our [step-by-step tutorial](https://docs.jitar.dev/introduction/quick-start.html).
+### Learn more
 
-## Documentation
+- [Quick start tutorial](https://docs.jitar.dev/introduction/quick-start.html)
+- Video series: [Create](https://www.youtube.com/watch?v=PLfcR7nb9ac), [scale](https://www.youtube.com/watch?v=iM7XYSDIfFI) and [secure](https://www.youtube.com/watch?v=m6vxhw0S7LA) a full-stack app
+- [Example applications](examples/README.md), one concept each: segmentation, load balancing, access protection, multi-versioning, error handling, health checks, middleware and more
 
-Full documentation is available at [docs.jitar.dev](https://docs.jitar.dev).
+## Features
 
-Please join our [Discord community](https://discord.gg/Bqwy8azp5R) for questions and discussions.
+**For development**
 
-## Examples
+- **No API layer to write.** Jitar generates the client-server communication.
+- **End-to-end type safety.** Remote calls use your own TypeScript signatures, so refactoring tools and the compiler work across the network boundary.
+- **Framework agnostic.** Works with React, Vue and other frontend frameworks, or with no frontend at all.
+- **Rich data transport.** Class instances, dates, maps, sets, errors, typed arrays and other values are serialized and restored on the other side.
+- **Versioned functions.** Several versions of a function can run side by side.
 
-To try and experience with the concepts of Jitar, example applications are available in the [example folder](https://github.com/MaskingTechnology/jitar/tree/main/examples).
+**For operations**
 
-## Plugins
+- **Routing.** Calls are routed to the worker that runs the function.
+- **Load balancing.** Calls are spread across workers that run the same segment.
+- **Health checks.** Worker health is monitored, and you can add your own checks (database, queue, etc.).
+- **Access control.** Each function is `private` (the default: callable only within its own segment), `protected` (callable only by clients holding the trust key) or `public` (callable by anyone). Files are served only when they are listed explicitly.
 
-Jitar is extensible through two types of plugins:
+## Security model
 
-1. **Middleware** — additional request logic (auth, logging, etc.).
-1. **Health checks** — additional monitoring information (database, etc.).
+Jitar secures what it exposes itself: its endpoints, access levels, trust between workers, file serving, and what internal details reach clients in errors and logs.
 
-For common concerns like authentication, CORS, etc. plugins are available in the [plugins repository](https://github.com/MaskingTechnology/jitar-plugins).
+Your application stays responsible for authentication, authorization, CSRF protection, rate limiting, and trusting `x-forwarded-*` headers. These are implemented with middleware. See [Security](https://docs.jitar.dev/develop/security.html) for details.
 
-## Key benefits
+## Extending Jitar
 
-Boosts and simplifies full-stack development:
+Jitar supports two kinds of plugins:
 
-* **API automation** - Automates all client-server communication.
-* **E2E type-safety** - Reduces programming and refactoring errors.
-* **Framework agnostic** - Works with modern frontend and backend frameworks.
-* **Platform agnostic** - Runs in modern web browsers, servers and on the server.
+- **Middleware** adds logic to every request (authentication, logging, CORS, etc.).
+- **Health checks** add health information (database connections, external services, etc.).
 
-## Key features
+Ready-made plugins for common concerns are in the [jitar-plugins repository](https://github.com/MaskingTechnology/jitar-plugins).
 
-Provides everything needed to scale:
+## Further reading
 
-* **Routing** - Requests are automatically routed to the appropriate instance.
-* **Balancing** - Requests are automatically balanced when multiple instances are available.
-* **Monitoring** - Instance health is automatically monitored using pluggable health checks.
-* **Security** - Access to files and procedures by configuration.
+The *Anatomy of a Distributed JavaScript Runtime* series explains the design:
 
-## More information
+1. [Motivation and goals](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-i-4d550f1f5bbe)
+1. [Splitting applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-ii-321762404778)
+1. [Running applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-iii-3400d66c15cc)
+1. [Distributing applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-iv-distributing-applications-7e9e9b7df54f)
+1. [Consolidation and conclusions](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-v-consolidation-and-conclusions-e84b04148f54)
 
-Detailed information on the motivation and technical mechanics can be found in the "The Anatomy of a Distributed JavaScript Runtime" articles series:
+Use cases:
 
-* [Part I - Motivation and goals](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-i-4d550f1f5bbe)
-* [Part II - Splitting applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-ii-321762404778)
-* [Part III - Running applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-iii-3400d66c15cc)
-* [Part IV - Distributing applications](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-iv-distributing-applications-7e9e9b7df54f)
-* [Part V - Consolidation and conclusions](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-v-consolidation-and-conclusions-e84b04148f54)
+- [How I Speed Up Full-stack Development by Not Building APIs](https://medium.com/better-programming/how-i-speed-up-full-stack-development-by-not-building-apis-7f768335bec6)
+- [How I Split a Monolith Into Microservices Without Refactoring](https://medium.com/better-programming/how-i-split-a-monolith-into-microservices-without-refactoring-5d76924c34c2)
 
-More information on the use-cases can be found in the following articles:
-
-* [How I Speed Up Full-stack Development by Not Building APIs](https://medium.com/better-programming/how-i-speed-up-full-stack-development-by-not-building-apis-7f768335bec6)
-* [How I Split a Monolith Into Microservices Without Refactoring](https://medium.com/better-programming/how-i-split-a-monolith-into-microservices-without-refactoring-5d76924c34c2)
+For the internals of this repository, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Contributing
 
-We welcome contributions to Jitar. Please read our [contributing guidelines](CONTRIBUTING.md) for more information.
+Contributions are welcome. Please read the [contributing guidelines](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) first, and see [all contributors](https://github.com/MaskingTechnology/jitar/graphs/contributors).
 
-A special thanks to everyone who has contributed to Jitar so far!
+## License
 
-- [zahraamselim](https://github.com/zahraamselim)
-- [Yusuf-YENICERI](https://github.com/Yusuf-YENICERI)
-- [Tawakal](https://github.com/tawakal)
+Jitar is released under the [MIT License](LICENCE).
