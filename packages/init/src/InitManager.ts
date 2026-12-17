@@ -4,42 +4,59 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import InvalidName from './errors/InvalidName';
+import ProjectAlreadyExists from './errors/ProjectAlreadyExists';
 import UnknownTemplate from './errors/UnknownTemplate';
 
-const TEMPLATES_LOCATION = 'templates';
+// The jitar package places the templates next to its bundle, so this only exists there
+const DEFAULT_TEMPLATE_ROOT_PATH = fileURLToPath(new URL('./templates', import.meta.url));
 const DEFAULT_PROJECT_ROOT_PATH = './';
 
-const NAME_REGEX = /^[a-zA-Z.\-_]+$/;
+// npm leaves some files out of a package, so the templates store them under another name
+const FILE_RENAMES =
+[
+    { from: 'gitignore', to: '.gitignore' }
+];
+
+const CURRENT_FOLDER = '.';
+
+// Names with only dots are refused, because they point to another folder
+const NAME_REGEX = /^(?!\.+$)[a-zA-Z0-9.\-_]+$/;
 
 export default class InitManager
 {
     readonly #templateRootPath: string;
 
-    constructor()
+    constructor(templateRootPath: string = DEFAULT_TEMPLATE_ROOT_PATH)
     {
-        this.#templateRootPath = this.#createTemplateRootPath();
+        this.#templateRootPath = templateRootPath;
     }
 
     async init(projectName: string, templateName: string, rootPath: string = DEFAULT_PROJECT_ROOT_PATH): Promise<void>
     {
-        this.#validateName(projectName, 'project');
-        this.#validateName(templateName, 'template');
-
-        const templateVerified = await this.#verifyTemplateName(templateName);
-
-        if (templateVerified === false)
+        // Allows creating a project in the root location itself
+        if (projectName !== CURRENT_FOLDER)
         {
-            throw new UnknownTemplate(templateName);
+            this.#validateName(projectName, 'project');
         }
 
-        await this.#copyTemplate(projectName, templateName, rootPath);
-    }
+        this.#validateName(templateName, 'template');
 
-    #createTemplateRootPath(): string
-    {
-        const runtimePath = path.dirname(fileURLToPath(import.meta.url));
+        const templateNames = await this.#getTemplateNames();
 
-        return path.join(runtimePath, TEMPLATES_LOCATION);
+        if (templateNames.includes(templateName) === false)
+        {
+            throw new UnknownTemplate(templateName, templateNames);
+        }
+
+        const projectLocation = path.join(path.resolve(rootPath), projectName);
+        const projectExists = await this.#hasFiles(projectLocation);
+
+        if (projectExists === true)
+        {
+            throw new ProjectAlreadyExists(projectLocation);
+        }
+
+        await this.#copyTemplate(templateName, projectLocation);
     }
 
     #validateName(name: string, type: string): void
@@ -50,27 +67,54 @@ export default class InitManager
         }
     }
 
-    async #verifyTemplateName(templateName: string): Promise<boolean>
+    async #getTemplateNames(): Promise<string[]>
+    {
+        const entries = await fsp.readdir(this.#templateRootPath, { withFileTypes: true });
+
+        return entries
+            .filter(entry => entry.isDirectory())
+            .map(entry => entry.name)
+            .sort();
+    }
+
+    async #hasFiles(location: string): Promise<boolean>
     {
         try
         {
-            const location = path.join(this.#templateRootPath, templateName);
+            const filenames = await fsp.readdir(location);
 
-            const stat = await fsp.stat(location);
-
-            return stat.isDirectory();
+            return filenames.length > 0;
         }
-        catch
+        catch (error: unknown)
         {
-            return false;
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+            {
+                return false;
+            }
+
+            throw error;
         }
     }
 
-    #copyTemplate(projectName: string, templateName: string, rootPath: string): Promise<void>
+    async #copyTemplate(templateName: string, projectLocation: string): Promise<void>
     {
         const templateLocation = path.join(this.#templateRootPath, templateName);
-        const projectLocation = path.join(path.resolve(rootPath), projectName);
 
-        return fsp.cp(templateLocation, projectLocation, { recursive: true, force: true });
+        await fsp.cp(templateLocation, projectLocation, { recursive: true });
+
+        await this.#renameFiles(templateLocation, projectLocation);
+    }
+
+    async #renameFiles(templateLocation: string, projectLocation: string): Promise<void>
+    {
+        const templateFilenames = await fsp.readdir(templateLocation);
+        const fileRenames = FILE_RENAMES.filter(({ from }) => templateFilenames.includes(from));
+
+        await Promise.all(fileRenames.map(({ from, to }) => this.#renameFile(projectLocation, from, to)));
+    }
+
+    #renameFile(location: string, from: string, to: string): Promise<void>
+    {
+        return fsp.rename(path.join(location, from), path.join(location, to));
     }
 }
