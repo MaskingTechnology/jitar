@@ -551,7 +551,7 @@ code, pre
 {
     .hero-grid
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .hero-visual
@@ -841,7 +841,7 @@ svg text
 {
     .compare
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -936,7 +936,7 @@ pre .ok { color: var(--ok); }
 {
     .steps
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1143,7 +1143,7 @@ pre .ok { color: var(--ok); }
 {
     .build-explainer
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1628,7 +1628,7 @@ pre .ok { color: var(--ok); }
 {
     .feature-grid
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1709,7 +1709,7 @@ pre .ok { color: var(--ok); }
 {
     .start-grid
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1774,7 +1774,7 @@ pre .ok { color: var(--ok); }
 {
     .link-grid
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1833,7 +1833,7 @@ pre .ok { color: var(--ok); }
 {
     .footer-grid
     {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
