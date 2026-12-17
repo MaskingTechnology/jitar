@@ -13,7 +13,7 @@ This package publishes **three entry points** via Rollup:
 | Entry | Source | Output | Browser Support |
 |-------|--------|--------|-----------------|
 | `.` (default) | `src/lib.ts` | `dist/lib.js` (types `dist/lib.d.ts`) | No (server-side) |
-| `./client` | `src/client.ts` | `dist/client.js` | Yes (browser-compatible) |
+| `./client` | `src/client.ts` | `dist/client.js` (types `dist/client.d.ts`) | Yes (browser-compatible) |
 | `bin.jitar` | `src/cli.ts` | `dist/cli.js` | No (CLI executable) |
 
 ### `.` (`src/lib.ts`)
@@ -21,7 +21,7 @@ This package publishes **three entry points** via Rollup:
 | Exported Symbol | Type | Description |
 |-----------------|------|-------------|
 | `BuildHelper` | class | From `@jitar/build` |
-| `ConfigurationManager` | class | From `@jitar/configuration` |
+| `LocalConfigurationManager` | class | From `@jitar/configuration` |
 | `BadRequest`, `Forbidden`, `NotFound`, `NotImplemented`, `PaymentRequired`, `ServerError`, `ServiceUnavailable`, `Teapot`, `Unauthorized` | class | Error classes from `@jitar/errors` |
 | `Request`, `Response`, `Segment`, `Class`, `Procedure`, `Implementation`, `Version`, `NamedParameter`, `ArrayParameter`, `ObjectParameter` | class | Execution types from `@jitar/execution` |
 | `Middleware`, `NextHandler` | interface / type | From `@jitar/middleware` |
@@ -48,7 +48,7 @@ This package re-exports from the following internal packages — never implement
 | Package | Usage |
 | --- | --- |
 | `@jitar/build` | `BuildHelper` (lib.ts only) |
-| `@jitar/configuration` | `ConfigurationManager` (lib.ts only) |
+| `@jitar/configuration` | `LocalConfigurationManager` (lib.ts only) |
 | `@jitar/errors` | Error classes (BadRequest, NotFound, ServerError, etc.) |
 | `@jitar/execution` | Execution types (Request, Response, Segment, Procedure, etc.) |
 | `@jitar/health` | `HealthCheck` (lib.ts only) |
@@ -75,8 +75,8 @@ Build tooling (`devDependencies`): `rollup`, `@rollup/plugin-node-resolve`, `@ro
 
 ```
 src/
-├── lib.ts       ← Server-side library exports (BuildHelper, ConfigurationManager, errors, execution types, middleware, health)
-├── cli.ts       ← CLI entry point — instantiates `Cli` from `@jitar/cli` with the package version and a `Logger`
+├── lib.ts       ← Server-side library exports (BuildHelper, LocalConfigurationManager, errors, execution types, middleware, health)
+├── cli.ts       ← CLI entry point — instantiates `Cli` from `@jitar/cli` with the package version; logs a failure with `Logger.fatal()`
 └── client.ts    ← Browser/client-side exports (errors, execution types, middleware, ClientBuilder, HttpRemoteBuilder)
 rollup.config.js        ← Bundle and type declaration configuration
 rollup.definitions.js   ← SERVER_EXTERNALS list
@@ -93,7 +93,7 @@ Built with **Rollup** (see `rollup.config.js`). The build pipeline:
 1. **Bundle** TypeScript entry points into ES modules with terser minification (`mangle: false`)
    - `src/cli.ts` + `src/lib.ts` → `dist/` (node resolution)
    - `src/client.ts` → `dist/client.js` (browser node resolution)
-2. **Type declarations** generated via `rollup-plugin-dts` (`dist/types/lib.d.ts` → `dist/lib.d.ts`; `dist/types` is excluded from the published files)
+2. **Type declarations** generated via `rollup-plugin-dts` (`dist/types/lib.d.ts` → `dist/lib.d.ts`, `dist/types/client.d.ts` → `dist/client.d.ts`; both are declared as the `types` condition of their entry in the `exports` map; `dist/types` is excluded from the published files)
 3. **Copy** templates from `@jitar/init` into `dist/templates`
 4. **Finalize** — make `dist/cli.js` executable
 

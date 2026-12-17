@@ -9,8 +9,14 @@
     "sideEffects": true,
     "private": false,
     "exports": {
-        ".": "./dist/lib.js",
-        "./client": "./dist/client.js"
+        ".": {
+            "types": "./dist/lib.d.ts",
+            "default": "./dist/lib.js"
+        },
+        "./client": {
+            "types": "./dist/client.d.ts",
+            "default": "./dist/client.js"
+        }
     },
     "files": [
         "CHANGELOG.md",
