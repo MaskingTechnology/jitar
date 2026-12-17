@@ -24,6 +24,10 @@ We use the [Live server](https://marketplace.visualstudio.com/items?itemName=rit
 The build minifies the HTML, CSS and JavaScript with [minify](https://github.com/coderaiser/minify), configured in ``.minify.json``.
 JavaScript is minified with terser, because the default minifier reorders statements in a way that breaks the script.
 
+The version badge in the hero (the element with the ``data-jitar-version`` attribute) is filled in by ``scripts/version.mjs`` as the last build step.
+It reads the version from ``packages/jitar/package.json`` and shows its major and minor part (for example ``v0.13``), so the website must be built from within the repository.
+The version in ``src/index.html`` is only a placeholder for serving the ``src`` folder directly.
+
 ## Updating the website
 
 The website is written in plain HTML, CSS and JavaScript, without dependencies. Its files are located in the ``src`` folder:

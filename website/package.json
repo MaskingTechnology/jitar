@@ -5,13 +5,14 @@
     "author": "Masking Technology",
     "license": "MIT",
     "scripts": {
-        "build": "npm run clean && npm run copy && npm run minify",
+        "build": "npm run clean && npm run copy && npm run minify && npm run set-version",
         "clean": "rimraf dist",
         "copy": "cpx -u \"src/**/*.{svg,png,txt}\" dist",
         "minify": "npm run minify-html && npm run minify-css && npm run minify-js",
         "minify-html": "minify src/index.html > dist/index.html",
         "minify-css": "minify src/site.css > dist/site.css",
-        "minify-js": "minify src/site.js > dist/site.js"
+        "minify-js": "minify src/site.js > dist/site.js",
+        "set-version": "node scripts/version.mjs"
     },
     "devDependencies": {
         "cpx2": "^9.0.3",
