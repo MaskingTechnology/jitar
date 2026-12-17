@@ -44,5 +44,6 @@ function type(input, output)
 export default [
 	bundle(['src/cli.ts', 'src/lib.ts'], { dir: 'dist' }, false),
 	bundle('src/client.ts', { file: 'dist/client.js' }, true),
-	type('./dist/types/lib.d.ts', 'dist/lib.d.ts')
+	type('./dist/types/lib.d.ts', 'dist/lib.d.ts'),
+	type('./dist/types/client.d.ts', 'dist/client.d.ts')
 ];

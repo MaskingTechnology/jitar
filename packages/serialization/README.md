@@ -1,12 +1,15 @@
 
-#  Jitar Serialization
+# Jitar Serialization
 
-This package provides serialization for end-to-end data transportation for the [Jitar](https://jitar.dev) runtime.
+Serialization for end-to-end data transport in the [Jitar](https://jitar.dev) runtime.
 
-For more information about Jitar:
+This is an internal package. It isn't published on its own, but is bundled into the [`jitar`](../jitar/README.md) package.
 
-* [Visit our website](https://jitar.dev)
-* [Read the documentation](https://docs.jitar.dev).
+## Purpose
+
+- Converts runtime values into a **JSON-safe, self-describing** representation, and back.
+- Enables **end-to-end transport** of rich values between Jitar runtimes (workers, gateways and clients), so a procedure receives and returns the same types as when it's called locally. The JSON transport sets a limit: values JSON can't represent, like `NaN` and `Infinity`, arrive as `null`.
+- Treats incoming data as **untrusted**: every type is rebuilt from allow-lists, never from globals, and error stacks are never sent.
 
 ## Supported data types
 
@@ -22,3 +25,24 @@ For more information about Jitar:
 * URLs
 * Typed arrays (Int8Array, Uint8Array, Float64Array, BigInt64Array, etc.)
 * Buffers (deserialized as a Uint8Array in runtimes without Buffer)
+
+Values that contain themselves (cyclic references) can't be serialized.
+
+## Architecture
+
+The design of this package (context, structure, model, pipelines and design decisions) is described in [ARCHITECTURE.md](./ARCHITECTURE.md). For the runtime as a whole, see the [global architecture](../../ARCHITECTURE.md).
+
+## Development
+
+```bash
+npm run build
+npm run test
+npm run lint
+```
+
+Run these in the package folder, or in the repository root for all packages. See [DEVELOPMENT.md](../../DEVELOPMENT.md) for setting up the repository.
+
+## More information
+
+* [Website](https://jitar.dev)
+* [Documentation](https://docs.jitar.dev)
