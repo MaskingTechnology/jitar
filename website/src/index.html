@@ -1,334 +1,695 @@
 <!DOCTYPE html>
-
-<html lang="en-US" prefix="og: http://ogp.me/ns#">
+<html lang="en">
 
 <head>
 
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <meta http-equiv="Content-Language" content="en-US" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+
+    <title>Jitar · Build a monolith, deploy it as services</title>
     <meta name="description"
-        content="Distributed runtime for JavaScript and TypeScript: build a modular monolith, chop it into (micro)services at deployment." />
-    <meta name="author" content="Masking Technology" />
-    <meta name="copyright" content="2026 Masking Technology" />
-    <meta name="application-name" content="Jitar Website" />
-    <meta name="format-detection" content="telephone=no">
+        content="Jitar is a distributed runtime for JavaScript and TypeScript. Call server functions like local ones, and decide by configuration where each part of your application runs.">
+    <meta name="author" content="Masking Technology">
+    <link rel="canonical" href="https://jitar.dev/">
 
     <meta property="og:site_name" content="Jitar">
-    <meta property="og:title" content="Distributed runtime for JavaScript and TypeScript.">
-    <meta property="og:description"
-        content="Distributed runtime for JavaScript and TypeScript: build a modular monolith, chop it into (micro)services at deployment.">
-    <meta property="og:image" content="https://jitar.dev/images/jitar-og.png">
-    <meta property="og:url" content="https://jitar.dev">
     <meta property="og:type" content="website">
-
+    <meta property="og:url" content="https://jitar.dev/">
+    <meta property="og:title" content="Jitar · Build a monolith, deploy it as services">
+    <meta property="og:description"
+        content="A distributed runtime for JavaScript and TypeScript. Call server functions like local ones, and decide by configuration where each part runs.">
+    <meta property="og:image" content="https://jitar.dev/images/jitar-og.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="@maskingtech">
 
-    <title>Jitar - Distributed runtime for JavaScript and TypeScript</title>
-
-    <link rel="icon" type="image/png" href="images/icon.png" />
+    <link rel="icon" type="image/png" href="images/icon.png">
     <link rel="stylesheet" href="site.css">
+    <script type="module" src="site.js"></script>
 
 </head>
 
 <body>
 
-    <div class="container">
+    <a class="skip-link" href="#main">Skip to content</a>
 
-        <header>
+    <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="i-github" viewBox="0 0 24 24">
+            <path fill="currentColor"
+                d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.91c.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="12" height="12" rx="2" />
+                <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+            </g>
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5 5L20 6.5" />
+        </symbol>
+        <symbol id="i-cross" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+        </symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3Z M8.5 12l2.5 2.5 4.5-5" />
+        </symbol>
+        <symbol id="i-type" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM8 9h5M10.5 9v6M14.5 15c.5.6 1.2 1 2 1 1 0 1.8-.6 1.8-1.4 0-1.9-3.6-1-3.6-3 0-.8.8-1.4 1.8-1.4.8 0 1.4.3 1.8.9" />
+        </symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 5-9 5-9-5 9-5ZM3 13l9 5 9-5M3 17.5l9 5 9-5" />
+        </symbol>
+        <symbol id="i-box" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9" />
+        </symbol>
+        <symbol id="i-branch" viewBox="0 0 24 24">
+            <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="8" r="2" />
+                <path d="M6 7v10M18 10c0 4-6 3-12 7" />
+            </g>
+        </symbol>
+        <symbol id="i-split" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 12h6m0 0 4-6h8m-12 6 4 6h8M18 3l3 3-3 3M18 15l3 3-3 3" />
+        </symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-5 4 10 2-5h6" />
+        </symbol>
+        <symbol id="i-funnel" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 4h16l-6 8v6l-4 2v-8L4 4Z" />
+        </symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24">
+            <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
+            </g>
+        </symbol>
+        <symbol id="i-unlock" viewBox="0 0 24 24">
+            <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 7.5-2" />
+            </g>
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+            <path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5v-15ZM4 19.5A1.5 1.5 0 0 0 5.5 21H20" />
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H9l-5 4V5Z" />
+        </symbol>
+    </svg>
 
-            <nav>
-                <a href="/" class="logo">Jitar</a>
-                <ul class="menu">
-                    <li><a href="https://docs.jitar.dev" target="_blank">Docs</a></li>
-                </ul>
-                <ul class="social">
-                    <li><a href="https://github.com/MaskingTechnology/jitar" target="_blank"
-                            aria-label="Visit our GitHub page">
-                            <span class="icon-github"></span>
-                        </a></li>
-                </ul>
-            </nav>
+    <header class="site-header">
+        <nav class="nav wrap" aria-label="Main">
+            <a href="/" class="brand" aria-label="Jitar home">
+                <span class="brand-mark" aria-hidden="true">J</span>
+                <span class="brand-name">Jitar</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#how-it-works">How it works</a></li>
+                <li><a href="#topologies">Topologies</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#get-started">Get started</a></li>
+            </ul>
+            <div class="nav-actions">
+                <a class="nav-docs" href="https://docs.jitar.dev">Docs</a>
+                <a class="icon-link" href="https://github.com/MaskingTechnology/jitar" aria-label="Jitar on GitHub">
+                    <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+                </a>
+            </div>
+        </nav>
+    </header>
 
-            <section id="hero">
-                <div class="definition">
-                    <div class="line line1">
-                        <h1 class="distributed">Distributed</h1>
+    <main id="main">
+
+        <!-- Hero -->
+
+        <section class="hero">
+            <div class="wrap hero-grid">
+
+                <div class="hero-copy">
+                    <p class="eyebrow">
+                        <span class="pill">v0.13</span>
+                        Distributed runtime for JavaScript &amp; TypeScript
+                    </p>
+                    <h1>Build a monolith.<br><span class="gradient-text">Deploy it as services.</span></h1>
+                    <p class="lead">
+                        Call server functions as if they were local. Where each function runs, in the browser, on
+                        a server or across a cluster of workers, is a matter of configuration. Change it whenever
+                        your architecture needs to, without touching your code.
+                    </p>
+                    <div class="actions">
+                        <a class="button button-primary" href="https://docs.jitar.dev/introduction/quick-start.html">
+                            Get started
+                            <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                        </a>
+                        <a class="button button-secondary" href="https://github.com/MaskingTechnology/jitar">
+                            <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+                            View on GitHub
+                        </a>
                     </div>
-                    <div class="line line2">
-                        <h1 class="runtime">Runtime</h1>
-                        <p class="for">for</p>
-                        <p class="languages">
-                            <span class="language javascript">JS</span>
-                            <span class="language typescript">TS</span>
+                    <div class="install">
+                        <code><span class="prompt" aria-hidden="true">$</span> npm install -g jitar</code>
+                        <button class="copy" type="button" data-copy="npm install -g jitar" aria-label="Copy install command">
+                            <svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg>
+                        </button>
+                    </div>
+                    <p class="meta">MIT licensed · Node.js 22+ · TypeScript &amp; ESM</p>
+                </div>
+
+                <figure class="hero-visual" aria-labelledby="call-caption">
+                    <svg id="call-animation" class="call-animation" viewBox="0 0 520 470" role="img"
+                        aria-labelledby="call-title call-desc">
+                        <title id="call-title">A remote call through Jitar</title>
+                        <desc id="call-desc">Browser code calls sayHello('World'). Jitar sends the call to the
+                            server as an HTTP request, the server runs the function, and the result "Hello, World!"
+                            is returned to the browser.</desc>
+
+                        <!-- Browser card -->
+                        <g class="card-window">
+                            <rect class="window" x="1" y="1" width="518" height="150" rx="14" />
+                            <circle class="dot-r" cx="22" cy="22" r="4.5" />
+                            <circle class="dot-y" cx="38" cy="22" r="4.5" />
+                            <circle class="dot-g" cx="54" cy="22" r="4.5" />
+                            <text class="window-title" x="74" y="26">browser · app.ts</text>
+                            <line class="window-rule" x1="1" y1="40" x2="519" y2="40" />
+                            <rect id="call-line" class="code-highlight" x="10" y="74" width="500" height="24" rx="5" />
+                            <text class="code" x="20" y="65"><tspan class="k">import</tspan> { <tspan class="f">sayHello</tspan> } <tspan class="k">from</tspan> <tspan class="s">'./domain/sayHello'</tspan>;</text>
+                            <text class="code" x="20" y="91"><tspan class="k">const</tspan> message = <tspan class="k">await</tspan> <tspan class="f">sayHello</tspan>(<tspan class="s">'World'</tspan>);</text>
+                            <text class="code" x="20" y="117">console.<tspan class="f">log</tspan>(message);<tspan id="call-output" class="c-ok"> // Hello, World!</tspan></text>
+                        </g>
+
+                        <!-- Jitar band -->
+                        <path id="call-request" class="wire" d="M198 151 V 319" />
+                        <path id="call-response" class="wire" d="M322 319 V 151" />
+                        <g class="jitar-node">
+                            <rect x="215" y="213" width="90" height="44" rx="22" />
+                            <text x="260" y="240">Jitar</text>
+                        </g>
+                        <g id="call-request-label" class="wire-label wire-label-request">
+                            <text x="186" y="212" text-anchor="end">POST /rpc/domain/sayHello</text>
+                            <text x="186" y="230" text-anchor="end" class="muted">{ "name": "World" }</text>
+                        </g>
+                        <g id="call-response-label" class="wire-label wire-label-response">
+                            <text x="334" y="252">200 OK</text>
+                            <text x="334" y="270" class="muted">"Hello, World!"</text>
+                        </g>
+                        <circle id="call-packet-request" class="packet packet-request" r="7" cx="198" cy="151" />
+                        <circle id="call-packet-response" class="packet packet-response" r="7" cx="322" cy="319" />
+
+                        <!-- Server card -->
+                        <g class="card-window">
+                            <rect class="window" x="1" y="319" width="518" height="150" rx="14" />
+                            <circle class="dot-r" cx="22" cy="340" r="4.5" />
+                            <circle class="dot-y" cx="38" cy="340" r="4.5" />
+                            <circle class="dot-g" cx="54" cy="340" r="4.5" />
+                            <text class="window-title" x="74" y="344">server · domain/sayHello.ts</text>
+                            <line class="window-rule" x1="1" y1="358" x2="519" y2="358" />
+                            <rect id="call-exec" class="code-highlight" x="10" y="418" width="500" height="24" rx="5" />
+                            <text class="code" x="20" y="383"><tspan class="k">export async function</tspan> <tspan class="f">sayHello</tspan>(name: <tspan class="k">string</tspan>)</text>
+                            <text class="code" x="20" y="409">{</text>
+                            <text class="code" x="52" y="435"><tspan class="k">return</tspan> <tspan class="s">`Hello, ${name}!`</tspan>;</text>
+                            <text class="code" x="20" y="461">}</text>
+                        </g>
+                    </svg>
+                    <figcaption id="call-caption" class="visually-hidden">An animation of a browser calling a server
+                        function through Jitar.</figcaption>
+                </figure>
+
+            </div>
+        </section>
+
+        <!-- Problem -->
+
+        <section class="section" id="why" aria-labelledby="why-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="kicker">Why Jitar</p>
+                    <h2 id="why-title">The network boundary doesn't belong in your code.</h2>
+                    <p class="section-lead">
+                        In most full-stack projects the line between client and server is hard-coded: endpoints,
+                        API clients, DTOs and routing, all written by hand and kept in sync. Moving a function to the
+                        other side, or splitting a backend into services, means refactoring. Jitar takes that line out
+                        of your code and puts it in configuration.
+                    </p>
+                </div>
+
+                <div class="compare">
+                    <div class="compare-col compare-without">
+                        <h3>Without Jitar</h3>
+                        <ul class="check-list">
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>HTTP endpoints and controllers for every operation</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>API clients, fetch wrappers and error mapping</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>DTOs and manual (de)serialization</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Types duplicated between client and server</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Service boundaries fixed before you know where they belong</li>
+                        </ul>
+                    </div>
+                    <div class="compare-col compare-with">
+                        <h3>With Jitar</h3>
+                        <ul class="check-list">
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Plain <code>async</code> functions</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Regular imports, called like any other function</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Classes, dates, maps, sets and errors survive the trip</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>One set of TypeScript types, end to end</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Boundaries in configuration, changeable at any time</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How it works -->
+
+        <section class="section section-alt" id="how-it-works" aria-labelledby="how-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="kicker">How it works</p>
+                    <h2 id="how-title">Four steps from function to deployment.</h2>
+                    <p class="section-lead">
+                        A runtime, not a framework: there is no trace of Jitar in your application code.
+                    </p>
+                </div>
+
+                <ol class="steps">
+                    <li class="step">
+                        <div class="step-text">
+                            <span class="step-number">01</span>
+                            <h3>Write a function</h3>
+                            <p>Any exported <code>async</code> function can become a remote procedure. No decorators,
+                                no base classes, no special return types.</p>
+                        </div>
+                        <div class="code-window">
+                            <div class="code-window-title">src/domain/sayHello.ts</div>
+<pre><code><span class="k">export async function</span> <span class="f">sayHello</span>(name: <span class="t">string</span>): <span class="t">Promise</span>&lt;<span class="t">string</span>&gt;
+{
+    <span class="k">return</span> <span class="s">`Hello, ${name}!`</span>;
+}</code></pre>
+                        </div>
+                    </li>
+
+                    <li class="step">
+                        <div class="step-text">
+                            <span class="step-number">02</span>
+                            <h3>Call it from anywhere</h3>
+                            <p>Import and call it from the browser or from another function. Type checking,
+                                autocomplete and refactoring tools work across the network boundary.</p>
+                        </div>
+                        <div class="code-window">
+                            <div class="code-window-title">src/webui/App.tsx</div>
+<pre><code><span class="k">import</span> { <span class="f">sayHello</span> } <span class="k">from</span> <span class="s">'../domain/sayHello'</span>;
+
+<span class="k">const</span> message = <span class="k">await</span> <span class="f">sayHello</span>(<span class="s">'World'</span>);</code></pre>
+                        </div>
+                    </li>
+
+                    <li class="step">
+                        <div class="step-text">
+                            <span class="step-number">03</span>
+                            <h3>Group it in a segment</h3>
+                            <p>A segment is a deployable piece of your application. It lists the functions it
+                                exposes and who may call them: <code>public</code>, <code>protected</code> or
+                                <code>private</code>.</p>
+                        </div>
+                        <div class="code-window">
+                            <div class="code-window-title">segments/default.json</div>
+<pre><code>{
+    <span class="p">"./domain/sayHello"</span>: { <span class="p">"sayHello"</span>: { <span class="p">"access"</span>: <span class="s">"public"</span> } }
+}</code></pre>
+                        </div>
+                    </li>
+
+                    <li class="step">
+                        <div class="step-text">
+                            <span class="step-number">04</span>
+                            <h3>Choose how to run it</h3>
+                            <p>A service configuration decides which segments a process runs. One process for
+                                development, a gateway with workers in production.</p>
+                        </div>
+                        <div class="code-window">
+                            <div class="code-window-title">services/standalone.json</div>
+<pre><code>{
+    <span class="p">"http"</span>: { <span class="p">"host"</span>: <span class="s">"127.0.0.1"</span>, <span class="p">"port"</span>: <span class="n">3000</span> },
+    <span class="p">"standalone"</span>: { <span class="p">"segments"</span>: [<span class="s">"default"</span>] }
+}</code></pre>
+                        </div>
+                    </li>
+                </ol>
+
+                <div class="build-explainer">
+                    <div class="build-copy">
+                        <p class="kicker">Under the hood</p>
+                        <h3>What <code>jitar build</code> does</h3>
+                        <p>
+                            The build creates a bundle per segment. Imports of functions in the same segment stay
+                            local calls. Imports of functions in another segment are replaced with remote calls, which
+                            Jitar routes to the right process at runtime. Callers never need to know where a function
+                            runs.
                         </p>
+                        <ol class="build-legend">
+                            <li data-phase="source"><span class="legend-dot"></span>Your source: plain imports</li>
+                            <li data-phase="build"><span class="legend-dot"></span>After the build: local or remote, per segment</li>
+                        </ol>
                     </div>
+
+                    <figure class="build-visual">
+                        <svg id="build-animation" class="build-animation" viewBox="0 0 560 270" role="img"
+                            aria-labelledby="build-title build-desc">
+                            <title id="build-title">Segmented build</title>
+                            <desc id="build-desc">placeOrder imports calculateTotal and reserveStock. After the build,
+                                placeOrder and calculateTotal share the orders segment, so that call stays local.
+                                reserveStock lives in the inventory segment, so that call becomes a remote call.</desc>
+
+                            <g class="segment-frame">
+                                <rect x="10" y="14" width="300" height="244" rx="16" />
+                                <text x="30" y="42">segment · orders</text>
+                            </g>
+                            <g class="segment-frame segment-frame-alt">
+                                <rect x="370" y="14" width="180" height="244" rx="16" />
+                                <text x="390" y="42">segment · inventory</text>
+                            </g>
+
+                            <path id="build-local" class="edge edge-local" d="M115 116 V 186" />
+                            <path id="build-remote" class="edge edge-remote" d="M190 96 C 270 96, 300 156, 390 156" />
+
+                            <g class="edge-label edge-label-local">
+                                <text x="128" y="156" class="label-import">import</text>
+                                <text x="128" y="156" class="label-built">local call</text>
+                            </g>
+                            <g class="edge-label edge-label-remote">
+                                <text x="206" y="84" class="label-import">import</text>
+                                <text x="206" y="84" class="label-built">remote call</text>
+                            </g>
+
+                            <g class="module">
+                                <rect x="40" y="76" width="150" height="40" rx="9" />
+                                <text x="115" y="101">placeOrder</text>
+                            </g>
+                            <g class="module">
+                                <rect x="40" y="186" width="150" height="40" rx="9" />
+                                <text x="115" y="211">calculateTotal</text>
+                            </g>
+                            <g class="module">
+                                <rect x="390" y="136" width="140" height="40" rx="9" />
+                                <text x="460" y="161">reserveStock</text>
+                            </g>
+
+                            <circle id="build-packet" class="packet packet-request" r="5.5" cx="190" cy="96" />
+                        </svg>
+                    </figure>
                 </div>
-                <div class="slogan">
-                    Build a <span class="colorize">modular monolith</span>, chop it into<br />
-                    <span class="underline">(micro)services</span> at deployment.
+            </div>
+        </section>
+
+        <!-- Topologies -->
+
+        <section class="section" id="topologies" aria-labelledby="topologies-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="kicker">One codebase, any topology</p>
+                    <h2 id="topologies-title">Same code. Different deployment.</h2>
+                    <p class="section-lead">
+                        Start with a single process on your laptop. Split it into a gateway and workers in production.
+                        Scale out the segment that gets the most traffic. Only the service configuration changes.
+                    </p>
                 </div>
-                <div class="actions">
-                    <a href="https://docs.jitar.dev/introduction/quick-start.html" target="_blank"
-                        class="action action-primary">Get started</a>
-                    <a href="https://github.com/MaskingTechnology/jitar" target="_blank"
-                        class="action action-secondary"><span class="icon-github"></span>Source code</a>
-                </div>
-            </section>
 
-        </header>
-
-        <main>
-
-            <section id="introduction">
-                <h1>
-                    <span class="line">Call your server functions directly.</span>
-                    <span class="line">Jitar takes care of the rest.</span>
-                </h1>
-                <div class="explainer">
-                    <div class="parts">
-                        <div class="part client">
-                            <div class="title">Client</div>
-                            <code class="content">
-                                    <span class="keyword">import</span> sayHello <span class="keyword">from</span> <span class="string">'./sayHello'</span>;<br /><br />
-                                    <span class="keyword">const</span> message = <span class="keyword">await</span> sayHello(<span class="string">'Jitar'</span>);<br /><br />
-                                    console.log(message); <span class="comment">// Hello Jitar!</span>
-                                </code>
-                        </div>
-                        <div class="part jitar">
-                            <div class="title">Jitar</div>
-                            <div class="content flow"></div>
-                        </div>
-                        <div class="part server">
-                            <div class="title">Server</div>
-                            <code class="content">
-                                    <span class="keyword">async</span> <span class="keyword">function</span> sayHello(name: <span class="keyword">string</span>) {<br />
-                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">return</span> <span class="string">`Hello <span class="keyword">${<span class="normal">name</span>}</span>!`</span>;<br />
-                                    }<br /><br />
-                                    <span class="keyword">export</span> <span class="keyword">default</span> sayHello;
-                                </code>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="benefits">
-                <h2>
-                    <span class="line"><span class="bold">Developers</span> are at the heart of every
-                        application.</span>
-                    <span class="line">Jitar makes your life <span class="bold">easier and more
-                            productive</span>.</span>
-                </h2>
-                <div class="cards cards-horizontal">
-                    <div class="card">
-                        <img src="images/benefits/api-automation.svg" alt="API automation">
-                        <h3>API automation</h3>
-                        <p>Automates all client-server communication.</p>
-                    </div>
-                    <div class="card">
-                        <img src="images/benefits/type-safety.svg" alt="E2E type-safety">
-                        <h3>E2E type-safety</h3>
-                        <p>Reduces programming and refactoring errors.</p>
-                    </div>
-                    <div class="card">
-                        <img src="images/benefits/configuration-only.svg" alt="Configuration only">
-                        <h3>Configuration only</h3>
-                        <p>Keeping the code clean, simple and focussed.</p>
-                    </div>
-                    <div class="card">
-                        <img src="images/benefits/intellisense.svg" alt="E2E Intellisense">
-                        <h3>E2E Intellisense</h3>
-                        <p>Speeds up developing full-stack apps.</p>
-                    </div>
-                    <div class="card">
-                        <img src="images/benefits/platform-agnostic.svg" alt="Platform agnostic">
-                        <h3>Platform agnostic</h3>
-                        <p>Runs in modern web browsers and on the server.</p>
-                    </div>
-                    <div class="card">
-                        <img src="images/benefits/framework-agnostic.svg" alt="Framework agnostic">
-                        <h3>Framework agnostic</h3>
-                        <p>Works with every frontend and backend framework.</p>
+                <div class="explorer" id="explorer">
+                    <div class="explorer-controls" role="tablist" aria-label="Deployment topology">
+                        <button type="button" role="tab" class="seg-button" data-mode="standalone" aria-selected="true">Standalone</button>
+                        <button type="button" role="tab" class="seg-button" data-mode="gateway" aria-selected="false">Gateway + workers</button>
+                        <button type="button" role="tab" class="seg-button" data-mode="scaled" aria-selected="false">Scaled out</button>
                     </div>
 
-                </div>
-            </section>
-
-            <section id="gettingstarted">
-                <h2>
-                    <span class="line"><span class="bold">Getting started</span> with Jitar is as easy as pie.</span>
-                    <span class="line">It only takes a <span class="bold">few simple steps</span>.</span>
-                </h2>
-                <div class="roadmap">
-                    <div class="step">
-                        <div class="number">
-                            <div class="content">1</div>
-                        </div>
-                        <div class="description">
-                            <h3>Create new project</h3>
-                            <p>Start fast with our creator and pick one of our templates for Vue, React, SolidJS, LIT,
-                                Svelte or Jitar only.</p>
-                        </div>
-                        <div class="example">
-                            <div class="window">
-                                <div class="title">Terminal</div>
-                                <code class="content">
-                                        npm create jitar@latest -- --template react
-                                    </code>
+                    <div class="explorer-body">
+                        <div class="explorer-stage">
+                            <div class="topology-scroll">
+                                <svg id="topology" class="topology" viewBox="0 0 740 390" role="img"
+                                    aria-labelledby="topology-title topology-desc">
+                                    <title id="topology-title">Deployment topology</title>
+                                    <desc id="topology-desc">A browser calls functions from three segments: catalog,
+                                        orders and account. Choose a topology to see where they run.</desc>
+                                </svg>
                             </div>
+                            <p class="topology-summary" id="topology-summary" aria-live="polite"></p>
+                            <ol class="request-log" id="request-log" aria-hidden="true"></ol>
+                        </div>
+
+                        <div class="explorer-config">
+                            <div class="config-head">
+                                <span class="config-label">services/</span>
+                                <span class="unchanged">
+                                    <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+                                    App code changed: <strong>0 lines</strong>
+                                </span>
+                            </div>
+                            <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Configuration files"></div>
+                            <pre class="config-code" id="config-code" tabindex="0"><code></code></pre>
+                            <p class="config-note">
+                                Application code and segment files (<code>segments/catalog.json</code>,
+                                <code>orders.json</code>, <code>account.json</code>) are identical in every topology.
+                            </p>
                         </div>
                     </div>
-                    <div class="step">
-                        <div class="number">
-                            <div class="content">2</div>
-                        </div>
-                        <div class="description">
-                            <h3>Add your functions</h3>
-                            <p>Write functions and export them like you are used to. Just make sure they are async.</p>
-                            <p>Import and call your functions like they're on the same side.</p>
-                            <p><strong>Note</strong> that all types are checked and autocomplete is fully available.</p>
-                        </div>
-                        <div class="example">
-                            <div class="window">
-                                <div class="title">src/shared/sum.ts</div>
-                                <code class="content">
-                                        <span class="keyword">async</span> <span class="keyword">function</span> sum(...numbers: <span class="keyword">number</span>[]) { <span class="comment">/* … */</span> }<br /><br />
-                                        <span class="keyword">export</span> <span class="keyword">default</span> sum;
-                                    </code>
-                            </div>
-                            <div class="window">
-                                <div class="title">src/shared/calculator.ts</div>
-                                <code class="content">
-                                        <span class="keyword">import</span> sum <span class="keyword">from</span> <span class="string">'./sum'</span>;<br /><br />
-                                        <span class="keyword">const</span> result = <span class="keyword">await</span> sum(2, 3);
-                                    </code>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="step">
-                        <div class="number">
-                            <div class="content">3</div>
-                        </div>
-                        <div class="description">
-                            <h3>Configure what runs on the server</h3>
-                            <p>Add the exported functions to a server segment configuration file.</p>
-                            <p><strong>Don't forget</strong> to make them public, otherwise they can't be accessed!</p>
-                        </div>
-                        <div class="example">
-                            <div class="window">
-                                <div class="title">server.segment.json</div>
-                                <code class="content">
-                                        {<br />
-                                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">"./shared/sum"</span>: {<br />
-                                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">"default"</span>: { <span class="keyword">"access"</span>: <span class="string">"public"</span> }<br />
-                                        &nbsp;&nbsp;&nbsp;&nbsp;}<br />
-                                        }                                        
-                                    </code>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="step">
-                        <div class="number">
-                            <div class="content">4</div>
-                        </div>
-                        <div class="description">
-                            <h3>Run your application</h3>
-                            <p>Jitar will create an RPC endpoint for each public function that will be used by any
-                                client that calls a function automatically.</p>
-                            <p>You can also call the function yourself with any HTTP client using the RPC API. Easy,
-                                right?</p>
-                        </div>
-                        <div class="example">
-                            <div class="window">
-                                <div class="title">Terminal</div>
-                                <code class="content">
-                                        &gt; npm run standalone<br />
-                                        [INFO] Server started at http://127.0.0.1:3000<br />
-                                        [INFO] RPC procedures: [<br />
-                                        &nbsp;&nbsp;<span class="string">'shared/sum'</span><br />
-                                        ]<br />
-                                        [INFO] Ran request: shared/sum<br />
-                                    </code>
-                            </div>
-                        </div>
+                    <noscript><p class="config-note">Enable JavaScript to explore the topologies.</p></noscript>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features -->
+
+        <section class="section section-alt" id="features" aria-labelledby="features-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="kicker">Features</p>
+                    <h2 id="features-title">Less plumbing for developers. More options for architects.</h2>
+                </div>
+
+                <h3 class="group-title">For development</h3>
+                <div class="feature-grid">
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-plug" /></svg>
+                        <h4>No API layer to write</h4>
+                        <p>Jitar generates the client-server communication. You never write an endpoint or a fetch
+                            call for your own functions.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-type" /></svg>
+                        <h4>End-to-end type safety</h4>
+                        <p>Remote calls use your own TypeScript signatures, so the compiler and your refactoring tools
+                            work across the network.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-box" /></svg>
+                        <h4>Rich data transport</h4>
+                        <p>Class instances, dates, maps, sets, errors and typed arrays are serialized and restored on
+                            the other side.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-layers" /></svg>
+                        <h4>Framework agnostic</h4>
+                        <p>Works with React, Vue and other frontends, or with no frontend at all. A Vite plugin
+                            handles the integration.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-funnel" /></svg>
+                        <h4>Middleware</h4>
+                        <p>Add logic to every incoming request: authentication, logging, CORS and anything else your
+                            application needs.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-branch" /></svg>
+                        <h4>Versioned functions</h4>
+                        <p>Run several versions of a function side by side, so external clients can move to a
+                            breaking change at their own pace.</p>
+                    </article>
+                </div>
+
+                <h3 class="group-title">For architecture &amp; operations</h3>
+                <div class="feature-grid">
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-split" /></svg>
+                        <h4>Routing &amp; load balancing</h4>
+                        <p>The gateway routes each call to a worker that runs the function, and spreads calls round
+                            robin over workers that run the same segment.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-heart" /></svg>
+                        <h4>Health checks</h4>
+                        <p>Workers report their health. Unhealthy workers are skipped until they recover. Add your own
+                            checks for databases, queues and other dependencies.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-shield" /></svg>
+                        <h4>Access control</h4>
+                        <p>Every function is <code>private</code> by default. Make it <code>protected</code> for
+                            trusted clients only, or <code>public</code> for everyone.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-globe" /></svg>
+                        <h4>RPC API</h4>
+                        <p>Every public function is an HTTP endpoint, so any language or tool can call it:
+                            <code>GET /rpc/domain/sayHello?name=John</code>.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-layers" /></svg>
+                        <h4>Deferred boundaries</h4>
+                        <p>Draw service boundaries when you know where they belong, and redraw them later. Segments
+                            are configuration, not architecture set in stone.</p>
+                    </article>
+                    <article class="feature">
+                        <svg class="feature-icon" aria-hidden="true"><use href="#i-unlock" /></svg>
+                        <h4>No lock-in</h4>
+                        <p>Your code is plain TypeScript. There is a documented path to
+                            <a href="https://docs.jitar.dev/guides/migrate-away-from-jitar.html">migrate away</a>
+                            if you ever need to.</p>
+                    </article>
+                </div>
+
+                <div class="security-note">
+                    <svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg>
+                    <p>
+                        <strong>A clear security boundary.</strong> Jitar secures what it exposes itself: its
+                        endpoints, access levels, trust between workers, file serving, and what reaches clients in
+                        errors. Your application stays in charge of authentication, authorization, CSRF protection
+                        and rate limiting, implemented as middleware.
+                        <a href="https://docs.jitar.dev/develop/security.html">Read the security guide</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Get started -->
+
+        <section class="section" id="get-started" aria-labelledby="start-title">
+            <div class="wrap start-grid">
+                <div class="start-copy">
+                    <p class="kicker">Get started</p>
+                    <h2 id="start-title">Up and running in a minute.</h2>
+                    <p class="section-lead">
+                        Create a project from a template, build it and start it as a single process. Templates are
+                        available for <strong>React</strong>, <strong>Vue</strong> and <strong>backend</strong>-only
+                        applications.
+                    </p>
+                    <p>
+                        Have an existing project? Install <code>jitar</code> as a dependency and follow the guide to
+                        <a href="https://docs.jitar.dev/guides/add-jitar-to-an-existing-project.html">add Jitar to an
+                            existing project</a>.
+                    </p>
+                    <div class="actions">
+                        <a class="button button-primary" href="https://docs.jitar.dev/introduction/quick-start.html">
+                            Quick start tutorial
+                            <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                        </a>
+                        <a class="button button-secondary" href="https://github.com/MaskingTechnology/jitar/tree/main/examples">
+                            Browse examples
+                        </a>
                     </div>
                 </div>
-            </section>
 
-            <section id="features">
-                <h2>
-                    <span class="line"><span class="bold">Build a monolith</span>, deploy as microservices.</span>
-                    <span class="line">Jitar provides powerful features to <span class="bold">scale
-                            endlessly</span>.</span>
-                </h2>
-                <div class="cards cards-vertical">
-                    <div class="card">
-                        <img src="images/features/segmentation.svg" alt="Segmentation">
-                        <h3>Segmentation</h3>
-                        <p>Breaks down applications into deployable packages.</p>
-                        <a href="https://docs.jitar.dev/fundamentals/building-blocks.html#segments"
-                            target="_blank">Learn more</a>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span>Terminal</span>
+                        <button class="copy" type="button" aria-label="Copy commands"
+                            data-copy="npm install -g jitar&#10;jitar init --name=my-app --template=react&#10;cd my-app&#10;npm install&#10;npm run build&#10;npm run standalone">
+                            <svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg>
+                        </button>
                     </div>
-                    <div class="card">
-                        <img src="images/features/orchestration.svg" alt="Orchestration">
-                        <h3>Orchestration</h3>
-                        <p>Coordinates running segmented procedures.</p>
-                        <a href="https://docs.jitar.dev/fundamentals/building-blocks.html#automated-orchestration"
-                            target="_blank">Learn more</a>
-                    </div>
-                    <div class="card">
-                        <img src="images/features/load-balancing.svg" alt="Load balancing">
-                        <h3>Load balancing</h3>
-                        <p>Balances the execution of procedures automatically.</p>
-                        <a href="https://docs.jitar.dev/deploy/load-balancing.html" target="_blank">Learn more</a>
-                    </div>
-                    <div class="card">
-                        <img src="images/features/access-protection.svg" alt="Access protection">
-                        <h3>Access protection</h3>
-                        <p>Protects the access to private procedures.</p>
-                        <a href="https://docs.jitar.dev/deploy/segmentation.html#access-protection"
-                            target="_blank">Learn more</a>
-                    </div>
-                    <div class="card">
-                        <img src="images/features/transportation.svg" alt="Transportation">
-                        <h3>Transportation</h3>
-                        <p>(de)serializes data automatically.</p>
-                        <a href="https://docs.jitar.dev/develop/data-sharing.html#automatic-de-serialization"
-                            target="_blank">Learn more</a>
-                    </div>
-                    <div class="card">
-                        <img src="images/features/multi-version.svg" alt="Multi-version">
-                        <h3>Multi-version</h3>
-                        <p>Supports multiple versions of the same procedure.</p>
-                        <a href="https://docs.jitar.dev/deploy/segmentation.html#versioning" target="_blank">Learn
-                            more</a>
-                    </div>
-                    <div class="card">
-                        <img src="images/features/integration.svg" alt="Integration">
-                        <h3>Integration</h3>
-                        <p>Integrates in any existing landscape.</p>
-                        <a href="https://docs.jitar.dev/integrate/rpc-api.html" target="_blank">Learn more</a>
-                    </div>
-                    <div class="card inactive">
-                        <img src="images/features/and-more.svg" alt="And more ...">
-                        <h3>And more ...</h3>
-                        <p>Validation, health checks, middleware, hooks, …</p>
-                        <a href="https://docs.jitar.dev" target="_blank">Read the docs</a>
-                    </div>
+<pre><code><span class="prompt">$</span> npm install -g jitar
+<span class="prompt">$</span> jitar init --name=my-app --template=react
+<span class="prompt">$</span> cd my-app
+<span class="prompt">$</span> npm install
+<span class="prompt">$</span> npm run build
+<span class="prompt">$</span> npm run standalone
+
+<span class="c"># Your app is running at</span> <span class="s">http://localhost:3000</span></code></pre>
                 </div>
-            </section>
+            </div>
+        </section>
 
-        </main>
+        <!-- Learn more -->
+
+        <section class="section section-alt" id="learn" aria-labelledby="learn-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <p class="kicker">Learn more</p>
+                    <h2 id="learn-title">Go deeper.</h2>
+                </div>
+                <div class="link-grid">
+                    <a class="link-card" href="https://docs.jitar.dev">
+                        <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
+                        <h3>Documentation</h3>
+                        <p>Fundamentals, development, deployment and monitoring, explained step by step.</p>
+                    </a>
+                    <a class="link-card" href="https://www.youtube.com/watch?v=BMgJ4wZbCWg">
+                        <svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>
+                        <h3>Introduction video</h3>
+                        <p>See Jitar in action, followed by a series on creating, scaling and securing a full-stack
+                            app.</p>
+                    </a>
+                    <a class="link-card" href="https://github.com/MaskingTechnology/jitar/tree/main/examples">
+                        <svg class="icon" aria-hidden="true"><use href="#i-box" /></svg>
+                        <h3>Examples</h3>
+                        <p>One concept each: segmentation, load balancing, access protection, multi-versioning and
+                            more.</p>
+                    </a>
+                    <a class="link-card"
+                        href="https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-i-4d550f1f5bbe">
+                        <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
+                        <h3>The design</h3>
+                        <p>The five-part series <em>Anatomy of a Distributed JavaScript Runtime</em> explains how
+                            Jitar works.</p>
+                    </a>
+                    <a class="link-card" href="https://discord.gg/Bqwy8azp5R">
+                        <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>
+                        <h3>Community</h3>
+                        <p>Ask questions, share what you build and follow development on Discord.</p>
+                    </a>
+                    <a class="link-card" href="https://github.com/MaskingTechnology/jitar/blob/main/ROADMAP.md">
+                        <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+                        <h3>Roadmap</h3>
+                        <p>Jitar is pre-1.0 and the API may still change between minor versions. See what is left
+                            before 1.0.</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap footer-grid">
+            <div>
+                <a href="/" class="brand" aria-label="Jitar home">
+                    <span class="brand-mark" aria-hidden="true">J</span>
+                    <span class="brand-name">Jitar</span>
+                </a>
+                <p class="footer-tagline">Distributed runtime for JavaScript &amp; TypeScript.</p>
+            </div>
+            <ul class="footer-links">
+                <li><a href="https://docs.jitar.dev">Documentation</a></li>
+                <li><a href="https://github.com/MaskingTechnology/jitar">GitHub</a></li>
+                <li><a href="https://discord.gg/Bqwy8azp5R">Discord</a></li>
+                <li><a href="https://github.com/MaskingTechnology/jitar/blob/main/CHANGELOG.md">Changelog</a></li>
+                <li><a href="https://github.com/MaskingTechnology/jitar/blob/main/CONTRIBUTING.md">Contributing</a></li>
+            </ul>
+            <p class="footer-legal">
+                Released under the MIT License.<br>
+                Copyright © 2026 <a href="https://masking.tech">Masking Technology</a>
+            </p>
+        </div>
+    </footer>
 
 </body>
-
-</div>
-
-<footer>
-    <p>Released under the MIT License.</p>
-    <p>Copyright &copy; 2026 - <a href="https://masking.tech" target="_blank">Masking Technology</a></p>
-</footer>
 
 </html>

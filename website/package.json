@@ -8,9 +8,10 @@
         "build": "npm run clean && npm run copy && npm run minify",
         "clean": "rimraf dist",
         "copy": "cpx -u \"src/**/*.{svg,png,txt}\" dist",
-        "minify": "npm run minify-html && npm run minify-css",
+        "minify": "npm run minify-html && npm run minify-css && npm run minify-js",
         "minify-html": "minify src/index.html > dist/index.html",
-        "minify-css": "minify src/css/*.css src/css/**/*.css src/fonts/**/*.css > dist/site.css"
+        "minify-css": "minify src/site.css > dist/site.css",
+        "minify-js": "minify src/site.js > dist/site.js"
     },
     "devDependencies": {
         "cpx2": "^9.0.3",

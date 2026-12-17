@@ -1,0 +1,11 @@
+{
+    "html": {
+        "conservativeCollapse": true
+    },
+    "js": {
+        "type": "terser",
+        "terser": {
+            "module": true
+        }
+    }
+}
