@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **Build time**: `@jitar/build` uses `AccessLevels` and `VersionParser` to validate segment configuration, then generates segment files that construct the model (`Segment`, `Procedure`, `Implementation`, `Version`, `*Parameter`) via `jitar`.
-- **Run time**: `@jitar/runtime` creates the `ExecutionManager` (server: from segment filenames; client: from already-imported `Segment` instances) and always adds the built-in `@jitar` segment (`jitarSegment`, which registers this package's errors as serializable classes).
+- **Run time**: `@jitar/runtime` creates the `ExecutionManager` (server: from segment filenames; client: from already-imported `Segment` instances) and always adds the built-in `@jitar` segment (`jitarSegment`, which registers the errors of this package and `@jitar/errors` as serializable classes).
 - **Transport**: `Request` / `Response` / `Runner` are the contract between workers, gateways, middleware and HTTP.
 
 ## Layered structure

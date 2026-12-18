@@ -42,7 +42,7 @@ These members are internal to the package. Don't import them from outside `src/`
 | Package | Usage |
 | --- | --- |
 | `@jitar/configuration` | `ServiceConfiguration` and the per-service configuration types |
-| `@jitar/errors` | `ServiceUnavailable` and `BadRequest` as bases of the operation errors |
+| `@jitar/errors` | `ServiceUnavailable` and `BadRequest` as bases of the operation errors, all error classes for the `jitarSegment` |
 | `@jitar/execution` | `ExecutionManager`, `ErrorConverter` (status code mapping), `Segment`, `Request`, `Response`, `Runner`, `RunModes`, `StatusCodes`, `Version`, `VersionParser`, execution error classes |
 | `@jitar/health` | `HealthManager` |
 | `@jitar/logging` | `Logger`, `LogLevel`, `LogLevels` |
@@ -72,7 +72,7 @@ src/
 ├── ExecutionClassResolver.ts       ← ClassResolver backed by an ExecutionManager
 ├── RunnerMiddleware.ts             ← Middleware delegating to a Runner (last link of the chain)
 ├── Runtime.ts                      ← Abstract base class for Client and Server
-├── jitarSegment.ts                 ← Pre-registered '@jitar' segment with the execution errors
+├── jitarSegment.ts                 ← Pre-registered '@jitar' segment with the general and execution errors
 └── index.ts                        ← Public API re-exports
 ```
 
