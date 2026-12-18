@@ -138,53 +138,6 @@ function svg(tag, attributes = {}, parent = undefined)
 }
 
 /* ==========================================================================
-   Hero: a single remote call
-   ========================================================================== */
-
-async function animateCall(root)
-{
-    const get = (id) => root.querySelector(`#${id}`);
-
-    const callLine = get('call-line');
-    const execLine = get('call-exec');
-    const output = get('call-output');
-    const requestPath = get('call-request');
-    const responsePath = get('call-response');
-    const requestLabel = get('call-request-label');
-    const responseLabel = get('call-response-label');
-    const requestPacket = get('call-packet-request');
-    const responsePacket = get('call-packet-response');
-
-    const toggle = (element, visible) => element.classList.toggle('is-visible', visible);
-    const clock = new Clock(root);
-
-    while (true)
-    {
-        [callLine, execLine, output, requestLabel, responseLabel].forEach((element) => toggle(element, false));
-
-        await clock.wait(800);
-        toggle(callLine, true);
-
-        await clock.wait(550);
-        toggle(requestLabel, true);
-        await travel(clock, requestPacket, requestPath, 1150);
-        toggle(requestPacket, false);
-
-        toggle(execLine, true);
-        await clock.wait(750);
-
-        toggle(execLine, false);
-        toggle(responseLabel, true);
-        await travel(clock, responsePacket, responsePath, 1150);
-        toggle(responsePacket, false);
-
-        toggle(callLine, false);
-        toggle(output, true);
-        await clock.wait(2800);
-    }
-}
-
-/* ==========================================================================
    Build: local versus remote calls
    ========================================================================== */
 
@@ -857,18 +810,15 @@ function setUpReveal()
 
 function setUpAnimations()
 {
-    const call = document.querySelector('#call-animation');
     const build = document.querySelector('#build-animation');
     const explorer = new TopologyExplorer(document.querySelector('#explorer'));
 
     if (reducedMotion.matches)
     {
-        call.classList.add('is-static');
         setBuildPhase(build, 'build');
         return;
     }
 
-    animateCall(call);
     animateBuild(build);
     explorer.run();
 }

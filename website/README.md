@@ -32,9 +32,9 @@ The version in ``src/index.html`` is only a placeholder for serving the ``src`` 
 
 The website is written in plain HTML, CSS and JavaScript, without dependencies. Its files are located in the ``src`` folder:
 
-- ``index.html`` holds all content, including an SVG icon sprite and the static parts of the animations.
+- ``index.html`` holds all content, including an SVG icon sprite, the static hero graphic and the static parts of the animations.
 - ``site.css`` holds all styles. It's dark by default and follows the light color scheme of the operating system.
-- ``site.js`` holds the page behavior and the animations: a remote call (hero), a segmented build (how it works) and the topology explorer.
+- ``site.js`` holds the page behavior and the animations: development versus deployment (how it works) and the topology explorer.
 
 For developing and testing, the website can also be served from the ``src`` folder.
 It must be served over HTTP (not opened as a file), because ``site.js`` is loaded as a module.

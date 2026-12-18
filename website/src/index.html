@@ -166,63 +166,94 @@
                     <p class="meta">MIT licensed · Node.js 22+ · TypeScript &amp; ESM</p>
                 </div>
 
-                <figure class="hero-visual" aria-labelledby="call-caption">
-                    <svg id="call-animation" class="call-animation" viewBox="0 0 520 470" role="img"
-                        aria-labelledby="call-title call-desc">
-                        <title id="call-title">A remote call through Jitar</title>
-                        <desc id="call-desc">Browser code calls sayHello('World'). Jitar sends the call to the
-                            server as an HTTP request, the server runs the function, and the result "Hello, World!"
-                            is returned to the browser.</desc>
+                <figure class="hero-visual">
+                    <svg class="hero-graphic" viewBox="0 18 520 322" role="img" aria-labelledby="hero-graphic-title hero-graphic-desc">
+                        <title id="hero-graphic-title">One codebase, placed by configuration</title>
+                        <desc id="hero-graphic-desc">Your code holds four functions: checkout, getProducts,
+                            placeOrder and reserveStock. Configuration places checkout in the browser, getProducts
+                            and placeOrder on a server, and reserveStock in a separate service. The code itself
+                            doesn't change.</desc>
 
-                        <!-- Browser card -->
-                        <g class="card-window">
-                            <rect class="window" x="1" y="1" width="518" height="150" rx="14" />
-                            <circle class="dot-r" cx="22" cy="22" r="4.5" />
-                            <circle class="dot-y" cx="38" cy="22" r="4.5" />
-                            <circle class="dot-g" cx="54" cy="22" r="4.5" />
-                            <text class="window-title" x="74" y="26">browser · app.ts</text>
-                            <line class="window-rule" x1="1" y1="40" x2="519" y2="40" />
-                            <rect id="call-line" class="code-highlight" x="10" y="74" width="500" height="24" rx="5" />
-                            <text class="code" x="20" y="65"><tspan class="k">import</tspan> { <tspan class="f">sayHello</tspan> } <tspan class="k">from</tspan> <tspan class="s">'./domain/sayHello'</tspan>;</text>
-                            <text class="code" x="20" y="91"><tspan class="k">const</tspan> message = <tspan class="k">await</tspan> <tspan class="f">sayHello</tspan>(<tspan class="s">'World'</tspan>);</text>
-                            <text class="code" x="20" y="117">console.<tspan class="f">log</tspan>(message);<tspan id="call-output" class="c-ok"> // Hello, World!</tspan></text>
+                        <defs>
+                            <linearGradient id="hero-fade-1" class="hero-chip-1" gradientUnits="userSpaceOnUse" x1="165" y1="0" x2="351" y2="0">
+                                <stop offset="0" class="hero-fade-start" /><stop offset="1" class="hero-fade-end" />
+                            </linearGradient>
+                            <linearGradient id="hero-fade-2" class="hero-chip-2" gradientUnits="userSpaceOnUse" x1="165" y1="0" x2="351" y2="0">
+                                <stop offset="0" class="hero-fade-start" /><stop offset="1" class="hero-fade-end" />
+                            </linearGradient>
+                            <linearGradient id="hero-fade-3" class="hero-chip-3" gradientUnits="userSpaceOnUse" x1="165" y1="0" x2="351" y2="0">
+                                <stop offset="0" class="hero-fade-start" /><stop offset="1" class="hero-fade-end" />
+                            </linearGradient>
+                            <linearGradient id="hero-fade-4" class="hero-chip-4" gradientUnits="userSpaceOnUse" x1="165" y1="0" x2="351" y2="0">
+                                <stop offset="0" class="hero-fade-start" /><stop offset="1" class="hero-fade-end" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Your code -->
+                        <g class="hero-source">
+                            <rect x="1" y="20" width="180" height="318" rx="16" />
+                            <text x="17" y="44">your code</text>
                         </g>
 
-                        <!-- Jitar band -->
-                        <path id="call-request" class="wire" d="M198 151 V 319" />
-                        <path id="call-response" class="wire" d="M322 319 V 151" />
-                        <g class="jitar-node">
-                            <rect x="215" y="213" width="90" height="44" rx="22" />
-                            <text x="260" y="240">Jitar</text>
+                        <!-- Where each function goes -->
+                        <g class="hero-links">
+                            <path stroke="url(#hero-fade-1)" d="M165 116 C 258 116, 258 72, 351 72" />
+                            <path stroke="url(#hero-fade-2)" d="M165 166 C 258 166, 258 168, 351 168" />
+                            <path stroke="url(#hero-fade-3)" d="M165 216 C 258 216, 258 214, 351 214" />
+                            <path stroke="url(#hero-fade-4)" d="M165 266 C 258 266, 258 310, 351 310" />
                         </g>
-                        <g id="call-request-label" class="wire-label wire-label-request">
-                            <text x="186" y="212" text-anchor="end">POST /rpc/domain/sayHello</text>
-                            <text x="186" y="230" text-anchor="end" class="muted">{ "name": "World" }</text>
+                        <g class="hero-flows">
+                            <path class="hero-chip-1" d="M165 116 C 258 116, 258 72, 351 72" />
+                            <path class="hero-chip-2" d="M165 166 C 258 166, 258 168, 351 168" />
+                            <path class="hero-chip-3" d="M165 216 C 258 216, 258 214, 351 214" />
+                            <path class="hero-chip-4" d="M165 266 C 258 266, 258 310, 351 310" />
                         </g>
-                        <g id="call-response-label" class="wire-label wire-label-response">
-                            <text x="334" y="252">200 OK</text>
-                            <text x="334" y="270" class="muted">"Hello, World!"</text>
-                        </g>
-                        <circle id="call-packet-request" class="packet packet-request" r="7" cx="198" cy="151" />
-                        <circle id="call-packet-response" class="packet packet-response" r="7" cx="322" cy="319" />
 
-                        <!-- Server card -->
-                        <g class="card-window">
-                            <rect class="window" x="1" y="319" width="518" height="150" rx="14" />
-                            <circle class="dot-r" cx="22" cy="340" r="4.5" />
-                            <circle class="dot-y" cx="38" cy="340" r="4.5" />
-                            <circle class="dot-g" cx="54" cy="340" r="4.5" />
-                            <text class="window-title" x="74" y="344">server · domain/sayHello.ts</text>
-                            <line class="window-rule" x1="1" y1="358" x2="519" y2="358" />
-                            <rect id="call-exec" class="code-highlight" x="10" y="418" width="500" height="24" rx="5" />
-                            <text class="code" x="20" y="383"><tspan class="k">export async function</tspan> <tspan class="f">sayHello</tspan>(name: <tspan class="k">string</tspan>)</text>
-                            <text class="code" x="20" y="409">{</text>
-                            <text class="code" x="52" y="435"><tspan class="k">return</tspan> <tspan class="s">`Hello, ${name}!`</tspan>;</text>
-                            <text class="code" x="20" y="461">}</text>
+                        <g class="hero-config">
+                            <rect x="200" y="165" width="116" height="28" rx="14" />
+                            <text x="258" y="184">configuration</text>
+                        </g>
+
+                        <!-- Where it runs -->
+                        <g class="hero-target">
+                            <rect x="331" y="20" width="188" height="80" rx="16" />
+                            <text x="347" y="42">browser</text>
+                        </g>
+                        <g class="hero-target">
+                            <rect x="331" y="116" width="188" height="126" rx="16" />
+                            <text x="347" y="138">server</text>
+                        </g>
+                        <g class="hero-target">
+                            <rect x="331" y="258" width="188" height="80" rx="16" />
+                            <text x="347" y="280">service</text>
+                        </g>
+
+                        <!-- Functions, in your code and where they run -->
+                        <g class="hero-chip hero-chip-1">
+                            <rect x="17" y="98" width="148" height="36" rx="8" />
+                            <text x="91" y="121">checkout</text>
+                            <rect x="351" y="54" width="148" height="36" rx="8" />
+                            <text x="425" y="77">checkout</text>
+                        </g>
+                        <g class="hero-chip hero-chip-2">
+                            <rect x="17" y="148" width="148" height="36" rx="8" />
+                            <text x="91" y="171">getProducts</text>
+                            <rect x="351" y="150" width="148" height="36" rx="8" />
+                            <text x="425" y="173">getProducts</text>
+                        </g>
+                        <g class="hero-chip hero-chip-3">
+                            <rect x="17" y="198" width="148" height="36" rx="8" />
+                            <text x="91" y="221">placeOrder</text>
+                            <rect x="351" y="196" width="148" height="36" rx="8" />
+                            <text x="425" y="219">placeOrder</text>
+                        </g>
+                        <g class="hero-chip hero-chip-4">
+                            <rect x="17" y="248" width="148" height="36" rx="8" />
+                            <text x="91" y="271">reserveStock</text>
+                            <rect x="351" y="292" width="148" height="36" rx="8" />
+                            <text x="425" y="315">reserveStock</text>
                         </g>
                     </svg>
-                    <figcaption id="call-caption" class="visually-hidden">An animation of a browser calling a server
-                        function through Jitar.</figcaption>
                 </figure>
 
             </div>

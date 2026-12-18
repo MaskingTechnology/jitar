@@ -546,7 +546,17 @@ code, pre
 
 .hero-visual
 {
+    --grid-line: color-mix(in srgb, var(--border) 55%, transparent);
+
     margin: 0;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background:
+        linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+        var(--surface);
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.45);
 }
 
 @media (max-width: 960px)
@@ -571,106 +581,105 @@ svg text
     font-family: var(--font-sans);
 }
 
-.window
+/* Hero graphic: one codebase, placed by configuration ------------------- */
+
+.hero-source rect
 {
-    fill: var(--surface);
+    fill: var(--surface-2);
     stroke: var(--border-strong);
+    stroke-width: 1.5;
 }
 
-.window-rule
+.hero-target rect
 {
-    stroke: var(--border);
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
 }
 
-.window-title
+.hero-source text,
+.hero-target text
 {
-    fill: var(--text-faint);
+    fill: var(--text-muted);
     font-family: var(--font-mono) !important;
     font-size: 12px;
+    font-weight: 600;
 }
 
-.dot-r { fill: var(--danger); }
-.dot-y { fill: var(--accent); }
-.dot-g { fill: var(--ok); }
+.hero-fade-start
+{
+    stop-color: var(--chip);
+    stop-opacity: 0.2;
+}
 
-.code
+.hero-fade-end
+{
+    stop-color: var(--chip);
+    stop-opacity: 0.85;
+}
+
+.hero-links path
+{
+    fill: none;
+    stroke-width: 2;
+}
+
+/* Dashes that drift from your code towards where each function runs. */
+
+.hero-flows path
+{
+    fill: none;
+    stroke: var(--chip);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 2 12;
+    animation: hero-flow 1.4s linear infinite;
+}
+
+@keyframes hero-flow
+{
+    to
+    {
+        stroke-dashoffset: -14;
+    }
+}
+
+.hero-config rect
+{
+    fill: var(--brand-strong);
+    filter: drop-shadow(0 6px 16px rgb(38 82 197 / 0.5));
+}
+
+.hero-config text
+{
+    fill: #fff;
+    font-family: var(--font-mono) !important;
+    font-size: 12px;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.hero-chip rect
+{
+    fill: color-mix(in srgb, var(--chip) 16%, var(--surface));
+    stroke: color-mix(in srgb, var(--chip) 75%, transparent);
+    stroke-width: 1.2;
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--chip) 35%, transparent));
+}
+
+.hero-chip text
 {
     fill: var(--text);
     font-family: var(--font-mono) !important;
     font-size: 13px;
-    white-space: pre;
-}
-
-.code .k { fill: var(--code-keyword); }
-.code .f { fill: var(--code-function); }
-.code .s { fill: var(--code-string); }
-
-.c-ok
-{
-    fill: var(--ok);
-    opacity: 0;
-    transition: opacity .4s;
-}
-
-.code-highlight
-{
-    fill: var(--brand-soft);
-    stroke: color-mix(in srgb, var(--brand) 45%, transparent);
-    opacity: 0;
-    transition: opacity .3s;
-}
-
-.wire
-{
-    fill: none;
-    stroke: var(--border-strong);
-    stroke-width: 2;
-    stroke-dasharray: 4 6;
-}
-
-.wire-label
-{
-    font-family: var(--font-mono);
-    opacity: 0;
-    transition: opacity .35s, transform .35s var(--ease);
-}
-
-.wire-label text
-{
-    font-family: var(--font-mono) !important;
-    font-size: 11px;
-}
-
-.wire-label-request
-{
-    fill: var(--brand);
-    transform: translateY(-6px);
-}
-
-.wire-label-response
-{
-    fill: var(--ok);
-    transform: translateY(6px);
-}
-
-.wire-label .muted
-{
-    fill: var(--text-muted);
-}
-
-.jitar-node rect
-{
-    fill: var(--brand-strong);
-    filter: drop-shadow(0 8px 18px rgb(38 82 197 / 0.45));
-}
-
-.jitar-node text
-{
-    fill: #fff;
-    font-size: 15px;
-    font-weight: 700;
     text-anchor: middle;
 }
+
+.hero-chip-1 { --chip: var(--ok); }
+.hero-chip-2 { --chip: var(--seg-1); }
+.hero-chip-3 { --chip: var(--seg-3); }
+.hero-chip-4 { --chip: var(--seg-2); }
 
 .packet
 {
@@ -692,20 +701,6 @@ svg text
 .is-visible
 {
     opacity: 1;
-}
-
-.wire-label.is-visible
-{
-    transform: none;
-}
-
-/* Static end state when animations are not possible or not wanted. */
-
-.is-static .c-ok,
-.is-static .wire-label
-{
-    opacity: 1;
-    transform: none;
 }
 
 /* ==========================================================================
