@@ -5,6 +5,17 @@ This example demonstrates how to create health checks and request the health of 
 
 There is no application for this example, only a health check that is registered at the Jitar server.
 
+## How it works
+
+A health check is a module that exports an instance with a `name` and an `isHealthy` method. It's added to the `healthChecks` of a service configuration.
+
+Every service provides two endpoints for its health:
+
+* `/health/status` returns `true` when all health checks pass.
+* `/health` returns the result of each health check, by its name.
+
+A gateway uses the health of its workers to decide where to send requests. See the [load balancing example](../load-balancing/README.md).
+
 ## Project setup
 
 **Health checks**

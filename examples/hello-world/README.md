@@ -5,6 +5,12 @@ This example demonstrates the simplest Jitar application possible.
 
 The application says hello to the given name.
 
+## How it works
+
+A procedure is a normal async function. To make it callable, it's added to a segment (`segments/default.json`) with public access. Jitar then creates an RPC endpoint for it, named after its module: `/rpc/sayHello`.
+
+The arguments can be provided in the query string of a GET request, or in the JSON body of a POST request. The `name` parameter has a default value, so it's optional.
+
 ## Project setup
 
 **Functions**
