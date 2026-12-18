@@ -188,29 +188,65 @@ async function animateCall(root)
    Build: local versus remote calls
    ========================================================================== */
 
+// In development the moving module sits next to its caller; in deployment it
+// moves into its own segment. The offset is relative to its deployment position.
+
+const BUILD_SOURCE_OFFSET = -150;
+const BUILD_MOVE_DURATION = 900;
+
+function setBuildPhase(root, phase)
+{
+    root.classList.toggle('built', phase === 'build');
+
+    document.querySelectorAll('.build-legend li').forEach((item) =>
+    {
+        item.classList.toggle('active', item.dataset.phase === phase);
+    });
+}
+
+function placeMovingModule(root, offset)
+{
+    const moving = root.querySelector('#build-moving');
+    const remotePath = root.querySelector('#build-remote');
+    const x1 = 190;
+    const y1 = 118;
+    const x2 = 390 + offset;
+    const y2 = 178;
+    const middle = (x1 + x2) / 2;
+
+    moving.setAttribute('transform', `translate(${offset} 0)`);
+    remotePath.setAttribute('d', `M${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`);
+}
+
+function moveModule(clock, root, from, to)
+{
+    return clock.tween(BUILD_MOVE_DURATION, (t) =>
+    {
+        placeMovingModule(root, from + (to - from) * easeInOut(t));
+
+        return true;
+    });
+}
+
 async function animateBuild(root)
 {
-    const legend = document.querySelectorAll('.build-legend li');
     const remotePath = root.querySelector('#build-remote');
     const localPath = root.querySelector('#build-local');
     const remotePacket = root.querySelector('#build-packet');
     const localPacket = svg('circle', { class: 'packet packet-response', r: 5.5 }, root);
 
-    const setPhase = (phase) =>
-    {
-        root.classList.toggle('built', phase === 'build');
-        legend.forEach((item) => item.classList.toggle('active', item.dataset.phase === phase));
-    };
-
     const clock = new Clock(root);
+
+    setBuildPhase(root, 'source');
+    placeMovingModule(root, BUILD_SOURCE_OFFSET);
 
     while (true)
     {
-        setPhase('source');
         await clock.wait(2600);
 
-        setPhase('build');
-        await clock.wait(900);
+        setBuildPhase(root, 'build');
+        await moveModule(clock, root, BUILD_SOURCE_OFFSET, 0);
+        await clock.wait(400);
 
         for (let round = 0; round < 3; round++)
         {
@@ -224,6 +260,9 @@ async function animateBuild(root)
         }
 
         await clock.wait(600);
+
+        setBuildPhase(root, 'source');
+        await moveModule(clock, root, 0, BUILD_SOURCE_OFFSET);
     }
 }
 
@@ -825,8 +864,7 @@ function setUpAnimations()
     if (reducedMotion.matches)
     {
         call.classList.add('is-static');
-        build.classList.add('built');
-        document.querySelector('.build-legend li[data-phase="build"]').classList.add('active');
+        setBuildPhase(build, 'build');
         return;
     }
 

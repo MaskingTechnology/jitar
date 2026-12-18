@@ -1057,6 +1057,62 @@ pre .ok { color: var(--ok); }
     transition: opacity .6s;
 }
 
+.segment-frame .segment-host
+{
+    fill: var(--text-faint);
+    font-weight: 400;
+}
+
+.codebase-frame rect
+{
+    fill: var(--surface-2);
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+}
+
+.codebase-frame text
+{
+    fill: var(--text-muted);
+    font-family: var(--font-mono) !important;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.codebase-frame
+{
+    transition: opacity .6s;
+}
+
+.view-label text
+{
+    fill: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    transition: opacity .5s;
+}
+
+.view-label .view-sub
+{
+    fill: var(--text-faint);
+    font-weight: 400;
+}
+
+.view-deploy
+{
+    opacity: 0;
+}
+
+.build-animation.built .codebase-frame,
+.build-animation.built .view-dev
+{
+    opacity: 0;
+}
+
+.build-animation.built .view-deploy
+{
+    opacity: 1;
+}
+
 .module rect
 {
     fill: var(--surface-2);

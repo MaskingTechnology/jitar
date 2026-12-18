@@ -356,54 +356,67 @@
                             runs.
                         </p>
                         <ol class="build-legend">
-                            <li data-phase="source"><span class="legend-dot"></span>Your source: plain imports</li>
-                            <li data-phase="build"><span class="legend-dot"></span>After the build: local or remote, per segment</li>
+                            <li data-phase="source"><span class="legend-dot"></span>Development: one codebase with plain imports</li>
+                            <li data-phase="build"><span class="legend-dot"></span>Deployment: a bundle per segment, with local or remote calls</li>
                         </ol>
                     </div>
 
                     <figure class="build-visual">
-                        <svg id="build-animation" class="build-animation" viewBox="0 0 560 270" role="img"
+                        <svg id="build-animation" class="build-animation" viewBox="0 0 560 290" role="img"
                             aria-labelledby="build-title build-desc">
-                            <title id="build-title">Segmented build</title>
-                            <desc id="build-desc">placeOrder imports calculateTotal and reserveStock. After the build,
-                                placeOrder and calculateTotal share the orders segment, so that call stays local.
-                                reserveStock lives in the inventory segment, so that call becomes a remote call.</desc>
+                            <title id="build-title">From development to deployment</title>
+                            <desc id="build-desc">In development, placeOrder, calculateTotal and reserveStock live
+                                in one codebase, and placeOrder imports the other two. After the build, placeOrder and
+                                calculateTotal are bundled in the orders segment that runs on worker A, so that call
+                                stays local. reserveStock is bundled in the inventory segment that runs on worker B,
+                                so that call becomes a remote call.</desc>
 
+                            <g class="view-label">
+                                <text x="12" y="20" class="view-dev">Development <tspan class="view-sub">· one codebase</tspan></text>
+                                <text x="12" y="20" class="view-deploy">Deployment <tspan class="view-sub">· a bundle per segment</tspan></text>
+                            </g>
+
+                            <g class="codebase-frame">
+                                <rect x="10" y="36" width="540" height="244" rx="16" />
+                                <text x="30" y="64">src/</text>
+                            </g>
                             <g class="segment-frame">
-                                <rect x="10" y="14" width="300" height="244" rx="16" />
-                                <text x="30" y="42">segment · orders</text>
+                                <rect x="10" y="36" width="300" height="244" rx="16" />
+                                <text x="30" y="64">segment · orders</text>
+                                <text x="30" y="82" class="segment-host">runs on worker A</text>
                             </g>
                             <g class="segment-frame segment-frame-alt">
-                                <rect x="370" y="14" width="180" height="244" rx="16" />
-                                <text x="390" y="42">segment · inventory</text>
+                                <rect x="370" y="36" width="180" height="244" rx="16" />
+                                <text x="390" y="64">segment · inventory</text>
+                                <text x="390" y="82" class="segment-host">runs on worker B</text>
                             </g>
 
-                            <path id="build-local" class="edge edge-local" d="M115 116 V 186" />
-                            <path id="build-remote" class="edge edge-remote" d="M190 96 C 270 96, 300 156, 390 156" />
+                            <path id="build-local" class="edge edge-local" d="M115 138 V 208" />
+                            <path id="build-remote" class="edge edge-remote" d="M190 118 C 290 118, 290 178, 390 178" />
 
                             <g class="edge-label edge-label-local">
-                                <text x="128" y="156" class="label-import">import</text>
-                                <text x="128" y="156" class="label-built">local call</text>
+                                <text x="128" y="178" class="label-import">import</text>
+                                <text x="128" y="178" class="label-built">local call</text>
                             </g>
                             <g class="edge-label edge-label-remote">
-                                <text x="206" y="84" class="label-import">import</text>
-                                <text x="206" y="84" class="label-built">remote call</text>
+                                <text x="206" y="106" class="label-import">import</text>
+                                <text x="206" y="106" class="label-built">remote call</text>
                             </g>
 
                             <g class="module">
-                                <rect x="40" y="76" width="150" height="40" rx="9" />
-                                <text x="115" y="101">placeOrder</text>
+                                <rect x="40" y="98" width="150" height="40" rx="9" />
+                                <text x="115" y="123">placeOrder</text>
                             </g>
                             <g class="module">
-                                <rect x="40" y="186" width="150" height="40" rx="9" />
-                                <text x="115" y="211">calculateTotal</text>
+                                <rect x="40" y="208" width="150" height="40" rx="9" />
+                                <text x="115" y="233">calculateTotal</text>
                             </g>
-                            <g class="module">
-                                <rect x="390" y="136" width="140" height="40" rx="9" />
-                                <text x="460" y="161">reserveStock</text>
+                            <g class="module" id="build-moving">
+                                <rect x="390" y="158" width="140" height="40" rx="9" />
+                                <text x="460" y="183">reserveStock</text>
                             </g>
 
-                            <circle id="build-packet" class="packet packet-request" r="5.5" cx="190" cy="96" />
+                            <circle id="build-packet" class="packet packet-request" r="5.5" cx="190" cy="118" />
                         </svg>
                     </figure>
                 </div>
