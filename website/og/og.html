@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <title>Jitar OG image source</title>
+
+    <!--
+        Source of src/images/jitar-og.png (1200 x 630).
+        Render it with headless Chrome, see the website README.
+    -->
+
+    <style>
+
+        *
+        {
+            box-sizing: border-box;
+            margin: 0;
+        }
+
+        html,
+        body
+        {
+            width: 1200px;
+            height: 630px;
+            overflow: hidden;
+        }
+
+        body
+        {
+            position: relative;
+            background: #0a0f1c;
+            color: #e7ecf6;
+            font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(55% 60% at 80% 35%, rgb(47 111 224 / 0.30), transparent 70%),
+                radial-gradient(40% 45% at 5% 0%, rgb(241 194 50 / 0.10), transparent 70%);
+        }
+
+        body::after
+        {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(#223050 1px, transparent 1px),
+                linear-gradient(90deg, #223050 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: 0.45;
+            mask-image: radial-gradient(75% 75% at 65% 40%, #000 0%, transparent 80%);
+        }
+
+        .content
+        {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            padding: 64px 72px 60px;
+        }
+
+        .brand
+        {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-mark
+        {
+            display: grid;
+            place-items: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            background: linear-gradient(140deg, #5b9bff 0%, #1c4587 100%);
+            color: #fff;
+            font-size: 32px;
+            font-weight: 800;
+            box-shadow: 0 10px 28px -8px rgb(47 111 224 / 0.8);
+        }
+
+        .pill
+        {
+            margin-left: 8px;
+            padding: 4px 12px;
+            border: 1px solid rgb(91 155 255 / 0.4);
+            border-radius: 999px;
+            background: rgb(91 155 255 / 0.14);
+            color: #5b9bff;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        h1
+        {
+            font-size: 66px;
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.035em;
+        }
+
+        .gradient
+        {
+            background: linear-gradient(95deg, #5b9bff 10%, #8ec5ff 55%, #f1c232 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .tagline
+        {
+            margin-top: 22px;
+            color: #9aa8c3;
+            font-size: 26px;
+        }
+
+        .footer
+        {
+            display: flex;
+            gap: 28px;
+            color: #6b7a99;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 20px;
+        }
+
+        .footer strong
+        {
+            color: #e7ecf6;
+            font-weight: 600;
+        }
+
+        .diagram
+        {
+            position: absolute;
+            z-index: 1;
+            top: 150px;
+            right: 56px;
+            width: 420px;
+        }
+
+        .diagram text
+        {
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <svg class="diagram" viewBox="0 0 420 340" aria-hidden="true">
+        <!-- links -->
+        <g fill="none" stroke="#2e3f66" stroke-width="2" stroke-dasharray="4 6">
+            <path d="M118 170 C 150 170, 150 62, 182 62" />
+            <path d="M118 170 C 150 170, 150 170, 182 170" />
+            <path d="M118 170 C 150 170, 150 278, 182 278" />
+        </g>
+        <circle cx="150" cy="170" r="6" fill="#5b9bff" style="filter: drop-shadow(0 0 6px #5b9bff)" />
+
+        <!-- gateway -->
+        <rect x="2" y="132" width="116" height="76" rx="14" fill="rgb(91 155 255 / 0.14)" stroke="#5b9bff" stroke-width="1.5" />
+        <text x="60" y="166" fill="#e7ecf6" font-size="16" font-weight="700" text-anchor="middle">gateway</text>
+        <text x="60" y="188" fill="#6b7a99" font-size="13" text-anchor="middle">:3000</text>
+
+        <!-- workers -->
+        <g>
+            <rect x="182" y="10" width="236" height="104" rx="14" fill="#16223b" stroke="#2e3f66" stroke-width="1.5" />
+            <text x="198" y="36" fill="#e7ecf6" font-size="14" font-weight="700">worker A</text>
+            <rect x="198" y="50" width="204" height="24" rx="6" fill="rgb(91 155 255 / 0.16)" stroke="rgb(91 155 255 / 0.7)" />
+            <text x="210" y="67" fill="#5b9bff" font-size="13" font-weight="700">segment · catalog</text>
+            <rect x="198" y="80" width="204" height="24" rx="6" fill="rgb(183 148 246 / 0.16)" stroke="rgb(183 148 246 / 0.7)" />
+            <text x="210" y="97" fill="#b794f6" font-size="13" font-weight="700">segment · account</text>
+        </g>
+        <g>
+            <rect x="182" y="132" width="236" height="76" rx="14" fill="#16223b" stroke="#2e3f66" stroke-width="1.5" />
+            <text x="198" y="158" fill="#e7ecf6" font-size="14" font-weight="700">worker B</text>
+            <rect x="198" y="172" width="204" height="24" rx="6" fill="rgb(241 194 50 / 0.16)" stroke="rgb(241 194 50 / 0.7)" />
+            <text x="210" y="189" fill="#f1c232" font-size="13" font-weight="700">segment · orders</text>
+        </g>
+        <g>
+            <rect x="182" y="240" width="236" height="76" rx="14" fill="#16223b" stroke="#2e3f66" stroke-width="1.5" />
+            <text x="198" y="266" fill="#e7ecf6" font-size="14" font-weight="700">worker C</text>
+            <rect x="198" y="280" width="204" height="24" rx="6" fill="rgb(241 194 50 / 0.16)" stroke="rgb(241 194 50 / 0.7)" />
+            <text x="210" y="297" fill="#f1c232" font-size="13" font-weight="700">segment · orders</text>
+        </g>
+    </svg>
+
+    <div class="content">
+
+        <div class="brand">
+            <span class="brand-mark">J</span>
+            Jitar
+            <span class="pill">distributed runtime</span>
+        </div>
+
+        <div>
+            <h1>Build a monolith.<br><span class="gradient">Deploy it as services.</span></h1>
+            <p class="tagline">Write your application without deciding up front<br>what runs where, and place each part by configuration.</p>
+        </div>
+
+        <div class="footer">
+            <span><strong>jitar.dev</strong></span>
+            <span>JavaScript &amp; TypeScript</span>
+            <span>MIT</span>
+        </div>
+
+    </div>
+
+</body>
+
+</html>
