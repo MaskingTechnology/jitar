@@ -32,7 +32,7 @@ Where code imports a function that will run in another service, replace the impo
 | Jitar service | Replace with |
 |:--|:--|
 | Standalone, worker | Your API server (Express, Fastify, Hono, …) |
-| Repository | A web server or CDN for the frontend files |
+| Repository | A web server, CDN or file storage for the application files |
 | Gateway | A load balancer, API gateway or service discovery |
 | Proxy | A reverse proxy |
 

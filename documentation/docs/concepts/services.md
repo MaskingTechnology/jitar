@@ -19,12 +19,12 @@ The file names exactly one service type. The same build output can run as any co
 | [standalone](#standalone) | ✓ | ✓ | Development, and production while one process is enough |
 | [worker](#worker) | ✓ | | Running segments in a cluster |
 | [gateway](#gateway) | (routes) | | One entry point for function calls, with load balancing |
-| [repository](#repository) | | ✓ | Serving the frontend in a cluster |
+| [repository](#repository) | | ✓ | Serving application files, like the frontend, in a cluster |
 | [proxy](#proxy) | (forwards) | (forwards) | One entry point for browsers in front of a cluster |
 
 ### Standalone
 
-Runs segments and serves the frontend in a single process. It is a worker and a repository in one.
+Runs segments and serves application files in a single process. It is a worker and a repository in one.
 
 ```json
 {
@@ -72,7 +72,7 @@ The gateway's trust key protects worker registration: only workers with the same
 
 ### Repository
 
-Serves the frontend files (the *assets*): HTML, scripts, styles and images. Only files that match the `assets` patterns are served; everything else is a `404`.
+Serves the application's files (the *assets*). Any kind of file can be an asset; the most common use is the frontend: HTML, scripts, styles and images. Only files that match the `assets` patterns are served; everything else is a `404`.
 
 ```json
 {

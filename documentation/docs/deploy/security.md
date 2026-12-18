@@ -14,7 +14,7 @@ This page covers the deployment side of security. For what your application code
 - [ ] Only the proxy (or gateway and repository) is reachable from outside. Workers and the gateway's `/workers` endpoints are on a private network.
 - [ ] HTTPS is terminated by a proxy or load balancer in front of Jitar, which also sends HSTS. See [HTTPS](../develop/security#https).
 - [ ] `proxied` is `true` (the default) only when a proxy sets the `X-Forwarded-*` headers. See [Forwarded headers](../develop/security#forwarded-headers).
-- [ ] The `assets` patterns only match frontend files, and the asset root contains no symbolic links.
+- [ ] The `assets` patterns only match the files you mean to serve, and the asset root contains no symbolic links.
 - [ ] No secrets in shared modules, error messages or the frontend bundle.
 - [ ] Rate limiting at the proxy or load balancer.
 

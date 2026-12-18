@@ -8,7 +8,7 @@ The same build output can run in any of the shapes below. Only the service confi
 
 ## 1. Standalone
 
-One process runs all segments and serves the frontend.
+One process runs all segments and serves the application files.
 
 ```txt
 browser ──► standalone (segments + assets)

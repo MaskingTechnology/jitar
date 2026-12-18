@@ -8,7 +8,7 @@ description: Definitions of the terms used in the Jitar documentation.
 Who may call a function from outside its segment: `private` (nobody), `protected` (trusted callers) or `public` (anyone). Set per function in a segment file. See [Segments](../concepts/segments#access-levels).
 
 ## Asset
-A file served by a repository or standalone service, like HTML, scripts and images. Only files that match the `assets` patterns are served.
+A file of the application served by a repository or standalone service, like the HTML, scripts and images of a frontend. Only files that match the `assets` patterns are served.
 
 ## Build
 `jitar build`: turns the compiled application and the segment files into a bundle per segment in the target folder.
@@ -41,7 +41,7 @@ A service that forwards function calls to a gateway and other requests to a repo
 A generated function with the same name and parameters as a function in another segment, that sends a request instead of running the code.
 
 ## Repository
-A service that serves the assets.
+A service that serves the application's files (assets), like its frontend.
 
 ## Resource
 A module whose single instance is shared by all segments in a process, like a database pool. See [Resources](../concepts/resources).

@@ -87,6 +87,8 @@ See [Load balancing and failover](../deploy/load-balancing).
 
 ## repository
 
+Serves application files, like the frontend. Any kind of file can be served.
+
 | Option | Type | Default | Description |
 |:--|:--|:--|:--|
 | `assets` | string[] | | Glob patterns of the files to serve, relative to `assetRoot`. **Without it, no files are served** |

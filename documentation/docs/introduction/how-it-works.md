@@ -50,10 +50,10 @@ src/inventory/reserveStock.ts ◄─────┘   │ reserveStock (remote) 
 
 | Service | Role |
 |:--|:--|
-| **standalone** | Runs segments *and* serves the frontend files. One process for everything. |
+| **standalone** | Runs segments *and* serves application files. One process for everything. |
 | **worker** | Runs one or more segments. Can register at a gateway. |
 | **gateway** | Single entry point for function calls. Routes each call to a worker that has the function, with load balancing. |
-| **repository** | Serves the frontend files (assets). |
+| **repository** | Serves the application's files (assets), like the frontend. |
 | **proxy** | Single entry point for browsers: forwards function calls to the gateway and everything else to the repository. |
 
 The same bundles can be deployed in any combination of these services. The application code and the segment files stay the same; only the service files change. See [Services](../concepts/services).
