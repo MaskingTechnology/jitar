@@ -3,7 +3,7 @@
 
 This example demonstrates how to create and add middleware.
 
-The application implements a simple logging middleware.
+The application implements three simple middlewares: one for logging, one for redirecting and one for setting an argument.
 
 ## Project setup
 
@@ -15,11 +15,11 @@ The application implements a simple logging middleware.
 
 **Segments**
 
-* Default - contains all the procedures (`src/segments/default.json`)
+* Default - contains all the procedures (`segments/default.json`)
 
 **Services**
 
-* Standalone - contains all the middlewares (`src/services/standalone.json`)
+* Standalone - contains all the middlewares (`services/standalone.json`)
 
 ## Running the example
 
@@ -41,4 +41,4 @@ npm run build
 npm run standalone
 ```
 
-The ``requests.http`` file contains an example request to call the procedure.
+The ``requests.http`` file contains example requests to call the procedures.

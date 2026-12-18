@@ -18,8 +18,8 @@ The procedure to get the secret has been made private to ensure it isn't accessi
 
 **Segments**
 
-* Web - contains the *web* procedures (`segments/web.json`)
-* Game - contains the *game* procedures (`segments/game.json`)
+* Public - contains the *web* procedures (`segments/public.json`)
+* Protected - contains the *game* procedures (`segments/protected.json`)
 
 **Services**
 
@@ -29,10 +29,9 @@ For development
 
 For production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
-* Web - loads the *web* segment (`services/web.json`)
-* Game - loads the *game* segment (`services/game.json`)
+* Public - loads the *public* segment (`services/public.json`)
+* Protected - loads the *protected* segment (`services/protected.json`)
 
 ## Running the example
 

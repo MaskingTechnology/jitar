@@ -26,7 +26,6 @@ Development
 
 Production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
 * Data - loads the *data* segment (`services/data.json`)
 * Process - loads the *process* segment (`services/process.json`)

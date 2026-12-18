@@ -10,30 +10,30 @@ Getting the data results into an error that is caught when trying to export it.
 
 **Functions**
 
-* getData (`src/sales/getData.ts`)
-* exportData (`src/sales/exportData.ts`)
+* getData (`src/getData.ts`)
+* exportData (`src/exportData.ts`)
 
 **Data model**
 
-* DatabaseError (`src/sales/DatabaseError.ts`)
+* DatabaseError (`src/DatabaseError.ts`)
 
 **Segments**
 
 * Data - contains the *data* procedures (`segments/data.json`)
 * Process - contains the *process* procedures (`segments/process.json`)
+* Errors - contains the *DatabaseError* class, shared by both workers (`segments/errors.json`)
 
 **Services**
 
 Development
 
-* Standalone - loads the *contact* and *organization* segments (`services/standalone.json`)
+* Standalone - loads all segments (`services/standalone.json`)
 
 Production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
-* Data - loads the *contact* segment (`services/data.json`)
-* Process - loads the *organization* segment (`services/process.json`)
+* Data - loads the *data* and *errors* segments (`services/data.json`)
+* Process - loads the *process* and *errors* segments (`services/process.json`)
 
 ## Running the example
 
@@ -49,7 +49,7 @@ npm install
 npm run build
 ```
 
-To start Jitar we need three terminal sessions to start the gateway, and workers separately. The starting order is of importantance.
+To start Jitar we need three terminal sessions to start the gateway, and workers separately. The starting order is of importance.
 
 **Gateway** (terminal 1)
 

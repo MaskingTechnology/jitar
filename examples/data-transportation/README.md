@@ -21,7 +21,7 @@ It contains a registration process that creates and transports a data object.
 **Segments**
 
 * Account - contains the *account* procedures (`segments/account.json`)
-* Helpdesk - contains the *helpdesk* procedures (`segments/greeting.json`)
+* Helpdesk - contains the *helpdesk* procedures (`segments/helpdesk.json`)
 
 **Services**
 
@@ -31,7 +31,6 @@ For development
 
 For production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
 * Account - loads the *account* segment (`services/account.json`)
 * Helpdesk - loads the *helpdesk* segment (`services/helpdesk.json`)
@@ -44,7 +43,7 @@ For production
 npm install
 ```
 
-2.\ Next, build the application by running the following command.
+2\. Next, build the application by running the following command.
 
 ```bash
 npm run build
@@ -70,4 +69,4 @@ npm run worker-account
 npm run worker-helpdesk
 ```
 
-The ``requests.http`` file contains example request to call the procedures. Note that the Account object is created on the *account* segment.
+The ``requests.http`` file contains example requests to call the procedures. Note that the Account object is created on the *account* segment.

@@ -27,7 +27,6 @@ Development
 
 Production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
 * Worker 1 - loads the *calculator* segment (`services/worker1.json`)
 * Worker 2 - loads the *calculator* segment (`services/worker2.json`)
@@ -46,7 +45,7 @@ npm install
 npm run build
 ```
 
-To start Jitar we need three terminal sessions to start the repository, gateway, and workers separately. The starting order is of importance.
+To start Jitar we need three terminal sessions to start the gateway and workers separately. The starting order is of importance.
 
 **Gateway** (terminal 1)
 
@@ -66,5 +65,5 @@ npm run worker1
 npm run worker2
 ```
 
-The ``requests.http`` file contains example request to call the procedure.
+The ``requests.http`` file contains example requests to call the procedures.
 Note that the requests are handled round robin by both workers per procedure.

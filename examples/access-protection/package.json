@@ -6,16 +6,16 @@
     "private": true,
     "scripts": {
         "build": "rimraf dist build && tsc && jitar build",
-        "standalone": "jitar start --service=services/standalone.json",
-        "gateway": "jitar start --service=services/gateway.json",
-        "worker-public": "jitar start --service=services/public.json",
-        "worker-protected": "jitar start --service=services/protected.json"
+        "standalone": "jitar start --service=services/standalone.json --env-file=.env",
+        "gateway": "jitar start --service=services/gateway.json --env-file=.env",
+        "worker-public": "jitar start --service=services/public.json --env-file=.env",
+        "worker-protected": "jitar start --service=services/protected.json --env-file=.env"
     },
     "devDependencies": {
         "rimraf": "6.1.2",
         "typescript": "7.0.2"
     },
     "dependencies": {
-        "jitar": "^0.13.0"
+        "jitar": "^0.14.0"
     }
 }
