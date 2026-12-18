@@ -236,10 +236,10 @@
                     <p class="kicker">Why Jitar</p>
                     <h2 id="why-title">The network boundary doesn't belong in your code.</h2>
                     <p class="section-lead">
-                        In most full-stack projects the line between client and server is hard-coded: endpoints,
-                        API clients, DTOs and routing, all written by hand and kept in sync. Moving a function to the
-                        other side, or splitting a backend into services, means refactoring. Jitar takes that line out
-                        of your code and puts it in configuration.
+                        In most projects the lines between client, server and services are hard-coded: endpoints,
+                        API clients, DTOs and routing, all written by hand and kept in sync. Moving a function across
+                        one of those lines, or splitting a backend into services, means refactoring. Jitar takes those
+                        lines out of your code and puts them in configuration.
                     </p>
                 </div>
 
@@ -247,10 +247,10 @@
                     <div class="compare-col compare-without">
                         <h3>Without Jitar</h3>
                         <ul class="check-list">
-                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>HTTP endpoints and controllers for every operation</li>
-                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>API clients, fetch wrappers and error mapping</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Endpoints and controllers for every operation</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>API clients, request wrappers and error mapping</li>
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>DTOs and manual (de)serialization</li>
-                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Types duplicated between client and server</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Types duplicated across client, server and services</li>
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Service boundaries fixed before you know where they belong</li>
                         </ul>
                     </div>
@@ -494,8 +494,8 @@
                     <article class="feature">
                         <svg class="feature-icon" aria-hidden="true"><use href="#i-plug" /></svg>
                         <h4>No API layer to write</h4>
-                        <p>Jitar generates the client-server communication. You never write an endpoint or a fetch
-                            call for your own functions.</p>
+                        <p>Jitar generates the communication between the parts of your application. You never write
+                            an endpoint or a request for your own functions.</p>
                     </article>
                     <article class="feature">
                         <svg class="feature-icon" aria-hidden="true"><use href="#i-type" /></svg>
