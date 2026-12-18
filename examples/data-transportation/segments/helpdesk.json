@@ -6,6 +6,12 @@
         }
     },
     "./account/Account": {
-        "default": { }
+        "default": {}
+    },
+    "./helpdesk/showStatistics": {
+        "default": {
+            "access": "public",
+            "version": "0.0.0"
+        }
     }
 }
