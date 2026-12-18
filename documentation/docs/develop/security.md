@@ -103,7 +103,7 @@ class Authorization implements Middleware
 export default new Authorization();
 ```
 
-Register both, authentication first. In a cluster, authentication typically goes on the gateway, so workers only get authenticated calls, and authorization on the workers. Remember that calls between workers also pass the gateway's middleware, without the headers of the original call, so make sure it accepts them.
+Register both, authentication first. In a cluster, authentication typically goes on the gateway, so workers only get authenticated calls, and authorization on the workers.
 
 Functions can also check the requester themselves when the rule depends on data:
 

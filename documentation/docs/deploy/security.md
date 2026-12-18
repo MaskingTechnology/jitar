@@ -24,7 +24,7 @@ A trust key is a shared secret between the services of one application. It does 
 
 | Configured on | Protects |
 |:--|:--|
-| **Worker** `trustKey` | Its `protected` functions: a call needs the `X-Jitar-Trust-Key` header with the same key |
+| **Worker** or **standalone** `trustKey` | Its `protected` functions: a call needs the `X-Jitar-Trust-Key` header with the same key |
 | **Gateway** `trustKey` | Worker management: registering, reporting and removing workers needs the same key |
 
 Workers add their own trust key to every call they make to other segments, so protected functions work between segments without extra code.
@@ -40,9 +40,8 @@ Workers add their own trust key to every call they make to other segments, so pr
 ```
 
 ::: danger WITHOUT A TRUST KEY
-* A **worker without a trust key** accepts every call to a protected function that doesn't carry a trust key header. Protected functions are then as open as public ones.
+* A **worker or standalone service without a trust key** accepts every call to a protected function that doesn't carry a trust key header. Protected functions are then as open as public ones.
 * A **gateway without a trust key** accepts worker registrations from anyone who can reach it. Anyone could register a worker for any function, receive part of the calls (with their arguments) and return their own results, or report and remove other workers.
-* The **standalone service** has no trust key option.
 
 Configure trust keys, or make sure only your own services can reach these processes.
 :::

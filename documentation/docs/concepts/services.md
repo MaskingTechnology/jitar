@@ -37,7 +37,7 @@ Runs segments and serves the frontend in a single process. It is a worker and a 
 }
 ```
 
-The standalone service has no trust key, so `protected` functions are not protected there. Use it in production only when your functions are `public` or `private`, or when it runs where untrusted clients can't reach it.
+Like a worker, it protects its `protected` functions with a `trustKey`. Without one, they are as open as `public` ones. See [Trust keys](../deploy/security#trust-keys).
 
 ### Worker
 

@@ -50,7 +50,7 @@ How it works:
 * A **public** function is open to every caller. Protect it with [authentication middleware](../develop/security#authentication-and-authorization) where needed.
 
 ::: danger CONFIGURE A TRUST KEY
-`protected` only protects when the worker has a `trustKey`. Without one, every request without a trust key header is accepted, so protected functions are as open as public ones. The standalone service has no trust key at all. Configure a trust key on every worker that runs protected functions and that can be reached by untrusted clients. See [Trust keys](../deploy/security#trust-keys).
+`protected` only protects when the worker or standalone service has a `trustKey`. Without one, every request without a trust key header is accepted, so protected functions are as open as public ones. Configure a trust key on every worker or standalone service that runs protected functions and that can be reached by untrusted clients. See [Trust keys](../deploy/security#trust-keys).
 :::
 
 ## Versions

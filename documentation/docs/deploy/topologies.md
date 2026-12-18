@@ -31,7 +31,7 @@ browser ──► standalone (segments + assets)
 
 **Use it for** development, and for production while one process is enough. You can still run several copies behind your own load balancer when the functions are stateless.
 
-**Keep in mind:** the standalone service has no trust key, so `protected` functions are as open as `public` ones.
+**Keep in mind:** without a `trustKey`, `protected` functions are as open as `public` ones.
 
 ## 2. Gateway and workers
 

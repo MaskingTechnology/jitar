@@ -7,14 +7,15 @@ import type WorkerConfiguration from './WorkerConfiguration';
 import { validationScheme as workerScheme } from './WorkerConfiguration';
 
 type StandaloneConfiguration = RepositoryConfiguration
-                             & Pick<WorkerConfiguration, 'segments'>;
+                             & Pick<WorkerConfiguration, 'segments' | 'trustKey'>;
 
 export default StandaloneConfiguration;
 
 const validationScheme: ValidationScheme =
 {
     ...repositoryScheme,
-    segments: workerScheme.segments
+    segments: workerScheme.segments,
+    trustKey: workerScheme.trustKey
 };
 
 export { validationScheme };

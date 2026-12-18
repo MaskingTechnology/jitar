@@ -69,7 +69,7 @@ const client = new ClientBuilder(new HttpRemoteBuilder()).build({
 ## Things to know
 
 * **One runtime per process.** A process can run one client or one Jitar service, not both, and not two clients (`RuntimeAlreadyRegistered`).
-* **No trust key.** The client can't call protected functions of a worker that has a trust key.
+* **No trust key.** The client can't call protected functions of a worker or standalone service that has a trust key.
 * **Class instances** of your own classes are rebuilt only when the client knows the classes, through `segments`. Without them, use plain data.
 * **Start and stop once.** A stopped client can't be started again; build a new one.
 * `fetch` must be available (Node.js 22+ and all modern browsers have it).

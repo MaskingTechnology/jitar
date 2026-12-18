@@ -56,8 +56,9 @@ Runs segments and serves files. Has all [repository](#repository) options, plus:
 | Option | Type | Default | Description |
 |:--|:--|:--|:--|
 | `segments` | string[] | required | Names of the segments to run |
+| `trustKey` | string | | Key that callers of `protected` functions must send in the `X-Jitar-Trust-Key` header. See [Trust keys](../deploy/security#trust-keys) |
 
-The standalone service has no trust key, so protected functions are not protected.
+Without a `trustKey`, protected functions are as open as public ones.
 
 ## worker
 

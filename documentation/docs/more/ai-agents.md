@@ -66,5 +66,5 @@ across processes by configuration; there is no hand-written API layer.
 | Expecting `jitar build` to compile TypeScript | Run `tsc` first; `source` in `jitar.json` points to its output |
 | Expecting a mutated argument to change at the caller | Return the new value |
 | Making every function `public` | Default to `private`; `public` is reachable by anyone |
-| Assuming `protected` is safe without a trust key | Configure `trustKey` on workers and the gateway |
+| Assuming `protected` is safe without a trust key | Configure `trustKey` on standalone services, workers and the gateway |
 | Using the file name in the FQN | The FQN is the folder plus the function name |
