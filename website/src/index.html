@@ -144,7 +144,7 @@
                     <h1>Build a monolith.<br><span class="gradient-text">Deploy it as services.</span></h1>
                     <p class="lead">
                         Write your application without deciding up front what runs where. Then use configuration to
-                        place each part in the browser, on a server or in a separate service. Change it whenever you
+                        place each part in the browser or in any service, from a single server to many. Change it whenever you
                         need to, without touching your code.
                     </p>
                     <div class="actions">
@@ -181,7 +181,7 @@
                     <p class="kicker">Why Jitar</p>
                     <h2 id="why-title">The network boundary doesn't belong in your code.</h2>
                     <p class="section-lead">
-                        In most projects the lines between client, server and services are hard-coded: endpoints,
+                        In most projects the lines between client and backend, and between backend services, are hard-coded: endpoints,
                         API clients, DTOs and routing, all written by hand and kept in sync. Moving a function across
                         one of those lines, or splitting a backend into services, means refactoring. Jitar takes those
                         lines out of your code and puts them in configuration.
@@ -195,7 +195,7 @@
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Endpoints and controllers for every operation</li>
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>API clients, request wrappers and error mapping</li>
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>DTOs and manual (de)serialization</li>
-                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Types duplicated across client, server and services</li>
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Types duplicated across client and services</li>
                             <li><svg class="icon" aria-hidden="true"><use href="#i-cross" /></svg>Service boundaries fixed before you know where they belong</li>
                         </ul>
                     </div>
@@ -413,7 +413,7 @@
                             <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Configuration files"></div>
                             <pre class="config-code" id="config-code" tabindex="0"><code></code></pre>
                             <p class="config-note">
-                                Application code and segment files (<code>segments/catalog.json</code>,
+                                Application code and segment files (<code>catalog.json</code>,
                                 <code>orders.json</code>, <code>account.json</code>) are identical in every topology.
                                 The diagram and configurations show function calls only. Serving the web app itself, by a
                                 repository or the standalone service, is left out.
@@ -537,7 +537,7 @@
                     <h2 id="start-title">Up and running in a minute.</h2>
                     <p class="section-lead">
                         Create a project from a template, build it and start it as a single process. Templates are
-                        available for <strong>React</strong>, <strong>Vue</strong> and <strong>backend</strong>-only
+                        available for <strong>React</strong>, <strong>Vue</strong> and <strong>backend-only</strong>
                         applications.
                     </p>
                     <p>
