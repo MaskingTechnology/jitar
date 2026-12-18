@@ -568,9 +568,12 @@ code, pre
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Without room beside the copy the blob would only push it down. Hidden,
+       its canvas has no size, so the animation draws nothing and pauses. */
+
     .hero-visual
     {
-        max-width: 560px;
+        display: none;
     }
 }
 
