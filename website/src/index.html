@@ -285,8 +285,8 @@
                         <div class="step-text">
                             <span class="step-number">01</span>
                             <h3>Write a function</h3>
-                            <p>Any exported <code>async</code> function can become a remote procedure. No decorators,
-                                no base classes, no special return types.</p>
+                            <p>Any exported, stateless <code>async</code> function can become a remote procedure. No
+                                decorators, no base classes, no special return types.</p>
                         </div>
                         <div class="code-window">
                             <div class="code-window-title">src/domain/sayHello.ts</div>
@@ -317,7 +317,7 @@
                             <span class="step-number">03</span>
                             <h3>Group it in a segment</h3>
                             <p>A segment is a deployable piece of your application. It lists the functions it
-                                exposes and who may call them: <code>public</code>, <code>protected</code> or
+                                contains and who may call them: <code>public</code>, <code>protected</code> or
                                 <code>private</code>.</p>
                         </div>
                         <div class="code-window">
@@ -437,8 +437,8 @@
                                     aria-labelledby="topology-title topology-desc">
                                     <title id="topology-title">Deployment topology</title>
                                     <desc id="topology-desc">A browser calls functions from three segments: catalog,
-                                        orders and account. Choose a topology to see where they run.</desc>
-                                </svg>
+                                        orders and account. Choose a topology to see where they run. Only the
+                                        function calls are shown, not the serving of the web app.</desc>                                </svg>
                             </div>
                             <p class="topology-summary" id="topology-summary" aria-live="polite"></p>
                             <ol class="request-log" id="request-log" aria-hidden="true"></ol>
@@ -457,6 +457,8 @@
                             <p class="config-note">
                                 Application code and segment files (<code>segments/catalog.json</code>,
                                 <code>orders.json</code>, <code>account.json</code>) are identical in every topology.
+                                The diagram and configurations show function calls only. Serving the web app itself, by a
+                                repository or the standalone service, is left out.
                             </p>
                         </div>
                     </div>
