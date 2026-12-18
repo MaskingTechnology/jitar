@@ -1,0 +1,12 @@
+{
+    "./maintenance/startMaintenance": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./maintenance/stopMaintenance": {
+        "default": {
+            "access": "public"
+        }
+    }
+}

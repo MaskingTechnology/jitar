@@ -44,3 +44,22 @@ content-type: application/json
     "first": 42,
     "second": 6
 }
+
+###
+
+// Start the maintenance of worker 1. This request goes to the worker directly,
+// so it doesn't get balanced. Within a second, all requests go to worker 2.
+
+POST http://localhost:3001/rpc/maintenance/startMaintenance HTTP/1.1
+
+###
+
+// Get the health of worker 1 (the health check fails: available is false)
+
+GET http://localhost:3001/health HTTP/1.1
+
+###
+
+// Stop the maintenance of worker 1. Within a second, both workers are used again.
+
+POST http://localhost:3001/rpc/maintenance/stopMaintenance HTTP/1.1
