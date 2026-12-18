@@ -34,3 +34,6 @@ The following projects focus on one particular concept at a time. The examples a
 1. [Health checks](health-checks/README.md) - Demonstrates how to use health checks.
 1. [Middleware](middleware/README.md) - Demonstrates how to use middleware.
 1. [Resources](resources/README.md) - Demonstrates how to use resources.
+1. [Cluster](cluster/README.md) - Demonstrates how to run a web application on a cluster with all services.
+
+For a full-stack application that brings these concepts together, see [Comify](https://github.com/MaskingTechnology/comify).

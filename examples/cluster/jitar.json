@@ -1,0 +1,4 @@
+{
+    "source": "./build",
+    "target": "./dist"
+}

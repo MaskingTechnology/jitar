@@ -1,0 +1,10 @@
+{
+    "./orders/calculateTotal": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./catalog/ProductNotFound": {
+        "default": { }
+    }
+}

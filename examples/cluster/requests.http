@@ -1,0 +1,46 @@
+
+// Get the page (from the repository)
+
+GET http://localhost:3000/ HTTP/1.1
+
+###
+
+// Get an asset of the page (from the repository)
+
+GET http://localhost:3000/assets/app.js HTTP/1.1
+
+###
+
+// Get a file that isn't whitelisted as asset (fails -> 404)
+
+GET http://localhost:3000/notes.txt HTTP/1.1
+
+###
+
+// Get the products (from the catalog worker)
+
+GET http://localhost:3000/rpc/catalog/getProducts HTTP/1.1
+
+###
+
+// Calculate the total (from the orders worker, that calls the catalog worker)
+
+POST http://localhost:3000/rpc/orders/calculateTotal HTTP/1.1
+content-type: application/json
+
+{
+    "productId": "coffee",
+    "quantity": 3
+}
+
+###
+
+// Calculate the total of an unknown product (fails -> 404)
+
+POST http://localhost:3000/rpc/orders/calculateTotal HTTP/1.1
+content-type: application/json
+
+{
+    "productId": "pizza",
+    "quantity": 1
+}

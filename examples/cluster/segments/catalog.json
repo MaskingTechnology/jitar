@@ -1,0 +1,15 @@
+{
+    "./catalog/getProducts": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./catalog/getProduct": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./catalog/ProductNotFound": {
+        "default": { }
+    }
+}
