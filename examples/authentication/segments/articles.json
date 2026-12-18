@@ -1,0 +1,17 @@
+{
+    "./articles/getArticles": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./articles/addArticle": {
+        "default": {
+            "access": "public"
+        }
+    },
+    "./articles/deleteArticle": {
+        "default": {
+            "access": "public"
+        }
+    }
+}

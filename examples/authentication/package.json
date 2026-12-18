@@ -1,0 +1,21 @@
+{
+    "name": "jitar-authentication-example",
+    "version": "0.0.0",
+    "type": "module",
+    "license": "MIT",
+    "private": true,
+    "scripts": {
+        "build": "rimraf dist build && tsc && jitar build",
+        "standalone": "jitar start --service=services/standalone.json --env-file=.env",
+        "gateway": "jitar start --service=services/gateway.json --env-file=.env",
+        "worker-articles": "jitar start --service=services/articles.json --env-file=.env",
+        "worker-audit": "jitar start --service=services/audit.json --env-file=.env"
+    },
+    "devDependencies": {
+        "rimraf": "6.1.2",
+        "typescript": "7.0.2"
+    },
+    "dependencies": {
+        "jitar": "^0.14.0"
+    }
+}

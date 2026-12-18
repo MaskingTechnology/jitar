@@ -1,0 +1,7 @@
+{
+    "./audit/logAction": {
+        "default": {
+            "access": "protected"
+        }
+    }
+}
