@@ -103,16 +103,16 @@ The single entry point for browsers. It forwards function calls (`/rpc/...`) to 
 
 ## Combining services
 
-```txt
-Standalone                Gateway + workers                     Full cluster
-                                                                browser
-browser ──► standalone    browser ──► repository                   │
-                          browser ──► gateway ──► worker (a)     proxy ──► repository
-                                         └──────► worker (b)       └────► gateway ──► worker (a) ×2
-                                                                                 └──► worker (b)
-```
+The services combine into a few common setups. Each step adds services; the application code and segment files stay the same.
 
-Start with standalone. Move to a cluster when you need to scale or isolate segments; see [Deployment topologies](../deploy/topologies).
+| Setup | Use it for | How a call travels |
+|:--|:--|:--|
+| [Standalone](../deploy/topologies#_1-standalone) | Development, and production while one process is enough. The simplest and cheapest setup | browser → standalone |
+| [Gateway and workers](../deploy/topologies#_2-gateway-and-workers) | Isolating a heavy or critical part, so it can't slow down or take down the rest | browser → gateway → worker; files come from a repository |
+| [Behind a proxy](../deploy/topologies#_3-behind-a-proxy) | One origin for browsers (no CORS), with only one service reachable from the internet | browser → proxy → gateway → worker; the proxy gets files from a repository |
+| [Scaled out](../deploy/topologies#_4-scaled-out) | More throughput for a busy part, and staying available when a worker stops | as behind a proxy, with several workers per segment; the gateway spreads calls over them |
+
+Start with standalone. Move to a cluster when you need to scale or isolate segments. [Deployment topologies](../deploy/topologies) shows each setup with a diagram and its service files.
 
 ## Common options
 
