@@ -577,6 +577,46 @@ code, pre
     }
 }
 
+/* With the copy on its own, tablets get a centred hero with a larger headline.
+   Phones keep it left-aligned, as the text fills their width already. */
+
+@media (min-width: 601px) and (max-width: 960px)
+{
+    .hero::before
+    {
+        background:
+            radial-gradient(60% 50% at 50% 15%, rgb(38 82 197 / 0.24), transparent 70%),
+            radial-gradient(40% 40% at 50% 100%, rgb(218 147 73 / 0.1), transparent 70%);
+    }
+
+    .hero::after
+    {
+        mask-image: radial-gradient(70% 60% at 50% 35%, #000 0%, transparent 75%);
+        -webkit-mask-image: radial-gradient(70% 60% at 50% 35%, #000 0%, transparent 75%);
+    }
+
+    .hero-copy
+    {
+        align-items: center;
+        text-align: center;
+    }
+
+    .hero h1
+    {
+        font-size: clamp(2.4rem, 7vw, 3.6rem);
+    }
+
+    .lead
+    {
+        max-width: 40rem;
+    }
+
+    .actions
+    {
+        justify-content: center;
+    }
+}
+
 /* ==========================================================================
    Shared SVG styling
    ========================================================================== */
