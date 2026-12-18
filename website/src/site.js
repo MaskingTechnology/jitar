@@ -138,6 +138,719 @@ function svg(tag, attributes = {}, parent = undefined)
 }
 
 /* ==========================================================================
+   Hero: one blob that breaks apart into services and back together
+
+   The blob is shaped by invisible dots. Every dot belongs to one of three
+   groups. Merged, the groups form a single round cloud, each filling the
+   slice that faces its angle. Every time the cloud splits it follows the
+   next layout, so the same code is deployed in a different way each time.
+   Positions are in units of the canvas' shortest side, relative to its
+   centre.
+
+   Each dot spreads a soft field around itself, and the blob is everywhere
+   that field is strong enough. Close dots melt into one shape; as groups
+   pull apart, the shape stretches into a bridge and snaps.
+   ========================================================================== */
+
+const CLOUD_DOTS = 150;
+const CLOUD_RADIUS = 0.34;
+const CLOUD_GROUPS = [
+    { angle: -150, color: '--seg-1' },
+    { angle: -30, color: '--seg-2' },
+    { angle: 90, color: '--seg-3' }
+];
+
+// Where each group goes when the cloud splits, in the order of the groups
+// above. A group either gathers into its own piece at x, y (scale keeps it
+// within the canvas), or keeps its place in the cloud and shifts by x, y, so
+// groups that keep together stay one piece. Every layout is the same code,
+// split up differently: what changes is which parts are deployed together.
+const CLOUD_LAYOUTS = [
+    // Every part on its own.
+    [{ x: -0.25, y: -0.13, scale: 1 }, { x: 0.25, y: -0.13, scale: 1 }, { x: 0, y: 0.24, scale: 1 }],
+
+    // The orange part on its own, the others together.
+    [{ x: -0.12, y: 0.04, keep: true }, { x: 0.36, y: -0.2, scale: 0.85 }, { x: -0.12, y: 0.04, keep: true }],
+
+    // The pink part on its own, the others together.
+    [{ x: 0, y: -0.07, keep: true }, { x: 0, y: -0.07, keep: true }, { x: 0, y: 0.25, scale: 0.85 }],
+
+    // The blue part on its own, the others together.
+    [{ x: -0.36, y: -0.2, scale: 0.85 }, { x: 0.12, y: 0.04, keep: true }, { x: 0.12, y: 0.04, keep: true }]
+];
+
+// Hold merged, then split and hold split, then merge (milliseconds).
+const CLOUD_HOLD_MERGED = 2400;
+const CLOUD_TRAVEL = 2200;
+const CLOUD_HOLD_SPLIT = 3200;
+const CLOUD_CYCLE = CLOUD_HOLD_MERGED + CLOUD_TRAVEL + CLOUD_HOLD_SPLIT + CLOUD_TRAVEL;
+const CLOUD_STAGGER = 0.3;
+const CLOUD_STILL_SPLIT = 0.6;
+const CLOUD_EDGE_FADE = 0.06;
+const CLOUD_THREAD_MIN = 0.12;
+const CLOUD_THREAD_SPEED = 0.16;
+
+// The field is sampled on a grid of this many CSS pixels; each dot reaches
+// this far (in units), and the blob's edge lies where the field reaches the threshold.
+const BLOB_CELL = 4;
+const BLOB_REACH = 0.1;
+const BLOB_THRESHOLD = 1.8;
+
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+class HeroCloud
+{
+    #canvas;
+    #context;
+    #groups;
+    #dots;
+    #threads = [];
+    #colors = {};
+    #size = { width: 0, height: 0, unit: 0, ratio: 1 };
+
+    // The field, one value per grid point, with the colour it carries.
+    #field;
+
+    // Shade and glow are painted at grid size, then scaled up smoothly; the
+    // layer composes the blob at full size before it goes onto the canvas.
+    #paint = document.createElement('canvas');
+    #paintContext = this.#paint.getContext('2d');
+    #shadeImage;
+    #glowImage;
+    #layer = document.createElement('canvas');
+    #layerContext = this.#layer.getContext('2d');
+
+    constructor(canvas)
+    {
+        this.#canvas = canvas;
+        this.#context = canvas.getContext('2d');
+        this.#groups = CLOUD_GROUPS.map((group) => this.#createGroup(group));
+        this.#dots = this.#createDots();
+
+        new ResizeObserver(() => this.#resize()).observe(canvas);
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => this.#readColors());
+
+        this.#readColors();
+        this.#resize();
+    }
+
+    async run()
+    {
+        const clock = new Clock(this.#canvas);
+
+        let layout = 0;
+        let elapsed = 0;
+        let inCycle = 0;
+        let last = performance.now();
+
+        while (true)
+        {
+            await clock.frame();
+
+            const now = performance.now();
+            const delta = now - last;
+            const step = delta > RESUME_THRESHOLD ? RESUME_DELTA : delta;
+
+            elapsed += step;
+            inCycle += step;
+            last = now;
+
+            // The next layout is placed while merged, so the switch is invisible.
+
+            if (inCycle >= CLOUD_CYCLE)
+            {
+                inCycle -= CLOUD_CYCLE;
+                layout = (layout + 1) % CLOUD_LAYOUTS.length;
+
+                this.#placeLayout(CLOUD_LAYOUTS[layout]);
+            }
+
+            this.#draw(elapsed / 1000, this.#splitAt(inCycle));
+        }
+    }
+
+    still()
+    {
+        this.#draw(0, CLOUD_STILL_SPLIT);
+    }
+
+    #createGroup({ angle, color })
+    {
+        return {
+            radians: angle * Math.PI / 180,
+            color,
+            members: []
+        };
+    }
+
+    #createDots()
+    {
+        const dots = [];
+
+        // A sunflower pattern spreads the dots evenly over the merged cloud.
+
+        for (let index = 0; index < CLOUD_DOTS; index++)
+        {
+            const reach = Math.sqrt((index + 0.5) / CLOUD_DOTS);
+            const angle = index * GOLDEN_ANGLE;
+            const jitter = 0.035;
+
+            const dot = {
+                reach,
+                mergedX: Math.cos(angle) * reach * CLOUD_RADIUS + (Math.random() - 0.5) * jitter,
+                mergedY: Math.sin(angle) * reach * CLOUD_RADIUS + (Math.random() - 0.5) * jitter,
+                phase: Math.random() * Math.PI * 2,
+                speed: 0.4 + Math.random() * 0.5,
+                x: 0,
+                y: 0,
+                split: 0
+            };
+
+            dot.group = this.#nearestGroup(Math.atan2(dot.mergedY, dot.mergedX));
+            dot.group.members.push(dot);
+
+            dots.push(dot);
+        }
+
+        for (const group of this.#groups)
+        {
+            const members = group.members;
+
+            group.centreX = members.reduce((sum, dot) => sum + dot.mergedX, 0) / members.length;
+            group.centreY = members.reduce((sum, dot) => sum + dot.mergedY, 0) / members.length;
+            group.farthest = Math.max(...members.map((dot) => Math.hypot(dot.mergedX - group.centreX, dot.mergedY - group.centreY)));
+        }
+
+        this.#dots = dots;
+        this.#placeLayout(CLOUD_LAYOUTS[0]);
+
+        return dots;
+    }
+
+    #placeLayout(layout)
+    {
+        this.#groups.forEach((group, index) =>
+        {
+            const place = layout[index];
+
+            this.#placeSplit(group, place);
+
+            group.splitCentreX = place.keep ? group.centreX + place.x : place.x;
+            group.splitCentreY = place.keep ? group.centreY + place.y : place.y;
+        });
+
+        // Thread lengths come from where the groups end up, so pulses keep a
+        // steady pace while the groups are still moving.
+
+        this.#threads = this.#groups.map((from, index) =>
+        {
+            const to = this.#groups[(index + 1) % this.#groups.length];
+            const together = layout[index].keep && layout[(index + 1) % this.#groups.length].keep;
+            const length = Math.hypot(to.splitCentreX - from.splitCentreX, to.splitCentreY - from.splitCentreY);
+
+            return { from, to, length: together ? 0 : length };
+        });
+    }
+
+    #nearestGroup(angle)
+    {
+        const difference = (group) => Math.abs(Math.atan2(Math.sin(angle - group.radians), Math.cos(angle - group.radians)));
+
+        return this.#groups.reduce((nearest, group) => difference(group) < difference(nearest) ? group : nearest);
+    }
+
+    // Split, a group keeps the arrangement of its slice, pulled into a rounder,
+    // tighter cluster around its own centre.
+
+    #placeSplit(group, place)
+    {
+        const { members, centreX, centreY, farthest } = group;
+
+        if (place.keep)
+        {
+            for (const dot of members)
+            {
+                dot.splitX = dot.mergedX + place.x;
+                dot.splitY = dot.mergedY + place.y;
+            }
+
+            return;
+        }
+
+        const radius = CLOUD_RADIUS * Math.sqrt(members.length / CLOUD_DOTS) * 0.95 * place.scale;
+        const scale = radius / farthest;
+
+        for (const dot of members)
+        {
+            const offsetX = dot.mergedX - centreX;
+            const offsetY = dot.mergedY - centreY;
+            const distance = Math.hypot(offsetX, offsetY) / farthest;
+            const round = distance === 0 ? 1 : Math.pow(distance, -0.25);
+
+            dot.splitX = place.x + offsetX * scale * (0.5 + 0.5 * round);
+            dot.splitY = place.y + offsetY * scale * (0.5 + 0.5 * round);
+        }
+    }
+
+    #splitAt(time)
+    {
+        if (time < CLOUD_HOLD_MERGED)
+        {
+            return 0;
+        }
+
+        time -= CLOUD_HOLD_MERGED;
+
+        if (time < CLOUD_TRAVEL)
+        {
+            return time / CLOUD_TRAVEL;
+        }
+
+        time -= CLOUD_TRAVEL;
+
+        if (time < CLOUD_HOLD_SPLIT)
+        {
+            return 1;
+        }
+
+        return Math.max(1 - (time - CLOUD_HOLD_SPLIT) / CLOUD_TRAVEL, 0);
+    }
+
+    #readColors()
+    {
+        const style = getComputedStyle(this.#canvas);
+        const context = this.#context;
+
+        // The canvas normalises any CSS colour to #rrggbb, which is easy to mix.
+
+        const resolve = (name) =>
+        {
+            context.fillStyle = style.getPropertyValue(name).trim();
+
+            const hex = context.fillStyle;
+
+            return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+        };
+
+        this.#colors = {
+            base: resolve('--brand'),
+            light: window.matchMedia('(prefers-color-scheme: light)').matches
+        };
+
+        for (const group of this.#groups)
+        {
+            group.rgb = resolve(group.color);
+        }
+    }
+
+    #resize()
+    {
+        const ratio = window.devicePixelRatio || 1;
+        const { width, height } = this.#canvas.getBoundingClientRect();
+
+        this.#canvas.width = Math.round(width * ratio);
+        this.#canvas.height = Math.round(height * ratio);
+        this.#layer.width = this.#canvas.width;
+        this.#layer.height = this.#canvas.height;
+        this.#size = { width, height, unit: Math.min(width, height), ratio };
+
+        const columns = Math.ceil(width / BLOB_CELL) + 1;
+        const rows = Math.ceil(height / BLOB_CELL) + 1;
+        const points = columns * rows;
+
+        this.#field = {
+            columns,
+            rows,
+            weight: new Float32Array(points),
+            red: new Float32Array(points),
+            green: new Float32Array(points),
+            blue: new Float32Array(points)
+        };
+
+        this.#paint.width = columns;
+        this.#paint.height = rows;
+        this.#shadeImage = this.#paintContext.createImageData(columns, rows);
+        this.#glowImage = this.#paintContext.createImageData(columns, rows);
+
+        if (reducedMotion.matches)
+        {
+            this.still();
+        }
+    }
+
+    #draw(seconds, split)
+    {
+        const { width, height, unit, ratio } = this.#size;
+        const context = this.#context;
+
+        if (unit === 0)
+        {
+            return;
+        }
+
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, width, height);
+        context.translate(width / 2, height / 2);
+        context.scale(unit, unit);
+
+        this.#moveDots(seconds, split);
+        this.#drawThreads(seconds, split);
+        this.#computeField();
+        this.#drawBlob();
+    }
+
+    // Outer dots leave first and return last, so the cloud seems to peel apart.
+    // Each dot takes on its group's colour as it leaves.
+
+    #moveDots(seconds, split)
+    {
+        const base = this.#colors.base;
+
+        for (const dot of this.#dots)
+        {
+            const delay = (1 - dot.reach) * CLOUD_STAGGER;
+            const progress = easeInOut(Math.min(Math.max((split - delay) / (1 - CLOUD_STAGGER), 0), 1));
+            const swirl = Math.sin(progress * Math.PI) * 0.04;
+            const drift = 0.008 + 0.004 * dot.reach;
+
+            const deltaX = dot.splitX - dot.mergedX;
+            const deltaY = dot.splitY - dot.mergedY;
+
+            dot.split = progress;
+            dot.x = dot.mergedX + deltaX * progress - deltaY * swirl + Math.sin(seconds * dot.speed + dot.phase) * drift;
+            dot.y = dot.mergedY + deltaY * progress + deltaX * swirl + Math.cos(seconds * dot.speed * 0.8 + dot.phase) * drift;
+
+            const mix = 0.1 + 0.9 * progress;
+
+            dot.rgb = base.map((value, index) => value + (dot.group.rgb[index] - value) * mix);
+        }
+    }
+
+    // Every dot adds a smooth bump that is strongest at its centre and gone at
+    // its reach. Colours are added with the same weight, so they blend where
+    // dots of different groups meet.
+
+    #computeField()
+    {
+        const { width, height, unit } = this.#size;
+        const { columns, rows, weight, red, green, blue } = this.#field;
+        const reach = BLOB_REACH * unit;
+        const reachSquared = reach * reach;
+
+        weight.fill(0);
+        red.fill(0);
+        green.fill(0);
+        blue.fill(0);
+
+        for (const dot of this.#dots)
+        {
+            const x = width / 2 + dot.x * unit;
+            const y = height / 2 + dot.y * unit;
+            const [r, g, b] = dot.rgb;
+
+            const firstColumn = Math.max(Math.ceil((x - reach) / BLOB_CELL), 0);
+            const lastColumn = Math.min(Math.floor((x + reach) / BLOB_CELL), columns - 1);
+            const firstRow = Math.max(Math.ceil((y - reach) / BLOB_CELL), 0);
+            const lastRow = Math.min(Math.floor((y + reach) / BLOB_CELL), rows - 1);
+
+            for (let row = firstRow; row <= lastRow; row++)
+            {
+                const offsetY = row * BLOB_CELL - y;
+
+                for (let column = firstColumn; column <= lastColumn; column++)
+                {
+                    const offsetX = column * BLOB_CELL - x;
+                    const distance = (offsetX * offsetX + offsetY * offsetY) / reachSquared;
+
+                    if (distance >= 1)
+                    {
+                        continue;
+                    }
+
+                    const strength = (1 - distance) * (1 - distance);
+                    const index = row * columns + column;
+
+                    weight[index] += strength;
+                    red[index] += strength * r;
+                    green[index] += strength * g;
+                    blue[index] += strength * b;
+                }
+            }
+        }
+    }
+
+    // Faint threads with travelling pulses keep the groups connected when apart.
+
+    #drawThreads(seconds, split)
+    {
+        const context = this.#context;
+        const strength = Math.max(split - 0.4, 0) / 0.6;
+
+        if (strength === 0)
+        {
+            return;
+        }
+
+        const centres = this.#groups.map((group) => ({
+            x: group.members.reduce((sum, dot) => sum + dot.x, 0) / group.members.length,
+            y: group.members.reduce((sum, dot) => sum + dot.y, 0) / group.members.length,
+            group
+        }));
+
+        context.lineWidth = 1 / this.#size.unit;
+
+        for (let index = 0; index < this.#threads.length; index++)
+        {
+            const thread = this.#threads[index];
+
+            // Groups that stay together need no thread; long threads thin out.
+
+            if (thread.length < CLOUD_THREAD_MIN)
+            {
+                continue;
+            }
+
+            const from = centres[index];
+            const to = centres[(index + 1) % centres.length];
+            const visible = strength * Math.min(0.45 / thread.length, 1);
+            const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
+            const [r1, g1, b1] = from.group.rgb;
+            const [r2, g2, b2] = to.group.rgb;
+
+            gradient.addColorStop(0, `rgb(${r1} ${g1} ${b1} / ${0.35 * visible})`);
+            gradient.addColorStop(1, `rgb(${r2} ${g2} ${b2} / ${0.35 * visible})`);
+
+            context.strokeStyle = gradient;
+            context.setLineDash([2 / this.#size.unit, 6 / this.#size.unit]);
+            context.beginPath();
+            context.moveTo(from.x, from.y);
+            context.lineTo(to.x, to.y);
+            context.stroke();
+
+            const travel = (seconds * CLOUD_THREAD_SPEED / thread.length + index / centres.length) % 1;
+            const pulseX = from.x + (to.x - from.x) * travel;
+            const pulseY = from.y + (to.y - from.y) * travel;
+            const fade = Math.sin(travel * Math.PI);
+            const [r, g, b] = travel < 0.5 ? from.group.rgb : to.group.rgb;
+
+            context.fillStyle = `rgb(${r} ${g} ${b} / ${0.9 * strength * fade})`;
+            context.beginPath();
+            context.arc(pulseX, pulseY, 2.4 / this.#size.unit, 0, Math.PI * 2);
+            context.fill();
+        }
+
+        context.setLineDash([]);
+    }
+
+    #drawBlob()
+    {
+        const { width, height, unit, ratio } = this.#size;
+        const { columns, rows } = this.#field;
+        const light = this.#colors.light;
+        const layer = this.#layerContext;
+        const outline = this.#traceOutline();
+
+        this.#paintShade(light ? 0.2 : 0.35);
+
+        // Everything is composed on the layer first, so the glow and the edge
+        // fade only touch the blob, not what is already on the canvas.
+
+        const scaleUp = () => layer.drawImage(this.#paint, -BLOB_CELL / 2, -BLOB_CELL / 2, columns * BLOB_CELL, rows * BLOB_CELL);
+
+        layer.setTransform(1, 0, 0, 1, 0, 0);
+        layer.clearRect(0, 0, this.#layer.width, this.#layer.height);
+        layer.setTransform(ratio, 0, 0, ratio, 0, 0);
+        layer.imageSmoothingEnabled = true;
+        layer.imageSmoothingQuality = 'high';
+
+        // The shade, cut to the outline, with a soft rim on its edge.
+
+        this.#paintContext.putImageData(this.#shadeImage, 0, 0);
+        layer.globalCompositeOperation = 'source-over';
+        scaleUp();
+
+        layer.globalCompositeOperation = 'destination-in';
+        layer.fill(outline.fill);
+
+        layer.globalCompositeOperation = 'source-over';
+        layer.strokeStyle = `rgb(255 255 255 / ${light ? 0.45 : 0.3})`;
+        layer.lineWidth = 1.25;
+        layer.lineCap = 'round';
+        layer.stroke(outline.rim);
+
+        // The glow goes underneath.
+
+        this.#paintContext.putImageData(this.#glowImage, 0, 0);
+        layer.globalCompositeOperation = 'destination-over';
+        scaleUp();
+
+        // Towards the canvas edges the blob fades instead of being cut off.
+
+        const fade = Math.min(CLOUD_EDGE_FADE * unit, width / 2, height / 2);
+
+        layer.globalCompositeOperation = 'destination-in';
+        layer.fillStyle = this.#edgeFade(layer.createLinearGradient(0, 0, width, 0), fade / width);
+        layer.fillRect(0, 0, width, height);
+        layer.fillStyle = this.#edgeFade(layer.createLinearGradient(0, 0, 0, height), fade / height);
+        layer.fillRect(0, 0, width, height);
+        layer.globalCompositeOperation = 'source-over';
+
+        this.#context.setTransform(1, 0, 0, 1, 0, 0);
+        this.#context.drawImage(this.#layer, 0, 0);
+    }
+
+    #edgeFade(gradient, edge)
+    {
+        gradient.addColorStop(0, 'rgb(0 0 0 / 0)');
+        gradient.addColorStop(edge, 'rgb(0 0 0 / 1)');
+        gradient.addColorStop(1 - edge, 'rgb(0 0 0 / 1)');
+        gradient.addColorStop(1, 'rgb(0 0 0 / 0)');
+
+        return gradient;
+    }
+
+    // One pixel per grid point: the blended colour, a little brighter towards
+    // the middle to give the blob some volume, and a glow that fades out
+    // just beyond its edge.
+
+    #paintShade(glowStrength)
+    {
+        const { weight, red, green, blue } = this.#field;
+        const [baseRed, baseGreen, baseBlue] = this.#colors.base;
+        const shade = this.#shadeImage.data;
+        const glow = this.#glowImage.data;
+
+        for (let index = 0; index < weight.length; index++)
+        {
+            const strength = weight[index];
+            const pixel = index * 4;
+
+            const r = strength > 0 ? red[index] / strength : baseRed;
+            const g = strength > 0 ? green[index] / strength : baseGreen;
+            const b = strength > 0 ? blue[index] / strength : baseBlue;
+
+            const depth = Math.min(Math.max((strength - BLOB_THRESHOLD) / (BLOB_THRESHOLD * 0.6), 0), 1);
+            const brightness = 0.84 + 0.16 * depth;
+            const presence = Math.min(strength / BLOB_THRESHOLD, 1);
+
+            shade[pixel] = r * brightness;
+            shade[pixel + 1] = g * brightness;
+            shade[pixel + 2] = b * brightness;
+            shade[pixel + 3] = 255;
+
+            glow[pixel] = r;
+            glow[pixel + 1] = g;
+            glow[pixel + 2] = b;
+            glow[pixel + 3] = 255 * glowStrength * presence * presence;
+        }
+    }
+
+    // Marching squares: every grid cell the edge passes through gets the part
+    // of it that lies inside, with the edge found between its corners. Cells
+    // that lie fully inside are gathered into runs. The rim holds only the
+    // edge itself.
+
+    #traceOutline()
+    {
+        const { columns, rows, weight } = this.#field;
+        const fill = new Path2D();
+        const rim = new Path2D();
+
+        for (let row = 0; row < rows - 1; row++)
+        {
+            let runStart = -1;
+
+            for (let column = 0; column < columns - 1; column++)
+            {
+                const topLeft = row * columns + column;
+                const corners = [topLeft, topLeft + 1, topLeft + columns + 1, topLeft + columns];
+                const inside = corners.filter((index) => weight[index] >= BLOB_THRESHOLD).length;
+
+                if (inside === 4)
+                {
+                    runStart = runStart < 0 ? column : runStart;
+                    continue;
+                }
+
+                if (runStart >= 0)
+                {
+                    fill.rect(runStart * BLOB_CELL, row * BLOB_CELL, (column - runStart) * BLOB_CELL, BLOB_CELL);
+                    runStart = -1;
+                }
+
+                if (inside > 0)
+                {
+                    this.#traceCell(fill, rim, column, row, corners);
+                }
+            }
+
+            if (runStart >= 0)
+            {
+                fill.rect(runStart * BLOB_CELL, row * BLOB_CELL, (columns - 1 - runStart) * BLOB_CELL, BLOB_CELL);
+            }
+        }
+
+        return { fill, rim };
+    }
+
+    #traceCell(fill, rim, column, row, corners)
+    {
+        const weight = this.#field.weight;
+        const positions = [[column, row], [column + 1, row], [column + 1, row + 1], [column, row + 1]];
+        const points = [];
+
+        // Walk around the cell: keep the corners inside, and add a point
+        // wherever the edge crosses a side.
+
+        for (let side = 0; side < 4; side++)
+        {
+            const next = (side + 1) % 4;
+            const from = weight[corners[side]];
+            const to = weight[corners[next]];
+            const [fromX, fromY] = positions[side];
+            const [toX, toY] = positions[next];
+
+            if (from >= BLOB_THRESHOLD)
+            {
+                points.push({ x: fromX * BLOB_CELL, y: fromY * BLOB_CELL, edge: false });
+            }
+
+            if ((from >= BLOB_THRESHOLD) !== (to >= BLOB_THRESHOLD))
+            {
+                const at = (BLOB_THRESHOLD - from) / (to - from);
+
+                points.push({
+                    x: (fromX + (toX - fromX) * at) * BLOB_CELL,
+                    y: (fromY + (toY - fromY) * at) * BLOB_CELL,
+                    edge: true
+                });
+            }
+        }
+
+        fill.moveTo(points[0].x, points[0].y);
+
+        for (let index = 1; index < points.length; index++)
+        {
+            fill.lineTo(points[index].x, points[index].y);
+        }
+
+        fill.closePath();
+
+        for (let index = 0; index < points.length; index++)
+        {
+            const point = points[index];
+            const next = points[(index + 1) % points.length];
+
+            if (point.edge && next.edge)
+            {
+                rim.moveTo(point.x, point.y);
+                rim.lineTo(next.x, next.y);
+            }
+        }
+    }
+}
+
+/* ==========================================================================
    Build: local versus remote calls
    ========================================================================== */
 
@@ -812,6 +1525,7 @@ function setUpAnimations()
 {
     const build = document.querySelector('#build-animation');
     const explorer = new TopologyExplorer(document.querySelector('#explorer'));
+    const cloud = new HeroCloud(document.querySelector('#hero-cloud'));
 
     if (reducedMotion.matches)
     {
@@ -819,6 +1533,7 @@ function setUpAnimations()
         return;
     }
 
+    cloud.run();
     animateBuild(build);
     explorer.run();
 }
