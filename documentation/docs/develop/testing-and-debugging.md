@@ -23,8 +23,6 @@ describe('sayHello', () =>
 });
 ```
 
-Functions that use `this` as the [request context](../concepts/functions#the-request-context) can be called with a request object: `await whoAmI.call(new Request('whoAmI', Version.DEFAULT, new Map(), new Map([['x-user-id', '42']]), 'normal'))`.
-
 ## Testing distribution
 
 A unit test runs everything in one process, so it doesn't show problems that only appear when functions run apart, like [copy semantics](../concepts/data-transport#copies-not-references) or classes that can't be rebuilt. To catch them:

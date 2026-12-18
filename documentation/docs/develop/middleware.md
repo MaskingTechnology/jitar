@@ -72,7 +72,7 @@ It does **not** run for calls within a process. In a cluster, a call from worker
 | Worker | Authorization that depends on the function, logging per segment |
 | Browser client | Adding headers like `Authorization` to outgoing calls |
 
-Calls between workers pass the gateway's middleware too. Make sure it accepts them, for example by forwarding the original headers with [`.call(this, ...)`](../concepts/functions#the-request-context).
+Calls between workers pass the gateway's middleware too, without the headers of the original call. Make sure it accepts them.
 
 ## The request
 

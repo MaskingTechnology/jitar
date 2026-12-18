@@ -60,5 +60,4 @@ Errors in functions are logged at the service where they happen, with their stac
 Jitar has no built-in metrics or tracing yet; they are on the [roadmap](https://github.com/MaskingTechnology/jitar/blob/main/ROADMAP.md). Until then:
 
 * measure call counts and durations in [middleware](../develop/middleware), and send them to your metrics system;
-* propagate a correlation id in a header, set by the first service that receives a call, and pass it on with [`.call(this, ...)`](../concepts/functions#the-request-context);
 * use your load balancer's and platform's metrics for traffic and resource use.

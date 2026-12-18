@@ -53,8 +53,6 @@ new Request(fqn: string, version: Version, args: Map<string, unknown>, headers: 
 | `getArgument(name)` / `setArgument(name, value)` / `hasArgument(name)` / `removeArgument(name)` / `clearArguments()` | | Arguments. A name starting with `*` is [optional](../develop/middleware#optional-arguments) |
 | `getHeader(name)` / `setHeader(name, value)` / `hasHeader(name)` / `removeHeader(name)` / `clearHeaders()` | | Headers, case-insensitive |
 
-A function runs with its `Request` as `this`; see [the request context](../concepts/functions#the-request-context).
-
 ## Response
 
 ```ts

@@ -1,5 +1,5 @@
 ---
-description: Rules for writing functions that Jitar can distribute - exports, async, parameters, names (FQN), the request context and statelessness.
+description: Rules for writing functions that Jitar can distribute - exports, async, parameters, names (FQN) and statelessness.
 ---
 
 # Functions
@@ -105,36 +105,6 @@ export async function renameAccount(id: string, name: string): Promise<Account>
 Imports don't need a file extension: the build adds `.js`, or `/index.js` for a folder.
 
 Whether `getAccount` runs locally or remotely is decided by the segment configuration and the build, not by this code.
-
-## The request context
-
-A procedure runs with the incoming request as `this`. It gives access to the request's headers and arguments, for example to read a header set by [middleware](../develop/middleware):
-
-```ts
-import type { Request } from 'jitar';
-
-export async function whoAmI(this: Request): Promise<string>
-{
-    return this.getHeader('x-user-id') ?? 'anonymous';
-}
-```
-
-To pass the incoming headers on to a function in another segment, call it with the request as `this`:
-
-```ts
-export async function placeOrder(this: Request, items: Item[]): Promise<Order>
-{
-    // the headers of this request (like Authorization) go along with the call
-    await reserveStock.call(this, items);
-    // …
-}
-```
-
-A plain call (`await reserveStock(items)`) starts a new request without the caller's headers. Jitar always adds the trust key of the process to calls between segments.
-
-::: warning LOCK-IN
-`this: Request` ties a function to Jitar. Prefer passing what a function needs as arguments, or let middleware add it as an [optional argument](../develop/middleware#optional-arguments), and use `this` only where headers must travel along.
-:::
 
 ## Statelessness
 

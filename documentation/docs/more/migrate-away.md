@@ -11,7 +11,6 @@ Jitar lives in configuration, not in your functions, so leaving it mostly means 
 While using Jitar, a few habits keep a later migration small:
 
 * Build your own error classes on top of Jitar's, so only their base classes import from Jitar.
-* Pass what functions need as arguments, instead of reading the [request context](../concepts/functions#the-request-context) through `this`.
 * Keep middleware thin, with the actual logic in plain modules.
 
 ## Steps
