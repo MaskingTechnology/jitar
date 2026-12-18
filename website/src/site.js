@@ -154,11 +154,7 @@ function svg(tag, attributes = {}, parent = undefined)
 
 const CLOUD_DOTS = 150;
 const CLOUD_RADIUS = 0.34;
-const CLOUD_GROUPS = [
-    { angle: -150, color: '--seg-1' },
-    { angle: -30, color: '--seg-2' },
-    { angle: 90, color: '--seg-3' }
-];
+const CLOUD_GROUP_ANGLES = [-150, -30, 90];
 
 // Where each group goes when the cloud splits, in the order of the groups
 // above. A group either gathers into its own piece at x, y (scale keeps it
@@ -208,7 +204,7 @@ class HeroCloud
     #colors = {};
     #size = { width: 0, height: 0, unit: 0, ratio: 1 };
 
-    // The field, one value per grid point, with the colour it carries.
+    // The field, one value per grid point.
     #field;
 
     // Shade and glow are painted at grid size, then scaled up smoothly; the
@@ -224,7 +220,7 @@ class HeroCloud
     {
         this.#canvas = canvas;
         this.#context = canvas.getContext('2d');
-        this.#groups = CLOUD_GROUPS.map((group) => this.#createGroup(group));
+        this.#groups = CLOUD_GROUP_ANGLES.map((angle) => this.#createGroup(angle));
         this.#dots = this.#createDots();
 
         new ResizeObserver(() => this.#resize()).observe(canvas);
@@ -274,11 +270,10 @@ class HeroCloud
         this.#draw(0, CLOUD_STILL_SPLIT);
     }
 
-    #createGroup({ angle, color })
+    #createGroup(angle)
     {
         return {
             radians: angle * Math.PI / 180,
-            color,
             members: []
         };
     }
@@ -418,29 +413,18 @@ class HeroCloud
 
     #readColors()
     {
-        const style = getComputedStyle(this.#canvas);
         const context = this.#context;
 
-        // The canvas normalises any CSS colour to #rrggbb, which is easy to mix.
+        // The canvas normalises any CSS colour to #rrggbb, which is easy to split.
 
-        const resolve = (name) =>
-        {
-            context.fillStyle = style.getPropertyValue(name).trim();
+        context.fillStyle = getComputedStyle(this.#canvas).getPropertyValue('--brand').trim();
 
-            const hex = context.fillStyle;
-
-            return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
-        };
+        const hex = context.fillStyle;
 
         this.#colors = {
-            base: resolve('--brand'),
+            base: [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)),
             light: window.matchMedia('(prefers-color-scheme: light)').matches
         };
-
-        for (const group of this.#groups)
-        {
-            group.rgb = resolve(group.color);
-        }
     }
 
     #resize()
@@ -458,14 +442,7 @@ class HeroCloud
         const rows = Math.ceil(height / BLOB_CELL) + 1;
         const points = columns * rows;
 
-        this.#field = {
-            columns,
-            rows,
-            weight: new Float32Array(points),
-            red: new Float32Array(points),
-            green: new Float32Array(points),
-            blue: new Float32Array(points)
-        };
+        this.#field = { columns, rows, weight: new Float32Array(points) };
 
         this.#paint.width = columns;
         this.#paint.height = rows;
@@ -500,12 +477,9 @@ class HeroCloud
     }
 
     // Outer dots leave first and return last, so the cloud seems to peel apart.
-    // Each dot takes on its group's colour as it leaves.
 
     #moveDots(seconds, split)
     {
-        const base = this.#colors.base;
-
         for (const dot of this.#dots)
         {
             const delay = (1 - dot.reach) * CLOUD_STAGGER;
@@ -516,37 +490,27 @@ class HeroCloud
             const deltaX = dot.splitX - dot.mergedX;
             const deltaY = dot.splitY - dot.mergedY;
 
-            dot.split = progress;
             dot.x = dot.mergedX + deltaX * progress - deltaY * swirl + Math.sin(seconds * dot.speed + dot.phase) * drift;
             dot.y = dot.mergedY + deltaY * progress + deltaX * swirl + Math.cos(seconds * dot.speed * 0.8 + dot.phase) * drift;
-
-            const mix = 0.1 + 0.9 * progress;
-
-            dot.rgb = base.map((value, index) => value + (dot.group.rgb[index] - value) * mix);
         }
     }
 
     // Every dot adds a smooth bump that is strongest at its centre and gone at
-    // its reach. Colours are added with the same weight, so they blend where
-    // dots of different groups meet.
+    // its reach.
 
     #computeField()
     {
         const { width, height, unit } = this.#size;
-        const { columns, rows, weight, red, green, blue } = this.#field;
+        const { columns, rows, weight } = this.#field;
         const reach = BLOB_REACH * unit;
         const reachSquared = reach * reach;
 
         weight.fill(0);
-        red.fill(0);
-        green.fill(0);
-        blue.fill(0);
 
         for (const dot of this.#dots)
         {
             const x = width / 2 + dot.x * unit;
             const y = height / 2 + dot.y * unit;
-            const [r, g, b] = dot.rgb;
 
             const firstColumn = Math.max(Math.ceil((x - reach) / BLOB_CELL), 0);
             const lastColumn = Math.min(Math.floor((x + reach) / BLOB_CELL), columns - 1);
@@ -567,13 +531,7 @@ class HeroCloud
                         continue;
                     }
 
-                    const strength = (1 - distance) * (1 - distance);
-                    const index = row * columns + column;
-
-                    weight[index] += strength;
-                    red[index] += strength * r;
-                    green[index] += strength * g;
-                    blue[index] += strength * b;
+                    weight[row * columns + column] += (1 - distance) * (1 - distance);
                 }
             }
         }
@@ -593,17 +551,19 @@ class HeroCloud
 
         const centres = this.#groups.map((group) => ({
             x: group.members.reduce((sum, dot) => sum + dot.x, 0) / group.members.length,
-            y: group.members.reduce((sum, dot) => sum + dot.y, 0) / group.members.length,
-            group
+            y: group.members.reduce((sum, dot) => sum + dot.y, 0) / group.members.length
         }));
+        const [r, g, b] = this.#colors.base;
 
         context.lineWidth = 1 / this.#size.unit;
+        context.strokeStyle = `rgb(${r} ${g} ${b} / ${0.35 * strength})`;
+        context.setLineDash([2 / this.#size.unit, 6 / this.#size.unit]);
 
         for (let index = 0; index < this.#threads.length; index++)
         {
             const thread = this.#threads[index];
 
-            // Groups that stay together need no thread; long threads thin out.
+            // Groups that stay together need no thread.
 
             if (thread.length < CLOUD_THREAD_MIN)
             {
@@ -612,16 +572,7 @@ class HeroCloud
 
             const from = centres[index];
             const to = centres[(index + 1) % centres.length];
-            const visible = strength * Math.min(0.45 / thread.length, 1);
-            const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
-            const [r1, g1, b1] = from.group.rgb;
-            const [r2, g2, b2] = to.group.rgb;
 
-            gradient.addColorStop(0, `rgb(${r1} ${g1} ${b1} / ${0.35 * visible})`);
-            gradient.addColorStop(1, `rgb(${r2} ${g2} ${b2} / ${0.35 * visible})`);
-
-            context.strokeStyle = gradient;
-            context.setLineDash([2 / this.#size.unit, 6 / this.#size.unit]);
             context.beginPath();
             context.moveTo(from.x, from.y);
             context.lineTo(to.x, to.y);
@@ -631,7 +582,6 @@ class HeroCloud
             const pulseX = from.x + (to.x - from.x) * travel;
             const pulseY = from.y + (to.y - from.y) * travel;
             const fade = Math.sin(travel * Math.PI);
-            const [r, g, b] = travel < 0.5 ? from.group.rgb : to.group.rgb;
 
             context.fillStyle = `rgb(${r} ${g} ${b} / ${0.9 * strength * fade})`;
             context.beginPath();
@@ -709,14 +659,14 @@ class HeroCloud
         return gradient;
     }
 
-    // One pixel per grid point: the blended colour, a little brighter towards
+    // One pixel per grid point: the brand colour, a little brighter towards
     // the middle to give the blob some volume, and a glow that fades out
     // just beyond its edge.
 
     #paintShade(glowStrength)
     {
-        const { weight, red, green, blue } = this.#field;
-        const [baseRed, baseGreen, baseBlue] = this.#colors.base;
+        const weight = this.#field.weight;
+        const [r, g, b] = this.#colors.base;
         const shade = this.#shadeImage.data;
         const glow = this.#glowImage.data;
 
@@ -724,10 +674,6 @@ class HeroCloud
         {
             const strength = weight[index];
             const pixel = index * 4;
-
-            const r = strength > 0 ? red[index] / strength : baseRed;
-            const g = strength > 0 ? green[index] / strength : baseGreen;
-            const b = strength > 0 ? blue[index] / strength : baseBlue;
 
             const depth = Math.min(Math.max((strength - BLOB_THRESHOLD) / (BLOB_THRESHOLD * 0.6), 0), 1);
             const brightness = 0.84 + 0.16 * depth;
