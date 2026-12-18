@@ -1,80 +1,67 @@
 ---
-layout: doc
-
-prev:
-    text: Data consistency
-    link: /develop/data-consistency
-
-next:
-    text: Middleware
-    link: /develop/middleware
-
+description: Run scripts when a service starts and stops, for example to connect to and disconnect from a database.
 ---
 
 # Set up and tear down
 
-Before an application starts or stops, you might want to do some additional things like connecting and disconnecting the database. For this, Jitar provides hooks for executing set up and tear down scripts.
+Set up scripts run when a service starts, before it accepts calls. Tear down scripts run when it stops, after it has stopped accepting calls. Use them to open and close connections, warm caches or run migrations.
 
-The scripts can be configured per service in its configuration. Adding these scripts to a standalone configuration looks like this:
+## Writing a script
 
-```json
-{
-    "http": { "host": "standalone.example.com", "port": 3000 },
-    "setUp": ["./setUpDatabase"],
-    "tearDown": ["./tearDownDatabase"],
-    "standalone": {}
-}
-```
-
-Both script are optional, so you are free to use the one or the other, or none at all.
-
-The scripts do not have any specific requirements, so there's nothing special about them. The following example shows a simple set up script.
+A script is a plain module. Its top-level code is the work:
 
 ```ts
 // src/setUpDatabase.ts
-import { Database } from './Database';
+import { database } from './integrations/database';
 
-await Database.connect(/* ... */);
+await database.connect(process.env.DATABASE_URL);
 ```
-
-All this script does is importing dependencies and performing all actions required.
-
-::: warning IMPORTANT
-Set up scripts are executed before the service starts. If one of the scripts fails, Jitar will exit.
-:::
-
-If all set up scripts succeed, but the service itself fails to start (for example because a worker can't register at its gateway), Jitar runs the tear down scripts before it exits. This way resources opened by the set up scripts, like a database connection, are closed again. When a set up script fails, the tear down scripts are not executed.
-
-The tear down script looks almost the same in this case.
 
 ```ts
 // src/tearDownDatabase.ts
-import { Database } from './Database';
+import { database } from './integrations/database';
 
-await Database.disconnect();
+await database.disconnect();
 ```
 
-::: warning IMPORTANT
-Tear down scripts are executed after the service has stopped. If one of the scripts fails, Jitar will exit.
-:::
+Declare the module that holds the connection as a [resource](../concepts/resources), so the scripts and all segments use the same instance.
 
-## Multiple scripts
+## Registering scripts
 
-Both options take a list, so you can configure multiple set up and tear down scripts. The scripts in a list run in parallel, in no specific order. Each script therefore needs to be independent of the others.
-
-When scripts need to run in a specific order, for example connecting a database before seeding it, group them into a single script that performs the steps in the right order.
-
-```ts
-// src/setUpDatabase.ts
-import { Database } from './Database';
-import { seedDatabase } from './seedDatabase';
-
-await Database.connect(/* ... */);
-await seedDatabase();
-```
+List them in the service configuration, relative to the source folder:
 
 ```json
 {
-    "setUp": ["./setUpDatabase"]
+    "setUp": ["./setUpDatabase"],
+    "tearDown": ["./tearDownDatabase"],
+    "worker": { "segments": ["orders"] }
 }
+```
+
+Different services can have different scripts: a gateway usually needs none.
+
+## Order and failure
+
+**Start:**
+
+1. All set up scripts run, **in parallel and in no particular order**.
+2. If one fails, the service doesn't start and the process exits. Tear down scripts don't run.
+3. The service and its middleware start. If that fails, for example because a worker can't reach its gateway, the tear down scripts run before the process exits, so connections opened in set up are closed again.
+
+**Stop** (on `SIGINT` or `SIGTERM`):
+
+1. The service stops: a worker unregisters from its gateway.
+2. All tear down scripts run, in parallel. If one fails, the stop is reported as failed, but the service is stopped.
+
+## Steps that depend on each other
+
+Because scripts in a list run in parallel, put steps that must run in order in one script:
+
+```ts
+// src/setUpDatabase.ts
+import { database } from './integrations/database';
+import { runMigrations } from './integrations/database/migrations';
+
+await database.connect(process.env.DATABASE_URL);
+await runMigrations(database);
 ```

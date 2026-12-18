@@ -4,11 +4,14 @@ import { defineConfig } from 'vitepress';
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   lang: 'en-US',
-  title: "Jitar",
-  description: "Documentation",
+  title: 'Jitar',
+  description: 'Documentation of Jitar, the distributed runtime for JavaScript and TypeScript.',
+  lastUpdated: true,
   ignoreDeadLinks: [
     // ignore all localhost links
-    /^https?:\/\/localhost/
+    /^https?:\/\/localhost/,
+    // served from the public folder
+    /^\/llms\.txt$/
   ],
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: '/icon.png' }]
@@ -16,106 +19,99 @@ export default defineConfig({
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
     outline: [2, 3],
+
+    nav: [
+      { text: 'Guide', link: '/introduction/what-is-jitar', activeMatch: '^/(introduction|concepts|develop|deploy|integrate)/' },
+      { text: 'Reference', link: '/reference/cli', activeMatch: '^/reference/' },
+      { text: 'Examples', link: '/more/examples' },
+      { text: 'jitar.dev', link: 'https://jitar.dev' }
+    ],
+
     sidebar: [
       {
-        text: 'INTRODUCTION',
+        text: 'Getting started',
         items: [
           { text: 'What is Jitar?', link: '/introduction/what-is-jitar' },
-          { text: 'Installation', link: '/introduction/installation' },
-          { text: 'Quick Start', link: '/introduction/quick-start' }
+          { text: 'Quick start', link: '/introduction/quick-start' },
+          { text: 'How it works', link: '/introduction/how-it-works' },
+          { text: 'Add to an existing project', link: '/introduction/existing-project' }
         ]
       },
       {
-        text: 'FUNDAMENTALS',
+        text: 'Concepts',
         items: [
-          { text: 'Building blocks', link: '/fundamentals/building-blocks' },
-          { text: 'Runtime services', link: '/fundamentals/runtime-services' }
+          { text: 'Functions', link: '/concepts/functions' },
+          { text: 'Segments', link: '/concepts/segments' },
+          { text: 'Services', link: '/concepts/services' },
+          { text: 'Data transport', link: '/concepts/data-transport' },
+          { text: 'Resources', link: '/concepts/resources' }
         ]
       },
       {
-        text: 'DEVELOP',
+        text: 'Develop',
         items: [
-          { text: 'Application structure', link: '/develop/application-structure' },
-          { text: 'Writing functions', link: '/develop/writing-functions' },
-          { text: 'Data sharing', link: '/develop/data-sharing' },
-          { text: 'Error handling', link: '/develop/error-handling' },
-          { text: 'State management', link: '/develop/state-management' },
-          { text: 'Data consistency', link: '/develop/data-consistency' },
-          { text: 'Set up and tear down', link: '/develop/setup-and-teardown' },
+          { text: 'Project structure', link: '/develop/project-structure' },
+          { text: 'Frontend integration', link: '/develop/frontend' },
           { text: 'Middleware', link: '/develop/middleware' },
-          { text: 'Validation', link: '/develop/validation' },
           { text: 'Security', link: '/develop/security' },
-          { text: 'Assets', link: '/develop/assets' },
-          { text: 'Debugging', link: '/develop/debugging' }
+          { text: 'Error handling', link: '/develop/error-handling' },
+          { text: 'Validation', link: '/develop/validation' },
+          { text: 'State and consistency', link: '/develop/state-and-consistency' },
+          { text: 'Set up and tear down', link: '/develop/setup-and-teardown' },
+          { text: 'Health checks', link: '/develop/health-checks' },
+          { text: 'Testing and debugging', link: '/develop/testing-and-debugging' }
         ]
       },
       {
-        text: 'BUILD',
+        text: 'Deploy',
         items: [
-          { text: 'Arguments', link: '/build/arguments' },
-          { text: 'Configuration', link: '/build/configuration' }
+          { text: 'Topologies', link: '/deploy/topologies' },
+          { text: 'Load balancing and failover', link: '/deploy/load-balancing' },
+          { text: 'Securing a deployment', link: '/deploy/security' },
+          { text: 'Monitoring', link: '/deploy/monitoring' }
         ]
       },
       {
-        text: 'DEPLOY',
-        items: [
-          { text: 'Segmentation', link: '/deploy/segmentation' },
-          { text: 'Resources', link: '/deploy/resources' },
-          { text: 'Environments', link: '/deploy/environments' },
-          { text: 'Load balancing', link: '/deploy/load-balancing' },
-          { text: 'Health checks', link: '/deploy/health-checks' },
-          { text: 'Runtime options', link: '/deploy/runtime-options' },
-          { text: 'Http configuration', link: '/deploy/http-configuration' }
-        ]
-      },
-      {
-        text: 'INTEGRATE',
+        text: 'Integrate',
         items: [
           { text: 'RPC API', link: '/integrate/rpc-api' },
-          { text: 'VITE plugin', link: '/integrate/vite-plugin' }
+          { text: 'JavaScript client', link: '/integrate/javascript-client' }
         ]
       },
       {
-        text: 'MONITOR',
+        text: 'Reference',
         items: [
-          { text: 'Logging', link: '/monitor/logging' },
-          { text: 'Health', link: '/monitor/health' }
+          { text: 'CLI', link: '/reference/cli' },
+          { text: 'Project configuration', link: '/reference/project-configuration' },
+          { text: 'Segment configuration', link: '/reference/segment-configuration' },
+          { text: 'Service configuration', link: '/reference/service-configuration' },
+          { text: 'HTTP API', link: '/reference/http-api' },
+          { text: 'JavaScript API', link: '/reference/javascript-api' },
+          { text: 'Vite plugin', link: '/reference/vite-plugin' },
+          { text: 'Errors', link: '/reference/errors' },
+          { text: 'Glossary', link: '/reference/glossary' }
         ]
       },
       {
-        text: 'GUIDES',
+        text: 'More',
         items: [
-          { text: 'Creating a cluster', link: '/guides/creating-a-cluster' },
-          { text: 'Add Jitar to an existing project', link: '/guides/add-jitar-to-an-existing-project' },
-          { text: 'Migrate away from Jitar', link: '/guides/migrate-away-from-jitar' }
-        ]
-      },
-      {
-        text: 'EXAMPLES',
-        items: [
-          { text: 'Concepts', link: '/examples/concepts' },
-          { text: 'Full stack', link: '/examples/full-stack' }
-        ]
-      },
-      {
-        text: 'COMMUNITY',
-        items: [
-          { text: 'Get help', link: '/community/get-help' },
-          { text: 'Give feedback', link: '/community/give-feedback' },
-          { text: 'Contribute', link: '/community/contribute' }
-        ]
-      },
-      {
-        text: 'ABOUT',
-        items: [
-          { text: 'Our goal', link: '/about/our-goal' },
-          { text: 'Our team', link: '/about/our-team' }
+          { text: 'Examples', link: '/more/examples' },
+          { text: 'AI coding agents', link: '/more/ai-agents' },
+          { text: 'Upgrading', link: '/more/upgrading' },
+          { text: 'Migrating away', link: '/more/migrate-away' },
+          { text: 'Community', link: '/more/community' },
+          { text: 'About', link: '/more/about' }
         ]
       }
     ],
 
     search: {
       provider: 'local'
+    },
+
+    editLink: {
+      pattern: 'https://github.com/MaskingTechnology/jitar/edit/main/documentation/docs/:path',
+      text: 'Edit this page on GitHub'
     },
 
     socialLinks: [
@@ -125,8 +121,8 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Jitar is a project by Masking Technology',
-      copyright: 'Copyright © 2024 - Masking Technology B.V.'
+      message: 'Jitar is a project by Masking Technology. Released under the MIT License.',
+      copyright: 'Copyright © 2024 - present Masking Technology B.V.'
     }
   }
 });

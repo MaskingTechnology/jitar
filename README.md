@@ -84,7 +84,7 @@ Or a gateway in front of several workers in production, each running its own seg
 
 These examples leave trust keys out. In production, set a `trustKey` on the gateway and its workers, so only trusted workers can register and protected functions are guarded, and keep the gateway and workers off untrusted networks: the HTTP server listens on all interfaces, whatever `host` it advertises.
 
-See [runtime services](https://docs.jitar.dev/fundamentals/runtime-services.html) for every service type (standalone, gateway, worker, repository and proxy) and its options.
+See [runtime services](https://docs.jitar.dev/concepts/services.html) for every service type (standalone, gateway, worker, repository and proxy) and its options.
 
 ## Getting started
 
@@ -109,7 +109,7 @@ The application is now available at <http://localhost:3000>. The available templ
 npm install jitar
 ```
 
-Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/guides/add-jitar-to-an-existing-project.html). For Vite-based frontends, there is a [Vite plugin](https://docs.jitar.dev/integrate/vite-plugin.html).
+Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/introduction/existing-project.html). For Vite-based frontends, there is a [Vite plugin](https://docs.jitar.dev/develop/frontend.html).
 
 ### Learn more
 
