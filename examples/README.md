@@ -29,6 +29,7 @@ The following projects focus on one particular concept at a time. The examples a
 1. [Load balancing](load-balancing/README.md) - Demonstrates how to load balance segments.
 1. [Access protection](access-protection/README.md) - Demonstrates how to protect the access to a procedure.
 1. [Multi Version](multi-version/README.md) - Demonstrates how to create multiple versions of a procedure.
+1. [Parameters](parameters/README.md) - Demonstrates which kinds of parameters a procedure can have.
 1. [Data Transportation](data-transportation/README.md) - Demonstrates how to transport data between segmented procedures.
 1. [Error handling](error-handling/README.md) - Demonstrates how error handling works.
 1. [Health checks](health-checks/README.md) - Demonstrates how to use health checks.
