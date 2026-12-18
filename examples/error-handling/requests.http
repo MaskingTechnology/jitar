@@ -8,3 +8,36 @@ GET http://localhost:3000/rpc/getData HTTP/1.1
 // The database error is caught and logged to the console (succeeds).
 
 GET http://localhost:3000/rpc/exportData HTTP/1.1
+
+###
+
+// Export an existing report (succeeds).
+
+POST http://localhost:3000/rpc/exportReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 2025
+}
+
+###
+
+// The custom ReportNotFound error extends the NotFound error of Jitar (fails -> 404).
+
+POST http://localhost:3000/rpc/exportReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 1999
+}
+
+###
+
+// The BadRequest error of Jitar is thrown directly (fails -> 400).
+
+POST http://localhost:3000/rpc/exportReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": "last year"
+}

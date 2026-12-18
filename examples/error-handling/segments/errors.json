@@ -1,3 +1,4 @@
 {
-    "./DatabaseError": { "default": {} }
+    "./DatabaseError": { "default": {} },
+    "./ReportNotFound": { "default": {} }
 }
