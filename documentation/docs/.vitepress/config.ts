@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress';
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   lang: 'en-US',
-  title: 'Jitar',
+  title: 'Jitar Docs',
   description: 'Documentation of Jitar, the distributed runtime for JavaScript and TypeScript.',
   lastUpdated: true,
   ignoreDeadLinks: [

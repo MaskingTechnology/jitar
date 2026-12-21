@@ -2,6 +2,7 @@
 description: Documentation of Jitar, the distributed runtime for JavaScript and TypeScript. Where to start, by what you want to do.
 editLink: false
 lastUpdated: false
+titleTemplate: false
 ---
 
 # Jitar documentation
