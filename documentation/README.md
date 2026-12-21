@@ -13,7 +13,9 @@ Build the static site with `npm run docs:build`. The build fails on dead interna
 
 ## Structure
 
-The pages live in `docs`, grouped by what the reader wants to do:
+The home page (`docs/index.md`) is a start page for the documentation, not a product page: it says what the docs cover, which version they describe, and where to start for each goal. Introducing and promoting Jitar is left to the website ([jitar.dev](https://jitar.dev)). Keep it short, in the normal doc layout.
+
+The other pages live in `docs`, grouped by what the reader wants to do:
 
 | Folder | Kind of page | Contents |
 |:--|:--|:--|
@@ -38,7 +40,7 @@ The sidebar is defined in `docs/.vitepress/config.ts`.
 
 ## Keeping things in sync
 
-* **New or renamed page:** update the sidebar in `docs/.vitepress/config.ts` and the index in `docs/public/llms.txt`.
+* **New or renamed page:** update the sidebar in `docs/.vitepress/config.ts` and the index in `docs/public/llms.txt`. When it is a starting point for a goal, also add it to the "Where to start" table of the home page and the matching list in `llms.txt`; the two must stay the same.
 * **Moved or removed page:** add a redirect from the old URL to `docker/nginx.conf`, and update links in the repository (`README.md`, package READMEs, `website/`).
 * **New release:** update the documented version in `docs/index.md`, `docs/introduction/what-is-jitar.md` and `docs/public/llms.txt`, and add the migration guide to `docs/more/upgrading.md`.
 
