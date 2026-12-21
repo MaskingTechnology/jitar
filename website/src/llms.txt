@@ -1,0 +1,47 @@
+# Jitar
+
+> Jitar is an open source (MIT) distributed runtime for JavaScript and TypeScript. You write an application as a single codebase of plain async functions, and decide by configuration where each part runs: in the browser or in any service, from a single server to many. Jitar generates the communication between the parts, so there is no API layer to write.
+
+This website (jitar.dev) introduces Jitar to developers and architects. To build with Jitar, use the documentation at https://docs.jitar.dev, which has its own, more detailed index: https://docs.jitar.dev/llms.txt.
+
+How it works:
+
+1. Write exported, stateless async functions. No decorators, base classes or special return types.
+2. Import and call them like any other function, from the browser or from another function.
+3. Group them in segments (JSON files) that say which functions are included and who may call them: private (the default), protected or public.
+4. Choose per process which segments it runs, with a service configuration file: a single standalone process, or a gateway with workers.
+
+`jitar build` creates a bundle per segment. Calls within a segment stay local, and calls to functions in another segment are replaced with remote calls that are routed at runtime. Changing the topology changes configuration, not application code.
+
+Good fit: full-stack applications that want end-to-end type safety without an API layer, modular monoliths that may be split into services later, and backends that need to scale in parts.
+
+Probably not a fit: a resource-oriented REST or GraphQL API as the main product contract, services written in different languages, or streaming, websockets or long-running background jobs as a core part of the communication.
+
+Good to know: Jitar requires Node.js 22 or higher and ES modules. TypeScript is optional. It is pre-1.0, so the API and configuration format may change between minor versions. Jitar secures what it exposes itself; authentication, authorization, CSRF protection and rate limiting are up to the application, implemented as middleware.
+
+## Documentation
+
+- [Documentation index for LLMs](https://docs.jitar.dev/llms.txt): all documentation pages with a description, and the key rules for writing Jitar code
+- [What is Jitar?](https://docs.jitar.dev/introduction/what-is-jitar.html): the problem it solves, when to use it, requirements
+- [Quick start](https://docs.jitar.dev/introduction/quick-start.html): create, build and run a project from a template
+- [How it works](https://docs.jitar.dev/introduction/how-it-works.html): functions, segments, services and the path of a remote call
+- [Add to an existing project](https://docs.jitar.dev/introduction/existing-project.html): replace an API layer with Jitar step by step
+- [Topologies](https://docs.jitar.dev/deploy/topologies.html): the ways to deploy an application, from standalone to scaled out
+- [Security](https://docs.jitar.dev/develop/security.html): what Jitar secures and what the application must handle
+- [AI coding agents](https://docs.jitar.dev/more/ai-agents.html): rules for agents working on Jitar projects
+
+## Project
+
+- [Website](https://jitar.dev/): the product introduction, with an interactive topology explorer
+- [Source code](https://github.com/MaskingTechnology/jitar): the GitHub repository
+- [Examples](https://github.com/MaskingTechnology/jitar/tree/main/examples): example applications, one concept each
+- [npm package](https://www.npmjs.com/package/jitar): the runtime and CLI
+
+## Optional
+
+- [Roadmap](https://github.com/MaskingTechnology/jitar/blob/main/ROADMAP.md): what is left before 1.0
+- [Changelog](https://github.com/MaskingTechnology/jitar/blob/main/CHANGELOG.md): changes per version
+- [Migrating away](https://docs.jitar.dev/more/migrate-away.html): replacing Jitar with hand-written APIs
+- [Anatomy of a Distributed JavaScript Runtime](https://javascript.plainenglish.io/the-anatomy-of-a-distributed-javascript-runtime-part-i-4d550f1f5bbe): first part of a five-part series on the design
+- [Introduction video](https://www.youtube.com/watch?v=BMgJ4wZbCWg): Jitar in action
+- [Discord](https://discord.gg/Bqwy8azp5R): questions and community
