@@ -1,0 +1,81 @@
+# Jitar
+
+> Jitar is a distributed runtime for JavaScript and TypeScript (Node.js 22+, ESM). You write plain exported async functions, group modules into segments (segments/*.json) with access levels, and choose per process which segments run (services/*.json). `jitar build` turns the compiled code into a bundle per segment, replacing calls to other segments with remote calls. There is no hand-written API layer. Jitar is pre-1.0; this documentation describes version 0.14.
+
+Key facts: segmented functions must be exported, async and declared with `function` (no arrow functions). Functions are private by default. The FQN of a function is `<module folder relative to source>/<function name>` and its endpoint is `/rpc/<fqn>`. Arguments are sent by parameter name and arrive as copies. The service configuration key for middleware is `middleware`. `jitar build` reads compiled JavaScript, so run `tsc` first.
+
+This documentation explains how to build, run and deploy applications with Jitar. For an introduction to what Jitar offers, see https://jitar.dev.
+
+## Where to start
+
+- Know what Jitar is and when to use it: [What is Jitar?](https://docs.jitar.dev/introduction/what-is-jitar.html)
+- Build a first application: [Quick start](https://docs.jitar.dev/introduction/quick-start.html)
+- Understand the model behind it: [How it works](https://docs.jitar.dev/introduction/how-it-works.html), then the Concepts pages
+- Add Jitar to an existing project: [Add to an existing project](https://docs.jitar.dev/introduction/existing-project.html)
+- Connect a React, Vue or other Vite frontend: [Frontend integration](https://docs.jitar.dev/develop/frontend.html)
+- Run it in production: [Topologies](https://docs.jitar.dev/deploy/topologies.html) and [Securing a deployment](https://docs.jitar.dev/deploy/security.html)
+- Call functions from another application: [RPC API](https://docs.jitar.dev/integrate/rpc-api.html) or [JavaScript client](https://docs.jitar.dev/integrate/javascript-client.html)
+- Look up an option, command or error: the Reference pages
+- Upgrade from an older version: [Upgrading](https://docs.jitar.dev/more/upgrading.html)
+- Work with an AI coding agent: [AI coding agents](https://docs.jitar.dev/more/ai-agents.html)
+
+## Getting started
+
+- [What is Jitar?](https://docs.jitar.dev/introduction/what-is-jitar.html): what Jitar solves, when to use it, requirements
+- [Quick start](https://docs.jitar.dev/introduction/quick-start.html): create, build and run a project from a template
+- [How it works](https://docs.jitar.dev/introduction/how-it-works.html): functions, segments, build, services and the path of a remote call
+- [Add to an existing project](https://docs.jitar.dev/introduction/existing-project.html): replace an API layer with Jitar step by step
+
+## Concepts
+
+- [Functions](https://docs.jitar.dev/concepts/functions.html): rules, exports, FQNs, parameters, statelessness
+- [Segments](https://docs.jitar.dev/concepts/segments.html): segment files, access levels, versions, aliases, classes, shared modules
+- [Services](https://docs.jitar.dev/concepts/services.html): standalone, worker, gateway, repository and proxy, and the common setups they form
+- [Data transport](https://docs.jitar.dev/concepts/data-transport.html): supported types, copy semantics, class instances, errors, limits
+- [Resources](https://docs.jitar.dev/concepts/resources.html): modules with state shared by all segments in a process
+
+## Develop
+
+- [Project structure](https://docs.jitar.dev/develop/project-structure.html): recommended folder layout
+- [Frontend integration](https://docs.jitar.dev/develop/frontend.html): Vite plugin setup, workflow, rules for frontend imports, client middleware
+- [Middleware](https://docs.jitar.dev/develop/middleware.html): writing and registering middleware, request and response API, optional arguments, dry runs
+- [Security](https://docs.jitar.dev/develop/security.html): what Jitar secures and what to handle in middleware: authentication, cross-site requests, CORS, forwarded headers, response headers, HTTPS
+- [Error handling](https://docs.jitar.dev/develop/error-handling.html): error classes and status codes, custom errors, errors from Jitar
+- [Validation](https://docs.jitar.dev/develop/validation.html): what Jitar checks, validating values in functions or middleware
+- [State and consistency](https://docs.jitar.dev/develop/state-and-consistency.html): where state lives, sagas, idempotency
+- [Set up and tear down](https://docs.jitar.dev/develop/setup-and-teardown.html): start and stop scripts, order and failure
+- [Health checks](https://docs.jitar.dev/develop/health-checks.html): writing health checks and how the gateway uses them
+- [Testing and debugging](https://docs.jitar.dev/develop/testing-and-debugging.html): unit tests, testing distribution, debugging, common problems
+
+## Deploy
+
+- [Topologies](https://docs.jitar.dev/deploy/topologies.html): standalone, gateway and workers, proxy, scaled out, containers, environments
+- [Load balancing and failover](https://docs.jitar.dev/deploy/load-balancing.html): registration, round robin, worker states, failover
+- [Securing a deployment](https://docs.jitar.dev/deploy/security.html): checklist, trust keys, network layout, secrets
+- [Monitoring](https://docs.jitar.dev/deploy/monitoring.html): health endpoints, logging and log levels
+
+## Integrate
+
+- [RPC API](https://docs.jitar.dev/integrate/rpc-api.html): call functions over HTTP: URLs, arguments, versions, results, errors, dry runs
+- [JavaScript client](https://docs.jitar.dev/integrate/javascript-client.html): call functions from another JavaScript application with jitar/client
+
+## Reference
+
+- [CLI](https://docs.jitar.dev/reference/cli.html): init, build, start and their options
+- [Project configuration](https://docs.jitar.dev/reference/project-configuration.html): jitar.json properties and environment variables
+- [Segment configuration](https://docs.jitar.dev/reference/segment-configuration.html): segment file schema and build errors
+- [Service configuration](https://docs.jitar.dev/reference/service-configuration.html): all service options, including http
+- [HTTP API](https://docs.jitar.dev/reference/http-api.html): endpoints, request and response headers, status codes
+- [JavaScript API](https://docs.jitar.dev/reference/javascript-api.html): exports of jitar and jitar/client
+- [Vite plugin](https://docs.jitar.dev/reference/vite-plugin.html): @jitar/plugin-vite options and errors
+- [Errors](https://docs.jitar.dev/reference/errors.html): all error messages with causes and fixes
+- [Glossary](https://docs.jitar.dev/reference/glossary.html): definitions of all terms
+
+## Optional
+
+- [AI coding agents](https://docs.jitar.dev/more/ai-agents.html): an AGENTS.md section for Jitar projects and common mistakes
+- [Examples](https://docs.jitar.dev/more/examples.html): example projects per feature
+- [Upgrading](https://docs.jitar.dev/more/upgrading.html): upgrade steps and migration guides per version
+- [Migrating away](https://docs.jitar.dev/more/migrate-away.html): replacing Jitar with hand-written APIs
+- [Community](https://docs.jitar.dev/more/community.html): help, issues and contributing
+- [About](https://docs.jitar.dev/more/about.html): why Jitar exists and who builds it

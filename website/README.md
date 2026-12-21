@@ -35,6 +35,7 @@ The website is written in plain HTML, CSS and JavaScript, without dependencies. 
 - ``index.html`` holds all content, including an SVG icon sprite, the static hero graphic and the static parts of the animations.
 - ``site.css`` holds all styles. It's dark by default and follows the light color scheme of the operating system.
 - ``site.js`` holds the page behavior and the animations: development versus deployment (how it works) and the topology explorer.
+- ``llms.txt`` introduces Jitar to AI agents and links to the documentation, which has its own ``llms.txt`` with all pages. Update it when the message of the website or a linked page changes.
 
 For developing and testing, the website can also be served from the ``src`` folder.
 It must be served over HTTP (not opened as a file), because ``site.js`` is loaded as a module.

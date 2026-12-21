@@ -1,120 +1,142 @@
 ---
-layout: doc
-
-prev:
-    text: Set up and tear down
-    link: /develop/setup-and-teardown
-
-next:
-    text: Validation
-    link: /develop/validation
-
+description: Intercept incoming function calls with middleware for authentication, logging, headers, caching and arguments.
 ---
 
 # Middleware
 
-Middleware provides a way to hook into Jitar's automated communication system. It allows you to add additional logic to incoming and outgoing requests. Common use cases are adding authentication and logging to applications.
+Middleware intercepts function calls. It can read and change the request (arguments and headers), stop it, or change the response. Use it for authentication, authorization, logging, CORS, caching headers and similar cross-cutting logic.
 
-In this section you'll learn how to create and add your own middleware.
+## Writing middleware
 
-## Creating middleware
-
-Jitar provides an interface you have to implement in order to add a middleware to a service. Let's look at a simple example:
+A middleware is an object with a `handle` method. It gets the request and a `next` function that runs the rest of the chain:
 
 ```ts
-// src/RequestLoggerMiddleware.ts
-import { Middleware, Request, Response, NextHandler } from 'jitar';
+// src/middleware/requestLogger.ts
+import type { Middleware, NextHandler, Request, Response } from 'jitar';
 
-export default class RequestLoggerMiddleware implements Middleware
+class RequestLogger implements Middleware
 {
-    constructor(/* ... */) { /* ... */ }
-
     async handle(request: Request, next: NextHandler): Promise<Response>
     {
-        // Modify the request (args and headers) here
+        const started = Date.now();
 
-        const response = await next();
+        const response = await next(); // runs later middleware and the function
 
-        // Modify the response (result and headers) here
+        console.log(`${request.fqn} ${response.status} ${Date.now() - started}ms`);
 
         return response;
     }
 }
+
+export default new RequestLogger();
 ```
 
-The `request` parameter contains all request information including the arguments and headers. It has the following interface.
+The module's **default export must be the instance**, not the class.
+
+Call `next()` to continue, or return or throw without calling it to stop the request:
 
 ```ts
-/* Properties */
-const fqn = request.fqn; // readonly
-const version = request.version; // readonly
+import { Unauthorized } from 'jitar';
 
-/* Arguments */
-request.setArgument('authenticator', authenticator);
-const authenticator = request.getArgument('authenticator');
-request.removeArgument('authenticator');
-
-/* Headers */
-request.setHeader('X-My-Header', 'value');
-const myHeader = request.getHeader('X-My-Header');
-request.removeHeader('X-My-Header');
-```
-
-::: warning ARGUMENTS
-When setting an argument it is important to remember that it is added to each and every request. Any function that is called after the middleware must have the argument as a parameter available. 
-:::
-
-::: tip OPTIONAL ARGUMENTS
-The middleware can set optional arguments. These are arguments that are prefixed with a *, i.e. `*name`. This means that jitar will automatically pass the argument to a function if it has a parameter with the same name. Only top-level parameters are matched; variables of destructured parameters (like `name` in `function greet({ name })`) don't receive optional arguments.
-:::
-
-The `response` contains besides the actual value the response headers. It has the following interface.
-
-```ts
-/* Properties */
-const result = response.result;
-response.result = newResult;
-
-/* Headers */
-response.setHeader('X-My-Header', 'value');
-const myHeader = response.getHeader('X-My-Header');
-response.removeHeader('X-My-Header');
-```
-
-::: tip CACHING
-Jitar sends every function result with a `Cache-Control: no-cache` header by default, so browsers and proxies don't reuse a result without checking it first. The `rpcCacheControl` option of the [http configuration](../deploy/http-configuration) changes this default for all functions. To allow caching for a single function, set your own `Cache-Control` header on the response, for example `response.setHeader('Cache-Control', 'max-age=60')`. It replaces the default.
-:::
-
-Because all middleware is chained, the `next` parameter must always be called. This function does not take any arguments, all the arguments will be provided automatically. Note that the handle function is async so it can return a promise.
-
-## Adding middleware
-
-Middleware needs to be registered at the service configuration. Only middleware instances can be registered. Each instance needs to be exported as default in a separate module file like this:
-
-```ts
-// src/defaultRequestLogger.ts
-import RequestLoggerMiddleware from './RequestLoggerMiddleware';
-
-const instance = new RequestLoggerMiddleware(/* ... */);
-export default instance;
-```
-
-We can use this module file for the registration at the service:
-
-```json
-// services/worker.json
+if (request.getHeader('authorization') === undefined)
 {
-    "http": { "host": "localhost", "port": 3000 },
-    "middlewares": ["./defaultRequestLogger"],
-    "worker":
-    {
-        ...
-    }
+    throw new Unauthorized('Missing credentials');
 }
 ```
 
-It's likely that different services require different middleware. For example, you might want to add authentication middleware to the gateway and authorization middleware to the worker.
+## Registering middleware
 
-::: warning KEEP IN MIND 
-Middleware is executed in the order of registration. This means that the middleware that is added first is called first.
-:::
+List the modules in the service configuration, relative to the source folder (Jitar loads them from the build output, so no extension is needed):
+
+```json
+{
+    "middleware": ["./middleware/requestLogger", "./middleware/authentication"],
+    "standalone": { "segments": ["default"] }
+}
+```
+
+Middleware runs **in the listed order**: the first one is the outermost and sees the request first and the response last.
+
+For the browser, register client middleware in the [Vite plugin](./frontend#client-middleware) instead.
+
+## Where middleware runs
+
+Middleware of a service runs for every function call that **arrives at that service** (`/rpc/...`), on any service type: standalone, worker, gateway and proxy.
+
+It does **not** run for calls within a process. In a cluster, a call from worker A to a function on worker B passes the middleware of the gateway and of worker B, but not of worker A.
+
+| Setup | Good place for |
+|:--|:--|
+| Standalone | Everything |
+| Gateway | Authentication, rate limiting, CORS: checks that apply to every call from outside |
+| Worker | Authorization that depends on the function, logging per segment |
+| Browser client | Adding headers like `Authorization` to outgoing calls |
+
+## The request
+
+| Member | Description |
+|:--|:--|
+| `fqn` | The function's [FQN](../concepts/functions#names-fqn) |
+| `version` | The requested `Version` |
+| `mode` | `'normal'`, or `'dry'` for a [dry run](#dry-runs) |
+| `args` | All arguments, a `Map` |
+| `getArgument(name)`, `setArgument(name, value)`, `hasArgument(name)`, `removeArgument(name)`, `clearArguments()` | Read and change arguments |
+| `headers` | All headers, a `Map` with lower-case names |
+| `getHeader(name)`, `setHeader(name, value)`, `hasHeader(name)`, `removeHeader(name)`, `clearHeaders()` | Read and change headers. Names are case-insensitive |
+
+### Optional arguments
+
+An argument added in middleware must be a parameter of the called function, or the call fails with `400 Unknown parameter`. Prefix its name with `*` to make it optional: it's passed only to functions that have a parameter with that name, and dropped for all others.
+
+```ts
+// middleware: add the authenticated user to every call
+request.setArgument('*user', user);
+```
+
+```ts
+// only functions with a "user" parameter receive it
+export async function getProfile(user: User): Promise<Profile> { /* … */ }
+```
+
+Only top-level parameters match, not variables inside a destructured parameter.
+
+## The response
+
+| Member | Description |
+|:--|:--|
+| `status` | The status code (read-only) |
+| `result` | The function's return value, or the thrown error. Writable |
+| `headers`, `getHeader`, `setHeader`, `hasHeader`, `removeHeader`, `clearHeaders` | Response headers |
+
+Create your own response to answer without running the function:
+
+```ts
+import { Response } from 'jitar';
+
+return new Response(200, cachedResult);
+```
+
+Headers you set are sent to the caller, and replace Jitar's defaults, such as `Cache-Control`:
+
+```ts
+const response = await next();
+response.setHeader('Cache-Control', 'max-age=60');
+return response;
+```
+
+A `Location` header turns the response into a `302` redirect.
+
+## Dry runs
+
+`HEAD` and `OPTIONS` requests are dry runs: they pass the middleware and all checks, but the function doesn't run. When middleware has side effects, like counting calls or writing an audit log, skip them for dry runs:
+
+```ts
+if (request.mode === 'dry')
+{
+    return next();
+}
+```
+
+## Ready-made middleware
+
+Middleware and health checks for common concerns are available in the [jitar-plugins](https://github.com/MaskingTechnology/jitar-plugins) repository. Examples for authentication, CSRF protection and CORS are on the [Security](./security) page.

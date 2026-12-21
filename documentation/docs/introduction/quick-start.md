@@ -1,76 +1,62 @@
 ---
-layout: doc
-
-prev:
-    text: Installation
-    link: /introduction/installation
-
-next:
-    text: Building blocks
-    link: /fundamentals/building-blocks
+description: Create a Jitar project from a template, run it, and learn the four steps from function to deployment.
 ---
 
 # Quick start
 
-In this short guide, you'll learn Jitar's key concepts and experience the setup process. We'll start with creating a new project followed by a step-by-step explanation of the concepts.
+In this guide you create a full-stack project, run it, and learn the four steps every Jitar application follows: write a function, call it, group it in a segment, and choose how to run it.
 
-## 1. Create a new project
-
-The fastest way to get started is creating a new project with our CLI tool. We'll use the React template in this section, but you can also use one of our other templates: `vue` or `backend`. Also, we use jitar-react as the project name, but you can choose any other name.
+## 1. Create a project
 
 ```bash
-npm install -g jitar
-jitar init --name=jitar-react --template=react
+npx jitar init --name=my-app --template=react
 ```
 
-After the installation, run the commands that are prompted.
+Templates: `react`, `vue` (both with a Vite frontend) and `backend` (no frontend). Then install, build and start:
 
 ```bash
-SUCCESS! Run the following commands to continue:
-  cd jitar-react
-  npm install
-  npm run build
-  npm run standalone
+cd my-app
+npm install
+npm run build
+npm run standalone
 ```
 
-Now you should be able to access the application on [http://localhost:3000](http://localhost:3000){target="_blank"}
+Open [http://localhost:3000](http://localhost:3000). The page shows a message that was produced by a function in a service.
 
-## 2. Add your functions
+::: tip GLOBAL INSTALL
+You can also install the CLI globally with `npm install -g jitar` and run `jitar init ...`. Inside a project, the scripts use the local `jitar` dependency.
+:::
 
-Functions are the main building blocks of Jitar applications. The created application already has one in the `src/domain` folder, so let's take a look.
+## 2. Write a function
+
+Functions are the building blocks of a Jitar application. The template has one:
 
 ```ts
 // src/domain/sayHello.ts
 export async function sayHello(name: string): Promise<string>
 {
-    return `Hello, ${name}!`
+    return `Hello, ${name}!`;
 }
 ```
 
-Looks like a normal function, right? The `async` might seem unnecessary, but is actually an important addition. The caller of the function does not know about its location. The function might be locally available, but can also be on another server. Making a function `async` ensures that it can be run, no matter where it resides.
+It is a plain exported `async` function. The `async` is required: the caller doesn't know where the function runs, and a remote call always returns a promise.
 
-Functions can be imported and called like any normal async function.
+## 3. Call it from anywhere
 
-```ts
-// src/webui/App.tsx
-/* other imports */
+The frontend imports and calls the function like any other:
 
-import { sayHello } from '../domain/sayHello';
+```tsx
+// src/app/components/App.tsx
+import { sayHello } from '../../domain/sayHello';
 
 const message = await sayHello('World');
-
-function App() { /* … */ }
 ```
 
-Jitar will automatically provide a remote implementation if the function is not locally available.
+There is no fetch call and no endpoint in your code. When the function is not part of the frontend, Jitar replaces the import with a remote implementation that calls the service. Types, autocomplete and refactoring keep working across that boundary.
 
-::: info ADDITIONAL INFO
-Besides functions there are more useful building blocks. You can find out more in the [FUNDAMENTALS section](../fundamentals/building-blocks.md).
-:::
+## 4. Group it in a segment
 
-## 3. Configure what runs on the server
-
-To tell Jitar if a function runs on the client or the server, the application is split into groups of modules, called segments. Each segment has its own configuration file. In the project we can find one in the `segments` folder.
+A segment is a deployable piece of the application. It lists the functions it contains and who may call them:
 
 ```json
 // segments/default.json
@@ -79,21 +65,13 @@ To tell Jitar if a function runs on the client or the server, the application is
 }
 ```
 
-Segments are named, and their names are stored in the filename. In this case the segment is called ‘default’.
+The file name is the segment name (`default`). The key is the module, relative to the source folder; inside it are the exports to include. `public` means the function can be called from outside the segment, including the browser. Functions are `private` by default.
 
-Segment configurations work like the JavaScript module system. In this case we export the `sayHello` function from `./domain/sayHello` module file. Additionally we set the access level to public so it can be called from the client. The configuration can be extended by simply adding functions.
+*Try it:* remove the entry, run `npm run build` again and restart. The frontend now runs `sayHello` itself instead of calling the service.
 
-*Try yourself:* remove the function from the configuration and restart the application. Note that the client doesn't make a call to the server anymore.
+## 5. Choose how to run it
 
-::: info ADDITIONAL INFO
-More detailed information about segments can be found in the [FUNDAMENtALS section](../fundamentals/building-blocks.md#segments).
-:::
-
-## 4. Run your application
-
-Applications can be run in a single Jitar instance for development and multiple distributed Jitar instances in production.
-
-Jitar provides multiple types of services that can be configured to fit your needs at any time. In the project we can find a configuration in the `services` folder for a single instance setup.
+A service configuration decides what a Jitar process does. The template has one for running everything in a single process:
 
 ```json
 // services/standalone.json
@@ -102,31 +80,38 @@ Jitar provides multiple types of services that can be configured to fit your nee
     "standalone":
     {
         "segments": ["default"],
-        "assets": ["index.html", "main.js", "App.js", "vite.svg", "assets/**/*"]
+        "fallback": "index.html",
+        "assetRoot": "./app",
+        "assets": ["index.html", "vite.svg", "assets/**/*"]
     }
 }
 ```
 
-Jitar creates segment bundles required to run the application in any setup. By default the bundles will be stored in the `.jitar` folder, but you can configure another folder if desired.
+The standalone service runs the `default` segment and serves the frontend files. Files are only served when they match the `assets` patterns.
 
-Jitar can also act like a web server to serve the frontend components. By default it serves the `index.html` file when no specific file is requested, but you can configure another file. For [security reasons](../develop/security.md#file-access-protection), all assets must be specified in order to become accessible.
+In production you can run the same code as a gateway with several workers, each running its own segments. Only the service configurations change: see [Services](../concepts/services) and [Deployment topologies](../deploy/topologies).
 
-With everything in place we can run the application with the following command.
+## The project
 
-```bash
-jitar start --service=services/standalone.json
+```txt
+my-app
+├─ jitar.json            project configuration: where sources, segments and output are
+├─ segments/default.json what belongs together
+├─ services/standalone.json how to run it
+├─ src
+│  ├─ domain/            functions (compiled by tsc into ./build)
+│  └─ app/               the Vite frontend
+└─ package.json
 ```
 
-The project provides a script containing the command in the `package.json` file, so we can also start Jitar like this:
+The `build` script compiles the TypeScript to `./build`, runs `jitar build` to create the segment bundles in `./dist`, and builds the frontend with Vite. The `standalone` script runs `jitar start --service=services/standalone.json`.
 
-```bash
-npm run standalone
-```
+::: info FRONTEND DEVELOPMENT
+For fast frontend iteration, run `npm run dev` next to `npm run standalone`. The Vite dev server forwards function calls to Jitar. After changing functions or segment files, run `npm run build` and restart both. See [Frontend integration](../develop/frontend).
+:::
 
-## What's next?
+## Next steps
 
-Congratulations, you now know the basics of Jitar! Check out the FUNDAMENTALS section for more information on the [building blocks](../fundamentals/building-blocks.md) for building applications and the [runtime services](../fundamentals/runtime-services.md) for running them.
-
-If you want to learn how to build great applications with Jitar, you can check out the [DEVELOP section](../develop/application-structure.md).
-
-More information on the deploying Jitar applications can be found in the [DEPLOY section](../deploy/segmentation.md) section.
+* [How it works](./how-it-works): what `jitar build` and `jitar start` do.
+* [Functions](../concepts/functions) and [Segments](../concepts/segments): the rules and options.
+* [Project structure](../develop/project-structure): how to organize a growing application.

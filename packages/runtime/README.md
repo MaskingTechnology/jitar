@@ -34,4 +34,4 @@ Run these in the package folder, or in the repository root for all packages. See
 
 * [Website](https://jitar.dev)
 * [Documentation](https://docs.jitar.dev)
-* [Runtime services](https://docs.jitar.dev/fundamentals/runtime-services.html)
+* [Runtime services](https://docs.jitar.dev/concepts/services.html)
