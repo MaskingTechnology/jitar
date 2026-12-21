@@ -82,9 +82,9 @@ Or a gateway in front of several workers in production, each running its own seg
 }
 ```
 
-These examples leave trust keys out. In production, set a `trustKey` on the gateway and its workers, so only trusted workers can register and protected functions are guarded, and keep the gateway and workers off untrusted networks: the HTTP server listens on all interfaces, whatever `host` it advertises.
+These examples leave trust keys out. In production, set a `trustKey` on the gateway and its workers, so only trusted workers can register and protected functions are guarded, and keep the gateway and workers off untrusted networks: each service listens on all interfaces, whatever `host` it advertises.
 
-See [runtime services](https://docs.jitar.dev/concepts/services.html) for every service type (standalone, gateway, worker, repository and proxy) and its options.
+See [Services](https://docs.jitar.dev/concepts/services.html) for every service type (standalone, gateway, worker, repository and proxy) and the setups they form, [Topologies](https://docs.jitar.dev/deploy/topologies.html) for deploying them, and the [service configuration reference](https://docs.jitar.dev/reference/service-configuration.html) for all options.
 
 ## Getting started
 
@@ -109,13 +109,15 @@ The application is now available at <http://localhost:3000>. The available templ
 npm install jitar
 ```
 
-Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/introduction/existing-project.html). For Vite-based frontends, there is a [Vite plugin](https://docs.jitar.dev/develop/frontend.html).
+Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/introduction/existing-project.html). For Vite-based frontends, see [Frontend integration](https://docs.jitar.dev/develop/frontend.html).
 
 ### Learn more
 
 - [Quick start tutorial](https://docs.jitar.dev/introduction/quick-start.html)
+- [How it works](https://docs.jitar.dev/introduction/how-it-works.html): functions, segments, services and the path of a remote call
 - Video series: [Create](https://www.youtube.com/watch?v=PLfcR7nb9ac), [scale](https://www.youtube.com/watch?v=iM7XYSDIfFI) and [secure](https://www.youtube.com/watch?v=m6vxhw0S7LA) a full-stack app
 - [Example applications](examples/README.md), one concept each: segmentation, load balancing, access protection, multi-versioning, error handling, health checks, middleware and more
+- [AI coding agents](https://docs.jitar.dev/more/ai-agents.html): rules for agents working on Jitar projects, and [`llms.txt`](https://docs.jitar.dev/llms.txt)
 
 ## Features
 
@@ -132,7 +134,7 @@ Then follow the guide [Add Jitar to an existing project](https://docs.jitar.dev/
 - **Routing.** Calls are routed to the worker that runs the function.
 - **Load balancing.** Calls are spread across workers that run the same segment.
 - **Health checks.** Worker health is monitored, and you can add your own checks (database, queue, etc.).
-- **Access control.** Each function is `private` (the default: callable only within its own segment), `protected` (callable only by clients holding the trust key, which requires a `trustKey` in the worker configuration; without one, protected functions are not guarded) or `public` (callable by anyone). Files are served only when they are listed explicitly.
+- **Access control.** Each [function](https://docs.jitar.dev/concepts/segments.html#access-levels) is `private` (the default: callable only within its own segment), `protected` (callable only by clients holding the trust key, which requires a `trustKey` in the worker or standalone configuration; without one, protected functions are not guarded) or `public` (callable by anyone). Files are served only when they are listed explicitly.
 
 ## Security model
 
@@ -144,10 +146,10 @@ Your application stays responsible for authentication, authorization, CSRF prote
 
 Jitar supports two kinds of plugins:
 
-- **Middleware** adds logic to every incoming request (authentication, logging, CORS, etc.). Calls a server makes internally, to functions it runs itself, skip its middleware.
+- **Middleware** adds logic to every incoming request (authentication, logging, CORS, etc.). Calls a service makes internally, to functions it runs itself, skip its middleware.
 - **Health checks** add health information (database connections, external services, etc.).
 
-Ready-made plugins for common concerns are in the [jitar-plugins repository](https://github.com/MaskingTechnology/jitar-plugins).
+Ready-made plugins for common concerns are in the [jitar-plugins repository](https://github.com/MaskingTechnology/jitar-plugins). See [Middleware](https://docs.jitar.dev/develop/middleware.html) and [Health checks](https://docs.jitar.dev/develop/health-checks.html) for writing your own.
 
 ## Further reading
 
