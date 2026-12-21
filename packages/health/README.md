@@ -32,4 +32,4 @@ Run these in the package folder, or in the repository root for all packages. See
 
 * [Website](https://jitar.dev)
 * [Documentation](https://docs.jitar.dev)
-* [Health checks](https://docs.jitar.dev/deploy/health-checks.html)
+* [Health checks](https://docs.jitar.dev/develop/health-checks.html)
