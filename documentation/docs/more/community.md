@@ -13,7 +13,7 @@ description: Where to get help, give feedback, report issues and contribute to J
 
 Open an issue on the [issue board](https://github.com/MaskingTechnology/jitar/issues). Check existing issues and discussions first, and vote on the ones that matter to you: votes help prioritize.
 
-Found a security issue? Please don't open a public issue. Contact the maintainers privately through [Masking Technology](https://masking.tech).
+Found a security vulnerability? Please don't report it in public issues, discussions or on Discord. Follow the [security policy](https://github.com/MaskingTechnology/jitar/blob/main/SECURITY.md) to report it privately.
 
 ## Contribute
 
