@@ -1,13 +1,25 @@
 
 import getReport from './getReport';
+import ReportNotFound from './ReportNotFound';
 
 export default async function exportReport(year: number): Promise<string>
 {
-    // Errors aren't caught here, so they're passed to the caller. The status code
-    // stays the same, also when getReport runs on another worker.
-    const report = await getReport(year);
+    try
+    {
+        const report = await getReport(year);
 
-    // export report to data warehouse
+        // export report to data warehouse
 
-    return `Exported: ${report}`;
+        return `Exported: ${report}`;
+    }
+    catch (error: unknown)
+    {
+        // The error keeps its type, also when getReport runs on another worker.
+        if (error instanceof ReportNotFound)
+        {
+            return `Nothing to export for year ${error.year}`;
+        }
+
+        throw error;
+    }
 }

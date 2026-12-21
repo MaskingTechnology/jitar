@@ -3,6 +3,7 @@ import { NotFound } from 'jitar';
 
 // This custom error class extends one of Jitar's errors.
 // Jitar uses its status code (404) for the response.
+// For serialization purposes, the constructor parameters must be readable.
 
 export default class ReportNotFound extends NotFound
 {

@@ -1,8 +1,0 @@
-{
-    "http": { "host": "127.0.0.1", "port": 3003 },
-    "worker":
-    {
-        "gateway": "http://127.0.0.1:3002",
-        "segments": [ "catalog" ]
-    }
-}

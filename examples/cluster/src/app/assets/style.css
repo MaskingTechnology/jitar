@@ -1,5 +1,0 @@
-body { max-width: 30rem; margin: 3rem auto; padding: 0 1rem; font-family: sans-serif; }
-form { display: grid; gap: 1rem; }
-label { display: grid; gap: 0.25rem; }
-select, input, button { padding: 0.5rem; font: inherit; }
-output { display: block; margin-top: 1rem; font-weight: bold; }

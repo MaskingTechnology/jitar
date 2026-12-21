@@ -1,9 +1,0 @@
-{
-    "http": { "host": "127.0.0.1", "port": 3002 },
-    "worker":
-    {
-        "gateway": "http://127.0.0.1:3000",
-        "segments": [ "audit" ],
-        "trustKey": "${TRUST_KEY}"
-    }
-}

@@ -10,27 +10,24 @@ It contains a registration process that creates and transports a data object.
 
 When a procedure calls a procedure in another segment, the arguments and the result are serialized. Jitar's serializer supports custom classes, like the *Account* class, and built-in types like `Date`, `Set` and `Map`. They arrive with their own type.
 
-Without the serializer, an RPC request gets the result as JSON. A class instance with private fields then becomes an empty object, and so do a `Set` and a `Map`. Add the `X-Jitar-Data-Encoding: serialized` header to get the full description instead.
+Without the serializer, an RPC request gets the result as JSON. A class instance with private fields then becomes an empty object. Add the `X-Jitar-Data-Encoding: serialized` header to get the full description instead.
 
 ## Project setup
 
 **Functions**
 
 * createAccount (`src/account/createAccount.ts`)
-* getStatistics (`src/account/getStatistics.ts`)
 * register (`src/helpdesk/register.ts`)
-* showStatistics (`src/helpdesk/showStatistics.ts`)
 
 **Data models**
 
 * Account (`src/account/Account.ts`)
-* Statistics (`src/account/Statistics.ts`)
 * Registration (`src/helpdesk/Registration.ts`)
 
 **Segments**
 
-* Account - contains the *account* procedures (`segments/account.json`)
-* Helpdesk - contains the *helpdesk* procedures (`segments/helpdesk.json`)
+* Account - contains the *createAccount* procedure (`segments/account.json`)
+* Helpdesk - contains the *register* procedure (`segments/helpdesk.json`)
 
 **Services**
 

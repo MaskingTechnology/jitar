@@ -3,19 +3,17 @@
 
 This example demonstrates how custom errors are supported, and how to control the status code of a response.
 
-The application is a simple setup for exporting sales data.
-Getting the data results into an error that is caught when trying to export it.
-Exporting a report passes the errors to the caller.
+The application is a simple setup for exporting sales reports.
+Getting a report that doesn't exist results in an error that is caught when trying to export it.
 
 ## How it works
 
-An error that isn't caught is translated to a status code. This also works when the error is thrown by a procedure on another worker.
+The *ReportNotFound* error is thrown by `getReport`. What happens next depends on the caller.
 
-| Error | Extends | Status code |
-|---|---|---|
-| DatabaseError | Error | 500 |
-| ReportNotFound | NotFound (Jitar) | 404 |
-| BadRequest (Jitar) | Error | 400 |
+| Caller | Result |
+|---|---|
+| `exportReport` | Catches the error. It's still a *ReportNotFound* error, also when `getReport` runs on another worker. |
+| A client | Gets a response with status code 404, because the error extends Jitar's *NotFound* error. An error that doesn't extend one of Jitar's errors gets status code 500. |
 
 Custom errors must be added to a segment that is loaded by all workers that use them. Jitar's own errors are always available.
 
@@ -23,21 +21,18 @@ Custom errors must be added to a segment that is loaded by all workers that use 
 
 **Functions**
 
-* getData (`src/getData.ts`)
-* exportData (`src/exportData.ts`)
 * getReport (`src/getReport.ts`)
 * exportReport (`src/exportReport.ts`)
 
 **Data model**
 
-* DatabaseError (`src/DatabaseError.ts`)
 * ReportNotFound (`src/ReportNotFound.ts`)
 
 **Segments**
 
-* Data - contains the *data* procedures (`segments/data.json`)
-* Process - contains the *process* procedures (`segments/process.json`)
-* Errors - contains the custom error classes, shared by both workers (`segments/errors.json`)
+* Data - contains the *getReport* procedure (`segments/data.json`)
+* Process - contains the *exportReport* procedure (`segments/process.json`)
+* Errors - contains the custom error class, shared by both workers (`segments/errors.json`)
 
 **Services**
 

@@ -19,24 +19,3 @@ GET http://localhost:3000/rpc/account/createAccount?firstName=John&lastName=Doe 
 
 GET http://localhost:3000/rpc/account/createAccount?firstName=John&lastName=Doe HTTP/1.1
 X-Jitar-Data-Encoding: serialized
-
-###
-
-// Built-in types keep their type between segments
-// This will return true for the Date, Set and Map
-
-GET http://localhost:3000/rpc/helpdesk/showStatistics HTTP/1.1
-
-###
-
-// Built-in types without the serializer
-// The Set and Map become empty objects, because JSON doesn't support them
-
-GET http://localhost:3000/rpc/account/getStatistics HTTP/1.1
-
-###
-
-// Built-in types with the serializer
-
-GET http://localhost:3000/rpc/account/getStatistics HTTP/1.1
-X-Jitar-Data-Encoding: serialized
