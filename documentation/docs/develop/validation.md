@@ -46,25 +46,7 @@ export async function createAccount(name: string, email: string): Promise<Accoun
 }
 ```
 
-A schema library (like Zod, Valibot or ArkType) keeps the rules in one place:
-
-```ts
-import { z } from 'zod';
-import { BadRequest } from 'jitar';
-
-const input = z.object({ name: z.string().min(1).max(100), email: z.email() });
-
-export async function createAccount(name: string, email: string): Promise<Account>
-{
-    const result = input.safeParse({ name, email });
-
-    if (result.success === false)
-    {
-        throw new BadRequest(result.error.issues[0].message);
-    }
-    // …
-}
-```
+To keep the rules in one place, you can use a schema library like Zod, Valibot or ArkType. Jitar works with any of them.
 
 ## Validating in middleware
 
@@ -73,15 +55,15 @@ When the rules can be looked up by function name, middleware can validate every 
 ```ts
 import { BadRequest } from 'jitar';
 import type { Middleware, NextHandler, Request, Response } from 'jitar';
-import { schemas } from './schemas'; // a map from FQN to schema
+import { validators } from './validators'; // a map from FQN to a function that checks the arguments
 
 class Validation implements Middleware
 {
     async handle(request: Request, next: NextHandler): Promise<Response>
     {
-        const schema = schemas[request.fqn];
+        const isValid = validators[request.fqn];
 
-        if (schema !== undefined && schema.safeParse(Object.fromEntries(request.args)).success === false)
+        if (isValid !== undefined && isValid(Object.fromEntries(request.args)) === false)
         {
             throw new BadRequest('Invalid arguments');
         }
