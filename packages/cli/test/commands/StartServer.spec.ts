@@ -1,6 +1,4 @@
 
-import path from 'node:path';
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LogLevels } from '@jitar/logging';
@@ -8,7 +6,7 @@ import { LocalSourcingManager } from '@jitar/sourcing';
 
 import MissingArgument from '../../src/errors/MissingArgument';
 
-import { ARGUMENT_PROCESSORS, COMMANDS, CONFIGURATIONS, configurationManager, httpServerBuilder, logWriter, memoryConsole, serverBuilder, signalListeners, VALUES } from './fixtures';
+import { ARGUMENT_PROCESSORS, COMMANDS, CONFIGURATIONS, configurationManager, httpServerBuilder, logWriter, memoryConsole, OUTPUTS, serverBuilder, signalListeners, VALUES } from './fixtures';
 
 const startServer = COMMANDS.START_SERVER;
 
@@ -71,7 +69,7 @@ describe('commands/StartServer', () =>
             const sourcingManager = serverBuilder.sourcingManager;
 
             expect(sourcingManager).toBeInstanceOf(LocalSourcingManager);
-            expect(sourcingManager?.fileManager.getAbsolutePath('./')).toBe(path.resolve(VALUES.TARGET_PATH));
+            expect(sourcingManager?.fileManager.getAbsolutePath('./')).toBe(OUTPUTS.TARGET_PATH);
         });
 
         it('should pass the http options without the host to the http server', async () =>

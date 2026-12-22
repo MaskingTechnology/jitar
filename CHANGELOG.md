@@ -1,5 +1,38 @@
+# v0.14.0
+[2026-12-22]
+
+### Chores
+
+* \[[925](https://github.com/MaskingTechnology/jitar/pull/925)] chore(examples): updates (#925) by Bas Meeuwissen
+* \[[924](https://github.com/MaskingTechnology/jitar/pull/924)] chore: contribution info updates (#924) by Peter van Vliet
+* \[[922](https://github.com/MaskingTechnology/jitar/pull/922)] chore(docs): modernization (#922) by Peter van Vliet
+* \[[919](https://github.com/MaskingTechnology/jitar/pull/919)] chore(website): modernization (#919) by Peter van Vliet
+* \[[917](https://github.com/MaskingTechnology/jitar/pull/917)] chore(jitar): debt addressing (#917) by Peter van Vliet
+* \[[914](https://github.com/MaskingTechnology/jitar/pull/914)] chore(plugins): debt addressing (#914) by Peter van Vliet
+* \[[912](https://github.com/MaskingTechnology/jitar/pull/912)] chore(init): debt addressing (#912) by Peter van Vliet
+* \[[910](https://github.com/MaskingTechnology/jitar/pull/910)] chore(cli): debt addressing (#910) by Peter van Vliet
+* \[[909](https://github.com/MaskingTechnology/jitar/pull/909)] chore(http): debt addressing (#909) by Bas Meeuwissen
+* \[[907](https://github.com/MaskingTechnology/jitar/pull/907)] chore(health): debt addressing (#907) by Peter van Vliet
+* \[[905](https://github.com/MaskingTechnology/jitar/pull/905)] chore(middleware): debt addressing (#905) by Peter van Vliet
+* \[[903](https://github.com/MaskingTechnology/jitar/pull/903)] chore(serialization): debt addressing (#903) by Peter van Vliet
+* \[[899](https://github.com/MaskingTechnology/jitar/pull/899)] chore(scheduling): debt addressing (#899) by Bas Meeuwissen
+* \[[894](https://github.com/MaskingTechnology/jitar/pull/894)] chore(logging): debt addressing (#894) by Bas Meeuwissen
+* \[[892](https://github.com/MaskingTechnology/jitar/pull/892)] chore(services): debt addressing (#892) by Peter van Vliet
+* \[[889](https://github.com/MaskingTechnology/jitar/pull/889)] chore(configuration): debt addressing (#889) by Bas Meeuwissen
+* \[[887](https://github.com/MaskingTechnology/jitar/pull/887)] chore(runtime): addressing debt (#887) by Peter van Vliet
+* \[[886](https://github.com/MaskingTechnology/jitar/pull/886)] chore(validation): debt addressing (#886) by Bas Meeuwissen
+* \[[880](https://github.com/MaskingTechnology/jitar/pull/880)] chore(sourcing): debt addressing (#880) by Peter van Vliet
+* \[[878](https://github.com/MaskingTechnology/jitar/pull/878)] chore(analysis): debt (#878) by Peter van Vliet
+* \[[876](https://github.com/MaskingTechnology/jitar/pull/876)] chore(execution): test updates (#876) by Peter van Vliet
+* \[[873](https://github.com/MaskingTechnology/jitar/pull/873)] chore(build): tests (#873) by Peter van Vliet
+* \[[870](https://github.com/MaskingTechnology/jitar/pull/870)] chore: AI support (#870) by Peter van Vliet
+
 # v0.13.1
 [2026-11-25]
+
+### Chores
+
+* \[[865](https://github.com/MaskingTechnology/jitar/pull/865)] chore: release v0.13.1 (#865) by Peter van Vliet
 
 ### Other
 

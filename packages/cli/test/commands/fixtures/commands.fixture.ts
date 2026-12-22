@@ -23,7 +23,7 @@ const complexCommand = new DummyCommand('complex', 'Command with options.',
     { key: '--required', required: true, description: 'Required option' },
     { key: '--optional', required: false, description: 'Optional option' },
     { key: '--default', required: false, description: 'Option with default', defaultValue: 'value' },
-    { key: '--falsy', required: false, description: 'Option with falsy default', defaultValue: 0 }
+    { key: '--falsy', required: false, description: 'Option with falsy default', defaultValue: '0' }
 ]);
 
 const helpCommands = new Set<Command>([simpleCommand, complexCommand]);
