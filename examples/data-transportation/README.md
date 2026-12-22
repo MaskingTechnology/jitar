@@ -6,6 +6,12 @@ This example demonstrates how data is transported between segments.
 The application simulates a helpdesk where a person can register for an account.
 It contains a registration process that creates and transports a data object.
 
+## How it works
+
+When a procedure calls a procedure in another segment, the arguments and the result are serialized. Jitar's serializer supports custom classes, like the *Account* class, and built-in types like `Date`, `Set` and `Map`. They arrive with their own type.
+
+Without the serializer, an RPC request gets the result as JSON. A class instance with private fields then becomes an empty object. Add the `X-Jitar-Data-Encoding: serialized` header to get the full description instead.
+
 ## Project setup
 
 **Functions**
@@ -20,8 +26,8 @@ It contains a registration process that creates and transports a data object.
 
 **Segments**
 
-* Account - contains the *account* procedures (`segments/account.json`)
-* Helpdesk - contains the *helpdesk* procedures (`segments/greeting.json`)
+* Account - contains the *createAccount* procedure (`segments/account.json`)
+* Helpdesk - contains the *register* procedure (`segments/helpdesk.json`)
 
 **Services**
 
@@ -31,7 +37,6 @@ For development
 
 For production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
 * Account - loads the *account* segment (`services/account.json`)
 * Helpdesk - loads the *helpdesk* segment (`services/helpdesk.json`)
@@ -44,7 +49,7 @@ For production
 npm install
 ```
 
-2.\ Next, build the application by running the following command.
+2\. Next, build the application by running the following command.
 
 ```bash
 npm run build
@@ -70,4 +75,4 @@ npm run worker-account
 npm run worker-helpdesk
 ```
 
-The ``requests.http`` file contains example request to call the procedures. Note that the Account object is created on the *account* segment.
+The ``requests.http`` file contains example requests to call the procedures. Note that the Account object is created on the *account* segment.

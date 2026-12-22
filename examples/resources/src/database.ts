@@ -1,4 +1,4 @@
 
-const database: Map<string, string> = new Map();
+const database = new Map<string, string>();
 
 export default database;

@@ -1,5 +1,5 @@
 
-import { Middleware, Request, Response, NextHandler } from 'jitar';
+import type { Middleware, Request, Response, NextHandler } from 'jitar';
 
 class ArgumentMiddleware implements Middleware
 {

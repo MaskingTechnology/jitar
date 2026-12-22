@@ -1,10 +1,42 @@
 
-// The database error is caught and printed to the console.
+// Get an existing report (succeeds)
 
-GET http://localhost:3000/rpc/getData HTTP/1.1
+POST http://localhost:3000/rpc/getReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 2025
+}
 
 ###
 
-// The database error is uncaught and send as reponse.
+// Get an unknown report. The error is uncaught and sent as response (fails -> 404)
 
-GET http://localhost:3000/rpc/exportData HTTP/1.1
+POST http://localhost:3000/rpc/getReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 1999
+}
+
+###
+
+// Export an existing report (succeeds)
+
+POST http://localhost:3000/rpc/exportReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 2025
+}
+
+###
+
+// Export an unknown report. The error is caught by the procedure (succeeds)
+
+POST http://localhost:3000/rpc/exportReport HTTP/1.1
+content-type: application/json
+
+{
+    "year": 1999
+}

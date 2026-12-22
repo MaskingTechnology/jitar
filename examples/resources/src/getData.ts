@@ -3,7 +3,7 @@ import database from './database';
 
 export default async function getData(): Promise<string>
 {
-    let data: string = '';
+    let data = '';
 
     for (const [key, value] of database)
     {

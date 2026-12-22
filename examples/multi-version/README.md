@@ -6,6 +6,17 @@ This example demonstrates how to create multiple versions for a procedure and ho
 The application holds two different versions of an employee.
 Both versions can be requested independently.
 
+## How it works
+
+Both functions are in the same module. They're registered under the same name with the `as` property, each with its own version.
+
+| Export | Registered as | Version | Access |
+|---|---|---|---|
+| getEmployee | getEmployee | 1.0.0 | public |
+| getEmployeeV2 | getEmployee | 2.0.0 | protected |
+
+A client chooses the version with the `X-Jitar-Procedure-Version` header. Version 2 is protected, so it also requires the trust key that's configured in the standalone service.
+
 ## Project setup
 
 **Functions**

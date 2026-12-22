@@ -37,6 +37,10 @@ Consult these skills when performing code reviews, implementing changes, or writ
 When working within a specific package under `packages/*`, refer to:
 1. `packages/<package>/AGENTS.md` for package-level instructions
 
+## Examples
+
+When adding, changing or verifying an example, or making a change to Jitar that an example uses (configuration, headers, the RPC API, exports, CLI options), refer to `examples/AGENTS.md`.
+
 ## Coding Standards & Conventions
 
 - **Primary Source:** Refer to [`CODING_STANDARDS.md`](./CODING_STANDARDS.md) for full architectural guidelines, naming conventions, and design patterns.

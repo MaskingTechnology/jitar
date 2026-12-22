@@ -241,7 +241,7 @@ flowchart LR
 
 - **`RunnerMiddleware`** — adapts a `Runner` (worker or proxy) into the last link of the middleware chain; added on start, after the managers have started.
 - **`ExecutionClassResolver`** — adapts an `ExecutionManager` into a `ClassResolver`, so the serializer maps classes ↔ FQNs from the loaded segments.
-- **`jitarSegment`** — a pre-built `Segment('@jitar')` that registers the execution errors as serializable classes on both sides.
+- **`jitarSegment`** — a pre-built `Segment('@jitar')` that registers the general errors (`@jitar/errors`) and the execution errors as serializable classes on both sides.
 
 ### Global registration (`__run`)
 

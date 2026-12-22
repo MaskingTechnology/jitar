@@ -8,6 +8,20 @@ The procedure to guess the secret is public and can be called by anyone.
 The procedure to check the secret is protected and can only get called from outside its segment if the caller is trusted.
 The procedure to get the secret has been made private to ensure it isn't accessible from outside its segment.
 
+## How it works
+
+Every procedure in a segment gets an access level.
+
+| Procedure | Access | Who can call it |
+|---|---|---|
+| guessSecret | public | Everyone |
+| checkSecret | protected | Only callers with the trust key (401 otherwise) |
+| getSecret | private | Only procedures in the same segment (404 for everyone else) |
+
+`guessSecret` (*public* segment) calls `checkSecret` (*protected* segment). In the production setup, this call goes through the gateway to another worker. The worker adds its trust key to the call in the `X-Jitar-Trust-Key` header, so it's allowed.
+
+All services use the same trust key, from the `.env` file. In a real application, keep it secret: use a different key per environment, and don't store it in the repository.
+
 ## Project setup
 
 **Functions**
@@ -18,8 +32,8 @@ The procedure to get the secret has been made private to ensure it isn't accessi
 
 **Segments**
 
-* Web - contains the *web* procedures (`segments/web.json`)
-* Game - contains the *game* procedures (`segments/game.json`)
+* Public - contains the *web* procedures (`segments/public.json`)
+* Protected - contains the *game* procedures (`segments/protected.json`)
 
 **Services**
 
@@ -29,10 +43,9 @@ For development
 
 For production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
-* Web - loads the *web* segment (`services/web.json`)
-* Game - loads the *game* segment (`services/game.json`)
+* Public - loads the *public* segment (`services/public.json`)
+* Protected - loads the *protected* segment (`services/protected.json`)
 
 ## Running the example
 

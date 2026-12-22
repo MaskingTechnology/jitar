@@ -5,6 +5,19 @@ This example demonstrates how to distribute an application in production.
 
 The application is a simple report creation that separates the data from the processing.
 
+## How it works
+
+The procedures are divided over two segments: *data* contains `getData`, and *process* contains `createStatistics` and `createReport`. The application code doesn't know about this division. It imports and calls the procedures like any other function.
+
+| Setup | Services | `createReport` calls `getData` |
+|---|---|---|
+| Development | A standalone service that loads both segments | Locally |
+| Production | A gateway and a worker per segment | Remotely, through the gateway |
+
+Jitar decides this from the segments a worker loads. `createStatistics` is in the same segment as `createReport`, so it's always called locally.
+
+The workers register at the gateway when they start, so the gateway must be started first.
+
 ## Project setup
 
 **Functions**
@@ -26,7 +39,6 @@ Development
 
 Production
 
-* Repository (`services/repository.json`)
 * Gateway (`services/gateway.json`)
 * Data - loads the *data* segment (`services/data.json`)
 * Process - loads the *process* segment (`services/process.json`)

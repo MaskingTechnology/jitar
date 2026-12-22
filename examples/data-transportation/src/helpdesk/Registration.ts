@@ -1,5 +1,5 @@
 
-import Account from '../account/Account';
+import type Account from '../account/Account';
 
 export default class Registration
 {

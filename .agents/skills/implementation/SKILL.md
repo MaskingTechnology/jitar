@@ -341,7 +341,8 @@ The full list is in `CODING_STANDARDS.md` → Style. The rules that ESLint enfor
 4. Export new public members from the (sub-module and) package `index.ts`. If Jitar users need them, also add them to `packages/jitar/src/lib.ts` or `client.ts`.
 5. Add or update tests with the `write-test` skill.
 6. Update the package's `AGENTS.md` when exports, dependencies, structure, errors or architecture decisions change.
-7. Verify:
+7. Search `examples/` for what the change affects (configuration, headers, the RPC API, exports, CLI options), and update those examples as described in `examples/AGENTS.md`.
+8. Verify:
    - `npm run build` and `npm run test` in the package.
    - `npm run build:all` from the repository root when other packages depend on the changed package, or when the public API changed.
    - `npm run lint` from the repository root, fixing issues by hand (`--fix` is not supported).
@@ -360,4 +361,5 @@ The full list is in `CODING_STANDARDS.md` → Style. The rules that ESLint enfor
 - [ ] File starts with an empty line, ends with a newline, uses Allman braces, semicolons and single quotes
 - [ ] Tests are added or updated (`write-test` skill)
 - [ ] The package's `AGENTS.md` reflects the change
+- [ ] Examples that use what changed are updated and verified (`examples/AGENTS.md`)
 - [ ] Build, tests and `npm run lint` pass
