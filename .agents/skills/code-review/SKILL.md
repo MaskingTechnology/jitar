@@ -120,6 +120,7 @@ Check these against the `write-test` skill:
 
 - [ ] The package's `AGENTS.md` matches the change: exports, dependencies, structure, errors and architecture decisions
 - [ ] A user-facing change to the `jitar` package or a plugin is reflected in its `README.md` or the documentation, when relevant
+- [ ] Examples in `examples/` that use what changed are updated, and each changed example still shows one concept (`examples/AGENTS.md`)
 
 ## Reporting
 
