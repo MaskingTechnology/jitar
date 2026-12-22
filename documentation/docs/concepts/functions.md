@@ -82,7 +82,7 @@ Arguments are sent by **parameter name**, so the names are part of the function'
 | Computed keys | `({ [key]: value })` | No |
 | Array holes | `([, second])` | No |
 
-Destructured parameters are flattened: `({ name, city })` takes the arguments `name` and `city`. A renamed property uses the property key, not the local name. Nested destructuring is flattened too, so the names must be unique over all levels: `({ home: { city }, work: { city: workCity } })` can't be called, because both variables take the argument `city`.
+Destructured parameters are flattened: `({ name, city })` takes the arguments `name` and `city`. A renamed property uses the property key, not the local name.
 
 Arguments and return values can be anything Jitar can [transport](./data-transport): primitives, plain objects, arrays, dates, maps, sets, errors, typed arrays and registered classes. Functions and symbols can't be sent.
 
