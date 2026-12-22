@@ -1,4 +1,9 @@
 
+import { pathToFileURL } from 'node:url';
+
+// The resolver builds its URL with Node.js, so a POSIX root gets a drive letter on Windows.
+const rootUrl = pathToFileURL('/jitar/base/location').href;
+
 export const MODULES =
 {
     INPUTS:
@@ -20,12 +25,12 @@ export const MODULES =
     {
         MODULE_NAME: 'module',
         FAULTY_MODULE_ERROR: new Error('Faulty module'),
-        MODULE_URL: 'file:///jitar/base/location/module.js',
-        NESTED_MODULE_URL: 'file:///jitar/base/location/nested/nested.js',
-        HASH_MODULE_URL: 'file:///jitar/base/location/hash%23dir/module.js',
-        QUESTION_MARK_MODULE_URL: 'file:///jitar/base/location/question%3Fdir/module.js',
-        PERCENT_MODULE_URL: 'file:///jitar/base/location/percent%2525dir/module.js',
-        SPACE_MODULE_URL: 'file:///jitar/base/location/space%20dir/module.js',
+        MODULE_URL: `${rootUrl}/module.js`,
+        NESTED_MODULE_URL: `${rootUrl}/nested/nested.js`,
+        HASH_MODULE_URL: `${rootUrl}/hash%23dir/module.js`,
+        QUESTION_MARK_MODULE_URL: `${rootUrl}/question%3Fdir/module.js`,
+        PERCENT_MODULE_URL: `${rootUrl}/percent%2525dir/module.js`,
+        SPACE_MODULE_URL: `${rootUrl}/space%20dir/module.js`,
         ABSOLUTE_OUTSIDE_MODULE: './../module.js', // The resolver makes absolute specifiers relative to the root
         REMOTE_ERROR_CAUSE: 'Remote module loading is not allowed'
     }
