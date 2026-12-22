@@ -6,7 +6,7 @@ import MissingOption from '../src/errors/MissingOption';
 import SourceInsideViteRoot from '../src/errors/SourceInsideViteRoot';
 import UnknownSourceModule from '../src/errors/UnknownSourceModule';
 
-import { APPLICATION_ROOT, buildClient, buildSources, CODE, CONFIGURATIONS, ENTRIES, ENVIRONMENT, JITAR_URL, MIDDLEWARE, openPage, PAGES, PLUGIN_CONFIGS, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
+import { APPLICATION_FS_URL, APPLICATION_ROOT, buildClient, buildSources, CODE, CONFIGURATIONS, ENTRIES, ENVIRONMENT, JITAR_URL, MIDDLEWARE, openPage, PAGES, PLUGIN_CONFIGS, resolveClientConfig, SEGMENTS, startServer } from './fixtures';
 
 describe('viteJitar', () =>
 {
@@ -295,7 +295,7 @@ describe('viteJitar', () =>
 
             try
             {
-                const result = await server.transformRequest(`/@fs${APPLICATION_ROOT}/src/domain/greet.ts`);
+                const result = await server.transformRequest(`${APPLICATION_FS_URL}/src/domain/greet.ts`);
 
                 expect(result?.code).toContain(CODE.REMOTE_CALL);
                 expect(result?.code).not.toContain(CODE.SERVER);

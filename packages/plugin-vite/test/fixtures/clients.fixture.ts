@@ -3,13 +3,17 @@ import { readFile } from 'node:fs/promises';
 import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build, createServer, type ResolvedConfig, resolveConfig, type Rollup, type UserConfig, type ViteDevServer } from 'vite';
+import { build, createServer, normalizePath, type ResolvedConfig, resolveConfig, type Rollup, type UserConfig, type ViteDevServer } from 'vite';
 
 import jitar, { type JitarConfig } from '../../src';
 
 import { JITAR_URL } from './values.fixture';
 
-export const APPLICATION_ROOT = fileURLToPath(new URL('./application', import.meta.url));
+// The plugin uses POSIX paths, also on Windows
+export const APPLICATION_ROOT = normalizePath(fileURLToPath(new URL('./application', import.meta.url)));
+
+// The dev server serves files outside its root with an '/@fs/' prefix (with a drive letter on Windows)
+export const APPLICATION_FS_URL = nodePath.posix.join('/@fs', APPLICATION_ROOT);
 const VITE_ROOT = nodePath.join(APPLICATION_ROOT, 'src/app');
 
 type Options = Partial<JitarConfig> & { viteRoot?: string; };
