@@ -82,44 +82,6 @@ Authorize in a separate middleware that reads `*requester` and throws `Forbidden
 
 [`@jitar-plugins/authentication`](https://github.com/MaskingTechnology/jitar-plugins/tree/main/packages/authentication) provides ready-made middleware for login sessions, with a client side counterpart that adds the session to every call. It keeps sessions in memory, so it suits a single instance of the service that runs it.
 
-### Calls between workers
-
-A call from one worker to another also goes through the gateway, so it passes the authentication middleware again. It doesn't carry the client's `Authorization` header, so the middleware above rejects it. The worker adds its [trust key](../deploy/security#trust-keys) instead, so let calls with a valid key through:
-
-```ts
-// src/middleware/isTrusted.ts
-import type { Request } from 'jitar';
-
-const TRUST_KEY = process.env.JITAR_TRUST_KEY;
-
-export function isTrusted(request: Request): boolean
-{
-    return TRUST_KEY !== undefined
-        && request.getHeader('x-jitar-trust-key') === TRUST_KEY;
-}
-```
-
-```ts
-// at the start of the handle method
-if (isTrusted(request))
-{
-    return next();
-}
-```
-
-Always compare the value: a client can send this header too. Do the same in authorization middleware on the workers. The function that makes the call is then responsible for who may trigger it, just like when both functions run in the same process.
-
-### Functions without a login
-
-When some functions can be called without a login, the middleware lets requests without a user through. A client can then send a `requester` argument itself, and pretend to be anyone. Remove it before you set the authenticated user, but after the trust key check, so workers can still pass it on:
-
-```ts
-request.removeArgument('requester');
-request.removeArgument('*requester');
-```
-
-Also make sure that clients can't reach the workers directly, because they trust the user they receive.
-
 ## Error messages
 
 The message of an error thrown by a function is sent to the caller, also for unexpected errors with status `500`. Stack traces are never sent. Keep secrets and internal details out of error messages. See [Error handling](./error-handling).
